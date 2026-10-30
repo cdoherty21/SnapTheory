@@ -1,0 +1,10 @@
+{
+  "name": "snap-theory",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node dev-server.js",
+    "data": "node scripts/build-data.mjs"
+  },
+  "engines": { "node": ">=20.10" }
+}

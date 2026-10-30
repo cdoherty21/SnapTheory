@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Premium — Snap Theory</title>
+  <meta name="description" content="Snap Theory is free. Premium adds every NFL season since 1999, situational filters, bankroll simulation, full bet logs and CSV export." />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <a class="logo" href="/"><span class="logo-mark">ST</span>Snap Theory</a>
+    <nav class="nav"><a href="/">Backtester</a><a href="/pricing" class="active">Premium</a></nav>
+    <span></span>
+  </header>
+
+  <main class="pricing">
+    <h1>Free to test. <span class="accent">Premium</span> to go deep.</h1>
+    <p>The core backtester is free forever, with no account needed. Premium is for bettors who want the full history and the situational filters where most edges hide.</p>
+
+    <div class="plans">
+      <section class="card plan-card">
+        <h2>Free</h2>
+        <div class="price">$0 <small>forever</small></div>
+        <ul class="ticks">
+          <li>Last 5 NFL seasons plus the current season</li>
+          <li>Spread, moneyline and total strategies</li>
+          <li>Favorite, underdog, home, away, line range, team and season filters</li>
+          <li>Record, ROI, units, drawdown and a luck check</li>
+          <li>Upcoming games that fit your strategy</li>
+          <li>Shareable links and 3 saved strategies</li>
+        </ul>
+        <a class="btn btn-ghost btn-block" href="/">Start backtesting</a>
+      </section>
+      <section class="card plan-card pro">
+        <h2>Premium <span class="pro-tag">Coming soon</span></h2>
+        <div class="price">Early access <small>founding-member pricing</small></div>
+        <ul class="ticks">
+          <li><b>Every season since 1999</b>: 7,400+ games</li>
+          <li>Rest and bye weeks, short weeks, divisional, primetime and day of week</li>
+          <li>Weather (temperature and wind), stadium and surface</li>
+          <li>Previous-game results, both straight up and against the spread, plus margin, for both teams</li>
+          <li>Moneyline and game-total ranges</li>
+          <li>Bankroll simulation with fixed or % staking</li>
+          <li>By-team breakdowns, full bet log and CSV export</li>
+          <li>Unlimited saved strategies, and no ads</li>
+        </ul>
+        <a class="btn btn-primary btn-block" href="#waitlist">Join the waitlist</a>
+      </section>
+    </div>
+
+    <section class="card waitlist" id="waitlist">
+      <h2>Get early access</h2>
+      <p class="muted">We'll email you once when Premium launches, with a founding-member discount.</p>
+      <form id="waitlist-form" class="stack">
+        <label>Email<input name="email" type="email" required autocomplete="email" /></label>
+        <div class="field">
+          <span class="label">What would you pay per month?</span>
+          <div class="seg" id="wants">
+            <button type="button" data-v="$5">$5</button><button type="button" data-v="$10">$10</button><button type="button" data-v="$15">$15</button><button type="button" data-v="$20+">$20+</button>
+          </div>
+        </div>
+        <button class="btn btn-primary btn-block" type="submit">Join waitlist</button>
+        <p class="form-msg" id="wl-msg" role="alert"></p>
+      </form>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <p><b>21+.</b> Snap Theory is for research and entertainment. We don't take bets or give betting advice. Gambling problem? Call <a href="tel:18004264537">1-800-GAMBLER</a>.</p>
+    <p><a href="/privacy">Privacy</a> · <a href="/terms">Terms</a></p>
+  </footer>
+  <script type="module" src="/js/pricing.js"></script>
+</body>
+</html>
