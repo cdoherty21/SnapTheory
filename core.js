@@ -1,5 +1,4 @@
 // Shared setup: config, Supabase client, ads, small DOM helpers.
-import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
 
 export const SITE_NAME = 'Snap Theory';
 
@@ -8,8 +7,8 @@ let _config, _sb;
 export async function getConfig() {
   if (_config) return _config;
   try {
-    const r = await fetch('/api/config');
-    _config = await r.json();
+    const r = await fetch('api/config');
+    _config = r.ok ? await r.json() : {};
   } catch {
     _config = {};
   }
@@ -20,6 +19,8 @@ export async function getSupabase() {
   if (_sb) return _sb;
   const c = await getConfig();
   if (!c.supabaseUrl || !c.supabaseAnonKey) return null; // accounts disabled until configured
+  // Loaded only when accounts are configured, so the backtester never depends on it.
+  const { createClient } = await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm');
   _sb = createClient(c.supabaseUrl, c.supabaseAnonKey, {
     auth: { flowType: 'pkce', persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
   });

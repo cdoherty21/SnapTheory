@@ -314,7 +314,7 @@ details.menu > summary::-webkit-details-marker { display: none; }
   body { font-size: 14.5px; }
   .nav { margin-left: 0.2rem; }
   .nav a { padding: 0.45rem 0.55rem; }
-  .nav a[href="/"] { display: none; }
+  .nav a[href="index.html"] { display: none; }
   .logo { font-size: 1.15rem; }
   .tiles { grid-template-columns: 1fr 1fr; }
   .tile b { font-size: 1.15rem; }

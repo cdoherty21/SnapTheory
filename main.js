@@ -50,11 +50,11 @@ const state = { premium: false, sb: null, session: null, profile: null, games: [
 async function loadData() {
   let ds = null;
   if (state.premium) {
-    const r = await fetch('/api/data', { headers: { Authorization: `Bearer ${state.session.access_token}` } });
+    const r = await fetch('api/data', { headers: { Authorization: `Bearer ${state.session.access_token}` } });
     if (r.ok) ds = await r.json();
     else state.premium = false;
   }
-  if (!ds) ds = await (await fetch('/data/nfl-free.json')).json();
+  if (!ds) ds = await (await fetch('data/nfl-free.json')).json();
   state.meta = { from: ds.from, to: ds.to, updated: ds.updated, tier: ds.tier };
   state.games = unpack(ds);
   $('#data-updated').textContent = ds.updated;
@@ -207,7 +207,9 @@ function run() {
   state.res = res;
   state.logShown = 50;
   const enc = encodeConfig(res.config);
-  history.replaceState(null, '', enc ? `#s=${enc}` : location.pathname);
+  try {
+    history.replaceState(null, '', enc ? `#s=${enc}` : location.pathname);
+  } catch {}
   render(res);
 }
 
@@ -344,7 +346,7 @@ function renderAccount() {
       <summary aria-label="Account"><span class="avatar">${esc(email[0].toUpperCase())}</span></summary>
       <div class="menu-pop">
         <p class="muted small">${esc(email)}</p>
-        <p class="plan">${state.premium ? '<span class="pro-tag">Premium</span>' : 'Free plan · <a href="/pricing">Go Premium</a>'}</p>
+        <p class="plan">${state.premium ? '<span class="pro-tag">Premium</span>' : 'Free plan · <a href="pricing.html">Go Premium</a>'}</p>
         <button class="menu-item" type="button" id="menu-mine">My strategies</button>
         <button class="menu-item" type="button" id="menu-signout">Sign out</button>
       </div>
@@ -446,7 +448,7 @@ function wireMine() {
     const m = $('#save-msg');
     if (error) {
       m.className = 'form-msg err';
-      m.innerHTML = /row-level security/i.test(error.message) ? 'Free accounts can save up to 3 strategies. <a href="/pricing">Premium</a> is unlimited.' : esc(friendlyError(error));
+      m.innerHTML = /row-level security/i.test(error.message) ? 'Free accounts can save up to 3 strategies. <a href="pricing.html">Premium</a> is unlimited.' : esc(friendlyError(error));
       return;
     }
     m.className = 'form-msg ok';
