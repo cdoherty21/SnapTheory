@@ -4,6 +4,7 @@
 //   public/data/nfl-free.json          public: recent seasons, core fields only
 //   public/premium-data/nfl-full.json  premium: every season since 1999, all fields (served only to premium users)
 import fs from 'node:fs';
+import { parseCsv, num } from './csv.mjs';
 
 const SRC = process.argv[2] || 'https://raw.githubusercontent.com/nflverse/nfldata/master/data/games.csv';
 const FREE_SEASONS = 5; // completed seasons included free (plus the current season)
@@ -11,7 +12,6 @@ const FREE_SEASONS = 5; // completed seasons included free (plus the current sea
 const text = /^https?:/.test(SRC) ? await (await fetch(SRC)).text() : fs.readFileSync(SRC, 'utf8');
 const rows = parseCsv(text);
 
-const num = (v) => (v === '' || v == null || v === 'NA' ? null : Number(v));
 const TYPE = { REG: 'R', WC: 'P', DIV: 'P', CON: 'P', SB: 'P' };
 const WD = { Sunday: 'Sun', Monday: 'Mon', Tuesday: 'Tue', Wednesday: 'Wed', Thursday: 'Thu', Friday: 'Fri', Saturday: 'Sat' };
 
@@ -90,27 +90,3 @@ const size = (f) => (fs.statSync(f).size / 1024).toFixed(0) + ' KB';
 console.log(`free: ${freeGames.length} games ${freeFrom}-${maxSeason} (${size('public/data/nfl-free.json')})`);
 console.log(`premium: ${games.length} games ${games[0].s}-${maxSeason} (${size('public/premium-data/nfl-full.json')})`);
 
-function parseCsv(t) {
-  const lines = t.trim().split(/\r?\n/);
-  const head = splitLine(lines[0]);
-  return lines.slice(1).map((l) => {
-    const v = splitLine(l);
-    return Object.fromEntries(head.map((h, i) => [h, v[i] ?? '']));
-  });
-}
-function splitLine(l) {
-  const out = [];
-  let cur = '', q = false;
-  for (let i = 0; i < l.length; i++) {
-    const c = l[i];
-    if (q) {
-      if (c === '"' && l[i + 1] === '"') { cur += '"'; i++; }
-      else if (c === '"') q = false;
-      else cur += c;
-    } else if (c === '"') q = true;
-    else if (c === ',') { out.push(cur); cur = ''; }
-    else cur += c;
-  }
-  out.push(cur);
-  return out.map((x) => (x === 'NA' ? '' : x));
-}

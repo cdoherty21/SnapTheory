@@ -18,6 +18,7 @@ export const DEFAULT_CONFIG = {
   types: 'all', // all | R | P
   line: [null, null], // bet team's spread (neg = favored) or the total, for total bets
   teams: [], // team abbreviations (bet team; either team for totals)
+  opps: [], // opponent abbreviations (the team bet against; ignored for totals)
   // ---- premium ----
   weeks: [null, null],
   restAdv: [null, null], // team rest days minus opponent rest days
@@ -95,6 +96,7 @@ function matches(g, b, c) {
   if (c.teams.length) {
     if (isTotal ? !(c.teams.includes(g.h) || c.teams.includes(g.a)) : !c.teams.includes(b.team)) return false;
   }
+  if (c.opps.length && !isTotal && !c.opps.includes(b.opp)) return false;
 
   // ---- premium ----
   if (!inRange(g.w, c.weeks)) return false;

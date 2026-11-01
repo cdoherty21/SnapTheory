@@ -283,7 +283,7 @@ details.menu > summary::-webkit-details-marker { display: none; }
 .save-row { display: flex; gap: 0.5rem; }
 .save-row .btn { flex: none; }
 .mine-list { display: flex; flex-direction: column; margin-top: 0.4rem; }
-.mine-row { display: grid; grid-template-columns: 1fr auto auto; gap: 0.5rem; align-items: center; padding: 0.6rem 0; border-top: 1px solid var(--line); }
+.mine-row { display: grid; grid-template-columns: 1fr auto auto auto; gap: 0.5rem; align-items: center; padding: 0.6rem 0; border-top: 1px solid var(--line); }
 .mine-row div { display: flex; flex-direction: column; }
 .plan { margin: 0 0.6rem 0.4rem; font-size: 0.85rem; }
 .toast-warn { background: var(--warn); color: #1d1500; }
@@ -331,3 +331,67 @@ details.menu > summary::-webkit-details-marker { display: none; }
 #account-slot .btn { white-space: nowrap; }
 
 .results { scroll-margin-top: 70px; }
+
+/* ---------- player props ---------- */
+.builder > .tabs { margin-bottom: 0.2rem; }
+.combo { position: relative; }
+.combo-list { position: absolute; z-index: 30; left: 0; right: 0; top: calc(100% + 4px); background: var(--panel-2); border: 1px solid var(--line); border-radius: 10px; padding: 4px; max-height: 320px; overflow-y: auto; box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5); }
+.combo-list button { display: block; width: 100%; text-align: left; background: none; border: 0; color: var(--text); font: 500 0.9rem var(--body); padding: 0.5rem 0.6rem; border-radius: 7px; cursor: pointer; }
+.combo-list button:hover, .combo-list button.hl { background: var(--line); }
+.combo-list .pad { padding: 0.6rem; margin: 0; }
+.player-head { display: flex; align-items: center; gap: 0.9rem; }
+.player-head img { width: 64px; height: 64px; border-radius: 50%; object-fit: cover; background: var(--panel-2); border: 1px solid var(--line); }
+.chart .bar-W { fill: var(--pos); }
+.chart .bar-L { fill: var(--neg); opacity: 0.85; }
+.chart .bar-P { fill: var(--muted); }
+.chart .prop-line { stroke: var(--accent); stroke-width: 2; stroke-dasharray: 6 4; }
+.next-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.75rem; }
+.next-grid > div { display: flex; flex-direction: column; gap: 0.2rem; }
+.next-grid b { font-size: 1.15rem; }
+.matchup { margin: 0.9rem 0 0; padding-top: 0.8rem; border-top: 1px solid var(--line); color: #c3cad4; }
+.matchup.pos b:first-child, .matchup.neg b:first-child { color: inherit; }
+.tbl tr.click { cursor: pointer; }
+.tbl tr.click:hover td { background: var(--panel-2); }
+.tbl tr.blur-row td { filter: blur(4px); opacity: 0.45; user-select: none; }
+.finder-lock { display: flex; flex-direction: column; align-items: center; gap: 0.4rem; padding: 1rem 0 0.2rem; }
+.finder-lock p { margin: 0; }
+@media (max-width: 700px) { .next-grid { grid-template-columns: 1fr 1fr; } }
+
+/* ---------- this week ---------- */
+.page { width: 100%; max-width: 1320px; margin: 0 auto; padding: 1rem clamp(0.8rem, 3vw, 2rem) 2rem; display: flex; flex-direction: column; gap: 1rem; flex: 1; }
+.week-chips { padding: 0.2rem 0 0.4rem; }
+.week-chips .chip { cursor: pointer; font-size: 0.82rem; }
+.games { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(560px, 100%), 1fr)); gap: 1rem; }
+.games > .card, .page > .card { min-width: 0; }
+.game .card-head h3 { font-size: 1.35rem; }
+.game-tbl .team { font-family: var(--mono); font-size: 0.95rem; }
+.game-tbl .score { margin-left: 0.3rem; }
+.game-result { margin: -0.2rem 0 0.4rem; }
+.dots { display: flex; gap: 4px; align-items: center; height: 100%; }
+.dots i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; }
+.dot-W { background: var(--pos); }
+.dot-L { background: var(--neg); }
+.dot-P { background: var(--muted); }
+.game-foot { display: flex; flex-direction: column; gap: 0.6rem; margin-top: 0.7rem; padding-top: 0.7rem; border-top: 1px solid var(--line); }
+.sys-chips { flex-wrap: wrap; }
+.sys-chips .chip { font-size: 0.76rem; padding: 0.3rem 0.65rem; text-decoration: none; }
+.game-links { color: var(--muted); }
+.sys-more { margin: 0.7rem 0 0; }
+@media (max-width: 700px) { .games { grid-template-columns: 1fr; } }
+
+/* ---------- strategy finder ---------- */
+.finder-controls { display: grid; grid-template-columns: auto auto 1.4fr 0.8fr auto auto; gap: 1rem; align-items: end; }
+.finder-controls .chips.multi button { cursor: pointer; padding: 0.5rem 0.8rem; border-radius: 10px; font: 600 0.82rem var(--body); }
+.finder-controls .seg button { padding: 0.55rem 0.8rem; cursor: pointer; }
+.finder-controls input, .finder-controls select { padding: 0.55rem 0.7rem; font-size: 15px; }
+.progress { height: 6px; background: var(--panel-2); border-radius: 99px; overflow: hidden; }
+.progress i { display: block; height: 100%; width: 0; background: var(--accent); transition: width 0.2s; }
+.finder-tbl td { vertical-align: top; }
+.finder-tbl td:nth-child(2) { white-space: normal; min-width: 220px; }
+@media (max-width: 1000px) { .finder-controls { grid-template-columns: 1fr 1fr; } }
+
+/* nav with five links: scroll sideways on small screens instead of wrapping */
+.nav { min-width: 0; overflow-x: auto; scrollbar-width: none; }
+.nav::-webkit-scrollbar { display: none; }
+.nav a { white-space: nowrap; }
+@media (max-width: 560px) { .logo { font-size: 0; gap: 0; } .logo-mark { font-size: 0.85rem; } }

@@ -1,19 +1,9 @@
-import { getSupabase, getConfig, initAds, $, $$, esc, toast, friendlyError } from './core.js';
-import { unpack, runBacktest, normalizeConfig, verdict, encodeConfig, decodeConfig, DEFAULT_CONFIG, PREMIUM_KEYS } from './engine.js';
+import { getConfig, initAds, $, $$, esc, toast, friendlyError } from './core.js';
+import { initSession, loadGames } from './session.js';
+import { runBacktest, normalizeConfig, verdict, encodeConfig, decodeConfig, DEFAULT_CONFIG, PREMIUM_KEYS } from './engine.js';
 import { drawChart } from './chart.js';
+import { PRESETS } from './presets.js';
 
-const PRESETS = [
-  { name: 'Home underdogs', cfg: { side: 'underdog', venue: 'home' } },
-  { name: 'Big road favorites (7+)', cfg: { side: 'favorite', venue: 'away', line: [null, -7] } },
-  { name: 'Small favorites (1–3)', cfg: { side: 'favorite', line: [-3, -1] } },
-  { name: 'Playoff underdogs', cfg: { side: 'underdog', types: 'P' } },
-  { name: 'High-total unders (49+)', cfg: { market: 'total', side: 'under', line: [49, null] } },
-  { name: 'Windy unders (15+ mph)', premium: true, cfg: { market: 'total', side: 'under', wind: [15, null] } },
-  { name: 'Divisional home dogs', premium: true, cfg: { side: 'underdog', venue: 'home', div: 'yes' } },
-  { name: 'Bounce-back after blowout loss', premium: true, cfg: { side: 'underdog', prevMargin: [null, -14] } },
-  { name: 'Rest advantage dogs (3+ days)', premium: true, cfg: { side: 'underdog', restAdv: [3, null] } },
-  { name: 'Primetime unders', premium: true, cfg: { market: 'total', side: 'under', primetime: 'yes' } },
-];
 const SIDES = {
   side: [['favorite', 'Favorite'], ['underdog', 'Underdog'], ['home', 'Home'], ['away', 'Away']],
   total: [['over', 'Over'], ['under', 'Under']],
@@ -25,16 +15,7 @@ const state = { premium: false, sb: null, session: null, profile: null, games: [
 // ======================= Boot =======================
 (async function boot() {
   await getConfig();
-  state.sb = await getSupabase().catch(() => null);
-  if (state.sb) {
-    const { data } = await state.sb.auth.getSession();
-    state.session = data.session;
-    if (state.session) {
-      const { data: p } = await state.sb.from('profiles').select('*').eq('id', state.session.user.id).maybeSingle();
-      state.profile = p;
-      state.premium = p?.plan === 'premium';
-    }
-  }
+  Object.assign(state, await initSession());
   renderAccount();
   initAds({ premium: state.premium });
 
@@ -45,19 +26,16 @@ const state = { premium: false, sb: null, session: null, profile: null, games: [
   if (fromUrl && !state.premium && PREMIUM_KEYS.some((k) => k in fromUrl)) toast('This shared strategy uses Premium filters. Showing it without them.', 'warn');
   setConfig(fromUrl || {});
   wireEvents();
+  // links from the other pages
+  if (location.hash === '#signin') openAuth('signin');
+  if (location.hash === '#mine') openMine(false);
 })();
 
 async function loadData() {
-  let ds = null;
-  if (state.premium) {
-    const r = await fetch('api/data', { headers: { Authorization: `Bearer ${state.session.access_token}` } });
-    if (r.ok) ds = await r.json();
-    else state.premium = false;
-  }
-  if (!ds) ds = await (await fetch('data/nfl-free.json')).json();
-  state.meta = { from: ds.from, to: ds.to, updated: ds.updated, tier: ds.tier };
-  state.games = unpack(ds);
-  $('#data-updated').textContent = ds.updated;
+  const { games, meta } = await loadGames(state);
+  state.meta = meta;
+  state.games = games;
+  $('#data-updated').textContent = meta.updated;
 }
 
 // ======================= Controls =======================
@@ -76,6 +54,9 @@ function buildControls() {
   // teams
   const teams = [...new Set(state.games.flatMap((g) => [g.h, g.a]))].sort();
   $('#team-grid').innerHTML = teams.map((t) => `<button data-v="${t}">${t}</button>`).join('');
+  $('#opp-grid').innerHTML = $('#team-grid').innerHTML;
+  // the opponent picker starts open when a shared strategy uses it
+  if (state.cfg?.opps?.length) $('#opps-field').open = true;
 
   // premium lock
   const pg = $('#premium-group');
@@ -105,6 +86,9 @@ function writeConfig(c) {
     else el.value = v ?? '';
   });
   $('#teams-summary').textContent = c.teams.length ? c.teams.join(', ') : 'All teams';
+  $('#opps-summary').textContent = c.opps.length ? c.opps.join(', ') : 'Any opponent';
+  $('#teams-label').textContent = c.market === 'total' ? 'Teams' : 'Team bet on';
+  if (c.opps.length) $('#opps-field').open = true;
   $('#stake-amt').hidden = c.staking.mode !== 'fixed';
   $('#stake-pct').hidden = c.staking.mode !== 'pct';
   $('#stake-inputs').hidden = c.staking.mode === 'flat';
@@ -296,6 +280,7 @@ function describe(c) {
   if (c.types !== 'all') parts.push(c.types === 'R' ? 'regular season' : 'playoffs');
   if (set(c.line)) parts.push(`${c.market === 'total' ? 'total' : 'spread'} ${r(c.line)}`);
   if (c.teams.length) parts.push(c.teams.join('/'));
+  if (c.opps.length && c.market !== 'total') parts.push(`vs ${c.opps.join('/')}`);
   if (set(c.weeks)) parts.push(`weeks ${r(c.weeks)}`);
   if (set(c.restAdv)) parts.push(`rest edge ${r(c.restAdv, 'd')}`);
   if (c.bye !== 'any') parts.push(c.bye === 'team' ? 'off a bye' : 'opponent off a bye');
@@ -435,7 +420,7 @@ async function listMine() {
   if (error) return ($('#mine-list').innerHTML = `<p class="form-msg err">${esc(friendlyError(error))}</p>`);
   state.mine = data;
   $('#mine-list').innerHTML = data.length
-    ? data.map((s) => `<div class="mine-row" data-id="${s.id}"><div><b>${esc(s.name)}</b><span class="muted small">${new Date(s.created_at).toLocaleDateString()}</span></div><button class="btn btn-ghost btn-sm" data-load>Load</button><button class="link-btn" data-del aria-label="Delete">Delete</button></div>`).join('')
+    ? data.map((s) => `<div class="mine-row" data-id="${s.id}"><div><b>${esc(s.name)}</b><span class="muted small">${new Date(s.created_at).toLocaleDateString()}</span></div><button class="btn btn-sm ${s.alerts ? 'btn-primary' : 'btn-ghost'}" data-alert aria-pressed="${!!s.alerts}" title="Email me when an upcoming game fits">${s.alerts ? '🔔 Alerts on' : '🔕 Alerts off'}</button><button class="btn btn-ghost btn-sm" data-load>Load</button><button class="link-btn" data-del aria-label="Delete">Delete</button></div>`).join('')
     : `<p class="muted small">No saved strategies yet.</p>`;
   if (!state.premium) $('#mine-list').insertAdjacentHTML('beforeend', `<p class="muted small">Free accounts can save 3 strategies (${data.length}/3 used).</p>`);
 }
@@ -465,6 +450,12 @@ function wireMine() {
       $$('#presets .chip').forEach((c) => c.classList.remove('active'));
       setConfig(s.config);
       $('#mine-dialog').close();
+    }
+    if (e.target.closest('[data-alert]')) {
+      const { error } = await state.sb.from('strategies').update({ alerts: !s.alerts }).eq('id', s.id);
+      if (error) return toast(friendlyError(error), 'err');
+      toast(s.alerts ? 'Alerts off' : "Alerts on. We'll email you when an upcoming game fits.");
+      listMine();
     }
     if (e.target.closest('[data-del]') && confirm(`Delete "${s.name}"?`)) {
       await state.sb.from('strategies').delete().eq('id', s.id);
