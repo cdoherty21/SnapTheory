@@ -56,7 +56,7 @@ const S = {
   buildControls();
   readHash();
   if (!S.pid) S.pid = topPlayer();
-  pickPlayer(S.pid, { keepStat: !!location.hash, keepLine: S.line != null });
+  pickPlayer(S.pid, { keepStat: new URLSearchParams(location.hash.slice(1)).has('st'), keepLine: S.line != null });
   wire();
   document.body.removeAttribute('data-loading');
 })();

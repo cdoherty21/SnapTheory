@@ -41,15 +41,53 @@
       <a href="/learn">Learn</a>
       <a href="/pricing">Premium</a>
     </nav>
+    <button type="button" class="search-trigger" data-search-open aria-label="Search players, teams and betting systems">
+      <svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M20 20l-4-4" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
+      <span class="st-label">Search players, teams, systems…</span><kbd>/</kbd>
+    </button>
     <div id="account-slot">
       <button class="btn btn-ghost btn-sm" id="signin-open" type="button">Sign in</button>
     </div>
   </header>
 
-  <section class="intro">
-    <h1>Does your NFL betting system actually win?</h1>
-    <p>A free <strong>NFL betting backtester</strong>: build a strategy, then see how it would have done against real closing lines from every game since 1999. No sign-up needed.</p>
+  <section class="hero">
+    <div class="hero-inner">
+      <p class="hero-kicker">Free NFL betting research · every game since 1999</p>
+      <h1>Does your NFL betting system <span class="accent">actually win?</span></h1>
+      <p class="hero-sub">Look up any player, team or betting system. Test ideas against real closing lines, and find out whether a hot streak is skill or luck. Free, no sign-up.</p>
+      <label class="hero-search">
+        <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M20 20l-4-4" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
+        <input type="search" data-search-box placeholder="Try “Josh Allen”, “Bills” or “home underdogs”" aria-label="Search players, teams and betting systems" autocomplete="off" />
+        <kbd>/</kbd>
+      </label>
+      <div class="hero-chips" id="hero-chips" aria-label="Popular searches"></div>
+      <ul class="trust">
+        <li>7,400+ games since 1999</li><li>Real closing lines &amp; odds</li><li>A luck check on every result</li><li>Updated every morning</li><li>Free, no sign-up</li>
+      </ul>
+    </div>
   </section>
+
+  <section class="tools" aria-label="What you can do on Snap Theory">
+    <div class="tool-grid">
+      <a class="tool-card" href="/week"><span class="tc-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M3 9h18M8 2v4M16 2v4"/><path d="M8 14h3"/></svg></span><b>This Week</b><span>Every game's line, both teams' ATS trends, and which tested systems fire.</span><i aria-hidden="true">→</i></a>
+      <a class="tool-card" href="#backtester"><span class="tc-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 6-7"/></svg></span><b>Backtester</b><span>Test any spread, total or moneyline idea against every game since 1999.</span><i aria-hidden="true">→</i></a>
+      <a class="tool-card" href="/props"><span class="tc-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></span><b>Player Props</b><span>Hit rates, game logs and fair odds for any player and stat.</span><i aria-hidden="true">→</i></a>
+      <a class="tool-card" href="/finder"><span class="tc-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4M8 11h6M11 8v6"/></svg></span><b>Strategy Finder</b><span>12,000+ systems tested. See which ones held up and which were luck.</span><i aria-hidden="true">→</i></a>
+      <a class="tool-card" href="/systems"><span class="tc-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg></span><b>Betting Systems</b><span>How popular NFL systems have really done since 1999.</span><i aria-hidden="true">→</i></a>
+      <a class="tool-card" href="/nfl-teams"><span class="tc-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z"/></svg></span><b>Team Pages</b><span>Every team's ATS and over/under record, splits and trends.</span><i aria-hidden="true">→</i></a>
+    </div>
+  </section>
+
+  <section class="steps" aria-label="How it works">
+    <div class="step"><b>1</b><p><strong>Pick a strategy.</strong> Start from a ready-made one or choose your own bet and filters.</p></div>
+    <div class="step"><b>2</b><p><strong>Read the verdict.</strong> Record vs the break-even rate, profit, and the chance it's just luck.</p></div>
+    <div class="step"><b>3</b><p><strong>See this week's plays.</strong> Every upcoming game that fits, with the current line.</p></div>
+  </section>
+
+  <div class="section-head" id="backtester">
+    <h2>Backtest a strategy</h2>
+    <p class="muted">A free <strong>NFL betting backtester</strong>: build a strategy on the left and the results update instantly. Every bet is graded at the real closing line.</p>
+  </div>
 
   <div class="workspace">
     <!-- ================= BUILDER ================= -->
@@ -331,5 +369,6 @@
   </footer>
 
   <script type="module" src="js/main.js"></script>
+  <script type="module" src="/js/search.js"></script>
 </body>
 </html>
