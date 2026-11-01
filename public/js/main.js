@@ -17,6 +17,9 @@ const state = { premium: false, sb: null, session: null, profile: null, games: [
   await getConfig();
   Object.assign(state, await initSession());
   renderAccount();
+  // Accounts not set up yet (no Supabase settings): hide sign-in and saving instead of showing dead buttons.
+  // They come back on their own once SUPABASE_URL and SUPABASE_ANON_KEY are added in Cloudflare.
+  if (!state.sb) ['#signin-open', '#save-btn', '#mine-btn'].forEach((sel) => $(sel)?.setAttribute('hidden', ''));
   initAds({ premium: state.premium });
 
   await loadData();
