@@ -112,7 +112,7 @@ function render() {
       <td class="mono">${r.test.w}-${r.test.l}</td>
       <td class="mono ${cls(r.test.units)}">${signed(r.test.units)}u</td>
       <td><span class="res res-${ok ? 'W' : 'L'}">${ok ? 'HELD UP' : 'FADED'}</span></td>
-      <td class="small">${up ? `<b class="accent">${up} upcoming</b> · ` : ''}<a href="index.html#s=${encodeConfig(cfg)}">Open →</a></td>
+      <td class="small">${up ? `<b class="accent">${up} upcoming</b> · ` : ''}<a href="/#s=${encodeConfig(cfg)}">Open →</a></td>
     </tr>`;
   };
   const head = `<thead><tr><th>#</th><th>Strategy</th><th colspan="3">Discovery ${S.meta.from}–${S.split}: record · ROI · luck</th><th colspan="2">Check ${S.split + 1}–${S.meta.to}</th><th></th><th></th></tr></thead>`;

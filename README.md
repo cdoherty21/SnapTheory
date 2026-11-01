@@ -1,6 +1,6 @@
 # Snap Theory: NFL betting research
 
-**Live at [snaptheory.app](https://snaptheory.app)** · X: [@snaptheoryapp](https://x.com/snaptheoryapp) · contact: snaptheoryadmin@gmail.com · launch status and next steps: [LAUNCH.md](LAUNCH.md)
+**Live at [snaptheory.app](https://snaptheory.app)** · X: [@snaptheoryapp](https://x.com/snaptheoryapp) · contact: snaptheoryadmin@gmail.com · launch status and next steps: [LAUNCH.md](LAUNCH.md) · search: [SEO.md](SEO.md)
 
 Four tools, all running in the visitor's browser:
 
@@ -126,6 +126,7 @@ functions/              API handlers (used by src/worker.js; also work as Pages 
 lib/auth.js             Supabase sign-in check used by the functions
 scripts/build-data.mjs  builds the game datasets from nflverse
 scripts/build-players.mjs  builds the player datasets (only refreshes recent seasons daily)
+scripts/build-seo-pages.mjs  builds /systems, /nfl-ats-records and the 404 page from the data (daily)
 scripts/send-alerts.mjs emails strategy alerts (run by the daily workflow)
 supabase/schema.sql     profiles, saved strategies (3-limit for free), alerts, waitlist
 ```

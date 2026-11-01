@@ -1,0 +1,14 @@
+{
+  "name": "Snap Theory: NFL Betting Research",
+  "short_name": "Snap Theory",
+  "description": "Free NFL betting backtester, player prop hit rates and this week's system plays.",
+  "start_url": "/?ref=app",
+  "display": "standalone",
+  "background_color": "#0b0d10",
+  "theme_color": "#0b0d10",
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

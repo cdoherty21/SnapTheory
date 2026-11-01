@@ -334,7 +334,7 @@ function renderAccount() {
       <summary aria-label="Account"><span class="avatar">${esc(email[0].toUpperCase())}</span></summary>
       <div class="menu-pop">
         <p class="muted small">${esc(email)}</p>
-        <p class="plan">${state.premium ? '<span class="pro-tag">Premium</span>' : 'Free plan · <a href="pricing.html">Go Premium</a>'}</p>
+        <p class="plan">${state.premium ? '<span class="pro-tag">Premium</span>' : 'Free plan · <a href="/pricing">Go Premium</a>'}</p>
         <button class="menu-item" type="button" id="menu-mine">My strategies</button>
         <button class="menu-item" type="button" id="menu-signout">Sign out</button>
       </div>
@@ -436,7 +436,7 @@ function wireMine() {
     const m = $('#save-msg');
     if (error) {
       m.className = 'form-msg err';
-      m.innerHTML = /row-level security/i.test(error.message) ? 'Free accounts can save up to 3 strategies. <a href="pricing.html">Premium</a> is unlimited.' : esc(friendlyError(error));
+      m.innerHTML = /row-level security/i.test(error.message) ? 'Free accounts can save up to 3 strategies. <a href="/pricing">Premium</a> is unlimited.' : esc(friendlyError(error));
       return;
     }
     m.className = 'form-msg ok';
