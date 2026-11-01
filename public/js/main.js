@@ -3,6 +3,7 @@ import { initSession, loadGames } from './session.js';
 import { runBacktest, normalizeConfig, verdict, encodeConfig, decodeConfig, DEFAULT_CONFIG, PREMIUM_KEYS } from './engine.js';
 import { drawChart } from './chart.js';
 import { PRESETS } from './presets.js';
+import { loadIndex } from './search.js';
 
 const SIDES = {
   side: [['favorite', 'Favorite'], ['underdog', 'Underdog'], ['home', 'Home'], ['away', 'Away']],
@@ -29,6 +30,17 @@ const state = { premium: false, sb: null, session: null, profile: null, games: [
   if (fromUrl && !state.premium && PREMIUM_KEYS.some((k) => k in fromUrl)) toast('This shared strategy uses Premium filters. Showing it without them.', 'warn');
   setConfig(fromUrl || {});
   wireEvents();
+  // opened from a shared strategy link: go straight to the results instead of the welcome section
+  if (fromUrl || location.hash === '#backtester') $('#backtester')?.scrollIntoView();
+  // links on this page that point at a strategy (#s=...) load it without a reload
+  window.addEventListener('hashchange', () => {
+    if (!location.hash.startsWith('#s=')) return;
+    const cfg = decodeConfig(location.hash.slice(3));
+    if (!cfg) return;
+    state.activePreset = null;
+    setConfig(cfg);
+    $('#backtester')?.scrollIntoView({ behavior: 'smooth' });
+  });
   // links from the other pages
   if (location.hash === '#signin') openAuth('signin');
   if (location.hash === '#mine') openMine(false);
@@ -480,3 +492,23 @@ function debounce(fn, ms) {
     t = setTimeout(() => fn(...a), ms);
   };
 }
+
+// ======================= Home: popular searches =======================
+loadIndex()
+  .then((ix) => {
+    const box = $('#hero-chips');
+    if (!box) return;
+    const chip = (href, label, kind) => `<a class="hero-chip" href="${href}"><span>${kind}</span>${esc(label)}</a>`;
+    const [p1, p2, p3] = ix.players;
+    const team = ix.teams.find((t) => t[0] === (p1 && p1[3])) || ix.teams[0];
+    const [s1, s2] = ix.systems.filter((s) => !s[3]); // free systems only: anyone can open them
+    box.innerHTML = '<span class="muted small">Popular:</span>' + [
+      p1 && chip(`/props#p=${encodeURIComponent(p1[0])}`, p1[1], 'Player'),
+      p2 && chip(`/props#p=${encodeURIComponent(p2[0])}`, p2[1], 'Player'),
+      team && chip(team[2], team[1], 'Team'),
+      s1 && chip(s1[1], s1[0], 'System'),
+      s2 && chip(s2[1], s2[0], 'System'),
+      chip('/week', "This week's plays", 'Week'),
+    ].filter(Boolean).join('');
+  })
+  .catch(() => {});

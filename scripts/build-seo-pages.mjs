@@ -351,3 +351,41 @@ out('nfl-teams.html', page({
   ld: [{ '@type': 'CollectionPage', name: 'NFL team betting records', url: `${SITE}/nfl-teams`, publisher: { '@id': `${SITE}/#org` } }, crumbs(['/nfl-teams', 'NFL teams'])],
 }));
 console.log(`teams: ${Object.keys(TEAM).length} pages + index`);
+
+// ---------------------------------------------------------------- 6. search index (site-wide search box)
+{
+  const pl = JSON.parse(fs.readFileSync(new URL('data/players-free.json', PUB)));
+  const fi = pl.fields.indexOf('fp'), si = pl.fields.indexOf('s');
+  const pts = new Map();
+  for (const r of pl.rows) if (r[si] === pl.to) pts.set(r[0], (pts.get(r[0]) || 0) + r[fi]);
+  // most relevant first: this season's fantasy points, then everyone else alphabetically
+  const players = pl.players.map((p, i) => [p[0], p[1], p[2], p[3], Math.round(pts.get(i) || 0)])
+    .sort((a, b) => b[4] - a[4] || a[1].localeCompare(b[1]))
+    .map(([id, name, pos, team]) => [id, name, pos, team]);
+  const teams = Object.keys(TEAM).map((T) => {
+    const s = splits(teamGames(T).filter((x) => x.g.s === SEASON));
+    return [T, TEAM[T], teamUrl(T), s.n ? `${wl(s.su)} · ${wl(s.ats)} ATS` : ''];
+  });
+  const systems = sysRows.map((r) => [r.name, r.link, `${rec(r.s)} since 1999 · ${signed(r.s.units)}u`, r.premium ? 1 : 0]);
+  const pages = [
+    ['This Week: NFL lines and system plays', '/week', 'Every game, ATS trends, systems that fire'],
+    ['NFL betting backtester', '/#backtester', 'Test any spread, total or moneyline system'],
+    ['Player prop hit rates', '/props', 'Hit rates, game logs, fair odds'],
+    ['Prop trend finder', '/props#v=finder', 'Players who cleared a line most often'],
+    ['Strategy finder', '/finder', '12,000+ systems, checked out of sample'],
+    ['NFL betting systems', '/systems', 'Popular systems and their records since 1999'],
+    ['NFL ATS records', '/nfl-ats-records', 'Every team against the spread'],
+    ['NFL team pages', '/nfl-teams', 'Betting trends for all 32 teams'],
+    ['How to backtest a betting strategy', '/learn-backtesting', 'Guide'],
+    ['Break-even win rate (52.4%)', '/learn-break-even', 'Guide'],
+    ['Skill or luck? The luck check', '/learn-luck-check', 'Guide'],
+    ['Spreads, totals, moneylines, closing lines', '/learn-lines', 'Guide'],
+    ['How to research player props', '/learn-player-props', 'Guide'],
+    ['Premium and waitlist', '/pricing', 'What Premium adds'],
+    ['About Snap Theory', '/about', ''],
+    ['Contact', '/contact', ''],
+  ];
+  const index = { updated: UPDATED, season: SEASON, players, teams, systems, pages };
+  out('data/search-index.json', JSON.stringify(index));
+  console.log(`search index: ${players.length} players, ${teams.length} teams, ${systems.length} systems, ${pages.length} pages (${(JSON.stringify(index).length / 1024).toFixed(0)} KB)`);
+}
