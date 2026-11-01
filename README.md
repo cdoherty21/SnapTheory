@@ -15,7 +15,9 @@ Plans:
 
 Player props use real player stats, but **not** sportsbook prop lines (there's no free source for historical prop odds). Users type the book's line and price; the site shows the hit rate, the fair odds it implies and the value at their price. Adding a paid odds feed later would allow true prop ROI backtests.
 
-Payments are **not** wired up yet. The Premium page collects a waitlist and asks what people would pay, so you can test demand first. You turn accounts premium by hand (see below).
+Payments are **not** wired up yet. The Premium page collects a waitlist with a short poll (what people would pay, which features and sports they want, how they found the site) into a **Google Sheet**, so you can test demand first. You turn accounts premium by hand (see below).
+
+**Going live? Follow [LAUNCH.md](LAUNCH.md)**: Gmail, waitlist sheet, analytics, domain and ads, step by step.
 
 There are no dependencies and no build step. Backtests run in the visitor's browser, so they're instant and cost you nothing to host, however many people use the site. It's hosted on **Cloudflare Workers** (static assets plus a tiny script for the API), whose free plan allows ads and paid features.
 
@@ -64,7 +66,7 @@ Apply at [adsense.google.com](https://adsense.google.com) after filling in the `
 Go to Supabase **Table Editor → profiles**, find the user, change `plan` to `premium`, and save. Users can't change this themselves.
 
 ### 8. See your waitlist
-Go to Supabase **Table Editor → waitlist**. The `wants` column is what each person said they'd pay per month.
+Open the **Snap Theory waitlist** Google Sheet (set up in [LAUNCH.md](LAUNCH.md) step 2). The **Waitlist** tab has one row per person; the **Summary** tab tallies the poll. If Supabase is set up, a backup copy also goes to **Table Editor → waitlist** (poll answers in `details`).
 
 ### Free-plan limits
 - **Cloudflare Workers free plan:** static files (every page, script and public dataset) are free and unlimited; the Worker script runs only for `/api/*`, up to 100,000 times a day.
@@ -111,10 +113,13 @@ public/                 the website (everything here is served)
   data/players-free.json  public player stats (current + previous season)
   premium-data/         full 1999+ games and older player stats (blocked from direct access)
 wrangler.jsonc          Cloudflare Workers config (static assets from public/, script for /api and /premium-data)
-src/worker.js           Worker entry: routes /api/config and /api/data, blocks /premium-data
+src/worker.js           Worker entry: routes /api/config, /api/data, /api/waitlist, robots.txt and sitemap.xml; blocks /premium-data
+src/seo.js              robots.txt + sitemap.xml for whatever address the site is on
+google/waitlist.gs      Apps Script that saves waitlist sign-ups into a Google Sheet (paste into the sheet; see LAUNCH.md)
 functions/              API handlers (used by src/worker.js; also work as Pages Functions and in npm run dev)
   api/config.js         public settings for the browser
   api/data.js           checks the user is premium, then sends a premium dataset (?set=games|players)
+  api/waitlist.js       waitlist + poll: validates, then saves to the Google Sheet (and Supabase if set up)
   premium-data/[[path]].js  blocks direct downloads of premium data
 lib/auth.js             Supabase sign-in check used by the functions
 scripts/build-data.mjs  builds the game datasets from nflverse
