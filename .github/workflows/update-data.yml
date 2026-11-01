@@ -17,11 +17,12 @@ jobs:
           node-version: 22
       - run: node scripts/build-data.mjs
       - run: node scripts/build-players.mjs
+      - run: node scripts/build-seo-pages.mjs
       - name: Commit if changed
         run: |
           git config user.name "data-bot"
           git config user.email "data-bot@users.noreply.github.com"
-          git add public/data public/premium-data
+          git add public/data public/premium-data public/systems.html public/nfl-ats-records.html
           if git diff --cached --quiet; then echo "No changes"; exit 0; fi
           git commit -m "Update NFL data"
           git push

@@ -92,7 +92,7 @@ function email(items) {
   const day = (d) => new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' });
   const link = (path) => (SITE ? `${SITE}/${path}` : '');
   const blocks = items.map(({ s, premium, summary: m, plays }) => {
-    const open = link(`index.html#s=${encodeConfig(normalizeConfig(s.config, premium))}`);
+    const open = link(`#s=${encodeConfig(normalizeConfig(s.config, premium))}`);
     const rows = plays
       .map((p) => `<tr><td style="padding:6px 10px 6px 0;color:#8a94a3">${day(p.g.d)}</td><td style="padding:6px 10px 6px 0">${esc(p.g.a)} @ ${esc(p.g.h)}</td><td style="padding:6px 10px 6px 0"><b>${esc(p.label)}</b></td><td style="padding:6px 0;font-family:monospace">${odds(p.odds)}</td></tr>`)
       .join('');
@@ -106,10 +106,10 @@ function email(items) {
       <p style="font:800 22px Arial,sans-serif;margin:0 0 4px">Snap Theory</p>
       <p style="margin:0;color:#555">Upcoming games that fit your saved strategies, at current lines:</p>
       ${blocks.join('')}
-      ${SITE ? `<p style="margin:24px 0 0"><a href="${link('week.html')}">See this week's games →</a></p>` : ''}
+      ${SITE ? `<p style="margin:24px 0 0"><a href="${link('week')}">See this week's games →</a></p>` : ''}
       <p style="margin:24px 0 0;color:#8a94a3;font-size:12px">
         Past results don't guarantee future results. 21+. Gambling problem? Call 1-800-GAMBLER.<br>
-        You get this because alerts are on for these strategies.${SITE ? ` <a href="${link('index.html#mine')}" style="color:#8a94a3">Turn alerts off</a>.` : ' Turn them off under My strategies.'}
+        You get this because alerts are on for these strategies.${SITE ? ` <a href="${link('#mine')}" style="color:#8a94a3">Turn alerts off</a>.` : ' Turn them off under My strategies.'}
       </p>
     </div>`;
 }

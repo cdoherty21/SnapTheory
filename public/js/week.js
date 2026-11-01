@@ -58,7 +58,7 @@ async function systems() {
     const byGame = new Map();
     for (const b of res.bets) byGame.set(b.g.id, b);
     for (const u of res.upcoming) byGame.set(u.g.id, u);
-    return { ...s, summary: res.summary, byGame, link: `index.html#s=${encodeConfig(normalizeConfig(s.cfg, S.sess.premium))}` };
+    return { ...s, summary: res.summary, byGame, link: `/#s=${encodeConfig(normalizeConfig(s.cfg, S.sess.premium))}` };
   });
 }
 
@@ -125,7 +125,7 @@ function card(g, plays) {
       <td class="mono muted">${tr.ppg}</td>
       <td class="dots">${tr.last.map((r) => `<i class="dot-${r}" title="${r === 'W' ? 'covered' : r === 'L' ? 'didn’t cover' : 'push'}"></i>`).join('')}</td>
     </tr>`;
-  const backtest = (team) => `index.html#s=${encodeConfig(normalizeConfig({ side: team === g.h ? 'home' : 'away', teams: [team] }, false))}`;
+  const backtest = (team) => `/#s=${encodeConfig(normalizeConfig({ side: team === g.h ? 'home' : 'away', teams: [team] }, false))}`;
   return `
     <section class="card game">
       <div class="card-head">
@@ -141,7 +141,7 @@ function card(g, plays) {
       </div>
       <div class="game-foot">
         <div class="chips sys-chips">${plays.length ? plays.map(({ s, b }) => `<a class="chip ${s.kind === 'mine' ? 'active' : ''}" href="${s.link}" title="${esc(s.name)}: ${s.summary.w}-${s.summary.l}-${s.summary.p}">${esc(b.label)} · ${esc(s.name)}</a>`).join('') : '<span class="muted small">No systems on this game.</span>'}</div>
-        <span class="game-links small"><a href="${backtest(g.a)}">Backtest ${esc(g.a)} away</a> · <a href="${backtest(g.h)}">${esc(g.h)} at home</a> · <a href="props.html">Player props</a></span>
+        <span class="game-links small"><a href="${backtest(g.a)}">Backtest ${esc(g.a)} away</a> · <a href="${backtest(g.h)}">${esc(g.h)} at home</a> · <a href="/props">Player props</a></span>
       </div>
     </section>`;
 }

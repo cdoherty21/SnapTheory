@@ -1,7 +1,12 @@
 // robots.txt and sitemap.xml, built from the address the site is served on, so they stay correct
-// on workers.dev today and on your own domain later without any changes.
+// on any domain without changes. Pages whose content changes with the daily data get that date as <lastmod>,
+// which tells search engines when to come back.
+const DATA_PAGES = ['/', '/week', '/props', '/systems', '/nfl-ats-records'];
 const PAGES = [
+  // [path, changefreq, priority]
   ['/', 'daily', '1.0'],
+  ['/systems', 'daily', '0.9'],
+  ['/nfl-ats-records', 'daily', '0.9'],
   ['/week', 'daily', '0.9'],
   ['/props', 'daily', '0.9'],
   ['/finder', 'weekly', '0.8'],
@@ -17,6 +22,7 @@ const PAGES = [
   ['/privacy', 'yearly', '0.2'],
   ['/terms', 'yearly', '0.2'],
 ];
+const CONTENT_DATE = '2026-11-01'; // last edit of the written pages
 
 export function robots({ request }) {
   const origin = new URL(request.url).origin;
@@ -24,9 +30,18 @@ export function robots({ request }) {
   return new Response(body, { headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'public, max-age=86400' } });
 }
 
-export function sitemap({ request }) {
+export async function sitemap({ request, env }) {
   const origin = new URL(request.url).origin;
-  const urls = PAGES.map(([p, freq, pri]) => `  <url><loc>${origin}${p}</loc><changefreq>${freq}</changefreq><priority>${pri}</priority></url>`).join('\n');
+  let dataDate = CONTENT_DATE;
+  try {
+    // the free dataset records the date of the last completed game
+    const r = await env.ASSETS.fetch(new URL('/data/nfl-free.json', request.url).toString());
+    if (r.ok) dataDate = (await r.json()).updated || dataDate;
+  } catch {}
+  const urls = PAGES.map(([p, freq, pri]) => {
+    const lastmod = DATA_PAGES.includes(p) ? (dataDate > CONTENT_DATE ? dataDate : CONTENT_DATE) : CONTENT_DATE;
+    return `  <url><loc>${origin}${p}</loc><lastmod>${lastmod}</lastmod><changefreq>${freq}</changefreq><priority>${pri}</priority></url>`;
+  }).join('\n');
   const body = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`;
-  return new Response(body, { headers: { 'Content-Type': 'application/xml; charset=utf-8', 'Cache-Control': 'public, max-age=86400' } });
+  return new Response(body, { headers: { 'Content-Type': 'application/xml; charset=utf-8', 'Cache-Control': 'public, max-age=3600' } });
 }

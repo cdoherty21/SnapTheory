@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "dev": "node dev-server.js",
-    "data": "node scripts/build-data.mjs && node scripts/build-players.mjs",
+    "data": "node scripts/build-data.mjs && node scripts/build-players.mjs && node scripts/build-seo-pages.mjs",
     "alerts": "node scripts/send-alerts.mjs"
   },
   "engines": {

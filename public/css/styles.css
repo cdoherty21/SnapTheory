@@ -430,3 +430,16 @@ details.menu > summary::-webkit-details-marker { display: none; }
 .note { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 1rem; }
 .note h3 { font-size: 0.95rem; margin-bottom: 0.4rem; }
 .note p { margin: 0; color: #b9c1cc; font-size: 0.88rem; line-height: 1.6; }
+
+/* ---------- data pages (systems, ATS records) ---------- */
+.doc.doc-wide { max-width: 1180px; }
+.doc.doc-wide > p, .doc.doc-wide > ul, .doc.doc-wide > h2 { max-width: 780px; }
+.seo-tbl { margin: 0.6rem 0 1.4rem; }
+.seo-tbl td { white-space: nowrap; vertical-align: top; }
+.seo-tbl td:first-child { white-space: normal; min-width: 220px; }
+.seo-tbl tr:target td { background: #171d0c; }
+.seo-tbl a { text-decoration: none; }
+.team-jump { display: flex; flex-wrap: wrap; gap: 0.35rem 0.6rem; margin: 0.8rem 0 0.4rem; font-family: var(--mono); }
+.seo-tbl tr[id] { scroll-margin-top: 80px; }
+.seo-tbl td:first-child { font-family: var(--body); }
+.seo-tbl td:first-child .muted { font-family: var(--body); }
