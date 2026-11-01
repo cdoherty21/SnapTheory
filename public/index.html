@@ -31,6 +31,7 @@
       <a href="index.html" class="active">Backtester</a>
       <a href="props.html">Player Props</a>
       <a href="finder.html">Finder</a>
+      <a href="learn.html">Learn</a>
       <a href="pricing.html">Premium</a>
     </nav>
     <div id="account-slot">
@@ -307,10 +308,19 @@
     <div id="mine-list" class="mine-list"></div>
     <p class="muted small">Turn on <b>🔔 alerts</b> and we'll email you when an upcoming game fits that strategy (checked daily).</p>
   </dialog>
+  <section class="notes" aria-labelledby="notes-title">
+    <h2 id="notes-title">How the backtester works</h2>
+    <div class="notes-grid">
+      <div class="note"><h3>What it does</h3><p>Pick a bet type (spread, moneyline or total), a side and any filters. We apply that rule to every NFL game in the data and grade each bet against the closing line, the last price before kickoff. <a href="learn-backtesting.html">Step-by-step guide</a>.</p></div>
+      <div class="note"><h3>Reading the results</h3><p>Compare your win rate with the break-even rate shown under it: at -110 odds you need 52.4% just to break even. Units are profit when risking 1 unit per bet; ROI is profit per unit risked. <a href="learn-break-even.html">Why 52.4%?</a></p></div>
+      <div class="note"><h3>The luck check</h3><p>The chance a strategy with no real edge would do at least this well. Small samples and heavily filtered rules often look great by luck alone, so treat anything above 5% with suspicion. <a href="learn-luck-check.html">Skill or luck?</a></p></div>
+      <div class="note"><h3>Where the data comes from</h3><p>Every game and closing line since 1999 from the open-source nflverse project. Moneylines and actual spread and total prices start in 2006; earlier spread and total bets are graded at -110. <a href="learn-lines.html">Lines explained</a>.</p></div>
+    </div>
+  </section>
 
   <footer class="footer">
-    <p><b>21+.</b> Snap Theory is for research and entertainment. We don't take bets or give betting advice. Gambling problem? Call <a href="tel:18004264537">1-800-GAMBLER</a>.</p>
-    <p><a href="pricing.html">Premium</a> · <a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a></p>
+    <p><a href="about.html">About</a> · <a href="learn.html">Learn</a> · <a href="contact.html">Contact</a> · <a href="pricing.html">Premium</a> · <a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a></p>
+    <p><b>21+.</b> Snap Theory is an independent research site. We don't take bets, link to sportsbooks or sell picks. Past results don't guarantee future results. Gambling problem? Call <a href="tel:18004264537">1-800-GAMBLER</a>.</p>
   </footer>
 
   <script type="module" src="js/main.js"></script>

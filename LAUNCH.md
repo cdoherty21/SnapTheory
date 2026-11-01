@@ -14,6 +14,7 @@
 | ✅ | Privacy and Terms pages with real date and contact email | `public/privacy.html`, `public/terms.html` |
 | ✅ | Search engines: sitemap, robots.txt, canonical links; share image for links | `https://snaptheory.app/sitemap.xml`, `public/og.png` |
 | ✅ | Repo private (Premium data no longer downloadable from GitHub) | GitHub → Settings |
+| ✅ | AdSense-ready content: About, Contact, Learn (5 guides), notes on every tool, full footer | `public/about.html`, `public/learn*.html`, `public/contact.html` |
 
 ## Next: visitor stats (5 minutes)
 
@@ -28,7 +29,7 @@ Free, no cookies, no consent banner. Because snaptheory.app is on Cloudflare, it
 
 ## Later (tell Claude when you're ready; each is a short walkthrough)
 
-- **Ads (Google AdSense):** apply at adsense.google.com with `snaptheory.app` once the site has been public for a few weeks with steady visitors. Google restricts ads on gambling-related sites, so approval isn't guaranteed; Snap Theory is research (no betting, no odds offers), which helps. Alternatives if refused: Ezoic or Mediavine (once you have traffic), or sportsbook affiliate programs (higher pay, but state-by-state legal rules). When approved, Claude adds the ad code and `ads.txt`.
+- **Ads (Google AdSense):** the site is ready to apply: About, Contact, Privacy and Terms pages, five original Learn guides, a "How this works" section on every tool, and a responsible-gambling notice in the footer. To apply: sign in at adsense.google.com with snaptheoryadmin@gmail.com (private window), **Get started**, site `snaptheory.app`, then send Claude the `ca-pub-…` code from the **Connect your site** screen. Claude adds the verification tag, `ads.txt` and ad settings; you then click **Verify → Request review**. Google restricts ads on gambling-related sites, so approval isn't guaranteed; if refused, alternatives are Ezoic or Mediavine (once you have traffic).
 - **Accounts** (free Supabase project, about 15 minutes): lets people sign in, save strategies and get email alerts. The Sign in / Save / My strategies buttons are hidden until this is set up, and come back on their own afterwards.
 - **Strategy email alerts** (free Resend account): needs accounts first.
 - **Premium payments (Stripe):** when the waitlist Summary tab shows a clear price, Claude adds checkout. Then download the waitlist (**File → Download → CSV**) and email everyone the founding-member offer.

@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>How to research NFL player props | Snap Theory</title>
+  <meta name="description" content="Use hit rates, medians, fair odds, matchups and splits to research NFL player props, plus the traps that make small samples look better than they are." />
+  <meta property="og:type" content="article" />
+  <meta property="og:site_name" content="Snap Theory" />
+  <meta property="og:title" content="How to research NFL player props" />
+  <meta property="og:description" content="Use hit rates, medians, fair odds, matchups and splits to research NFL player props, plus the traps that make small samples look better than they are." />
+  <meta property="og:url" content="https://snaptheory.app/learn-player-props" />
+  <meta property="og:image" content="https://snaptheory.app/og.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="theme-color" content="#0b0d10" />
+  <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+  <link rel="canonical" href="https://snaptheory.app/learn-player-props" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <a class="logo" href="index.html"><span class="logo-mark">ST</span>Snap Theory</a>
+    <nav class="nav">
+      <a href="week.html">This Week</a>
+      <a href="index.html">Backtester</a>
+      <a href="props.html">Player Props</a>
+      <a href="finder.html">Finder</a>
+      <a href="learn.html" class="active">Learn</a>
+      <a href="pricing.html">Premium</a>
+    </nav>
+    <span></span>
+  </header>
+
+  <main class="doc article">
+    <p class="crumbs small"><a href="learn.html">Learn</a> / How to research NFL player props</p>
+    <h1>How to research NFL player props</h1>
+    <p class="lead">Player props are bets on one player’s stats, like a receiver going over 64.5 receiving yards. They’re popular, and easy to research badly. Here’s a sound way to look at them.</p>
+    <h2>Start with the hit rate, then question it</h2>
+    <p>The <b>hit rate</b> is how often the player cleared the line: if he went over 64.5 yards in 7 of his last 10 games, the hit rate is 70%. It's the natural first number to check, and the easiest to over-trust.</p>
+    <ul>
+      <li><b>Small samples swing.</b> 7 of 10 is consistent with a true rate anywhere from about 40% to 90%. Use the last 5 or 10 for current form, but check the full season too.</li>
+      <li><b>Roles change.</b> A trade, an injury to a teammate or a new quarterback can make old games irrelevant. That's what "with or without a teammate" splits are for.</li>
+      <li><b>Lines move with performance.</b> After three big games, the book raises the line. Check old games against <em>today's</em> number, not the number at the time.</li>
+    </ul>
+
+    <h2>Median beats average for yards</h2>
+    <p>One 180-yard game can drag a receiver's average well above what he usually does. The <b>median</b>, the middle game, is a better guide to a typical week, and it's closer to how an over/under line is set. If the average is 72 but the median is 58, a line of 64.5 is closer to a coin flip than the average suggests.</p>
+
+    <h2>Turn the hit rate into a price</h2>
+    <p>A hit rate only matters relative to the odds. Convert it to <b>fair odds</b>, the price at which betting it would break even:</p>
+    <ul>
+      <li>60% hit rate → fair odds of -150</li>
+      <li>55% → -122</li>
+      <li>50% → +100</li>
+      <li>45% → +122</li>
+    </ul>
+    <p>If the hit rate implies -150 and your book offers -115, the price looks favorable <em>if</em> the hit rate is reliable. If the book offers -170, it doesn't. The <a href="props.html">player props</a> page does this conversion for you and shows the value at the price you enter.</p>
+
+    <h2>Check the matchup and the game</h2>
+    <ul>
+      <li><b>Defense vs position.</b> How many yards or receptions this week's opponent allows to the player's position, compared with the rest of the league.</li>
+      <li><b>Game script.</b> A big underdog often throws more; a big favorite often runs more late. The spread and the team's implied points hint at both.</li>
+      <li><b>Situation splits.</b> Home and away, favored and underdog, indoors and outdoors, high or low game totals.</li>
+    </ul>
+
+    <h2>Traps to avoid</h2>
+    <ul>
+      <li><b>Cherry-picking windows.</b> "Over in 6 of his last 7" ignores the 8 games before that.</li>
+      <li><b>Stacking parlays on hit rates.</b> Three 70% legs don't make a 70% parlay; they make about 34%, before the book's margin.</li>
+      <li><b>Missing games.</b> Our stats come from games where the player recorded at least one stat. A player who played but never touched the ball may be missing from his log, which can make overs look slightly better than reality for low-usage players.</li>
+    </ul>
+    <div class="callout">Try it: open <a href="props.html">Player Props</a>, pick a player, type the line your book offers, and compare the fair odds with the price.</div>
+    <p class="small muted">Snap Theory is a research tool, not betting advice. Past results don't guarantee future results. 21+.</p>
+    <nav class="more-articles"><h2>More guides</h2><ul><li><a href="learn-backtesting.html">How to backtest an NFL betting strategy</a></li><li><a href="learn-break-even.html">Break-even win rate: why 52.4% is the number to beat</a></li><li><a href="learn-luck-check.html">Skill or luck? Sample size, p-values and overfitting</a></li><li><a href="learn-lines.html">Spreads, totals, moneylines and closing lines explained</a></li></ul></nav>
+  </main>
+
+  <footer class="footer">
+    <p><a href="about.html">About</a> · <a href="learn.html">Learn</a> · <a href="contact.html">Contact</a> · <a href="pricing.html">Premium</a> · <a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a></p>
+    <p><b>21+.</b> Snap Theory is an independent research site. We don't take bets, link to sportsbooks or sell picks. Past results don't guarantee future results. Gambling problem? Call <a href="tel:18004264537">1-800-GAMBLER</a>.</p>
+  </footer>
+</body>
+</html>
