@@ -401,3 +401,32 @@ details.menu > summary::-webkit-details-marker { display: none; }
 .waitlist .chips.multi button { flex: none; background: var(--panel-2); border: 1px solid var(--line); color: var(--text); border-radius: 999px; padding: 0.45rem 0.85rem; font: 600 0.85rem var(--body); cursor: pointer; }
 .waitlist .chips.multi button.active { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
 .hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+
+/* ---------- learn articles, about, contact ---------- */
+.doc .lead { font-size: 1.1rem; color: #dfe4ea; line-height: 1.65; }
+.doc h1 { line-height: 1; }
+.doc.article h2 { font-size: 1.35rem; }
+.doc p, .doc li { line-height: 1.7; }
+.doc li { margin: 0.3rem 0; }
+.doc .crumbs { margin: 0 0 0.6rem; color: var(--muted); }
+.doc .formula { font-family: var(--mono); background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 0.8rem 1rem; color: var(--text); }
+.doc table { width: 100%; border-collapse: collapse; margin: 0.6rem 0 1rem; font-size: 0.92rem; }
+.doc th { text-align: left; font: 600 0.72rem var(--body); text-transform: uppercase; letter-spacing: 0.07em; color: var(--muted); border-bottom: 1px solid var(--line); padding: 0.5rem; }
+.doc td { padding: 0.5rem; border-bottom: 1px solid #1c2129; font-family: var(--mono); color: #dfe4ea; }
+.doc .callout { margin: 2rem 0 1rem; padding: 1rem 1.1rem; border: 1px solid #34411a; background: #171d0c; border-radius: 12px; color: #dfe4ea; }
+.doc .more-articles { margin-top: 2.2rem; border-top: 1px solid var(--line); padding-top: 0.4rem; }
+.doc .more-articles h2 { font-size: 1rem; color: var(--muted); }
+.article-list { list-style: none; padding: 0; margin: 1.4rem 0; display: grid; gap: 0.7rem; }
+.article-list a { display: flex; flex-direction: column; gap: 0.25rem; padding: 1rem 1.1rem; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); text-decoration: none !important; }
+.article-list a:hover { border-color: var(--accent); }
+.article-list b { color: var(--text); font-size: 1.05rem; }
+.article-list span { color: var(--muted); font-size: 0.9rem; }
+.contact-email { font: 700 1.3rem var(--mono); margin: 0.4rem 0 1.4rem; }
+
+/* "How this works" notes under each tool */
+.notes { width: 100%; max-width: 1320px; margin: 0 auto; padding: 0.5rem clamp(0.8rem, 3vw, 2rem) 2rem; }
+.notes > h2 { font-size: 1.2rem; margin-bottom: 0.8rem; }
+.notes-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 0.8rem; }
+.note { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 1rem; }
+.note h3 { font-size: 0.95rem; margin-bottom: 0.4rem; }
+.note p { margin: 0; color: #b9c1cc; font-size: 0.88rem; line-height: 1.6; }
