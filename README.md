@@ -1,6 +1,6 @@
 # Snap Theory: NFL betting research
 
-**Live at [snaptheory.app](https://snaptheory.app)** · contact: snaptheoryadmin@gmail.com · launch status and next steps: [LAUNCH.md](LAUNCH.md)
+**Live at [snaptheory.app](https://snaptheory.app)** · X: [@snaptheoryapp](https://x.com/snaptheoryapp) · contact: snaptheoryadmin@gmail.com · launch status and next steps: [LAUNCH.md](LAUNCH.md)
 
 Four tools, all running in the visitor's browser:
 
