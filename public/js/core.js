@@ -74,7 +74,8 @@ export async function initAds({ premium = false } = {}) {
     });
     return;
   }
-  if (!document.getElementById('adsbygoogle-js')) {
+  // the AdSense script is already in every page's <head> (Auto ads); only add it if it's missing
+  if (!document.getElementById('adsbygoogle-js') && !document.querySelector('script[src*="adsbygoogle.js"]')) {
     const sc = document.createElement('script');
     sc.id = 'adsbygoogle-js';
     sc.async = true;
