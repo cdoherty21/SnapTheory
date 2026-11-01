@@ -1,5 +1,7 @@
 # Snap Theory: NFL betting research
 
+**Live at [snaptheory.app](https://snaptheory.app)** · contact: snaptheoryadmin@gmail.com · launch status and next steps: [LAUNCH.md](LAUNCH.md)
+
 Four tools, all running in the visitor's browser:
 
 - **Backtester** (`index.html`): build a strategy (for example "home underdogs of 3+ after a loss", or "KC as an underdog vs DEN or LV") and see how it did against real closing lines: record, win rate vs break-even, units, ROI, max drawdown, a **luck check**, a profit chart, season and team breakdowns, the bet log, and **upcoming games that fit it now**.
@@ -35,16 +37,16 @@ The repo includes `wrangler.jsonc`, which tells Cloudflare everything: serve `pu
 1. Sign up at [dash.cloudflare.com](https://dash.cloudflare.com).
 2. Go to **Workers & Pages → Create → Import a repository** and pick your `snap-theory` repo. Keep the project name `snap-theory` (it must match `name` in `wrangler.jsonc`).
 3. Build settings: **Build command** empty, **Deploy command** `npx wrangler deploy`, **Non-production branch deploy command** `npx wrangler versions upload`. Turn on **builds for non-production branches** if you want a preview link on every pull request.
-4. Deploy. You'll get an address like `snap-theory.YOUR-NAME.workers.dev`, and the backtester works right away.
-5. Check that `https://YOUR-SITE/premium-data/nfl-full.json` shows **Not found** and `https://YOUR-SITE/api/config` shows `{"supabaseUrl":...}`. If `/api/config` shows a 404 page instead, the Worker script isn't running and premium data isn't protected.
+4. Deploy. You'll get an address like `snap-theory.YOUR-NAME.workers.dev`, and the backtester works right away. (This project's live address is **https://snaptheory.app**.)
+5. Check that `https://snaptheory.app/premium-data/nfl-full.json` shows **Not found** and `https://snaptheory.app/api/config` shows `{"supabaseUrl":...}`. If `/api/config` shows a 404 page instead, the Worker script isn't running and premium data isn't protected.
 
 ### 3. Supabase (accounts, saved strategies, waitlist)
 1. Create a free project at [supabase.com](https://supabase.com).
 2. Open **SQL Editor → New query**, paste all of `supabase/schema.sql`, and click **Run**. (Already set up from an earlier version? Run it again. It's safe to re-run and adds the alert columns.)
 3. Go to **Project Settings → API** and copy the **Project URL** and the **anon public** key.
-4. In Cloudflare, open your `snap-theory` Worker and go to **Settings → Variables and Secrets**. Add `SUPABASE_URL` and `SUPABASE_ANON_KEY` (as text variables; `keep_vars` in `wrangler.jsonc` stops deploys from wiping them).
+4. In Cloudflare, open your `snap-theory` Worker and go to **Settings → Variables and Secrets** (the section near the top, *not* the one inside **Build**, which the live site never sees). Add `SUPABASE_URL` and `SUPABASE_ANON_KEY` (as text variables; `keep_vars` in `wrangler.jsonc` stops deploys from wiping them).
 5. Click **Deploy** when saving the variables so they take effect right away.
-6. In Supabase, go to **Authentication → URL Configuration** and set **Site URL** to your `pages.dev` address (or your own domain).
+6. In Supabase, go to **Authentication → URL Configuration** and set **Site URL** to `https://snaptheory.app`.
 
 ### 4. Keep the data fresh (automatic)
 `.github/workflows/update-data.yml` rebuilds the game and player datasets from nflverse once a day and commits them only when something changed. Cloudflare redeploys automatically, using about 30 of the 500 free builds a month. In GitHub, set **Settings → Actions → General → Workflow permissions** to **Read and write**.
@@ -53,11 +55,11 @@ The repo includes `wrangler.jsonc`, which tells Cloudflare everything: serve `pu
 The same daily workflow emails users whose saved strategies match an upcoming game in the next 7 days. Each game is emailed once per strategy. Until you add the settings below, that step prints "Alerts not configured" and passes, so it never causes failed-run emails.
 1. Make a free account at [resend.com](https://resend.com) (3,000 emails a month), verify your domain, and create an API key.
 2. In Supabase, go to **Project Settings → API** and copy the **service_role** key. It bypasses row-level security, so only ever store it as a secret.
-3. In GitHub, go to **Settings → Secrets and variables → Actions**. Under **Secrets** add `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `RESEND_API_KEY` and `ALERT_FROM` (for example `Snap Theory <alerts@yourdomain.com>`). Under **Variables** add `SITE_URL` (for example `https://snaptheory.com`) so emails link back to the site.
+3. In GitHub, go to **Settings → Secrets and variables → Actions**. Under **Secrets** add `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `RESEND_API_KEY` and `ALERT_FROM` (for example `Snap Theory <alerts@yourdomain.com>`). Under **Variables** add `SITE_URL` = `https://snaptheory.app` so emails link back to the site.
 4. Test it: in **Actions → Update NFL data**, click **Run workflow**. To preview without sending anything, run `node scripts/send-alerts.mjs --dry-run` locally with the two Supabase values set.
 
 ### 5. Your own domain (optional)
-In Cloudflare, go to your Worker's **Settings → Domains & Routes → Add → Custom domain** to add, for example, `snaptheory.com`. Update the Supabase Site URL to match.
+In Cloudflare, go to your Worker's **Settings → Domains & Routes → Add → Custom domain** to add a domain. This project uses `snaptheory.app` and `www.snaptheory.app` (registered through Cloudflare). Every page has a canonical link and share image pointing at `https://snaptheory.app`; if the domain ever changes, search the `public/` folder for `snaptheory.app` and update the Supabase Site URL.
 
 ### 6. Ads
 Apply at [adsense.google.com](https://adsense.google.com) after filling in the `[DATE]` and `[CONTACT EMAIL]` placeholders in `public/privacy.html` and `public/terms.html`. When you're approved, add `ADSENSE_CLIENT` (and optionally `ADSENSE_SLOT`) under Cloudflare **Variables and Secrets**, redeploy, and paste Google's line into `public/ads.txt`. Premium users never see ads.
@@ -127,4 +129,4 @@ scripts/build-players.mjs  builds the player datasets (only refreshes recent sea
 scripts/send-alerts.mjs emails strategy alerts (run by the daily workflow)
 supabase/schema.sql     profiles, saved strategies (3-limit for free), alerts, waitlist
 ```
-To rename the site, search for "Snap Theory" across the files.
+To rename the site, search for "Snap Theory" across the files. The share image is `public/og.png`, made from `design/og-card.html` (open it in a browser at 1200×630 and screenshot it to change the image).
