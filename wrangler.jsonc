@@ -7,7 +7,7 @@
     "directory": "./public",
     "binding": "ASSETS",
     // Only these paths run the Worker script; everything else is a plain static file.
-    "run_worker_first": ["/api/*", "/premium-data/*"]
+    "run_worker_first": ["/api/*", "/premium-data/*", "/robots.txt", "/sitemap.xml"]
   },
   // Keep SUPABASE_URL, SUPABASE_ANON_KEY, ADSENSE_* set in the Cloudflare dashboard when deploying.
   "keep_vars": true,

@@ -2,6 +2,21 @@
 
 export const SITE_NAME = 'Snap Theory';
 
+// Remember where this visitor came from (?ref=reddit, or the site that linked here) for the waitlist.
+try {
+  const ref = new URLSearchParams(location.search).get('ref');
+  const from = document.referrer && new URL(document.referrer).host !== location.host ? new URL(document.referrer).host : '';
+  if (ref) sessionStorage.setItem('st-source', ref.slice(0, 40));
+  else if (from && !sessionStorage.getItem('st-source')) sessionStorage.setItem('st-source', from);
+} catch {}
+export function visitSource() {
+  try {
+    return sessionStorage.getItem('st-source') || 'direct';
+  } catch {
+    return 'direct';
+  }
+}
+
 let _config, _sb;
 
 export async function getConfig() {
@@ -12,7 +27,19 @@ export async function getConfig() {
   } catch {
     _config = {};
   }
+  loadAnalytics(_config.analyticsToken);
   return _config;
+}
+
+/** Cloudflare Web Analytics: page views and visitors, no cookies. Only loads when a token is configured. */
+function loadAnalytics(token) {
+  if (!token || document.getElementById('cf-analytics')) return;
+  const sc = document.createElement('script');
+  sc.id = 'cf-analytics';
+  sc.defer = true;
+  sc.src = 'https://static.cloudflareinsights.com/beacon.min.js';
+  sc.dataset.cfBeacon = JSON.stringify({ token });
+  document.head.appendChild(sc);
 }
 
 export async function getSupabase() {

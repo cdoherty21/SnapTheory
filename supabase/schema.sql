@@ -70,6 +70,8 @@ create table if not exists public.waitlist (
 alter table public.waitlist enable row level security;
 drop policy if exists "waitlist: anyone can join" on public.waitlist;
 create policy "waitlist: anyone can join" on public.waitlist for insert with check (true);
+-- Poll answers (features wanted, next sport, how they found us). The Google Sheet is the main copy.
+alter table public.waitlist add column if not exists details jsonb;
 
 -- ---------- Strategy alerts ----------
 -- Users switch alerts on per saved strategy. A daily GitHub Action (scripts/send-alerts.mjs) emails them

@@ -5,6 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Premium — Snap Theory</title>
   <meta name="description" content="Snap Theory is free. Premium adds every NFL season since 1999, situational filters, bankroll simulation, full bet logs and CSV export." />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Snap Theory" />
+  <meta property="og:title" content="Premium — Snap Theory" />
+  <meta property="og:description" content="Snap Theory is free. Premium adds every NFL season since 1999, situational filters, bankroll simulation, full bet logs and CSV export." />
+  <meta name="twitter:card" content="summary" />
+  <meta name="theme-color" content="#0b0d10" />
   <link rel="icon" href="favicon.svg" type="image/svg+xml" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -62,17 +68,34 @@
 
     <section class="card waitlist" id="waitlist">
       <h2>Get early access</h2>
-      <p class="muted">We'll email you once when Premium launches, with a founding-member discount.</p>
-      <form id="waitlist-form" class="stack">
-        <label>Email<input name="email" type="email" required autocomplete="email" /></label>
+      <p class="muted">Join the waitlist and we'll email you once when Premium launches, with founding-member pricing. Four quick questions help us build what you'd actually pay for.</p>
+      <form id="waitlist-form" class="stack" novalidate>
+        <label>Email<input name="email" type="email" required autocomplete="email" placeholder="you@example.com" /></label>
         <div class="field">
-          <span class="label">What would you pay per month?</span>
-          <div class="seg" id="wants">
-            <button type="button" data-v="$5">$5</button><button type="button" data-v="$10">$10</button><button type="button" data-v="$15">$15</button><button type="button" data-v="$20+">$20+</button>
+          <span class="label">1. What would you pay per month for Premium?</span>
+          <div class="chips multi wl-one" data-q="wants">
+            <button type="button" data-v="$5">$5</button><button type="button" data-v="$10">$10</button><button type="button" data-v="$15">$15</button><button type="button" data-v="$20">$20</button><button type="button" data-v="$30+">$30+</button><button type="button" data-v="Free only">I'd stick with free</button>
           </div>
         </div>
-        <button class="btn btn-primary btn-block" type="submit">Join waitlist</button>
+        <div class="field">
+          <span class="label">2. Which would you pay for? <span class="muted">(pick any)</span></span>
+          <div class="chips multi" data-q="features">
+            <button type="button" data-v="Every season since 1999">Every season since 1999</button><button type="button" data-v="Situational filters">Situational filters</button><button type="button" data-v="Strategy finder">Strategy finder</button><button type="button" data-v="Player prop splits">Player prop splits</button><button type="button" data-v="Email alerts">Email alerts</button><button type="button" data-v="No ads">No ads</button><button type="button" data-v="More sports">More sports</button>
+          </div>
+        </div>
+        <div class="field">
+          <span class="label">3. Which sport should we add next?</span>
+          <div class="chips multi wl-one" data-q="sport">
+            <button type="button" data-v="NBA">NBA</button><button type="button" data-v="MLB">MLB</button><button type="button" data-v="NHL">NHL</button><button type="button" data-v="College football">College football</button><button type="button" data-v="College basketball">College basketball</button><button type="button" data-v="Just NFL">Just NFL</button>
+          </div>
+        </div>
+        <label><span>4. How did you find Snap Theory? <span class="muted">(optional)</span></span>
+          <select name="heard"><option value="">Choose one</option><option>Search</option><option>Reddit</option><option>X / Twitter</option><option>TikTok</option><option>YouTube</option><option>A friend</option><option>Other</option></select>
+        </label>
+        <label class="hp" aria-hidden="true">Website<input name="website" tabindex="-1" autocomplete="off" /></label>
+        <button class="btn btn-primary btn-block" type="submit">Join the waitlist</button>
         <p class="form-msg" id="wl-msg" role="alert"></p>
+        <p class="fine">We'll only email you about Premium. No spam, and we never sell your email. <a href="privacy.html">Privacy</a></p>
       </form>
     </section>
   </main>

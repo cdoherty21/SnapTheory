@@ -9,6 +9,7 @@ export function onRequestGet({ env }) {
       supabaseAnonKey: env.SUPABASE_ANON_KEY || '',
       adsenseClient: env.ADSENSE_CLIENT || '',
       adsenseSlot: env.ADSENSE_SLOT || '',
+      analyticsToken: env.CF_ANALYTICS_TOKEN || '', // Cloudflare Web Analytics (free, cookie-free)
     },
     200,
     { 'Cache-Control': 'public, max-age=300' }
