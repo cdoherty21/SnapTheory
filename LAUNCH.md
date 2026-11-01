@@ -1,6 +1,6 @@
 # Launch checklist
 
-**Site:** https://snaptheory.app · **Contact / waitlist Gmail:** snaptheoryadmin@gmail.com · **Code:** github.com/cdoherty21/Snap_Theory (private)
+**Site:** https://snaptheory.app · **X:** [@snaptheoryapp](https://x.com/snaptheoryapp) · **Contact / waitlist Gmail:** snaptheoryadmin@gmail.com · **Code:** github.com/cdoherty21/Snap_Theory (private)
 
 ## Done ✅
 
@@ -13,6 +13,7 @@
 | ✅ | Waitlist + pricing poll saving to a Google Sheet, with confirmation emails | Google Sheet **Snap Theory waitlist** (in the Snap Theory Gmail's Drive) |
 | ✅ | Privacy and Terms pages with real date and contact email | `public/privacy.html`, `public/terms.html` |
 | ✅ | Search engines: sitemap, robots.txt, canonical links; share image for links | `https://snaptheory.app/sitemap.xml`, `public/og.png` |
+| ✅ | X account **@snaptheoryapp** (profile picture, banner, bio, first post); linked from every page's footer and share cards | `design/social/` has the images and post graphics |
 | ✅ | Repo private (Premium data no longer downloadable from GitHub) | GitHub → Settings |
 | ✅ | AdSense-ready content: About, Contact, Learn (5 guides), notes on every tool, full footer | `public/about.html`, `public/learn*.html`, `public/contact.html` |
 
