@@ -1,12 +1,16 @@
 // robots.txt and sitemap.xml, built from the address the site is served on, so they stay correct
 // on any domain without changes. Pages whose content changes with the daily data get that date as <lastmod>,
 // which tells search engines when to come back.
-const DATA_PAGES = ['/', '/week', '/props', '/systems', '/nfl-ats-records'];
+import { TEAMS, teamUrl } from '../public/js/teams.js';
+
+const TEAM_PAGES = Object.keys(TEAMS).map((t) => teamUrl(t));
+const DATA_PAGES = ['/', '/week', '/props', '/systems', '/nfl-ats-records', '/nfl-teams', ...TEAM_PAGES];
 const PAGES = [
   // [path, changefreq, priority]
   ['/', 'daily', '1.0'],
   ['/systems', 'daily', '0.9'],
   ['/nfl-ats-records', 'daily', '0.9'],
+  ['/nfl-teams', 'daily', '0.8'],
   ['/week', 'daily', '0.9'],
   ['/props', 'daily', '0.9'],
   ['/finder', 'weekly', '0.8'],
@@ -21,6 +25,7 @@ const PAGES = [
   ['/pricing', 'monthly', '0.6'],
   ['/privacy', 'yearly', '0.2'],
   ['/terms', 'yearly', '0.2'],
+  ...TEAM_PAGES.map((p) => [p, 'daily', '0.7']),
 ];
 const CONTENT_DATE = '2026-11-01'; // last edit of the written pages
 

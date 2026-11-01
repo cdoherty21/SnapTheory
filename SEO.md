@@ -7,7 +7,10 @@
 - **Keyword-targeted titles and descriptions** on every page; keyword-bearing headings on each tool.
 - **Structured data:** Organization + WebSite (brand name, logo, X profile) on the home page; WebApplication on each tool; Article + breadcrumbs on every guide and data page; Dataset on ATS records.
 - **Icons:** favicon.ico, 48/192/512 PNG, Apple touch icon, web app manifest (Google shows the icon next to the site name in results).
-- **Two daily-updated data pages** with real, crawlable tables: **/systems** (17 NFL betting systems since 1999) and **/nfl-ats-records** (all 32 teams ATS and over/under, this season and since 1999). Rebuilt by the daily data job, so Google sees fresh content.
+- **Daily-updated data pages** with real, crawlable tables, rebuilt by the daily data job so Google sees fresh content:
+  - **/systems:** 17 NFL betting systems since 1999
+  - **/nfl-ats-records:** all 32 teams ATS and over/under, this season and since 1999
+  - **/nfl-teams** plus **32 team pages** (`/teams/buffalo-bills` …): each team's ATS and over/under record this season and since 1999, situational splits, every season, game log and next game. Linked from the ATS table, This Week and every footer.
 - **Sitemap** with last-modified dates (data pages update daily), robots.txt, a real 404 page.
 - **Internal links:** footer on every page links About, Learn, Systems, ATS records, Contact, Premium, Privacy, Terms and the X account.
 
@@ -29,6 +32,7 @@ This is how you tell Google the site exists and see what people search to find i
 2. Choose **Import from Google Search Console** → allow → select snaptheory.app. Done.
 
 ### 3. Links from other sites (ongoing): what moves the competitive rankings
+**Copy-ready texts and screenshots for every listing are in `design/listings/LISTINGS.md`.**
 Each listing below is free, takes about 10 minutes, and gives Google another trusted link to snaptheory.app:
 - **Product Hunt** (launch Tue–Thu 12:01am PT; Claude can write it)
 - **AlternativeTo** (list it as an alternative to sports betting analytics tools)
@@ -43,5 +47,5 @@ Each listing below is free, takes about 10 minutes, and gives Google another tru
 - Search `site:snaptheory.app` on Google to see what's indexed.
 
 ## Keep it growing
-- Every new Learn guide or data page targets new searches. Good next pages: one page per team (`/teams/bills`: ATS history, splits, trends), weekly "NFL Week N betting trends" recaps, and a "best NFL player props this week" page from the trend finder.
+- Every new Learn guide or data page targets new searches. Good next pages: weekly "NFL Week N betting trends" recaps, a "best NFL player props this week" page from the trend finder, and head-to-head matchup pages ("Bills vs Ravens ATS history").
 - Keep the site fast and the content accurate; both matter for ranking.

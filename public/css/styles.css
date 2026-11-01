@@ -443,3 +443,7 @@ details.menu > summary::-webkit-details-marker { display: none; }
 .seo-tbl tr[id] { scroll-margin-top: 80px; }
 .seo-tbl td:first-child { font-family: var(--body); }
 .seo-tbl td:first-child .muted { font-family: var(--body); }
+.doc .next-game { margin: 1.2rem 0 0.4rem; }
+.doc .next-game a:last-child { display: inline-block; margin-top: 0.3rem; }
+.team-link { color: inherit; text-decoration: none !important; }
+.team-link:hover b { color: var(--accent); }

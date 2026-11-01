@@ -2,6 +2,7 @@
 import { getConfig, initAds, $, $$, esc } from './core.js';
 import { runBacktest, normalizeConfig, encodeConfig } from './engine.js';
 import { PRESETS } from './presets.js';
+import { TEAMS, franchise, teamUrl } from './teams.js';
 import { initSession, renderAccountMenu, loadGames, fmtDay, fmtOdds, pct } from './session.js';
 
 const S = { sess: null, games: [], meta: null, season: null, week: null, systems: [], showLosing: false };
@@ -117,7 +118,7 @@ function card(g, plays) {
   }
   const row = (team, home, tr) => `
     <tr>
-      <td><b class="team">${esc(team)}</b> <span class="muted small">${tr.su}</span>${done ? ` <b class="mono score">${home ? g.hs : g.as}</b>` : ''}</td>
+      <td><a class="team-link" href="${teamUrl(team) || '/nfl-teams'}" title="${esc(TEAMS[franchise(team)] || team)} ATS trends"><b class="team">${esc(team)}</b></a> <span class="muted small">${tr.su}</span>${done ? ` <b class="mono score">${home ? g.hs : g.as}</b>` : ''}</td>
       <td class="mono">${spreadTxt(home)}</td>
       <td class="mono muted">${ml(home)}</td>
       <td class="mono">${tr.ats}</td>

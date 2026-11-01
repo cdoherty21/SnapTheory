@@ -1,10 +1,13 @@
 // Builds the data-driven SEO pages from the full dataset. Run after build-data.mjs (the daily workflow does).
 //   public/systems.html          records of popular NFL betting systems since 1999
 //   public/nfl-ats-records.html  every team's ATS and over/under record, this season and since 1999
+//   public/nfl-teams.html        index of the team pages
+//   public/teams/<team>.html     one page per team: ATS/over-under records, splits, every season, game log, next game
 //   public/404.html              not-found page
 // The page shell (head tags, menu, footer) is copied from public/about.html so these pages always match the site.
 import fs from 'node:fs';
 import { unpack, runBacktest, encodeConfig, normalizeConfig } from '../public/js/engine.js';
+import { TEAMS, franchise, teamUrl, teamSlug } from '../public/js/teams.js';
 
 const SITE = 'https://snaptheory.app';
 const PUB = new URL('../public/', import.meta.url);
@@ -28,12 +31,13 @@ function page({ path, title, desc, main, ld = [], noindex = false, wide = false 
     .replace(/<meta property="og:url" content=".*?" \/>/, `<meta property="og:url" content="${SITE}${path}" />`)
     .replace(/<link rel="canonical" href=".*?" \/>/, `<link rel="canonical" href="${SITE}${path}" />`)
     .replace(/\s*<script type="application\/ld\+json">.*?<\/script>/s, '')
-    .replace(/<main class="doc">.*<\/main>/s, `<main class="doc${wide ? ' doc-wide' : ''}">\n${main}\n  </main>`);
+    .replace(/<main class="doc">.*<\/main>/s, `<main class="doc${wide ? ' doc-wide' : ''}">\n${main}\n  </main>`)
+    .replace(/(href|src)="(css|js|icons)\//g, '$1="/$2/'); // absolute: works from /teams/... and any 404 path
   if (noindex) s = s.replace('<meta name="viewport"', '<meta name="robots" content="noindex" />\n  <meta name="viewport"');
   if (ld.length) s = s.replace('</head>', `  <script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@graph': [ORG, ...ld] })}</script>\n</head>`);
   return s;
 }
-const crumbs = (path, name) => ({ '@type': 'BreadcrumbList', itemListElement: [{ '@type': 'ListItem', position: 1, name: 'Home', item: `${SITE}/` }, { '@type': 'ListItem', position: 2, name, item: `${SITE}${path}` }] });
+const crumbs = (...levels) => ({ '@type': 'BreadcrumbList', itemListElement: [['/', 'Home'], ...levels].map(([path, name], i) => ({ '@type': 'ListItem', position: i + 1, name, item: `${SITE}${path}` })) });
 
 // ---------------------------------------------------------------- helpers
 const pct = (x) => (x == null ? '—' : `${(x * 100).toFixed(1)}%`);
@@ -100,9 +104,8 @@ ${sysTable}
     <p class="small muted">Data: <a href="https://github.com/nflverse" rel="noopener">nflverse</a>. Spread and total bets before 2006 are graded at -110. Snap Theory is a research site; we don't take bets or sell picks. 21+.</p>`;
 
 // ---------------------------------------------------------------- 2. ATS records
-const TEAM = { ARI: 'Arizona Cardinals', ATL: 'Atlanta Falcons', BAL: 'Baltimore Ravens', BUF: 'Buffalo Bills', CAR: 'Carolina Panthers', CHI: 'Chicago Bears', CIN: 'Cincinnati Bengals', CLE: 'Cleveland Browns', DAL: 'Dallas Cowboys', DEN: 'Denver Broncos', DET: 'Detroit Lions', GB: 'Green Bay Packers', HOU: 'Houston Texans', IND: 'Indianapolis Colts', JAX: 'Jacksonville Jaguars', KC: 'Kansas City Chiefs', LA: 'Los Angeles Rams', LAC: 'Los Angeles Chargers', LV: 'Las Vegas Raiders', MIA: 'Miami Dolphins', MIN: 'Minnesota Vikings', NE: 'New England Patriots', NO: 'New Orleans Saints', NYG: 'New York Giants', NYJ: 'New York Jets', PHI: 'Philadelphia Eagles', PIT: 'Pittsburgh Steelers', SEA: 'Seattle Seahawks', SF: 'San Francisco 49ers', TB: 'Tampa Bay Buccaneers', TEN: 'Tennessee Titans', WAS: 'Washington Commanders' };
-const FRANCHISE = { OAK: 'LV', SD: 'LAC', STL: 'LA' }; // relocated teams count toward the current franchise
-const fr = (t) => FRANCHISE[t] || t;
+const TEAM = TEAMS;
+const fr = franchise; // relocated teams count toward the current franchise
 
 function teamRecords(filter) {
   const T = {};
@@ -137,7 +140,7 @@ function atsTable(T, idPrefix) {
   return `<div class="table-wrap"><table class="tbl seo-tbl">
       <thead><tr><th>Team</th><th>Straight up</th><th>ATS</th><th>ATS %</th><th>Home ATS</th><th>Away ATS</th><th>As favorite</th><th>As underdog</th><th>Over–under</th></tr></thead>
       <tbody>${atsRows(T).map(([t, r]) => `
-        <tr id="${idPrefix}${t.toLowerCase()}"><td><b>${esc(TEAM[t])}</b> <span class="muted small">${t}</span></td><td class="mono">${wl(r.su)}</td><td class="mono"><b>${wl(r.ats)}</b></td><td class="mono ${rate(r.ats) >= 0.5 ? 'pos' : 'neg'}">${pct(rate(r.ats))}</td><td class="mono">${wl(r.home)}</td><td class="mono">${wl(r.away)}</td><td class="mono">${wl(r.fav)}</td><td class="mono">${wl(r.dog)}</td><td class="mono">${wl(r.ou)}</td></tr>`).join('')}
+        <tr id="${idPrefix}${t.toLowerCase()}"><td><a href="${teamUrl(t)}"><b>${esc(TEAM[t])}</b></a> <span class="muted small">${t}</span></td><td class="mono">${wl(r.su)}</td><td class="mono"><b>${wl(r.ats)}</b></td><td class="mono ${rate(r.ats) >= 0.5 ? 'pos' : 'neg'}">${pct(rate(r.ats))}</td><td class="mono">${wl(r.home)}</td><td class="mono">${wl(r.away)}</td><td class="mono">${wl(r.fav)}</td><td class="mono">${wl(r.dog)}</td><td class="mono">${wl(r.ou)}</td></tr>`).join('')}
       </tbody></table></div>`;
 }
 const cur = teamRecords((g) => g.s === SEASON);
@@ -194,14 +197,157 @@ out('systems.html', page({
   title: `NFL Betting Systems: Records Since 1999 | Snap Theory`,
   desc: `How popular NFL betting systems have done against closing lines since 1999: home underdogs, wind unders, road dogs and more. Records, ROI and luck checks, updated daily.`,
   main: systemsMain,
-  ld: [{ '@type': 'Article', headline: 'NFL betting systems: records since 1999', url: `${SITE}/systems`, image: `${SITE}/og.png`, dateModified: UPDATED, datePublished: '2026-11-01', author: { '@id': `${SITE}/#org` }, publisher: { '@id': `${SITE}/#org` } }, crumbs('/systems', 'NFL betting systems')],
+  ld: [{ '@type': 'Article', headline: 'NFL betting systems: records since 1999', url: `${SITE}/systems`, image: `${SITE}/og.png`, dateModified: UPDATED, datePublished: '2026-11-01', author: { '@id': `${SITE}/#org` }, publisher: { '@id': `${SITE}/#org` } }, crumbs(['/systems', 'NFL betting systems'])],
 }));
 out('nfl-ats-records.html', page({
   path: '/nfl-ats-records', wide: true,
   title: `NFL ATS Records ${SEASON}: Every Team vs the Spread | Snap Theory`,
   desc: `Every NFL team's ${SEASON} record against the spread and over/under, home and away, as favorite and underdog, plus ATS records since 1999. Updated daily.`,
   main: atsMain,
-  ld: [{ '@type': 'Dataset', name: `NFL ATS records ${SEASON}`, description: `Every NFL team's record against the spread and over/under, ${SEASON} season and since 1999, graded against closing lines.`, url: `${SITE}/nfl-ats-records`, dateModified: UPDATED, temporalCoverage: `1999/${SEASON + 1}`, creator: { '@id': `${SITE}/#org` }, license: 'https://creativecommons.org/licenses/by/4.0/', isBasedOn: 'https://github.com/nflverse/nfldata' }, crumbs('/nfl-ats-records', 'NFL ATS records')],
+  ld: [{ '@type': 'Dataset', name: `NFL ATS records ${SEASON}`, description: `Every NFL team's record against the spread and over/under, ${SEASON} season and since 1999, graded against closing lines.`, url: `${SITE}/nfl-ats-records`, dateModified: UPDATED, temporalCoverage: `1999/${SEASON + 1}`, creator: { '@id': `${SITE}/#org` }, license: 'https://creativecommons.org/licenses/by/4.0/', isBasedOn: 'https://github.com/nflverse/nfldata' }, crumbs(['/nfl-ats-records', 'NFL ATS records'])],
 }));
 out('404.html', page({ path: '/404', title: 'Page not found | Snap Theory', desc: 'This page could not be found.', main: notFound, noindex: true }));
 console.log(`systems: ${sysRows.length} (${profitable} profitable) · ATS: ${Object.keys(cur).length} teams ${SEASON}, ${Object.keys(allTime).length} all-time · data through ${UPDATED}`);
+
+// ---------------------------------------------------------------- 4. team pages
+const z = () => ({ w: 0, l: 0, p: 0 });
+const tally = (o, x) => { if (x > 0) o.w++; else if (x < 0) o.l++; else o.p++; };
+const res = (x) => (x > 0 ? 'W' : x < 0 ? 'L' : 'P');
+const fmtDay = (d) => new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
+const fmtLong = (d) => new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', timeZone: 'UTC' });
+const fmtTime = (t) => { if (!t) return ''; const [h, m] = t.split(':').map(Number); return `${((h + 11) % 12) + 1}:${String(m).padStart(2, '0')}${h >= 12 ? 'pm' : 'am'} ET`; };
+const spreadTxt = (x) => (x == null ? '—' : x === 0 ? 'PK' : x > 0 ? `+${x}` : `${x}`);
+const nick = (t) => TEAM[t].split(' ').at(-1);
+
+/** Every game for a franchise, from that team's point of view. */
+function teamGames(T) {
+  return games
+    .filter((g) => fr(g.h) === T || fr(g.a) === T)
+    .sort((a, b) => a.d.localeCompare(b.d))
+    .map((g) => {
+      const home = fr(g.h) === T;
+      const opp = fr(home ? g.a : g.h);
+      const done = g.hs != null;
+      const pf = home ? g.hs : g.as, pa = home ? g.as : g.hs;
+      const spread = g.sl == null ? null : home ? -g.sl : g.sl;
+      return {
+        g, home, opp, done, pf, pa, spread, neutral: !!g.n,
+        su: done ? pf - pa : null,
+        ats: done && spread != null ? pf - pa + spread : null,
+        ou: done && g.tl != null ? g.hs + g.as - g.tl : null,
+        prime: !!g.tm && Number(g.tm.slice(0, 2)) >= 19,
+      };
+    });
+}
+function splits(list) {
+  const r = { n: 0, su: z(), ats: z(), ou: z(), pf: 0, pa: 0 };
+  for (const x of list) {
+    if (!x.done) continue;
+    r.n++; r.pf += x.pf; r.pa += x.pa;
+    tally(r.su, x.su);
+    if (x.ats != null) tally(r.ats, x.ats);
+    if (x.ou != null) tally(r.ou, x.ou);
+  }
+  return r;
+}
+const atsPct = (o) => pct(rate(o));
+const resChip = (x, labels = { W: 'W', L: 'L', P: 'P' }) => (x == null ? '—' : `<span class="res res-${res(x)}">${labels[res(x)]}</span>`);
+
+function teamPage(T) {
+  const name = TEAM[T], all = teamGames(T);
+  const season = all.filter((x) => x.g.s === SEASON);
+  const S = splits(season), A = splits(all);
+  const next = all.find((x) => !x.done && x.g.s === SEASON);
+  const backtest = (cfg) => `/#s=${encodeConfig(normalizeConfig({ teams: [T], ...cfg }, false))}`;
+  const cut = (f) => [splits(season.filter(f)), splits(all.filter(f))];
+  const SPLITS = [
+    ['All games', () => true],
+    ['Home', (x) => x.home && !x.neutral],
+    ['Away', (x) => !x.home && !x.neutral],
+    ['As favorite', (x) => x.spread != null && x.spread < 0],
+    ['As underdog', (x) => x.spread != null && x.spread > 0],
+    ['Divisional games', (x) => x.g.div === 1],
+    ['Primetime (7pm ET+)', (x) => x.prime],
+    ['Playoffs', (x) => x.g.t === 'P'],
+  ].map(([label, f]) => [label, ...cut(f)]);
+  const home = splits(all.filter((x) => x.home && !x.neutral)), dog = splits(all.filter((x) => x.spread > 0)), fav = splits(all.filter((x) => x.spread < 0));
+
+  // Written summary: what a fan searching "<team> ATS record" wants to know, in sentences.
+  const parts = [];
+  if (S.n) parts.push(`The ${name} are <b>${wl(S.su)}</b> straight up and <b>${wl(S.ats)}</b> against the spread (${atsPct(S.ats)}) in ${SEASON}, and the over is ${wl(S.ou)} in their games.`);
+  else parts.push(`The ${name} haven't played a ${SEASON} game yet in our data.`);
+  parts.push(`Since 1999, the ${nick(T)} are <b>${wl(A.ats)}</b> ATS (${atsPct(A.ats)}): ${wl(home.ats)} at home, ${wl(fav.ats)} as a favorite and ${wl(dog.ats)} as an underdog.`);
+  const bestSeason = [...new Set(all.map((x) => x.g.s))].map((y) => [y, splits(all.filter((x) => x.g.s === y))]).filter(([, r]) => r.n).sort((a, b) => (rate(b[1].ats) ?? 0) - (rate(a[1].ats) ?? 0))[0];
+  if (bestSeason) parts.push(`Their best ATS season was ${bestSeason[0]} at ${wl(bestSeason[1].ats)}.`);
+
+  const nextHtml = next ? `
+    <div class="callout next-game"><b>Next game:</b> ${next.home ? 'vs' : '@'} <a href="${teamUrl(next.opp)}">${esc(TEAM[next.opp])}</a>, ${fmtLong(next.g.d)}${next.g.tm ? `, ${fmtTime(next.g.tm)}` : ''}. ${next.spread != null ? `${esc(nick(T))} ${spreadTxt(next.spread)}, total ${next.g.tl ?? '—'}.` : 'Line not posted yet.'}
+    <a href="${backtest({ side: next.home ? 'home' : 'away', opps: [next.opp] })}">Backtest ${esc(nick(T))} ${next.home ? 'at home' : 'on the road'} vs ${esc(nick(next.opp))} →</a></div>` : '';
+
+  const splitTable = `<div class="table-wrap"><table class="tbl seo-tbl">
+      <thead><tr><th>Situation</th><th>${SEASON} ATS</th><th>${SEASON} O/U</th><th>Since 1999 ATS</th><th>ATS %</th><th>Since 1999 O/U</th></tr></thead>
+      <tbody>${SPLITS.map(([label, s, a]) => `
+        <tr><td>${label}</td><td class="mono">${s.n ? wl(s.ats) : '—'}</td><td class="mono">${s.n ? wl(s.ou) : '—'}</td><td class="mono"><b>${a.n ? wl(a.ats) : '—'}</b></td><td class="mono ${rate(a.ats) >= 0.5 ? 'pos' : 'neg'}">${a.n ? atsPct(a.ats) : '—'}</td><td class="mono">${a.n ? wl(a.ou) : '—'}</td></tr>`).join('')}
+      </tbody></table></div>`;
+
+  const logTable = season.length ? `<div class="table-wrap"><table class="tbl seo-tbl">
+      <thead><tr><th>Week</th><th>Date</th><th>Opponent</th><th>Spread</th><th>Total</th><th>Result</th><th>ATS</th><th>O/U</th></tr></thead>
+      <tbody>${season.map((x) => `
+        <tr><td class="mono">${x.g.t === 'P' ? 'Playoffs' : x.g.w}</td><td class="mono muted">${fmtDay(x.g.d)}</td><td>${x.home ? 'vs' : '@'} <a href="${teamUrl(x.opp)}">${esc(TEAM[x.opp])}</a></td><td class="mono">${spreadTxt(x.spread)}</td><td class="mono">${x.g.tl ?? '—'}</td>
+        <td class="mono">${x.done ? `${res(x.su)} ${x.pf}–${x.pa}` : `<span class="muted">${fmtTime(x.g.tm) || 'upcoming'}</span>`}</td><td>${resChip(x.ats)}</td><td>${resChip(x.ou, { W: 'Over', L: 'Under', P: 'Push' })}</td></tr>`).join('')}
+      </tbody></table></div>` : `<p class="muted">No ${SEASON} games yet.</p>`;
+
+  const years = [...new Set(all.map((x) => x.g.s))].sort((a, b) => b - a);
+  const seasonsTable = `<div class="table-wrap"><table class="tbl seo-tbl">
+      <thead><tr><th>Season</th><th>Straight up</th><th>ATS</th><th>ATS %</th><th>Over–under</th><th>Points per game</th></tr></thead>
+      <tbody>${years.map((y) => { const r = splits(all.filter((x) => x.g.s === y)); return r.n ? `
+        <tr><td class="mono">${y}</td><td class="mono">${wl(r.su)}</td><td class="mono"><b>${wl(r.ats)}</b></td><td class="mono ${rate(r.ats) >= 0.5 ? 'pos' : 'neg'}">${atsPct(r.ats)}</td><td class="mono">${wl(r.ou)}</td><td class="mono">${(r.pf / r.n).toFixed(1)}–${(r.pa / r.n).toFixed(1)}</td></tr>` : ''; }).join('')}
+      </tbody></table></div>`;
+
+  const main = `    <p class="crumbs small"><a href="/">Home</a> / <a href="/nfl-teams">NFL teams</a> / ${esc(name)}</p>
+    <h1>${esc(name)} ATS record &amp; betting trends ${SEASON}</h1>
+    <p class="lead">${parts.join(' ')}</p>
+${nextHtml}
+    <h2>${esc(name)} ${SEASON} game log</h2>
+${logTable}
+    <h2>${esc(nick(T))} against the spread by situation</h2>
+${splitTable}
+    <h2>${esc(name)} ATS record by season since 1999</h2>
+${seasonsTable}
+    <h2>Test a ${esc(nick(T))} betting angle</h2>
+    <p>Records like these are a starting point, not a prediction: short-term ATS streaks swing a lot by chance. Test an idea over more games in the backtester: <a href="${backtest({ side: 'home' })}">${esc(nick(T))} at home</a>, <a href="${backtest({ side: 'away' })}">${esc(nick(T))} on the road</a>, <a href="${backtest({ side: 'home', line: [0.5, null] })}">${esc(nick(T))} as a home underdog</a>, or compare every team on the <a href="/nfl-ats-records#${T.toLowerCase()}">NFL ATS records</a> page. For player props, see <a href="/props">player prop hit rates</a>.</p>
+    <p class="small muted">Graded against closing lines (<a href="https://github.com/nflverse" rel="noopener">nflverse</a> data), games through ${updatedText}, updated daily.${Object.entries({ OAK: 'LV', SD: 'LAC', STL: 'LA' }).filter(([, v]) => v === T).map(([k]) => ` Includes the franchise's seasons as ${k}.`).join('')} Snap Theory is a research site; we don't take bets or sell picks. 21+.</p>`;
+
+  const path = teamUrl(T);
+  return page({
+    path, wide: true, main,
+    title: `${name} ATS Record ${SEASON} & Betting Trends | Snap Theory`,
+    desc: `${name} against the spread: ${S.n ? `${wl(S.ats)} ATS and ${wl(S.ou)} over/under in ${SEASON}, ` : ''}home/away and favorite/underdog splits, game log and every season since 1999. Updated daily.`,
+    ld: [{ '@type': 'SportsTeam', name, sport: 'American football', url: `${SITE}${path}`, memberOf: { '@type': 'SportsOrganization', name: 'National Football League', alternateName: 'NFL' } }, crumbs(['/nfl-teams', 'NFL teams'], [path, name])],
+  });
+}
+
+fs.mkdirSync(new URL('teams/', PUB), { recursive: true });
+for (const T of Object.keys(TEAM)) out(`teams/${teamSlug(T)}.html`, teamPage(T));
+
+// ---------------------------------------------------------------- 5. teams index
+const idxRows = Object.keys(TEAM).sort((a, b) => TEAM[a].localeCompare(TEAM[b])).map((T) => {
+  const s = splits(teamGames(T).filter((x) => x.g.s === SEASON));
+  return `
+        <tr><td><a href="${teamUrl(T)}"><b>${esc(TEAM[T])}</b></a></td><td class="mono">${s.n ? wl(s.su) : '—'}</td><td class="mono"><b>${s.n ? wl(s.ats) : '—'}</b></td><td class="mono">${s.n ? wl(s.ou) : '—'}</td><td><a href="${teamUrl(T)}">ATS trends →</a></td></tr>`;
+}).join('');
+out('nfl-teams.html', page({
+  path: '/nfl-teams', wide: true,
+  title: `NFL Team Betting Records & ATS Trends ${SEASON} | Snap Theory`,
+  desc: `Betting records for all 32 NFL teams: ${SEASON} ATS and over/under records, splits and every season since 1999. Pick a team for its full trends page.`,
+  main: `    <p class="crumbs small"><a href="/">Home</a> / NFL teams</p>
+    <h1>NFL team betting records &amp; ATS trends</h1>
+    <p class="lead">Pick a team for its full betting profile: record against the spread and the total this season and since 1999, home/away and favorite/underdog splits, game log and next game. Updated daily. Games through ${updatedText}.</p>
+    <div class="table-wrap"><table class="tbl seo-tbl">
+      <thead><tr><th>Team</th><th>${SEASON} straight up</th><th>${SEASON} ATS</th><th>${SEASON} over–under</th><th></th></tr></thead>
+      <tbody>${idxRows}
+      </tbody></table></div>
+    <p>Want every team side by side, with home/away and favorite/underdog splits? See the <a href="/nfl-ats-records">NFL ATS records</a> table.</p>`,
+  ld: [{ '@type': 'CollectionPage', name: 'NFL team betting records', url: `${SITE}/nfl-teams`, publisher: { '@id': `${SITE}/#org` } }, crumbs(['/nfl-teams', 'NFL teams'])],
+}));
+console.log(`teams: ${Object.keys(TEAM).length} pages + index`);
