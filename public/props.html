@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>NFL player prop research: hit rates, splits and trends | Snap Theory</title>
+  <meta name="description" content="How often has a player gone over a prop line? Free NFL player prop hit rates, game logs, matchup ranks, splits and a trend finder." />
+  <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body data-loading>
+  <header class="topbar">
+    <a class="logo" href="index.html"><span class="logo-mark">ST</span>Snap Theory</a>
+    <nav class="nav">
+      <a href="week.html">This Week</a>
+      <a href="index.html">Backtester</a>
+      <a href="props.html" class="active">Player Props</a>
+      <a href="finder.html">Finder</a>
+      <a href="pricing.html">Premium</a>
+    </nav>
+    <div id="account-slot"></div>
+  </header>
+
+  <section class="intro">
+    <h1>Will he hit the over?</h1>
+    <p>Pick a player, a stat and a line. See how often he's cleared it, how he does in this kind of game, and how soft his next matchup is.</p>
+  </section>
+
+  <div class="workspace">
+    <aside class="builder card" id="prop-builder">
+      <div class="tabs" role="tablist">
+        <button class="tab active" type="button" data-view="player">Player</button>
+        <button class="tab" type="button" data-view="finder">Trend finder</button>
+      </div>
+
+      <div class="group">
+        <div class="field" data-only-view="player">
+          <span class="label">Player</span>
+          <div class="combo">
+            <input id="player-search" type="search" placeholder="Search players…" autocomplete="off" aria-label="Search players" />
+            <div class="combo-list" id="player-list" role="listbox" hidden></div>
+          </div>
+        </div>
+        <div class="field">
+          <span class="label">Stat</span>
+          <select id="stat"></select>
+        </div>
+        <div class="field">
+          <span class="label">Line</span>
+          <div class="grid2">
+            <input id="line" type="number" step="0.5" inputmode="decimal" aria-label="Prop line" />
+            <div class="seg" id="side"><button data-v="over" class="active">Over</button><button data-v="under">Under</button></div>
+          </div>
+          <p class="hint" id="line-hint">Defaults to his recent median. Type the book's number.</p>
+        </div>
+        <div class="field">
+          <span class="label">Your price (optional)</span>
+          <input id="price" type="number" inputmode="numeric" placeholder="-110" aria-label="Odds you can get" />
+          <p class="hint">American odds. We compare it with the hit rate.</p>
+        </div>
+      </div>
+
+      <div class="group">
+        <h3>Sample</h3>
+        <div class="field">
+          <span class="label">Games</span>
+          <div class="seg seg-sm" id="window">
+            <button data-v="5">Last 5</button><button data-v="10" class="active">Last 10</button><button data-v="season">This season</button><button data-v="all">All</button>
+          </div>
+        </div>
+        <div class="field">
+          <span class="label">Seasons</span>
+          <div class="range">
+            <select id="season-from" aria-label="From season"></select><span>to</span><select id="season-to" aria-label="To season"></select>
+          </div>
+          <p class="hint" id="season-hint"></p>
+        </div>
+        <div class="field" data-only-view="finder">
+          <span class="label">Position</span>
+          <div class="seg seg-sm" id="pos">
+            <button data-v="any" class="active">Any</button><button data-v="QB">QB</button><button data-v="RB">RB</button><button data-v="WR">WR</button><button data-v="TE">TE</button>
+          </div>
+        </div>
+        <div class="field" data-only-view="finder">
+          <span class="label">Minimum games</span>
+          <input id="min-games" type="number" min="1" value="5" />
+        </div>
+      </div>
+
+      <div class="group premium-group" id="split-group" data-only-view="player">
+        <h3>Situation filters <span class="pro-tag">Premium</span></h3>
+        <div class="lock-cover" id="split-lock" hidden>
+          <button type="button" class="btn btn-primary btn-sm" data-upsell>🔒 Unlock situation filters</button>
+        </div>
+        <div class="premium-fields">
+          <div class="field">
+            <span class="label">Playing at</span>
+            <div class="seg seg-sm" data-f="venue"><button data-v="any" class="active">Any</button><button data-v="home">Home</button><button data-v="away">Away</button></div>
+          </div>
+          <div class="field">
+            <span class="label">His team is</span>
+            <div class="seg seg-sm" data-f="role"><button data-v="any" class="active">Any</button><button data-v="fav">Favored</button><button data-v="dog">Underdog</button></div>
+          </div>
+          <div class="field">
+            <span class="label">Opponent</span>
+            <select data-f="opp"><option value="">Any opponent</option></select>
+          </div>
+          <div class="field">
+            <span class="label">Teammate</span>
+            <div class="grid2">
+              <select data-f="mate"><option value="">Any</option></select>
+              <div class="seg seg-sm" data-f="mateIn"><button data-v="with" class="active">With</button><button data-v="without">Without</button></div>
+            </div>
+            <p class="hint">"Without" = games where the teammate recorded no stats (usually out).</p>
+          </div>
+          <div class="field">
+            <span class="label">Game total</span>
+            <div class="range"><input data-f="total" data-i="0" type="number" step="0.5" placeholder="min" /><span>to</span><input data-f="total" data-i="1" type="number" step="0.5" placeholder="max" /></div>
+          </div>
+          <div class="field">
+            <span class="label">Divisional game</span>
+            <div class="seg seg-sm" data-f="div"><button data-v="any" class="active">Any</button><button data-v="yes">Yes</button><button data-v="no">No</button></div>
+          </div>
+          <div class="field">
+            <span class="label">Stadium</span>
+            <div class="seg seg-sm" data-f="roof"><button data-v="any" class="active">Any</button><button data-v="indoor">Dome/closed</button><button data-v="outdoors">Outdoors</button></div>
+          </div>
+          <div class="field">
+            <span class="label">Wind (mph)</span>
+            <div class="range"><input data-f="wind" data-i="0" type="number" min="0" placeholder="min" /><span>to</span><input data-f="wind" data-i="1" type="number" min="0" placeholder="max" /></div>
+          </div>
+        </div>
+      </div>
+
+      <button class="link-btn reset" type="button" id="reset-btn">Reset filters</button>
+    </aside>
+
+    <!-- ================= PLAYER VIEW ================= -->
+    <main class="results" id="player-view">
+      <div class="results-head">
+        <div class="player-head">
+          <img id="p-img" alt="" width="64" height="64" hidden onerror="this.hidden=true" />
+          <div>
+            <h2 id="p-title">Player</h2>
+            <p class="muted small" id="p-desc"></p>
+          </div>
+        </div>
+        <div class="actions">
+          <button class="btn btn-ghost btn-sm" id="share-btn" type="button">Share</button>
+        </div>
+      </div>
+
+      <div id="p-verdict" class="verdict"></div>
+      <div class="tiles" id="p-tiles"></div>
+
+      <section class="card" id="next-card" hidden>
+        <div class="card-head"><h3>Next game</h3><span class="muted small" id="next-when"></span></div>
+        <div id="next-body"></div>
+      </section>
+
+      <section class="card chart-card">
+        <div class="card-head"><h3>Game log</h3><span class="muted small" id="p-chart-sub"></span></div>
+        <div class="chart" id="p-chart"></div>
+      </section>
+
+      <div class="ad-slot ad-wide" hidden></div>
+
+      <section class="card">
+        <div class="card-head"><h3>Splits</h3><span class="pro-tag" id="splits-pro">Premium</span></div>
+        <div class="table-wrap" id="splits-wrap"></div>
+      </section>
+
+      <section class="card">
+        <div class="card-head"><h3>Every game</h3><span class="muted small" id="log-sub"></span></div>
+        <div class="table-wrap"><table class="tbl" id="p-log"></table></div>
+      </section>
+
+      <p class="method muted small">
+        Hit rate counts overs (or unders) out of games he recorded a stat, pushes excluded. "Fair odds" is the price that hit rate would justify; it is not a projection.
+        Small samples swing a lot: 7 of 10 is a hint, not proof. Data: <a href="https://github.com/nflverse" rel="noopener">nflverse</a> weekly player stats, through <span id="p-updated"></span>.
+      </p>
+    </main>
+
+    <!-- ================= FINDER VIEW ================= -->
+    <main class="results" id="finder-view" hidden>
+      <div class="results-head">
+        <div>
+          <h2 id="f-title">Trend finder</h2>
+          <p class="muted small" id="f-desc"></p>
+        </div>
+      </div>
+      <div class="verdict v-low"><b>Read this first.</b> Players sorted by how often they cleared this line. Hot streaks are partly luck, and books adjust their lines, so use this to find players worth a closer look.</div>
+      <section class="card">
+        <div class="table-wrap" id="f-wrap"></div>
+      </section>
+    </main>
+  </div>
+
+  <dialog id="upsell-dialog" class="modal">
+    <form method="dialog" class="modal-x"><button aria-label="Close">×</button></form>
+    <h2>Unlock <span class="accent">Premium</span></h2>
+    <ul class="ticks">
+      <li><b>Player stats back to 1999</b> (free covers this season and last)</li>
+      <li><b>Situation filters and splits</b>: home/away, favored/underdog, vs an opponent, with or without a teammate, game total, weather</li>
+      <li><b>Full trend finder</b> across every player</li>
+      <li><b>Game backtester extras</b>: every season since 1999, situational filters, the strategy finder</li>
+      <li><b>Unlimited saved strategies and alerts</b>, and no ads</li>
+    </ul>
+    <a class="btn btn-primary btn-block" href="pricing.html#waitlist">Get early access</a>
+  </dialog>
+
+  <footer class="footer">
+    <p><b>21+.</b> Snap Theory is for research and entertainment. We don't take bets or give betting advice. Gambling problem? Call <a href="tel:18004264537">1-800-GAMBLER</a>.</p>
+    <p><a href="pricing.html">Premium</a> · <a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a></p>
+  </footer>
+
+  <script type="module" src="js/props.js"></script>
+</body>
+</html>

@@ -70,3 +70,18 @@ create table if not exists public.waitlist (
 alter table public.waitlist enable row level security;
 drop policy if exists "waitlist: anyone can join" on public.waitlist;
 create policy "waitlist: anyone can join" on public.waitlist for insert with check (true);
+
+-- ---------- Strategy alerts ----------
+-- Users switch alerts on per saved strategy. A daily GitHub Action (scripts/send-alerts.mjs) emails them
+-- when an upcoming game fits, using the service role key. Safe to re-run on an existing database.
+alter table public.strategies add column if not exists alerts boolean not null default false;
+
+-- One row per (strategy, game) already emailed, so nobody gets the same alert twice.
+-- Row-level security with no policies: only the service role (the alert job) can read or write it.
+create table if not exists public.alerts_sent (
+  strategy_id  uuid not null references public.strategies on delete cascade,
+  game_id      text not null,
+  sent_at      timestamptz not null default now(),
+  primary key (strategy_id, game_id)
+);
+alter table public.alerts_sent enable row level security;

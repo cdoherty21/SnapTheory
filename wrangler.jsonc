@@ -1,0 +1,15 @@
+// Cloudflare Workers config. Workers Builds uses this for production (main) and preview (other branches) builds.
+{
+  "name": "snap-theory",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-10-01",
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    // Only these paths run the Worker script; everything else is a plain static file.
+    "run_worker_first": ["/api/*", "/premium-data/*"]
+  },
+  // Keep SUPABASE_URL, SUPABASE_ANON_KEY, ADSENSE_* set in the Cloudflare dashboard when deploying.
+  "keep_vars": true,
+  "observability": { "enabled": true }
+}

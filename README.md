@@ -1,14 +1,23 @@
-# Snap Theory: free NFL betting strategy backtester
+# Snap Theory: NFL betting research
 
-Anyone can build a betting strategy (for example "home underdogs of 3+ after a loss") and instantly see how it would have done against real closing lines: record, win rate vs break-even, units, ROI, max drawdown, a **luck check** (statistical significance), a profit chart, season and team breakdowns, the full bet log, and **upcoming games that fit the strategy right now**.
+Four tools, all running in the visitor's browser:
 
-- **Free, no sign-up:** the last 5 completed seasons plus the current one, with the core filters. Monetized with ads.
-- **Free account:** save up to 3 strategies.
-- **Premium:** every season since 1999 (7,400+ games), situational filters (rest, byes, short weeks, divisional, primetime, day of week, weather, stadium, surface, previous-game results, moneyline and total ranges), bankroll simulation, by-team breakdowns, full bet log and CSV export, unlimited saved strategies, no ads.
+- **Backtester** (`index.html`): build a strategy (for example "home underdogs of 3+ after a loss", or "KC as an underdog vs DEN or LV") and see how it did against real closing lines: record, win rate vs break-even, units, ROI, max drawdown, a **luck check**, a profit chart, season and team breakdowns, the bet log, and **upcoming games that fit it now**.
+- **This Week** (`week.html`): every game with its line, each team's straight-up, ATS and over/under record this season, last-5 ATS form, and which systems (ready-made and your own saved ones) fire on it. Past weeks show results.
+- **Player Props** (`props.html`): pick a player, stat and line to see his hit rate (last 5/10, season, all), average and median, the fair odds that hit rate implies and the value at your price, a game-log chart, his next game with the opponent's rank against his position, splits, and a full box-score log. A **trend finder** ranks every player by how often they've cleared a line.
+- **Strategy finder** (`finder.html`): tests ~12,000 strategies on older seasons and checks each on later seasons it never saw, so you can see which "edges" held up and which faded.
+- **Email alerts:** switch on alerts for a saved strategy and get an email when an upcoming game fits it.
+
+Plans:
+- **Free, no sign-up:** backtester on the last 5 completed seasons plus the current one with the core filters (including team and opponent); This Week; player props for the current and previous season; top 3 results from both finders. Monetized with ads.
+- **Free account:** save up to 3 strategies, with email alerts.
+- **Premium:** every season since 1999 (7,400+ games, 155,000 player games), situational filters, premium systems on This Week, the full strategy finder, player-prop situation filters and splits (home/away, favored/underdog, vs an opponent, with or without a teammate, game total, divisional, indoors/outdoors, wind), the full prop trend finder, bankroll simulation, by-team breakdowns, CSV export, unlimited saved strategies and alerts, no ads.
+
+Player props use real player stats, but **not** sportsbook prop lines (there's no free source for historical prop odds). Users type the book's line and price; the site shows the hit rate, the fair odds it implies and the value at their price. Adding a paid odds feed later would allow true prop ROI backtests.
 
 Payments are **not** wired up yet. The Premium page collects a waitlist and asks what people would pay, so you can test demand first. You turn accounts premium by hand (see below).
 
-There are no dependencies and no build step. Backtests run in the visitor's browser, so they're instant and cost you nothing to host, however many people use the site. It's hosted on **Cloudflare Pages**, whose free plan allows ads and paid features.
+There are no dependencies and no build step. Backtests run in the visitor's browser, so they're instant and cost you nothing to host, however many people use the site. It's hosted on **Cloudflare Workers** (static assets plus a tiny script for the API), whose free plan allows ads and paid features.
 
 ---
 
@@ -19,29 +28,34 @@ There are no dependencies and no build step. Backtests run in the visitor's brow
 2. Click **"uploading an existing file"** and drag in **everything inside** the `snap-theory` folder: `public`, `functions`, `lib`, `scripts`, `supabase`, `.github` and the files. Then click **Commit changes**.
    - `.github` is a hidden folder. To show it, press **Cmd + Shift + .** in Finder on a Mac, or use **View → Show → Hidden items** on Windows.
 
-### 2. Put it live on Cloudflare Pages (free, ads and paid plans allowed)
+### 2. Put it live on Cloudflare (free, ads and paid plans allowed)
+The repo includes `wrangler.jsonc`, which tells Cloudflare everything: serve `public/` as static files and run `src/worker.js` for `/api/*` and `/premium-data/*`.
 1. Sign up at [dash.cloudflare.com](https://dash.cloudflare.com).
-2. Go to **Workers & Pages → Create → Pages → Connect to Git** and pick your `snap-theory` repo.
-3. Build settings:
-   - **Framework preset:** None
-   - **Build command:** *(leave empty)*
-   - **Build output directory:** `public`
-4. Click **Save and Deploy**. You'll get an address like `snap-theory.pages.dev`, and the backtester works right away.
-5. Check that `https://YOUR-SITE.pages.dev/premium-data/nfl-full.json` shows **Not found**. That's the premium data, and only premium users can get it.
+2. Go to **Workers & Pages → Create → Import a repository** and pick your `snap-theory` repo. Keep the project name `snap-theory` (it must match `name` in `wrangler.jsonc`).
+3. Build settings: **Build command** empty, **Deploy command** `npx wrangler deploy`, **Non-production branch deploy command** `npx wrangler versions upload`. Turn on **builds for non-production branches** if you want a preview link on every pull request.
+4. Deploy. You'll get an address like `snap-theory.YOUR-NAME.workers.dev`, and the backtester works right away.
+5. Check that `https://YOUR-SITE/premium-data/nfl-full.json` shows **Not found** and `https://YOUR-SITE/api/config` shows `{"supabaseUrl":...}`. If `/api/config` shows a 404 page instead, the Worker script isn't running and premium data isn't protected.
 
 ### 3. Supabase (accounts, saved strategies, waitlist)
 1. Create a free project at [supabase.com](https://supabase.com).
-2. Open **SQL Editor → New query**, paste all of `supabase/schema.sql`, and click **Run**.
+2. Open **SQL Editor → New query**, paste all of `supabase/schema.sql`, and click **Run**. (Already set up from an earlier version? Run it again. It's safe to re-run and adds the alert columns.)
 3. Go to **Project Settings → API** and copy the **Project URL** and the **anon public** key.
-4. In Cloudflare, open your Pages project and go to **Settings → Variables and Secrets**. Add `SUPABASE_URL` and `SUPABASE_ANON_KEY` for **Production**.
-5. Then go to **Deployments**, click **⋯** on the latest one, and choose **Retry deployment** so the new settings take effect.
+4. In Cloudflare, open your `snap-theory` Worker and go to **Settings → Variables and Secrets**. Add `SUPABASE_URL` and `SUPABASE_ANON_KEY` (as text variables; `keep_vars` in `wrangler.jsonc` stops deploys from wiping them).
+5. Click **Deploy** when saving the variables so they take effect right away.
 6. In Supabase, go to **Authentication → URL Configuration** and set **Site URL** to your `pages.dev` address (or your own domain).
 
 ### 4. Keep the data fresh (automatic)
-`.github/workflows/update-data.yml` rebuilds the dataset from nflverse once a day and commits it only when there are new games. Cloudflare redeploys automatically, using about 30 of the 500 free builds a month. In GitHub, set **Settings → Actions → General → Workflow permissions** to **Read and write**.
+`.github/workflows/update-data.yml` rebuilds the game and player datasets from nflverse once a day and commits them only when something changed. Cloudflare redeploys automatically, using about 30 of the 500 free builds a month. In GitHub, set **Settings → Actions → General → Workflow permissions** to **Read and write**.
+
+### 4b. Email alerts (optional, free)
+The same daily workflow emails users whose saved strategies match an upcoming game in the next 7 days. Each game is emailed once per strategy. Until you add the settings below, that step prints "Alerts not configured" and passes, so it never causes failed-run emails.
+1. Make a free account at [resend.com](https://resend.com) (3,000 emails a month), verify your domain, and create an API key.
+2. In Supabase, go to **Project Settings → API** and copy the **service_role** key. It bypasses row-level security, so only ever store it as a secret.
+3. In GitHub, go to **Settings → Secrets and variables → Actions**. Under **Secrets** add `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `RESEND_API_KEY` and `ALERT_FROM` (for example `Snap Theory <alerts@yourdomain.com>`). Under **Variables** add `SITE_URL` (for example `https://snaptheory.com`) so emails link back to the site.
+4. Test it: in **Actions → Update NFL data**, click **Run workflow**. To preview without sending anything, run `node scripts/send-alerts.mjs --dry-run` locally with the two Supabase values set.
 
 ### 5. Your own domain (optional)
-In Cloudflare, go to **Pages project → Custom domains** to add, for example, `snaptheory.com`. Update the Supabase Site URL to match.
+In Cloudflare, go to your Worker's **Settings → Domains & Routes → Add → Custom domain** to add, for example, `snaptheory.com`. Update the Supabase Site URL to match.
 
 ### 6. Ads
 Apply at [adsense.google.com](https://adsense.google.com) after filling in the `[DATE]` and `[CONTACT EMAIL]` placeholders in `public/privacy.html` and `public/terms.html`. When you're approved, add `ADSENSE_CLIENT` (and optionally `ADSENSE_SLOT`) under Cloudflare **Variables and Secrets**, redeploy, and paste Google's line into `public/ads.txt`. Premium users never see ads.
@@ -53,13 +67,14 @@ Go to Supabase **Table Editor → profiles**, find the user, change `plan` to `p
 Go to Supabase **Table Editor → waitlist**. The `wants` column is what each person said they'd pay per month.
 
 ### Free-plan limits
-- **Cloudflare Pages free plan:** unlimited visitors and bandwidth, plus 100,000 server-function calls a day.
+- **Cloudflare Workers free plan:** static files (every page, script and public dataset) are free and unlimited; the Worker script runs only for `/api/*`, up to 100,000 times a day.
 - **What counts as a function call:** each page view makes one small call (`/api/config`). Premium users make one more when they load data.
 - **When to upgrade:** if you pass about 100,000 daily visits, Workers Paid is $5/month.
 
 ---
 
 ## About the data (read before charging money)
+- Player stats: nflverse weekly player stats (`stats_player_week_<season>.csv` from [nflverse-data](https://github.com/nflverse/nflverse-data) releases), 1999 onward. Players only appear in games where they recorded a stat, so a player who played but was never targeted is missing from that game; this slightly flatters overs on catch and yardage props for low-usage players.
 - Source: the [nflverse](https://github.com/nflverse/nfldata) `games.csv` dataset. It has closing spreads and totals from 1999, plus moneylines and actual juice from 2006. Before 2006, spread and total bets assume −110, and moneyline strategies skip those seasons.
 - **The repository has no license file.** It's widely used and free, but before you charge for premium access to it, contact the nflverse maintainers to confirm commercial use is fine, or plan to license data. The site already credits nflverse in the footer of the results.
 - Adding NBA, MLB or NHL later probably means a paid historical-odds feed, which would make a good premium upsell.
@@ -71,7 +86,8 @@ Add a Stripe Checkout link, plus a webhook in `functions/api/` that sets `profil
 ```
 cp .env.example .env      # optional: fill in Supabase values
 npm run dev               # http://localhost:3000
-npm run data              # re-download and rebuild the dataset
+npm run data              # re-download and rebuild the game and player datasets
+DEV_PREMIUM=1 npm run dev # preview every Premium feature locally, no Supabase needed
 ```
 Requires Node 20+.
 
@@ -79,18 +95,31 @@ Requires Node 20+.
 ```
 public/                 the website (everything here is served)
   index.html            the backtester (builder + results)
+  week.html             this week's games, trends and system plays
+  props.html            player prop research + trend finder
+  finder.html           strategy finder
   pricing.html          Free vs Premium + waitlist
   js/engine.js          backtest engine: filters, grading, stats, luck check
-  js/main.js            UI, accounts, saved strategies, gating, sharing, CSV
+  js/main.js            backtester UI, accounts, saved strategies + alerts, gating, sharing, CSV
+  js/session.js         shared: sign-in state, account menu, dataset loading, formatters
+  js/presets.js         ready-made strategies (backtester + This Week)
+  js/week.js            This Week page
+  js/props.js           Player Props page
+  js/finder.js          strategy finder page; js/finder-worker.js runs the search
   js/chart.js           profit chart with hover readout
-  data/nfl-free.json    public dataset (recent seasons, core fields)
-  premium-data/         full 1999+ dataset (blocked from direct access)
-functions/              Cloudflare Pages Functions
+  data/nfl-free.json    public games (recent seasons, core fields)
+  data/players-free.json  public player stats (current + previous season)
+  premium-data/         full 1999+ games and older player stats (blocked from direct access)
+wrangler.jsonc          Cloudflare Workers config (static assets from public/, script for /api and /premium-data)
+src/worker.js           Worker entry: routes /api/config and /api/data, blocks /premium-data
+functions/              API handlers (used by src/worker.js; also work as Pages Functions and in npm run dev)
   api/config.js         public settings for the browser
-  api/data.js           checks the user is premium, then sends the full dataset
+  api/data.js           checks the user is premium, then sends a premium dataset (?set=games|players)
   premium-data/[[path]].js  blocks direct downloads of premium data
 lib/auth.js             Supabase sign-in check used by the functions
-scripts/build-data.mjs  builds both datasets from nflverse
-supabase/schema.sql     profiles, saved strategies (3-limit for free), waitlist
+scripts/build-data.mjs  builds the game datasets from nflverse
+scripts/build-players.mjs  builds the player datasets (only refreshes recent seasons daily)
+scripts/send-alerts.mjs emails strategy alerts (run by the daily workflow)
+supabase/schema.sql     profiles, saved strategies (3-limit for free), alerts, waitlist
 ```
 To rename the site, search for "Snap Theory" across the files.

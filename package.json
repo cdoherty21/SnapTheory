@@ -4,7 +4,10 @@
   "type": "module",
   "scripts": {
     "dev": "node dev-server.js",
-    "data": "node scripts/build-data.mjs"
+    "data": "node scripts/build-data.mjs && node scripts/build-players.mjs",
+    "alerts": "node scripts/send-alerts.mjs"
   },
-  "engines": { "node": ">=20.10" }
+  "engines": {
+    "node": ">=20.10"
+  }
 }

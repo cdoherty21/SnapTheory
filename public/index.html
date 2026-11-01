@@ -15,7 +15,10 @@
   <header class="topbar">
     <a class="logo" href="index.html"><span class="logo-mark">ST</span>Snap Theory</a>
     <nav class="nav">
+      <a href="week.html">This Week</a>
       <a href="index.html" class="active">Backtester</a>
+      <a href="props.html">Player Props</a>
+      <a href="finder.html">Finder</a>
       <a href="pricing.html">Premium</a>
     </nav>
     <div id="account-slot">
@@ -82,9 +85,14 @@
           </div>
           <p class="hint" id="line-hint">Negative = favored. E.g. −7 to −3 means favored by 3 to 7.</p>
         </div>
-        <details class="field teams-field">
-          <summary><span class="label">Teams</span> <span id="teams-summary" class="muted small">All teams</span></summary>
+        <details class="field teams-field" open>
+          <summary><span class="label" id="teams-label">Team bet on</span> <span id="teams-summary" class="muted small">All teams</span></summary>
           <div class="team-grid chips multi" data-k="teams" id="team-grid"></div>
+          <p class="hint" id="teams-hint">Pick one or more. For totals, games involving any of them.</p>
+        </details>
+        <details class="field teams-field" data-hide-total id="opps-field">
+          <summary><span class="label">Opponent</span> <span id="opps-summary" class="muted small">Any opponent</span></summary>
+          <div class="team-grid chips multi" data-k="opps" id="opp-grid"></div>
         </details>
       </div>
 
@@ -270,7 +278,8 @@
       <li><b>Situational filters</b>: rest, byes, short weeks, divisional, primetime, weather, stadium, previous-game results</li>
       <li><b>Bankroll simulation</b> with fixed or % staking</li>
       <li><b>By-team breakdowns</b>, full bet logs and CSV export</li>
-      <li><b>Unlimited saved strategies</b>, and no ads</li>
+      <li><b>Strategy finder</b> and full <b>player-prop splits</b></li>
+      <li><b>Unlimited saved strategies and alerts</b>, and no ads</li>
     </ul>
     <a class="btn btn-primary btn-block" href="pricing.html#waitlist">Get early access</a>
   </dialog>
@@ -284,6 +293,7 @@
     </form>
     <p class="form-msg" id="save-msg"></p>
     <div id="mine-list" class="mine-list"></div>
+    <p class="muted small">Turn on <b>🔔 alerts</b> and we'll email you when an upcoming game fits that strategy (checked daily).</p>
   </dialog>
 
   <footer class="footer">

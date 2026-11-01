@@ -54,7 +54,13 @@ http
     try {
       let response;
       const fnFile = findFunction(url.pathname);
-      if (fnFile) {
+      if (process.env.DEV_PREMIUM && url.pathname === '/api/data') {
+        // DEV_PREMIUM=1 npm run dev: preview Premium locally without Supabase.
+        const set = url.searchParams.get('set') || 'games';
+        response = await ASSETS.fetch(new URL(set === 'players' ? '/premium-data/players-history.json' : '/premium-data/nfl-full.json', url).href);
+      } else if (process.env.DEV_PREMIUM && url.pathname === '/api/config') {
+        response = Response.json({ devPremium: true });
+      } else if (fnFile) {
         const mod = await import(pathToFileURL(fnFile).href);
         const handler = mod[`onRequest${req.method[0] + req.method.slice(1).toLowerCase()}`] || mod.onRequest;
         const chunks = [];
