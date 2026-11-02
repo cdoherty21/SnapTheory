@@ -30,17 +30,21 @@
 <body>
   <header class="topbar">
     <a class="logo" href="/"><span class="logo-mark">ST</span>Snap Theory</a>
-    <nav class="nav">
+    <nav class="nav" id="site-nav" aria-label="Main">
       <a href="/week">This Week</a>
       <a href="/">Backtester</a>
       <a href="/props">Player Props</a>
       <a href="/finder">Finder</a>
+      <a href="/nfl-teams" class="active" aria-current="page">Teams</a>
       <a href="/learn">Learn</a>
-      <a href="/pricing">Premium</a>
+      <a href="/pricing" data-premium>Premium</a>
     </nav>
     <button type="button" class="search-trigger" data-search-open aria-label="Search players, teams and betting systems">
       <svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M20 20l-4-4" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
       <span class="st-label">Search players, teams, systems…</span><kbd>/</kbd>
+    </button>
+    <button type="button" class="menu-toggle" aria-label="Open menu" aria-expanded="false" aria-controls="site-nav">
+      <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
     </button>
     <span></span>
   </header>
@@ -50,8 +54,9 @@
     <h1>Philadelphia Eagles ATS record &amp; betting trends 2026</h1>
     <p class="lead">The Philadelphia Eagles are <b>2–5</b> straight up and <b>1–6</b> against the spread (14.3%) in 2026, and the over is 4–3 in their games. Since 1999, the Eagles are <b>247–225–8</b> ATS (52.3%): 117–118–6 at home, 155–150–6 as a favorite and 92–74–2 as an underdog. Their best ATS season was 2001 at 13–5–1.</p>
 
-    <div class="callout next-game"><b>Next game:</b> @ <a href="/teams/washington-commanders">Washington Commanders</a>, Sunday, November 1, 8:20pm ET. Eagles +6, total 40.5.
-    <a href="/#s=eyJzaWRlIjoiYXdheSIsInRlYW1zIjpbIlBISSJdLCJvcHBzIjpbIldBUyJdfQ">Backtest Eagles on the road vs Commanders →</a></div>
+    <div class="callout next-game"><b>Next game:</b> vs <a href="/teams/new-york-giants">New York Giants</a>, Sunday, November 8, 1:00pm ET. Eagles +2.5, total 40.5.
+<br><span class="muted">Since 1999 the Eagles are 38–20 straight up and <b>30–27–1</b> ATS against the Giants; last meeting W 38–20 (Oct 2025).</span>
+    <a href="/#s=eyJzaWRlIjoiaG9tZSIsInRlYW1zIjpbIlBISSJdLCJvcHBzIjpbIk5ZRyJdfQ">Backtest Eagles at home vs Giants →</a></div>
     <h2>Philadelphia Eagles 2026 game log</h2>
 <div class="table-wrap"><table class="tbl seo-tbl">
       <thead><tr><th>Week</th><th>Date</th><th>Opponent</th><th>Spread</th><th>Total</th><th>Result</th><th>ATS</th><th>O/U</th></tr></thead>
@@ -71,7 +76,25 @@
         <tr><td class="mono">7</td><td class="mono muted">Oct 26</td><td>vs <a href="/teams/dallas-cowboys">Dallas Cowboys</a></td><td class="mono">+4.5</td><td class="mono">43.5</td>
         <td class="mono">L 21–38</td><td><span class="res res-L">L</span></td><td><span class="res res-W">Over</span></td></tr>
         <tr><td class="mono">8</td><td class="mono muted">Nov 1</td><td>@ <a href="/teams/washington-commanders">Washington Commanders</a></td><td class="mono">+6</td><td class="mono">40.5</td>
+        <td class="mono"><span class="muted">awaiting result</span></td><td>—</td><td>—</td></tr>
+        <tr><td class="mono">9</td><td class="mono muted">Nov 8</td><td>vs <a href="/teams/new-york-giants">New York Giants</a></td><td class="mono">+2.5</td><td class="mono">40.5</td>
+        <td class="mono"><span class="muted">1:00pm ET</span></td><td>—</td><td>—</td></tr>
+        <tr><td class="mono">11</td><td class="mono muted">Nov 22</td><td>vs <a href="/teams/pittsburgh-steelers">Pittsburgh Steelers</a></td><td class="mono">—</td><td class="mono">—</td>
+        <td class="mono"><span class="muted">4:25pm ET</span></td><td>—</td><td>—</td></tr>
+        <tr><td class="mono">12</td><td class="mono muted">Nov 26</td><td>@ <a href="/teams/dallas-cowboys">Dallas Cowboys</a></td><td class="mono">—</td><td class="mono">—</td>
+        <td class="mono"><span class="muted">4:30pm ET</span></td><td>—</td><td>—</td></tr>
+        <tr><td class="mono">13</td><td class="mono muted">Dec 6</td><td>@ <a href="/teams/arizona-cardinals">Arizona Cardinals</a></td><td class="mono">—</td><td class="mono">—</td>
+        <td class="mono"><span class="muted">4:05pm ET</span></td><td>—</td><td>—</td></tr>
+        <tr><td class="mono">14</td><td class="mono muted">Dec 13</td><td>vs <a href="/teams/indianapolis-colts">Indianapolis Colts</a></td><td class="mono">—</td><td class="mono">—</td>
+        <td class="mono"><span class="muted">1:00pm ET</span></td><td>—</td><td>—</td></tr>
+        <tr><td class="mono">15</td><td class="mono muted">Dec 19</td><td>vs <a href="/teams/seattle-seahawks">Seattle Seahawks</a></td><td class="mono">—</td><td class="mono">—</td>
+        <td class="mono"><span class="muted">5:00pm ET</span></td><td>—</td><td>—</td></tr>
+        <tr><td class="mono">16</td><td class="mono muted">Dec 24</td><td>vs <a href="/teams/houston-texans">Houston Texans</a></td><td class="mono">—</td><td class="mono">—</td>
+        <td class="mono"><span class="muted">8:15pm ET</span></td><td>—</td><td>—</td></tr>
+        <tr><td class="mono">17</td><td class="mono muted">Jan 3</td><td>@ <a href="/teams/san-francisco-49ers">San Francisco 49ers</a></td><td class="mono">—</td><td class="mono">—</td>
         <td class="mono"><span class="muted">8:20pm ET</span></td><td>—</td><td>—</td></tr>
+        <tr><td class="mono">18</td><td class="mono muted">Jan 10</td><td>@ <a href="/teams/new-york-giants">New York Giants</a></td><td class="mono">—</td><td class="mono">—</td>
+        <td class="mono"><span class="muted">1:00pm ET</span></td><td>—</td><td>—</td></tr>
       </tbody></table></div>
     <h2>Eagles against the spread by situation</h2>
 <div class="table-wrap"><table class="tbl seo-tbl">
@@ -123,11 +146,23 @@
     <p>Records like these are a starting point, not a prediction: short-term ATS streaks swing a lot by chance. Test an idea over more games in the backtester: <a href="/#s=eyJzaWRlIjoiaG9tZSIsInRlYW1zIjpbIlBISSJdfQ">Eagles at home</a>, <a href="/#s=eyJzaWRlIjoiYXdheSIsInRlYW1zIjpbIlBISSJdfQ">Eagles on the road</a>, <a href="/#s=eyJzaWRlIjoiaG9tZSIsImxpbmUiOlswLjUsbnVsbF0sInRlYW1zIjpbIlBISSJdfQ">Eagles as a home underdog</a>, or compare every team on the <a href="/nfl-ats-records#phi">NFL ATS records</a> page. For player props, see <a href="/props">player prop hit rates</a>.</p>
     <p class="small muted">Graded against closing lines (<a href="https://github.com/nflverse" rel="noopener">nflverse</a> data), games through November 1, 2026, updated daily. Snap Theory is a research site; we don't take bets or sell picks. 21+.</p>
   </main>
-
-  <footer class="footer">
-    <p><a href="/about">About</a> · <a href="/learn">Learn</a> · <a href="/systems">NFL betting systems</a> · <a href="/nfl-ats-records">ATS records</a> · <a href="/nfl-teams">NFL teams</a> · <a href="/contact">Contact</a> · <a href="/pricing">Premium</a> · <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a> · <a href="https://x.com/snaptheoryapp" rel="noopener me">Follow @snaptheoryapp on X</a></p>
-    <p><b>21+.</b> Snap Theory is an independent research site. We don't take bets, link to sportsbooks or sell picks. Past results don't guarantee future results. Gambling problem? Call <a href="tel:18004264537">1-800-GAMBLER</a>.</p>
+  <footer class="site-footer">
+    <div class="sf-inner">
+      <div class="sf-brand">
+        <a class="logo" href="/"><span class="logo-mark">ST</span>Snap Theory</a>
+        <p>Free NFL betting research. Test any system against real closing lines since 1999, and find out whether it's skill or luck.</p>
+        <a class="sf-social" href="https://x.com/snaptheoryapp" rel="noopener me">Follow @snaptheoryapp on X</a>
+      </div>
+      <nav class="sf-col" aria-label="Tools"><b>Tools</b><a href="/week">This Week</a><a href="/">Backtester</a><a href="/props">Player Props</a><a href="/finder">Strategy Finder</a></nav>
+      <nav class="sf-col" aria-label="Research"><b>Research</b><a href="/systems">NFL betting systems</a><a href="/nfl-ats-records">ATS records</a><a href="/nfl-teams">Team pages</a><a href="/learn">Learn</a></nav>
+      <nav class="sf-col" aria-label="Company"><b>Company</b><a href="/about">About</a><a href="/pricing">Premium</a><a href="/contact">Contact</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a></nav>
+    </div>
+    <div class="sf-legal">
+      <p><b>21+.</b> Snap Theory is an independent research site. We don't take bets, link to sportsbooks or sell picks. Past results don't guarantee future results. Gambling problem? Call <a href="tel:18004264537">1-800-GAMBLER</a>.</p>
+      <p>Data: <a href="https://github.com/nflverse" rel="noopener">nflverse</a>. © 2026 Snap Theory.</p>
+    </div>
   </footer>
   <script type="module" src="/js/search.js"></script>
+  <script type="module" src="/js/site.js"></script>
 </body>
 </html>

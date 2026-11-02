@@ -69,6 +69,7 @@ export function pickBet(g, c) {
     if (homeFav == null) return null;
     home = c.side === 'favorite' ? homeFav : !homeFav;
   }
+  if (c.market === 'spread' && g.sl == null) return null; // no line posted yet: nothing to bet
   const team = home ? g.h : g.a;
   const spread = home ? -g.sl : g.sl; // team's spread, negative = favored
   if (c.market === 'moneyline') {
@@ -221,8 +222,8 @@ export function verdict(s) {
   if (!s.bets) return null;
   if (s.bets < 50) return { level: 'low', text: 'Too few bets to judge. Results this size are mostly noise.' };
   if (s.pValue == null || s.units <= 0) return { level: 'neg', text: 'No edge: this strategy lost money over the sample.' };
-  if (s.pValue < 0.01) return { level: 'high', text: 'Strong signal. Results this good would rarely happen by luck alone, but watch for overfitting.' };
-  if (s.pValue < 0.05) return { level: 'mid', text: 'Promising. Unlikely to be pure luck, but test it on other seasons before trusting it.' };
+  if (s.pValue < 0.01) return { level: 'high', text: 'Results this good would rarely happen by luck alone, but watch for overfitting.' };
+  if (s.pValue < 0.05) return { level: 'mid', text: 'Unlikely to be pure luck, but test it on other seasons before trusting it.' };
   return { level: 'low', text: 'Profitable, but this could easily be luck.' };
 }
 

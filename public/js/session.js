@@ -91,6 +91,9 @@ export async function loadPlayers(s) {
 }
 
 // ---------- Small shared formatters ----------
+/** Today's date (YYYY-MM-DD) in the visitor's time zone. Games dated before this are over,
+ *  even when the data source hasn't posted the final score yet. */
+export const localToday = () => new Date().toLocaleDateString('en-CA');
 export const fmtOdds = (o) => (o == null ? '—' : o > 0 ? `+${o}` : `${o}`);
 export const fmtDate = (d) => new Date(d + 'T12:00:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: '2-digit' });
 export const fmtDay = (d) => new Date(d + 'T12:00:00').toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });

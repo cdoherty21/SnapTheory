@@ -31,7 +31,9 @@ const ASSETS = {
     const file = staticFile(new URL(typeof req === 'string' || req instanceof URL ? String(req) : req.url).pathname);
     return file
       ? new Response(fs.readFileSync(file), { headers: { 'Content-Type': TYPES[path.extname(file)] || 'application/octet-stream' } })
-      : new Response('Not found', { status: 404 });
+      : fs.existsSync(path.join(pub, '404.html'))
+        ? new Response(fs.readFileSync(path.join(pub, '404.html')), { status: 404, headers: { 'Content-Type': 'text/html' } })
+        : new Response('Not found', { status: 404 });
   },
 };
 

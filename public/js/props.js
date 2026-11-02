@@ -1,6 +1,6 @@
 // Player prop research: hit rates, game logs, matchup ranks, splits (premium) and a trend finder.
 import { getConfig, initAds, $, $$, esc, toast } from './core.js';
-import { initSession, renderAccountMenu, loadGames, loadPlayers, fmtDate, fmtDay, pct, fairOdds, breakEven, fmtOdds } from './session.js';
+import { initSession, renderAccountMenu, loadGames, loadPlayers, localToday, fmtDate, fmtDay, pct, fairOdds, breakEven, fmtOdds } from './session.js';
 
 // ---------- Stats people bet ----------
 const STATS = [
@@ -41,7 +41,7 @@ const S = {
 
   const [g, p] = await Promise.all([loadGames(S.sess), loadPlayers(S.sess)]);
   for (const x of g.games) S.games.set(x.id, x);
-  const today = new Date(Date.now() - 864e5).toISOString().slice(0, 10);
+  const today = localToday();
   S.upcoming = g.games.filter((x) => x.hs == null && x.d >= today).sort((a, b) => a.d.localeCompare(b.d) || (a.tm || '').localeCompare(b.tm || ''));
   S.data = p;
   for (const r of p.rows) {
@@ -91,6 +91,13 @@ function buildControls() {
 }
 
 function writeControls() {
+  // player view: only stats that apply to this player's position; trend finder: every stat
+  const pos = S.data.players.get(S.pid)?.pos;
+  for (const o of $$('#stat option')) o.hidden = o.disabled = S.view === 'player' && !!pos && !STAT[o.value].pos.includes(pos);
+  if (S.view === 'player' && pos && !STAT[S.stat].pos.includes(pos)) {
+    S.stat = DEFAULT_STAT[pos] || 'fp';
+    S.line = defaultLine();
+  }
   $('#stat').value = S.stat;
   $('#line').value = S.line ?? '';
   $('#price').value = S.price ?? '';
@@ -358,7 +365,7 @@ function renderPlayer() {
     [`${S.data.to} season`, pct(szn.rate, 0), szn.n ? `${szn.w} of ${szn.w + szn.l}` : 'no games yet'],
     ['Average', fmtV(sum.avg), `median ${fmtV(sum.med)} ${st.short}`],
     ['Fair odds', fo == null ? '—' : fmtOdds(fo), 'what the hit rate implies'],
-    ['Value at your price', ev == null ? '—' : `${ev > 0 ? '+' : ''}${(ev * 100).toFixed(1)}%`, `return per $1 at ${fmtOdds(price)}, if the hit rate held`, cls(ev)],
+    ['Value at your price', ev == null ? '—' : `${ev > 0 ? '+' : ''}${(ev * 100).toFixed(1)}%`, S.price == null ? 'assumes −110. Type your book\u2019s price above for a real number' : `return per $1 at ${fmtOdds(price)}, if the hit rate held`, cls(ev)],
   ];
   $('#p-tiles').innerHTML = tiles.map(([k, val, sub, c = '']) => `<div class="tile"><span>${k}</span><b class="mono ${c}">${val}</b><small>${esc(sub)}</small></div>`).join('');
 

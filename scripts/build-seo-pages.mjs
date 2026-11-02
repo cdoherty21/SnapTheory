@@ -15,6 +15,7 @@ const ds = JSON.parse(fs.readFileSync(new URL('premium-data/nfl-full.json', PUB)
 const games = unpack(ds);
 const SEASON = ds.to;
 const UPDATED = ds.updated; // last completed game, YYYY-MM-DD
+const TODAY = new Date().toISOString().slice(0, 10); // build date (the daily job runs in the morning, US time)
 const updatedText = new Date(UPDATED + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
 
 // ---------------------------------------------------------------- page shell
@@ -22,7 +23,7 @@ const shell = fs.readFileSync(new URL('about.html', PUB), 'utf8');
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const ORG = { '@type': 'Organization', '@id': `${SITE}/#org`, name: 'Snap Theory', url: `${SITE}/`, logo: { '@type': 'ImageObject', url: `${SITE}/icons/icon-512.png`, width: 512, height: 512 }, email: 'snaptheoryadmin@gmail.com', sameAs: ['https://x.com/snaptheoryapp'] };
 
-function page({ path, title, desc, main, ld = [], noindex = false, wide = false }) {
+function page({ path, title, desc, main, ld = [], noindex = false, wide = false, active = '' }) {
   let s = shell
     .replace(/<title>.*?<\/title>/s, `<title>${esc(title)}</title>`)
     .replace(/<meta name="description" content=".*?" \/>/, `<meta name="description" content="${esc(desc)}" />`)
@@ -33,6 +34,7 @@ function page({ path, title, desc, main, ld = [], noindex = false, wide = false 
     .replace(/\s*<script type="application\/ld\+json">.*?<\/script>/s, '')
     .replace(/<main class="doc">.*<\/main>/s, `<main class="doc${wide ? ' doc-wide' : ''}">\n${main}\n  </main>`)
     .replace(/(href|src)="(css|js|icons)\//g, '$1="/$2/'); // absolute: works from /teams/... and any 404 path
+  if (active) s = s.replace(`<a href="${active}">`, `<a href="${active}" class="active" aria-current="page">`); // highlight the menu item
   if (noindex) s = s.replace('<meta name="viewport"', '<meta name="robots" content="noindex" />\n  <meta name="viewport"');
   if (ld.length) s = s.replace('</head>', `  <script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@graph': [ORG, ...ld] })}</script>\n</head>`);
   return s;
@@ -65,6 +67,20 @@ const SYSTEMS = [
   ['Small favorites (1 to 3)', 'Teams favored by 1 to 3 points.', { side: 'favorite', line: [-3, -1] }],
   ['All favorites against the spread', 'Every favorite, every game.', { side: 'favorite' }],
   ['Road favorites of 7+', 'Away teams favored by 7 or more.', { side: 'favorite', venue: 'away', line: [null, -7] }],
+  ['Low-total overs (40.5 or less)', 'The over when the total is 40.5 or lower.', { market: 'total', side: 'over', line: [null, 40.5] }],
+  ['Moneyline dogs getting 3 to 6.5', 'Underdogs of 3 to 6.5 points to win outright (moneylines from 2006).', { market: 'moneyline', side: 'underdog', line: [3, 6.5] }],
+  ['Road underdogs of 7+', 'Away teams getting a touchdown or more.', { side: 'underdog', venue: 'away', line: [7, null] }],
+  ['Home favorites of 3 or less', 'Home teams favored by half a point to 3.', { side: 'favorite', venue: 'home', line: [-3, -0.5] }],
+  ['Late-season home underdogs', 'Home underdogs from week 15 on.', { side: 'underdog', venue: 'home', weeks: [15, 22] }],
+  ['Thursday night unders', 'The under in Thursday games.', { market: 'total', side: 'under', days: ['Thu'] }],
+  ['Cold-weather unders', 'The under when it is 32°F or colder at kickoff.', { market: 'total', side: 'under', temp: [null, 32] }],
+  ['Dome overs', 'The over in domes and closed-roof stadiums.', { market: 'total', side: 'over', roof: ['dome', 'closed'] }],
+  ['Underdogs after a loss', 'Underdogs coming off a straight-up loss.', { side: 'underdog', prevSU: 'L' }],
+  ['Favorites after a loss', 'Favorites coming off a straight-up loss.', { side: 'favorite', prevSU: 'L' }],
+  ['Favorites off a bye', 'Favorites coming off a bye week.', { side: 'favorite', bye: 'team' }],
+  ['Road teams on a short week', 'Away teams with 5 or fewer days of rest.', { side: 'away', shortWeek: 'team' }],
+  ['Divisional unders', 'The under in games between division rivals.', { market: 'total', side: 'under', div: 'yes' }],
+  ['Home underdogs after an ATS loss', 'Home underdogs that failed to cover last game.', { side: 'underdog', venue: 'home', prevATS: 'L' }],
 ];
 const PREMIUM_KEYS = new Set(['weeks', 'restAdv', 'bye', 'shortWeek', 'div', 'days', 'primetime', 'roof', 'surface', 'temp', 'wind', 'total', 'ml', 'prevSU', 'prevATS', 'prevMargin', 'oppPrevSU', 'oppPrevATS']);
 const sysRows = SYSTEMS.map(([name, blurb, cfg]) => {
@@ -194,7 +210,7 @@ const notFound = `    <h1>Page not found</h1>
 const out = (f, html) => fs.writeFileSync(new URL(f, PUB), html);
 out('systems.html', page({
   path: '/systems', wide: true,
-  title: `NFL Betting Systems: Records Since 1999 | Snap Theory`,
+  title: `NFL Betting Systems: ${SYSTEMS.length} Systems Tested Since 1999 | Snap Theory`,
   desc: `How popular NFL betting systems have done against closing lines since 1999: home underdogs, wind unders, road dogs and more. Records, ROI and luck checks, updated daily.`,
   main: systemsMain,
   ld: [{ '@type': 'Article', headline: 'NFL betting systems: records since 1999', url: `${SITE}/systems`, image: `${SITE}/og.png`, dateModified: UPDATED, datePublished: '2026-11-01', author: { '@id': `${SITE}/#org` }, publisher: { '@id': `${SITE}/#org` } }, crumbs(['/systems', 'NFL betting systems'])],
@@ -257,7 +273,7 @@ function teamPage(T) {
   const name = TEAM[T], all = teamGames(T);
   const season = all.filter((x) => x.g.s === SEASON);
   const S = splits(season), A = splits(all);
-  const next = all.find((x) => !x.done && x.g.s === SEASON);
+  const next = all.find((x) => !x.done && x.g.s === SEASON && x.g.d >= TODAY); // a past game without a score is just awaiting its result
   const backtest = (cfg) => `/#s=${encodeConfig(normalizeConfig({ teams: [T], ...cfg }, false))}`;
   const cut = (f) => [splits(season.filter(f)), splits(all.filter(f))];
   const SPLITS = [
@@ -280,8 +296,16 @@ function teamPage(T) {
   const bestSeason = [...new Set(all.map((x) => x.g.s))].map((y) => [y, splits(all.filter((x) => x.g.s === y))]).filter(([, r]) => r.n).sort((a, b) => (rate(b[1].ats) ?? 0) - (rate(a[1].ats) ?? 0))[0];
   if (bestSeason) parts.push(`Their best ATS season was ${bestSeason[0]} at ${wl(bestSeason[1].ats)}.`);
 
+  // head-to-head with the next opponent, since 1999
+  let h2hText = '';
+  if (next) {
+    const vs = splits(all.filter((x) => x.opp === next.opp));
+    const lastMeet = all.filter((x) => x.opp === next.opp && x.done).at(-1);
+    if (vs.n) h2hText = `<br><span class="muted">Since 1999 the ${esc(nick(T))} are ${wl(vs.su)} straight up and <b>${wl(vs.ats)}</b> ATS against the ${esc(nick(next.opp))}${lastMeet ? `; last meeting ${res(lastMeet.su)} ${lastMeet.pf}–${lastMeet.pa} (${new Date(lastMeet.g.d + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'short', year: 'numeric', timeZone: 'UTC' })})` : ''}.</span>`;
+  }
   const nextHtml = next ? `
     <div class="callout next-game"><b>Next game:</b> ${next.home ? 'vs' : '@'} <a href="${teamUrl(next.opp)}">${esc(TEAM[next.opp])}</a>, ${fmtLong(next.g.d)}${next.g.tm ? `, ${fmtTime(next.g.tm)}` : ''}. ${next.spread != null ? `${esc(nick(T))} ${spreadTxt(next.spread)}, total ${next.g.tl ?? '—'}.` : 'Line not posted yet.'}
+${h2hText}
     <a href="${backtest({ side: next.home ? 'home' : 'away', opps: [next.opp] })}">Backtest ${esc(nick(T))} ${next.home ? 'at home' : 'on the road'} vs ${esc(nick(next.opp))} →</a></div>` : '';
 
   const splitTable = `<div class="table-wrap"><table class="tbl seo-tbl">
@@ -294,7 +318,7 @@ function teamPage(T) {
       <thead><tr><th>Week</th><th>Date</th><th>Opponent</th><th>Spread</th><th>Total</th><th>Result</th><th>ATS</th><th>O/U</th></tr></thead>
       <tbody>${season.map((x) => `
         <tr><td class="mono">${x.g.t === 'P' ? 'Playoffs' : x.g.w}</td><td class="mono muted">${fmtDay(x.g.d)}</td><td>${x.home ? 'vs' : '@'} <a href="${teamUrl(x.opp)}">${esc(TEAM[x.opp])}</a></td><td class="mono">${spreadTxt(x.spread)}</td><td class="mono">${x.g.tl ?? '—'}</td>
-        <td class="mono">${x.done ? `${res(x.su)} ${x.pf}–${x.pa}` : `<span class="muted">${fmtTime(x.g.tm) || 'upcoming'}</span>`}</td><td>${resChip(x.ats)}</td><td>${resChip(x.ou, { W: 'Over', L: 'Under', P: 'Push' })}</td></tr>`).join('')}
+        <td class="mono">${x.done ? `${res(x.su)} ${x.pf}–${x.pa}` : `<span class="muted">${x.g.d < TODAY ? 'awaiting result' : fmtTime(x.g.tm) || 'upcoming'}</span>`}</td><td>${resChip(x.ats)}</td><td>${resChip(x.ou, { W: 'Over', L: 'Under', P: 'Push' })}</td></tr>`).join('')}
       </tbody></table></div>` : `<p class="muted">No ${SEASON} games yet.</p>`;
 
   const years = [...new Set(all.map((x) => x.g.s))].sort((a, b) => b - a);
@@ -320,7 +344,7 @@ ${seasonsTable}
 
   const path = teamUrl(T);
   return page({
-    path, wide: true, main,
+    path, wide: true, main, active: '/nfl-teams',
     title: `${name} ATS Record ${SEASON} & Betting Trends | Snap Theory`,
     desc: `${name} against the spread: ${S.n ? `${wl(S.ats)} ATS and ${wl(S.ou)} over/under in ${SEASON}, ` : ''}home/away and favorite/underdog splits, game log and every season since 1999. Updated daily.`,
     ld: [{ '@type': 'SportsTeam', name, sport: 'American football', url: `${SITE}${path}`, memberOf: { '@type': 'SportsOrganization', name: 'National Football League', alternateName: 'NFL' } }, crumbs(['/nfl-teams', 'NFL teams'], [path, name])],
@@ -337,7 +361,7 @@ const idxRows = Object.keys(TEAM).sort((a, b) => TEAM[a].localeCompare(TEAM[b]))
         <tr><td><a href="${teamUrl(T)}"><b>${esc(TEAM[T])}</b></a></td><td class="mono">${s.n ? wl(s.su) : '—'}</td><td class="mono"><b>${s.n ? wl(s.ats) : '—'}</b></td><td class="mono">${s.n ? wl(s.ou) : '—'}</td><td><a href="${teamUrl(T)}">ATS trends →</a></td></tr>`;
 }).join('');
 out('nfl-teams.html', page({
-  path: '/nfl-teams', wide: true,
+  path: '/nfl-teams', wide: true, active: '/nfl-teams',
   title: `NFL Team Betting Records & ATS Trends ${SEASON} | Snap Theory`,
   desc: `Betting records for all 32 NFL teams: ${SEASON} ATS and over/under records, splits and every season since 1999. Pick a team for its full trends page.`,
   main: `    <p class="crumbs small"><a href="/">Home</a> / NFL teams</p>

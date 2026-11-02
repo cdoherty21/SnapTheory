@@ -1,5 +1,5 @@
 import { getConfig, initAds, $, $$, esc, toast, friendlyError } from './core.js';
-import { initSession, loadGames } from './session.js';
+import { initSession, loadGames, localToday } from './session.js';
 import { runBacktest, normalizeConfig, verdict, encodeConfig, decodeConfig, DEFAULT_CONFIG, PREMIUM_KEYS } from './engine.js';
 import { drawChart } from './chart.js';
 import { PRESETS } from './presets.js';
@@ -30,6 +30,7 @@ const state = { premium: false, sb: null, session: null, profile: null, games: [
   if (fromUrl && !state.premium && PREMIUM_KEYS.some((k) => k in fromUrl)) toast('This shared strategy uses Premium filters. Showing it without them.', 'warn');
   setConfig(fromUrl || {});
   wireEvents();
+  renderHomePlays();
   // opened from a shared strategy link: go straight to the results instead of the welcome section
   if (fromUrl || location.hash === '#backtester') $('#backtester')?.scrollIntoView();
   // links on this page that point at a strategy (#s=...) load it without a reload
@@ -37,7 +38,8 @@ const state = { premium: false, sb: null, session: null, profile: null, games: [
     if (!location.hash.startsWith('#s=')) return;
     const cfg = decodeConfig(location.hash.slice(3));
     if (!cfg) return;
-    state.activePreset = null;
+    state.activePreset = state.pendingPreset || null; // set when a named play/strategy link was clicked
+    state.pendingPreset = null;
     setConfig(cfg);
     $('#backtester')?.scrollIntoView({ behavior: 'smooth' });
   });
@@ -56,7 +58,18 @@ async function loadData() {
 // ======================= Controls =======================
 function buildControls() {
   // presets
-  $('#presets').innerHTML = PRESETS.map((p, i) => `<button class="chip ${p.premium && !state.premium ? 'locked' : ''}" data-preset="${i}">${p.premium && !state.premium ? '🔒 ' : ''}${esc(p.name)}</button>`).join('');
+  // each ready-made strategy shows its record on the data this visitor can see
+  const presetRec = (cfg) => {
+    const s = runBacktest(state.games, cfg, { premium: state.premium }).summary;
+    if (!s.bets) return ['no bets', ''];
+    return [`${(s.winPct * 100).toFixed(0)}% · ${s.units > 0 ? '+' : s.units < 0 ? '−' : ''}${Math.abs(s.units).toFixed(1)}u`, s.units > 0 ? 'pos' : 'neg'];
+  };
+  $('#presets').innerHTML = PRESETS.map((p, i) => {
+    const locked = p.premium && !state.premium;
+    const [rec, cls] = locked ? ['Premium', 'pro'] : presetRec(p.cfg);
+    return `<button type="button" class="preset${locked ? ' locked' : ''}${i >= 6 ? ' extra' : ''}" data-preset="${i}"><span>${locked ? '🔒 ' : ''}${esc(p.name)}</span><small class="${cls}">${rec}</small></button>`;
+  }).join('') + `<button type="button" class="link-btn preset-more" id="preset-more">Show all ${PRESETS.length} strategies</button>`;
+  $('#preset-range').textContent = `Record ${state.meta.from}–${state.meta.to}`;
 
   // seasons
   const opts = [];
@@ -137,11 +150,16 @@ function wireEvents() {
   const builder = $('#builder');
   builder.addEventListener('click', (e) => {
     if (e.target.closest('[data-upsell]') || (e.target.closest('#premium-group') && !state.premium)) return upsell();
+    if (e.target.closest('#preset-more')) {
+      const open = $('#presets').classList.toggle('expanded');
+      $('#preset-more').textContent = open ? 'Show fewer' : `Show all ${PRESETS.length} strategies`;
+      return;
+    }
     const preset = e.target.closest('[data-preset]');
     if (preset) {
       const p = PRESETS[+preset.dataset.preset];
       if (p.premium && !state.premium) return upsell();
-      $$('#presets .chip').forEach((c) => c.classList.toggle('active', c === preset));
+      $$('#presets [data-preset]').forEach((c) => c.classList.toggle('active', c === preset));
       state.activePreset = p.name;
       return setConfig(p.cfg);
     }
@@ -159,7 +177,7 @@ function wireEvents() {
   });
   $('#reset-btn').addEventListener('click', () => {
     state.activePreset = null;
-    $$('#presets .chip').forEach((c) => c.classList.remove('active'));
+    $$('#presets [data-preset]').forEach((c) => c.classList.remove('active'));
     setConfig({});
   });
   $('#season-hint').addEventListener('click', (e) => e.target.closest('[data-upsell]') && upsell());
@@ -190,12 +208,16 @@ function wireEvents() {
 
 function onChange(marketChanged) {
   let c = readConfig();
-  if (marketChanged) c = normalizeConfig(c, state.premium);
+  if (marketChanged) {
+    // a line range means points for totals but a spread for sides, so it can't carry across
+    if ((c.market === 'total') !== (state.cfg.market === 'total')) c.line = [null, null];
+    c = normalizeConfig(c, state.premium);
+  }
   state.cfg = normalizeConfig(c, state.premium);
   writeConfig(state.cfg);
   if (!state.activePresetLock) {
     state.activePreset = null;
-    $$('#presets .chip').forEach((x) => x.classList.remove('active'));
+    $$('#presets [data-preset]').forEach((x) => x.classList.remove('active'));
   }
   run();
 }
@@ -244,8 +266,9 @@ function render(res) {
   $('#chart-sub').textContent = s.bankroll ? 'bankroll ($)' : 'units, 1 unit risked per bet';
 
   // upcoming
-  $('#upcoming-card').hidden = !res.upcoming.length;
-  $('#upcoming').innerHTML = res.upcoming
+  const upcoming = res.upcoming.filter((u) => u.g.d >= localToday());
+  $('#upcoming-card').hidden = !upcoming.length;
+  $('#upcoming').innerHTML = upcoming
     .map((u) => `<div class="up-row"><span class="muted small mono">${fmtDate(u.g.d)}</span><span>${esc(u.g.a)} @ ${esc(u.g.h)}</span><b>${esc(u.label)}</b><span class="mono muted">${fmtOdds(u.odds)}</span></div>`)
     .join('');
 
@@ -462,7 +485,7 @@ function wireMine() {
     const s = state.mine.find((x) => x.id === row.dataset.id);
     if (e.target.closest('[data-load]')) {
       state.activePreset = s.name;
-      $$('#presets .chip').forEach((c) => c.classList.remove('active'));
+      $$('#presets [data-preset]').forEach((c) => c.classList.remove('active'));
       setConfig(s.config);
       $('#mine-dialog').close();
     }
@@ -512,3 +535,34 @@ loadIndex()
     ].filter(Boolean).join('');
   })
   .catch(() => {});
+
+// ======================= Home: this week's system plays =======================
+// Upcoming games (next 9 days) where a ready-made strategy with a winning record applies.
+function renderHomePlays() {
+  const box = $('#home-plays');
+  if (!box) return;
+  const today = localToday();
+  const until = new Date(Date.now() + 9 * 864e5).toISOString().slice(0, 10);
+  const plays = [];
+  for (const p of PRESETS) {
+    if (p.premium && !state.premium) continue;
+    const res = runBacktest(state.games, p.cfg, { premium: state.premium });
+    if (res.summary.units <= 0 || res.summary.bets < 30) continue;
+    for (const u of res.upcoming) if (u.g.d >= today && u.g.d <= until) plays.push({ p, s: res.summary, u });
+  }
+  if (!plays.length) return;
+  plays.sort((a, b) => b.s.units - a.s.units || a.u.g.d.localeCompare(b.u.g.d));
+  const day = (d) => new Date(d + 'T12:00:00').toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
+  const time = (t) => { if (!t) return ''; const [h, m] = t.split(':').map(Number); return ` · ${((h + 11) % 12) + 1}:${String(m).padStart(2, '0')}${h >= 12 ? 'pm' : 'am'} ET`; };
+  $('#home-plays-grid').innerHTML = plays.slice(0, 6).map(({ p, s, u }) => `
+    <a class="hp-card" href="#s=${encodeConfig(normalizeConfig(p.cfg, state.premium))}" data-preset-name="${esc(p.name)}">
+      <span class="hp-sys">${esc(p.name)}</span>
+      <b class="hp-bet">${esc(u.label)} <span class="mono muted">${fmtOdds(u.odds)}</span></b>
+      <span class="hp-game">${esc(u.g.a)} @ ${esc(u.g.h)} · ${day(u.g.d)}${time(u.g.tm)}</span>
+      <span class="hp-rec"><span class="mono">${s.w}–${s.l}${s.p ? `–${s.p}` : ''}</span> · ${(s.winPct * 100).toFixed(1)}% · <span class="pos mono">+${s.units.toFixed(1)}u</span></span>
+    </a>`).join('');
+  $('#home-plays-sub').textContent = `${plays.length} play${plays.length === 1 ? '' : 's'} from ready-made systems with a winning record, ${state.meta.from}–${state.meta.to}. Records are past results, not predictions.`;
+  box.hidden = false;
+  // opening a play shows that system in the backtester below
+  box.addEventListener('click', (e) => { const a = e.target.closest('[data-preset-name]'); if (a) state.pendingPreset = a.dataset.presetName; });
+}
