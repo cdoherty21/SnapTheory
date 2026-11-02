@@ -3,11 +3,13 @@
 //   public/nfl-ats-records.html  every team's ATS and over/under record, this season and since 1999
 //   public/nfl-teams.html        index of the team pages
 //   public/teams/<team>.html     one page per team: ATS/over-under records, splits, every season, game log, next game
+//   public/nfl-key-numbers.html  how often games land on each margin, push chart, what a half point is worth
 //   public/404.html              not-found page
 // The page shell (head tags, menu, footer) is copied from public/about.html so these pages always match the site.
 import fs from 'node:fs';
 import { unpack, runBacktest, encodeConfig, normalizeConfig } from '../public/js/engine.js';
 import { TEAMS, franchise, teamUrl, teamSlug } from '../public/js/teams.js';
+import * as M from '../public/js/lines.js';
 
 const SITE = 'https://snaptheory.app';
 const PUB = new URL('../public/', import.meta.url);
@@ -88,7 +90,7 @@ const sysRows = SYSTEMS.map(([name, blurb, cfg]) => {
   const recent = runBacktest(games, { ...cfg, seasons: [SEASON - 5, SEASON] }, { premium: true }).summary;
   const winning = all.bySeason.filter((x) => x.units > 0).length;
   const premium = Object.keys(cfg).some((k) => PREMIUM_KEYS.has(k));
-  return { name, blurb, cfg, premium, s: all.summary, recent, winning, seasons: all.bySeason.length, upcoming: all.upcoming.length, link: `/#s=${encodeConfig(normalizeConfig(cfg, true))}` };
+  return { name, blurb, cfg, premium, s: all.summary, recent, winning, seasons: all.bySeason.length, upcoming: all.upcoming.length, link: `/backtester#s=${encodeConfig(normalizeConfig(cfg, true))}` };
 }).sort((a, b) => b.s.units - a.s.units);
 
 const profitable = sysRows.filter((r) => r.s.units > 0).length;
@@ -103,7 +105,7 @@ const best = sysRows[0];
 const systemsMain = `    <p class="crumbs small"><a href="/">Home</a> / NFL betting systems</p>
     <h1>NFL betting systems: records since 1999</h1>
     <p class="lead">How well-known NFL betting systems have actually done against the closing line, from 1999 through ${updatedText}. Every bet is graded at the real closing spread or total and, from 2006, the real closing odds. Updated automatically every day.</p>
-    <p>Of the ${sysRows.length} systems below, <b>${profitable}</b> made money over the full sample. The best performer is <b>${esc(best.name.toLowerCase())}</b> at ${rec(best.s)} (${pct(best.s.winPct)}), ${signed(best.s.units)} units. Click any system to open it in the <a href="/">backtester</a>, see every bet, and change the filters.</p>
+    <p>Of the ${sysRows.length} systems below, <b>${profitable}</b> made money over the full sample. The best performer is <b>${esc(best.name.toLowerCase())}</b> at ${rec(best.s)} (${pct(best.s.winPct)}), ${signed(best.s.units)} units. Click any system to open it in the <a href="/backtester">backtester</a>, see every bet, and change the filters.</p>
 ${sysTable}
     <h2>How to read this table</h2>
     <ul>
@@ -116,8 +118,11 @@ ${sysTable}
     <h2>Why most popular NFL betting systems lose</h2>
     <p>Many classic systems sound convincing but lose money once the sportsbook's margin is included. Underdogs, for example, cover the spread slightly more often than favorites over the long run, but rarely by enough to clear the 52.4% bar. The systems that hold up tend to have a physical reason behind them, like wind reducing scoring, rather than a story about public betting. Even then, past results don't guarantee future ones.</p>
     <h2>Test your own system</h2>
-    <p>The <a href="/">NFL betting backtester</a> tests any idea against every game since 1999: spreads, totals or moneylines, with filters for teams, opponents, line ranges, weather, rest, divisional games and previous results. The <a href="/finder">strategy finder</a> searches thousands of combinations and checks each one on seasons it never saw, and <a href="/week">This Week</a> shows which systems apply to upcoming games.</p>
+    <p>The <a href="/backtester">NFL betting backtester</a> tests any idea against every game since 1999: spreads, totals or moneylines, with filters for teams, opponents, line ranges, weather, rest, divisional games and previous results.</p>
+    <h2>A better use of your time than systems</h2>
+    <p>Since few systems beat the margin, the more reliable edge for most bettors is price: getting the better number, knowing when a half point is worth buying, and only teasing through 3 and 7. The <a href="/">bet checker</a> shows what any bet has been worth at its exact number, and <a href="/nfl-key-numbers">NFL key numbers</a> lays out how often games land on each margin.</p>
     <p class="small muted">Data: <a href="https://github.com/nflverse" rel="noopener">nflverse</a>. Spread and total bets before 2006 are graded at -110. Snap Theory is a research site; we don't take bets or sell picks. 21+.</p>`;
+
 
 // ---------------------------------------------------------------- 2. ATS records
 const TEAM = TEAMS;
@@ -208,6 +213,58 @@ const notFound = `    <h1>Page not found</h1>
 
 // ---------------------------------------------------------------- write
 const out = (f, html) => fs.writeFileSync(new URL(f, PUB), html);
+
+// ---------------------------------------------------------------- 1b. key numbers
+const L = JSON.parse(fs.readFileSync(new URL('data/lines.json', PUB)));
+{
+  const P = (x, d = 1) => `${(x * 100).toFixed(d)}%`;
+  const m = L.margins, at = (v) => (m.h[v - m.min] || 0) / m.n;
+  let cum = 0;
+  const marginRows = [];
+  for (let v = 0; v <= 21; v++) { cum += at(v); marginRows.push(`<tr${[3, 7].includes(v) ? ' class="hl"' : ''}><td class="mono"><b>${v === 0 ? '0 (tie)' : v}</b></td><td class="mono">${P(at(v))}</td><td class="mono muted">${P(cum)}</td></tr>`); }
+  const pushRows = [];
+  for (let sp = 1; sp <= 14; sp++) {
+    const d = M.sample(L, 'spread', sp);
+    const fav = M.betChances(L, { market: 'spread', main: sp, side: 'fav', line: -sp });
+    const win = M.betChances(L, { market: 'moneyline', main: sp, side: 'fav' });
+    pushRows.push(`<tr${M.landsOn(d, sp) >= 0.07 ? ' class="hl"' : ''}><td class="mono"><b>−${sp}</b></td><td class="mono">${P(M.landsOn(d, sp))}</td><td class="mono">${P(fav.w)}</td><td class="mono">${P(win.w)}</td><td class="mono">${M.fmtPrice(M.fairPrice(win))}</td><td class="mono muted">${d.n}</td></tr>`);
+  }
+  const halfRows = [];
+  for (let sp = 1; sp <= 10.5; sp += 0.5) {
+    const base = M.betChances(L, { market: 'spread', main: sp, side: 'dog', line: sp });
+    const buy = M.betChances(L, { market: 'spread', main: sp, side: 'dog', line: sp + 0.5 });
+    const worth = M.priceFor(buy, M.ev(base, -110));
+    const gain = buy.w - base.w + (buy.p - base.p) / 2;
+    halfRows.push(`<tr${worth != null && worth <= -125 ? ' class="hl"' : ''}><td class="mono"><b>+${sp} → +${sp + 0.5}</b></td><td class="mono">${P(Math.max(0, gain))}</td><td class="mono">${M.fmtPrice(worth)}</td></tr>`);
+  }
+  const pts = L.points, topTotals = [...pts.h.keys()].map((i) => [i + pts.min, pts.h[i] / pts.n]).sort((a, b) => b[1] - a[1]).slice(0, 10);
+  const main = `    <p class="crumbs small"><a href="/">Home</a> / NFL key numbers</p>
+    <h1>NFL key numbers: how often games land on every margin</h1>
+    <p class="lead">Final margins in the NFL bunch up on a few numbers because points come in 3s and 7s. Knowing how often each one hits tells you what a spread is really worth, when a half point is worth buying and which teasers make sense. Counted from all ${L.games.toLocaleString()} NFL games from ${L.from} through ${updatedText}, updated daily.</p>
+    <p>Since ${L.from}, <b>${P(at(3))}</b> of games were decided by exactly 3 points and <b>${P(at(7))}</b> by exactly 7. No other margin reaches 8%. ${L.from} is when the extra point moved back to the 15-yard line, which made margins of 6, 7, 10 and 14 a little different from before.</p>
+    <h2>How often each final margin happens</h2>
+    <div class="table-wrap"><table class="tbl seo-tbl kn-tbl"><thead><tr><th>Final margin</th><th>% of games</th><th>Decided by this or less</th></tr></thead><tbody>${marginRows.join('')}</tbody></table></div>
+    <h2>NFL push chart: every spread from 1 to 14</h2>
+    <p>For each closing spread: how often the game landed exactly on the number (a push), how often the favorite covered, and how often the favorite won outright. The fair moneyline is what that win rate is worth with no bookmaker margin. Highlighted rows push 7% of the time or more.</p>
+    <div class="table-wrap"><table class="tbl seo-tbl"><thead><tr><th>Spread</th><th>Push</th><th>Favorite covers</th><th>Favorite wins</th><th>Fair favorite ML</th><th>Games</th></tr></thead><tbody>${pushRows.join('')}</tbody></table></div>
+    <p class="small muted">Spreads with fewer than 250 games borrow from the half points next to them. For a single number, a few hundred games still leaves a margin of error of a few percent.</p>
+    <h2>What half a point is worth</h2>
+    <p>Buying half a point costs you price. This table shows, for an underdog at each closing spread, how much more often the bet wins (counting a push as half a win) when you move it half a point, and the most you could pay for that half point and do no worse than the original line at −110. If your book charges less than that, buying is worth it. Highlighted rows are worth paying −125 or more for.</p>
+    <div class="table-wrap"><table class="tbl seo-tbl"><thead><tr><th>Move</th><th>Extra wins</th><th>Worth paying up to</th></tr></thead><tbody>${halfRows.join('')}</tbody></table></div>
+    <p>The same applies to favorites in reverse: moving −3.5 to −3, or −7.5 to −7, is the valuable half point. Check any line in the <a href="/">bet checker</a>.</p>
+    <h2>Key numbers for totals</h2>
+    <p>The most common combined scores since ${L.from} are ${topTotals.map(([v, p]) => `<b>${v}</b> (${P(p)})`).join(', ')}. Even the most common total only happens about ${P(topTotals[0][1], 0)} of the time, so a half point on a total is worth much less than a half point on a spread near 3 or 7. Paying extra to buy points on totals is rarely worth it.</p>
+    <h2>What this means for teasers</h2>
+    <p>A 6-point teaser is only worth it when the 6 points cross both 3 and 7. That's an underdog of +1.5 to +2.5 moving to +7.5 to +8.5, or a favorite of −7.5 to −8.5 moving to −1.5 to −2.5. Teasing a −3 favorite to +3, or a +7 underdog to +13, moves the line across numbers games rarely land on, and those legs have lost money. <a href="/#m=teaser&amp;pts=6&amp;legs=dog:2.5,dog:1.5&amp;o=-120">Check a teaser</a>.</p>
+    <p class="small muted">Data: <a href="https://github.com/nflverse" rel="noopener">nflverse</a> closing lines and final scores, regular season and playoffs. Snap Theory is a research site; we don't take bets or sell picks. 21+.</p>`;
+  out('nfl-key-numbers.html', page({
+    path: '/nfl-key-numbers', wide: true, main,
+    title: `NFL Key Numbers & Push Chart: How Often Games Land on 3 and 7 | Snap Theory`,
+    desc: `How often NFL games end by exactly 3, 7 and every other margin since ${L.from}, the push chart for every spread, and what buying half a point is really worth. Updated daily.`,
+    ld: [crumbs(['/nfl-key-numbers', 'NFL key numbers']), { '@type': 'Dataset', name: 'NFL final margin frequencies and push rates', description: `How often NFL games ended by each margin and pushed at each closing spread, ${L.from} to ${L.to}.`, url: `${SITE}/nfl-key-numbers`, creator: { '@id': `${SITE}/#org` }, temporalCoverage: `${L.from}/${L.to}`, isAccessibleForFree: true }],
+  }));
+}
+
 out('systems.html', page({
   path: '/systems', wide: true,
   title: `NFL Betting Systems: ${SYSTEMS.length} Systems Tested Since 1999 | Snap Theory`,
@@ -274,7 +331,7 @@ function teamPage(T) {
   const season = all.filter((x) => x.g.s === SEASON);
   const S = splits(season), A = splits(all);
   const next = all.find((x) => !x.done && x.g.s === SEASON && x.g.d >= TODAY); // a past game without a score is just awaiting its result
-  const backtest = (cfg) => `/#s=${encodeConfig(normalizeConfig({ teams: [T], ...cfg }, false))}`;
+  const backtest = (cfg) => `/backtester#s=${encodeConfig(normalizeConfig({ teams: [T], ...cfg }, false))}`;
   const cut = (f) => [splits(season.filter(f)), splits(all.filter(f))];
   const SPLITS = [
     ['All games', () => true],
@@ -392,11 +449,13 @@ console.log(`teams: ${Object.keys(TEAM).length} pages + index`);
   });
   const systems = sysRows.map((r) => [r.name, r.link, `${rec(r.s)} since 1999 · ${signed(r.s.units)}u`, r.premium ? 1 : 0]);
   const pages = [
-    ['This Week: NFL lines and system plays', '/week', 'Every game, ATS trends, systems that fire'],
-    ['NFL betting backtester', '/#backtester', 'Test any spread, total or moneyline system'],
-    ['Player prop hit rates', '/props', 'Hit rates, game logs, fair odds'],
-    ['Prop trend finder', '/props#v=finder', 'Players who cleared a line most often'],
-    ['Strategy finder', '/finder', '12,000+ systems, checked out of sample'],
+    ['Bet checker: what is my bet worth?', '/', 'Win and push odds, fair price for any spread, total, moneyline or teaser'],
+    ['Teaser calculator', '/#m=teaser&pts=6&legs=dog:2.5,dog:1.5&o=-120', 'Leg win rates and expected value for any teaser'],
+    ['Buy points / half point value', '/#m=spread&main=3&side=dog&line=3.5&o=-130', 'What a half point is worth at any spread'],
+    ['This Week: NFL lines checked', '/week', 'Fair moneylines, key numbers, teaser legs'],
+    ['NFL key numbers and push chart', '/nfl-key-numbers', 'How often games land on 3, 7 and every margin'],
+    ['NFL betting backtester', '/backtester', 'Test any spread, total or moneyline system'],
+    ['Player prop hit rates', '/props', 'Hit rates, game logs, teammate-out splits'],
     ['NFL betting systems', '/systems', 'Popular systems and their records since 1999'],
     ['NFL ATS records', '/nfl-ats-records', 'Every team against the spread'],
     ['NFL team pages', '/nfl-teams', 'Betting trends for all 32 teams'],

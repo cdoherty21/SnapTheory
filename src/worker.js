@@ -17,9 +17,16 @@ const ROUTES = {
   '/sitemap.xml': { GET: sitemap },
 };
 
+// Pages that no longer exist -> where they went
+const MOVED = { '/finder': '/backtester', '/finder.html': '/backtester' };
+
 export default {
   async fetch(request, env) {
     const { pathname } = new URL(request.url);
+
+    // Retired pages: send old links and search results to their replacement.
+    const moved = MOVED[pathname.replace(/(.)\/$/, '$1')];
+    if (moved) return Response.redirect(new URL(moved, request.url).href, 301);
 
     // Premium datasets are only ever served through /api/data, to premium users.
     if (pathname.startsWith('/premium-data/')) return new Response('Not found', { status: 404 });

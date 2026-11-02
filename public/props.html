@@ -4,11 +4,11 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>NFL Player Prop Hit Rates, Game Logs &amp; Trends | Snap Theory</title>
-  <meta name="description" content="Free NFL player prop research: hit rates over any line, game logs, medians, fair odds and how the opponent defends the position. Plus a prop trend finder." />
+  <meta name="description" content="Free NFL player prop research: hit rates over any line, game logs, medians, fair odds and how the opponent defends the position, and how his numbers change when a teammate sits out." />
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="Snap Theory" />
   <meta property="og:title" content="NFL Player Prop Hit Rates, Game Logs &amp; Trends | Snap Theory" />
-  <meta property="og:description" content="Free NFL player prop research: hit rates over any line, game logs, medians, fair odds and how the opponent defends the position. Plus a prop trend finder." />
+  <meta property="og:description" content="Free NFL player prop research: hit rates over any line, game logs, medians, fair odds and how the opponent defends the position, and how his numbers change when a teammate sits out." />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:site" content="@snaptheoryapp" />
   <meta name="twitter:image" content="https://snaptheory.app/og.png" />
@@ -28,16 +28,16 @@
   <link rel="stylesheet" href="css/styles.css" />
   <meta name="google-adsense-account" content="ca-pub-8456905317672132" />
   <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8456905317672132" crossorigin="anonymous"></script>
-  <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "Organization", "@id": "https://snaptheory.app/#org", "name": "Snap Theory", "url": "https://snaptheory.app/", "logo": {"@type": "ImageObject", "url": "https://snaptheory.app/icons/icon-512.png", "width": 512, "height": 512}, "email": "snaptheoryadmin@gmail.com", "sameAs": ["https://x.com/snaptheoryapp"]}, {"@type": "WebApplication", "name": "Snap Theory Player Prop Research", "url": "https://snaptheory.app/props", "description": "NFL player prop hit rates, game logs, fair odds and matchup ranks.", "applicationCategory": "SportsApplication", "operatingSystem": "Any (web browser)", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "featureList": ["Prop hit rates over any line", "Game logs and medians", "Fair odds and value at your price", "Defense vs position ranks", "Prop trend finder"], "publisher": {"@id": "https://snaptheory.app/#org"}}]}</script>
+  <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "Organization", "@id": "https://snaptheory.app/#org", "name": "Snap Theory", "url": "https://snaptheory.app/", "logo": {"@type": "ImageObject", "url": "https://snaptheory.app/icons/icon-512.png", "width": 512, "height": 512}, "email": "snaptheoryadmin@gmail.com", "sameAs": ["https://x.com/snaptheoryapp"]}, {"@type": "WebApplication", "name": "Snap Theory Player Prop Research", "url": "https://snaptheory.app/props", "description": "NFL player prop hit rates, game logs, fair odds and matchup ranks.", "applicationCategory": "SportsApplication", "operatingSystem": "Any (web browser)", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "featureList": ["Prop hit rates over any line", "Game logs and medians", "Fair odds and value at your price", "Defense vs position ranks", "With and without a teammate"], "publisher": {"@id": "https://snaptheory.app/#org"}}]}</script>
 </head>
 <body data-loading>
   <header class="topbar">
     <a class="logo" href="/"><span class="logo-mark">ST</span>Snap Theory</a>
     <nav class="nav" id="site-nav" aria-label="Main">
+      <a href="/">Bet Checker</a>
       <a href="/week">This Week</a>
-      <a href="/">Backtester</a>
       <a href="/props" class="active" aria-current="page">Player Props</a>
-      <a href="/finder">Finder</a>
+      <a href="/backtester">Backtester</a>
       <a href="/nfl-teams">Teams</a>
       <a href="/learn">Learn</a>
       <a href="/pricing" data-premium>Premium</a>
@@ -54,18 +54,13 @@
 
   <section class="intro">
     <h1>Will he hit the over?</h1>
-    <p>Pick a player, a stat and a line. See how often he's cleared it, how he does in this kind of game, and how soft his next matchup is.</p>
+    <p>Pick a player, a stat and a line. See how often he's cleared it, how soft his next matchup is, and how his numbers change when a teammate is out. That last one is the thing most prop tools don't show you.</p>
   </section>
 
   <div class="workspace">
     <aside class="builder card" id="prop-builder">
-      <div class="tabs" role="tablist">
-        <button class="tab active" type="button" data-view="player">Player</button>
-        <button class="tab" type="button" data-view="finder">Trend finder</button>
-      </div>
-
       <div class="group">
-        <div class="field" data-only-view="player">
+        <div class="field">
           <span class="label">Player</span>
           <div class="combo">
             <input id="player-search" type="search" placeholder="Search players…" autocomplete="off" aria-label="Search players" />
@@ -106,19 +101,9 @@
           </div>
           <p class="hint" id="season-hint"></p>
         </div>
-        <div class="field" data-only-view="finder">
-          <span class="label">Position</span>
-          <div class="seg seg-sm" id="pos">
-            <button data-v="any" class="active">Any</button><button data-v="QB">QB</button><button data-v="RB">RB</button><button data-v="WR">WR</button><button data-v="TE">TE</button>
-          </div>
-        </div>
-        <div class="field" data-only-view="finder">
-          <span class="label">Minimum games</span>
-          <input id="min-games" type="number" min="1" value="5" />
-        </div>
       </div>
 
-      <div class="group premium-group" id="split-group" data-only-view="player">
+      <div class="group premium-group" id="split-group">
         <h3>Situation filters <span class="pro-tag">Premium</span></h3>
         <div class="lock-cover" id="split-lock" hidden>
           <button type="button" class="btn btn-primary btn-sm" data-upsell>🔒 Unlock situation filters</button>
@@ -189,6 +174,12 @@
         <div id="next-body"></div>
       </section>
 
+      <section class="card" id="mates-card" hidden>
+        <div class="card-head"><h3>When a teammate sits out</h3><span class="muted small" id="mates-sub"></span></div>
+        <div class="table-wrap" id="mates-wrap"></div>
+        <p class="hint">"Out" means the teammate didn't record a stat that game, usually because he was injured or inactive. Only teammates who play a real role are listed. Two or three games is a small sample, so treat big swings as a lead, not a fact.</p>
+      </section>
+
       <section class="card chart-card">
         <div class="card-head"><h3>Game log</h3><span class="muted small" id="p-chart-sub"></span></div>
         <div class="chart" id="p-chart"></div>
@@ -212,19 +203,6 @@
       </p>
     </main>
 
-    <!-- ================= FINDER VIEW ================= -->
-    <main class="results" id="finder-view" hidden>
-      <div class="results-head">
-        <div>
-          <h2 id="f-title">Trend finder</h2>
-          <p class="muted small" id="f-desc"></p>
-        </div>
-      </div>
-      <div class="verdict v-low"><b>Read this first.</b> Players sorted by how often they cleared this line. Hot streaks are partly luck, and books adjust their lines, so use this to find players worth a closer look.</div>
-      <section class="card">
-        <div class="table-wrap" id="f-wrap"></div>
-      </section>
-    </main>
   </div>
 
   <dialog id="upsell-dialog" class="modal">
@@ -232,9 +210,8 @@
     <h2>Unlock <span class="accent">Premium</span></h2>
     <ul class="ticks">
       <li><b>Player stats back to 1999</b> (free covers this season and last)</li>
-      <li><b>Situation filters and splits</b>: home/away, favored/underdog, vs an opponent, with or without a teammate, game total, weather</li>
-      <li><b>Full trend finder</b> across every player</li>
-      <li><b>Game backtester extras</b>: every season since 1999, situational filters, the strategy finder</li>
+      <li><b>Situation filters and splits</b>: home/away, favored/underdog, vs an opponent, game total, weather</li>
+      <li><b>Backtester extras</b>: every season since 1999 and situational filters</li>
       <li><b>Unlimited saved strategies and alerts</b>, and no ads</li>
     </ul>
     <a class="btn btn-primary btn-block" href="/pricing#waitlist">Get early access</a>
@@ -252,11 +229,11 @@
     <div class="sf-inner">
       <div class="sf-brand">
         <a class="logo" href="/"><span class="logo-mark">ST</span>Snap Theory</a>
-        <p>Free NFL betting research. Test any system against real closing lines since 1999, and find out whether it's skill or luck.</p>
+        <p>Free NFL betting research. See what any bet is really worth, from how thousands of games actually finished against the closing line.</p>
         <a class="sf-social" href="https://x.com/snaptheoryapp" rel="noopener me">Follow @snaptheoryapp on X</a>
       </div>
-      <nav class="sf-col" aria-label="Tools"><b>Tools</b><a href="/week">This Week</a><a href="/">Backtester</a><a href="/props">Player Props</a><a href="/finder">Strategy Finder</a></nav>
-      <nav class="sf-col" aria-label="Research"><b>Research</b><a href="/systems">NFL betting systems</a><a href="/nfl-ats-records">ATS records</a><a href="/nfl-teams">Team pages</a><a href="/learn">Learn</a></nav>
+      <nav class="sf-col" aria-label="Tools"><b>Tools</b><a href="/">Bet Checker</a><a href="/week">This Week</a><a href="/props">Player Props</a><a href="/backtester">Backtester</a></nav>
+      <nav class="sf-col" aria-label="Research"><b>Research</b><a href="/nfl-key-numbers">NFL key numbers</a><a href="/systems">NFL betting systems</a><a href="/nfl-ats-records">ATS records</a><a href="/nfl-teams">Team pages</a><a href="/learn">Learn</a></nav>
       <nav class="sf-col" aria-label="Company"><b>Company</b><a href="/about">About</a><a href="/pricing">Premium</a><a href="/contact">Contact</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a></nav>
     </div>
     <div class="sf-legal">

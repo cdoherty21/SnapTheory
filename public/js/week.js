@@ -1,25 +1,24 @@
-// This week's games: lines, team ATS / over-under trends, and which systems fire on each game.
+// This week's games, each checked against how games at the same spread and total have actually finished:
+// fair moneylines, what a half point is worth on each side, and the teaser legs that have historically paid.
 import { getConfig, initAds, $, $$, esc } from './core.js';
-import { runBacktest, normalizeConfig, encodeConfig } from './engine.js';
-import { PRESETS } from './presets.js';
 import { TEAMS, franchise, teamUrl } from './teams.js';
-import { initSession, renderAccountMenu, loadGames, fmtDay, fmtOdds, pct, localToday } from './session.js';
+import { initSession, renderAccountMenu, loadGames, fmtDay, fmtOdds, localToday } from './session.js';
+import * as M from './lines.js';
 
-const S = { sess: null, games: [], meta: null, season: null, week: null, systems: [], showLosing: false };
+const S = { sess: null, games: [], meta: null, season: null, week: null, L: null };
+const P = (x, d = 0) => `${(x * 100).toFixed(d)}%`;
+const money = (e) => `${e >= 0 ? '+' : '−'}$${Math.abs(e * 100).toFixed(0)}`;
+const TEASE_NEED = M.needed(M.TEASER_ODDS[6][2]) ** 0.5; // per leg, 2-team 6-point at -120 (about 73.9%)
 
 (async function boot() {
   await getConfig();
   S.sess = await initSession();
   renderAccountMenu(S.sess);
   initAds({ premium: S.sess.premium });
-  const { games, meta } = await loadGames(S.sess);
-  S.games = games;
-  S.meta = meta;
-  S.season = meta.to;
+  const [{ games, meta }, L] = await Promise.all([loadGames(S.sess), M.loadLines()]);
+  Object.assign(S, { games, meta, L, season: meta.to });
   $('#data-updated').textContent = meta.updated;
-  $('#sys-range').textContent = `${meta.from}–${meta.to}${S.sess.premium ? '' : ' (free data)'}`;
-
-  S.systems = await systems();
+  $('#lines-from').textContent = L.from;
 
   const weeks = [...new Set(games.filter((g) => g.s === S.season).map((g) => `${g.t}${g.w}`))];
   const firstOpen = games.filter((g) => g.s === S.season && g.hs == null && g.d >= localToday()).sort((a, b) => a.d.localeCompare(b.d))[0];
@@ -35,99 +34,81 @@ const S = { sess: null, games: [], meta: null, season: null, week: null, systems
     S.week = b.dataset.w;
     render();
   });
-  document.addEventListener('click', (e) => {
-    if (e.target.closest('[data-upsell]')) $('#upsell-dialog').showModal();
-    if (e.target.closest('[data-losing]')) {
-      S.showLosing = !S.showLosing;
-      render();
-    }
-  });
   render();
   document.body.removeAttribute('data-loading');
 })();
 
-/** Presets (and the user's saved strategies), each backtested once over every game we have. */
-async function systems() {
-  const list = PRESETS.filter((p) => S.sess.premium || !p.premium).map((p) => ({ name: p.name, cfg: p.cfg, kind: 'preset' }));
-  if (S.sess.sb && S.sess.session) {
-    const { data } = await S.sess.sb.from('strategies').select('name, config').order('created_at');
-    for (const s of data || []) list.push({ name: s.name, cfg: s.config, kind: 'mine' });
-  }
-  return list.map((s) => {
-    const res = runBacktest(S.games, s.cfg, { premium: S.sess.premium });
-    // every game this system bets, played or not, keyed by game id
-    const byGame = new Map();
-    for (const b of res.bets) byGame.set(b.g.id, b);
-    for (const u of res.upcoming) byGame.set(u.g.id, u);
-    return { ...s, summary: res.summary, byGame, link: `/#s=${encodeConfig(normalizeConfig(s.cfg, S.sess.premium))}` };
-  });
-}
-
 function render() {
   location.replace(`#w=${S.week}`);
   $$('#weeks .chip').forEach((c) => c.classList.toggle('active', c.dataset.w === S.week));
-  // keep the selected week visible in the chip row without scrolling the page sideways
   const row = $('#weeks'), chip = $('#weeks .chip.active');
   if (chip) row.scrollLeft = chip.offsetLeft - row.offsetLeft - (row.clientWidth - chip.offsetWidth) / 2;
   const [t, w] = [S.week[0], +S.week.slice(1)];
   const games = S.games.filter((g) => g.s === S.season && g.t === t && g.w === w).sort((a, b) => a.d.localeCompare(b.d) || (a.tm || '').localeCompare(b.tm || ''));
   $('#week-title').textContent = `${S.season} ${t === 'P' ? 'playoffs, round' : 'week'} ${w}`;
-
-  // ---- system plays ----
-  // Your own strategies always show; ready-made systems only if they've made money (unless asked).
-  const allPlays = [];
-  for (const g of games) for (const s of S.systems) { const b = s.byGame.get(g.id); if (b) allPlays.push({ g, s, b }); }
-  const plays = allPlays.filter((p) => S.showLosing || p.s.kind === 'mine' || p.s.summary.units > 0);
-  const hidden = allPlays.length - plays.length;
-  const mine = plays.filter((p) => p.s.kind === 'mine').length;
-  $('#plays-sub').textContent = `${plays.length} play${plays.length === 1 ? '' : 's'} from ${new Set(plays.map((p) => p.s.name)).size} systems${mine ? ` · ${mine} from your strategies` : ''}`;
-  const sysRec = (s) => `${s.summary.w}-${s.summary.l}-${s.summary.p}`;
-  const cls = (x) => (x > 0 ? 'pos' : x < 0 ? 'neg' : '');
-  const resultCell = (b) => (b.r ? `<span class="res res-${b.r}">${{ W: 'WIN', L: 'LOSS', P: 'PUSH' }[b.r]}</span>` : `<span class="muted small">${b.g.d < localToday() ? 'awaiting result' : 'upcoming'}</span>`);
-  $('#plays').innerHTML =
-    (plays.length
-      ? `<table class="tbl"><thead><tr><th>System</th><th>Bet</th><th>Game</th><th>Odds</th><th>System record</th><th>Units</th><th></th></tr></thead><tbody>${plays
-          .sort((a, b) => (b.s.kind === 'mine') - (a.s.kind === 'mine') || b.s.summary.units - a.s.summary.units)
-          .map(
-            ({ g, s, b }) => `<tr><td><a href="${s.link}">${esc(s.name)}</a>${s.kind === 'mine' ? ' <span class="pro-tag">Yours</span>' : ''}</td><td><b>${esc(b.label)}</b></td><td class="muted">${esc(g.a)} @ ${esc(g.h)}</td><td class="mono">${fmtOdds(b.odds)}</td><td class="mono">${sysRec(s)} <span class="muted">(${pct(s.summary.winPct)})</span></td><td class="mono ${cls(s.summary.units)}">${s.summary.units > 0 ? '+' : ''}${s.summary.units.toFixed(1)}u</td><td>${resultCell(b)}</td></tr>`
-          )
-          .join('')}</tbody></table>`
-      : `<p class="muted small">No systems fire on this week's games${games.some((g) => g.sl == null) ? ' yet. Lines for some games aren’t posted' : ''}.</p>`) +
-    (hidden || S.showLosing ? `<p class="muted small sys-more">${S.showLosing ? 'Showing systems that have lost money too.' : `${hidden} play${hidden === 1 ? '' : 's'} from systems that have lost money ${hidden === 1 ? 'is' : 'are'} hidden.`} <button class="link-btn inline" data-losing>${S.showLosing ? 'Hide them' : 'Show them'}</button></p>` : '') +
-    (S.sess.premium ? '' : `<p class="muted small sys-more">${PRESETS.filter((p) => p.premium).length} premium systems (weather, rest, divisional, primetime, bounce-back) aren't checked on the free plan. <button class="link-btn inline" data-upsell>Unlock them →</button></p>`);
-
-  // ---- game cards ----
-  $('#games').innerHTML = games.map((g) => card(g, plays.filter((p) => p.g.id === g.id))).join('') || `<p class="muted pad center">No games this week.</p>`;
+  renderTeasers(games);
+  $('#games').innerHTML = games.map(card).join('') || `<p class="muted pad center">No games this week.</p>`;
 }
 
-function card(g, plays) {
+// ---------------------------------------------------------------- teaser screen
+/** Every 6-point teaser leg this week (both sides of every spread and total), best first. */
+function teaserLegs(games) {
+  const legs = [];
+  for (const g of games) {
+    if (g.sl != null && g.sl !== 0) {
+      const favHome = g.sl > 0, main = Math.abs(g.sl);
+      const fav = favHome ? g.h : g.a, dog = favHome ? g.a : g.h;
+      for (const side of ['fav', 'dog']) {
+        const c = M.teaserLeg(S.L, { side, main }, 6);
+        legs.push({ g, side, main, c, team: side === 'fav' ? fav : dog, from: side === 'fav' ? `−${main}` : `+${main}` });
+      }
+    }
+    if (g.tl != null) {
+      for (const side of ['over', 'under']) {
+        const c = M.teaserLeg(S.L, { side, main: g.tl }, 6);
+        legs.push({ g, side, main: g.tl, c, team: side === 'over' ? 'Over' : 'Under', from: `${g.tl}` });
+      }
+    }
+  }
+  return legs.sort((a, b) => b.c.w - a.c.w);
+}
+
+function renderTeasers(games) {
+  const open = games.filter((g) => g.hs == null);
+  const legs = teaserLegs(open.length ? open : games);
+  const good = legs.filter((l) => l.c.w >= TEASE_NEED);
+  const linkFor = (ls) => `/#m=teaser&pts=6&legs=${ls.map((l) => `${l.side}:${l.main}`).join(',')}&o=${M.TEASER_ODDS[6][ls.length]}`;
+  const row = (l) => `<tr><td><b>${esc(l.team)} ${l.side === 'over' || l.side === 'under' ? l.from : l.from}</b> <span class="muted small">${esc(l.g.a)} @ ${esc(l.g.h)}</span></td><td class="mono">${l.side === 'over' ? 'o' : l.side === 'under' ? 'u' : ''}${l.side === 'over' || l.side === 'under' ? l.c.line : M.signed(l.c.line)}</td><td class="mono ${l.c.w >= TEASE_NEED ? 'pos' : ''}">${P(l.c.w, 1)}</td><td class="muted small">${l.c.n} games</td></tr>`;
+  const none = !legs.length;
+  $('#teaser-sub').textContent = none ? '' : `${good.length} of ${legs.length} possible legs have historically won often enough`;
+  $('#teasers').innerHTML = none
+    ? `<p class="muted small">No lines posted for this week yet.</p>`
+    : `<p class="small muted">A 2-team, 6-point teaser at −120 needs each leg to win <b>${P(TEASE_NEED, 1)}</b> of the time. These are this week's legs that have done that at their number since ${S.L.from}, plus the closest misses. It's a price check, not a pick: it says nothing about injuries or matchups.</p>
+      <div class="table-wrap"><table class="tbl"><thead><tr><th>Leg</th><th>Teased to</th><th>Won</th><th>Sample</th></tr></thead><tbody>${(good.length ? good : []).concat(legs.filter((l) => l.c.w < TEASE_NEED).slice(0, good.length ? 2 : 4)).map(row).join('')}</tbody></table></div>
+      ${good.length >= 2 ? `<a class="btn btn-ghost btn-sm" href="${linkFor(good.slice(0, 2))}">Check the top two as a teaser →</a>` : ''}`;
+}
+
+// ---------------------------------------------------------------- game cards
+function card(g) {
   const done = g.hs != null;
-  const ta = trends(g.a, g), th = trends(g.h, g);
-  const spreadTxt = (home) => {
-    if (g.sl == null) return '—';
-    const sp = home ? -g.sl : g.sl;
-    return sp === 0 ? 'PK' : sp > 0 ? `+${sp}` : `${sp}`;
-  };
-  const ml = (home) => fmtOdds(home ? g.hml : g.aml);
+  const rec = (team) => record(team, g);
+  const spreadTxt = (home) => (g.sl == null ? '—' : M.signed(home ? -g.sl : g.sl));
   let result = '';
   if (done) {
     const cover = g.hs - g.as - (g.sl ?? 0);
-    const ats = g.sl == null ? '' : cover === 0 ? 'Push ATS' : `${cover > 0 ? g.h : g.a} covered`;
-    const tot = g.tl == null ? '' : g.hs + g.as === g.tl ? 'Total pushed' : g.hs + g.as > g.tl ? 'Over hit' : 'Under hit';
+    const ats = g.sl == null ? '' : cover === 0 ? 'Push against the spread' : `${cover > 0 ? g.h : g.a} covered`;
+    const tot = g.tl == null ? '' : g.hs + g.as === g.tl ? 'total pushed' : g.hs + g.as > g.tl ? 'over hit' : 'under hit';
     result = `<p class="game-result"><b class="mono">${g.as}–${g.hs}</b> <span class="muted">${[ats, tot].filter(Boolean).join(' · ')}</span></p>`;
   }
-  const row = (team, home, tr) => `
+  const check = g.sl != null ? lineCheck(g) : { fair: {}, notes: [`<li class="muted">Lines aren’t posted for this game yet.</li>`] };
+  const row = (team, home) => `
     <tr>
-      <td><a class="team-link" href="${teamUrl(team) || '/nfl-teams'}" title="${esc(TEAMS[franchise(team)] || team)} ATS trends"><b class="team">${esc(team)}</b></a> <span class="muted small">${tr.su}</span>${done ? ` <b class="mono score">${home ? g.hs : g.as}</b>` : ''}</td>
-      <td class="mono">${spreadTxt(home)}</td>
-      <td class="mono muted">${ml(home)}</td>
-      <td class="mono">${tr.ats}</td>
-      <td class="mono">${tr.ou}</td>
-      <td class="mono muted">${tr.ppg}</td>
-      <td class="dots">${tr.last.map((r) => `<i class="dot-${r}" title="${r === 'W' ? 'covered' : r === 'L' ? 'didn’t cover' : 'push'}"></i>`).join('')}</td>
+      <td><a class="team-link" href="${teamUrl(team) || '/nfl-teams'}" title="${esc(TEAMS[franchise(team)] || team)} betting record"><b class="team">${esc(team)}</b></a> <span class="muted small">${rec(team)}</span>${done ? ` <b class="mono score">${home ? g.hs : g.as}</b>` : ''}</td>
+      <td class="mono">${spreadTxt(home)} <span class="muted small">${g.sl == null ? '' : fmtOdds(home ? g.hso : g.aso)}</span></td>
+      <td class="mono">${fmtOdds(home ? g.hml : g.aml)}</td>
+      <td class="mono muted">${check.fair[home ? 'h' : 'a'] ?? '—'}</td>
     </tr>`;
-  const h2h = headToHead(g);
-  const backtest = (team) => `/#s=${encodeConfig(normalizeConfig({ side: team === g.h ? 'home' : 'away', teams: [team] }, false))}`;
+  const ckLink = g.sl == null ? '' : `/#m=spread&main=${Math.abs(g.sl)}&side=${g.sl >= 0 ? 'dog' : 'fav'}&line=${M.signed(g.sl).replace('PK', '0')}&o=${g.aso ?? -110}`;
   return `
     <section class="card game">
       <div class="card-head">
@@ -137,63 +118,77 @@ function card(g, plays) {
       ${result}
       <div class="table-wrap">
         <table class="tbl game-tbl">
-          <thead><tr><th>Team (W-L)</th><th>Spread</th><th>ML</th><th>ATS</th><th>O/U</th><th>Pts for–against</th><th>Last 5 ATS</th></tr></thead>
-          <tbody>${row(g.a, false, ta)}${row(g.h, true, th)}</tbody>
+          <thead><tr><th>Team</th><th>Spread</th><th>Moneyline</th><th title="The moneyline the spread implies, from how games at this spread finished">Fair ML</th></tr></thead>
+          <tbody>${row(g.a, false)}${row(g.h, true)}</tbody>
         </table>
       </div>
-      ${h2h}
+      <ul class="line-notes">${check.notes.join('')}</ul>
       <div class="game-foot">
-        <div class="chips sys-chips">${plays.length ? plays.map(({ s, b }) => `<a class="chip ${s.kind === 'mine' ? 'active' : ''}" href="${s.link}" title="${esc(s.name)}: ${s.summary.w}-${s.summary.l}-${s.summary.p}">${esc(b.label)} · ${esc(s.name)}</a>`).join('') : '<span class="muted small">No systems on this game.</span>'}</div>
-        <span class="game-links small"><a href="${backtest(g.a)}">Backtest ${esc(g.a)} away</a> · <a href="${backtest(g.h)}">${esc(g.h)} at home</a> · <a href="/props">Player props</a></span>
+        <span class="game-links small">${ckLink ? `<a href="${ckLink}">Check a bet on this game</a> · ` : ''}<a href="/props">Player props</a></span>
       </div>
     </section>`;
 }
 
-/** Head-to-head between the two teams before this game: ATS record and the last meeting. */
-function headToHead(g) {
-  const A = franchise(g.a), H = franchise(g.h);
-  const met = S.games.filter((x) => x.hs != null && x.d < g.d && ((franchise(x.h) === A && franchise(x.a) === H) || (franchise(x.h) === H && franchise(x.a) === A)));
-  if (!met.length) return '';
-  let w = 0, l = 0, p = 0;
-  for (const x of met) {
-    if (x.sl == null) continue;
-    const aHome = franchise(x.h) === A;
-    const c = (aHome ? x.hs - x.as : x.as - x.hs) + (aHome ? -x.sl : x.sl); // away team's cover margin
-    if (c > 0) w++; else if (c < 0) l++; else p++;
+/** What the line says, in plain sentences. */
+function lineCheck(g) {
+  const L = S.L, main = Math.abs(g.sl);
+  const favHome = g.sl >= 0, fav = favHome ? g.h : g.a, dog = favHome ? g.a : g.h;
+  const fc = M.betChances(L, { market: 'moneyline', main, side: 'fav' }), dc = M.betChances(L, { market: 'moneyline', main, side: 'dog' });
+  const fairF = M.fairPrice(fc), fairD = M.fairPrice(dc);
+  const fair = g.sl === 0 ? { h: '+100', a: '+100' } : { [favHome ? 'h' : 'a']: fmtOdds(fairF), [favHome ? 'a' : 'h']: fmtOdds(fairD) };
+  const notes = [];
+
+  // 1. moneylines vs the spread
+  if (g.sl !== 0) {
+    const fml = favHome ? g.hml : g.aml, dml = favHome ? g.aml : g.hml;
+    let ml = `<b>${esc(fav)}</b> is favored by ${main}. Teams favored by ${main} have won <b>${P(fc.w)}</b> of the time, a fair moneyline of ${fmtOdds(fairF)}.`;
+    if (fml != null && dml != null) {
+      const ef = M.ev(fc, fml), ed = M.ev(dc, dml);
+      const better = ef >= ed ? [fav, fml, ef] : [dog, dml, ed];
+      ml += ` At the posted prices, the ${esc(better[0])} moneyline (${fmtOdds(better[1])}) is the closer of the two to fair (${money(better[2])} per $100${Math.abs(better[2]) < 0.03 ? ', about even' : ''}).`;
+    }
+    notes.push(`<li>${ml}</li>`);
   }
-  const last = met.at(-1);
-  const lastW = last.hs === last.as ? 'tied' : `${franchise(last.hs > last.as ? last.h : last.a)} won ${Math.max(last.hs, last.as)}–${Math.min(last.hs, last.as)}`;
-  const when = new Date(last.d + 'T12:00:00').toLocaleDateString(undefined, { month: 'short', year: 'numeric' });
-  return `<p class="h2h small"><b>Head-to-head since ${S.meta.from}:</b> ${esc(A)} ${w}–${l}${p ? `–${p}` : ''} ATS vs ${esc(H)} in ${met.length} meeting${met.length === 1 ? '' : 's'} · last: ${lastW} (${when})</p>`;
+
+  // 2. key numbers: what half a point is worth on each side
+  const sides = [['fav', fav, -main, favHome ? g.hso : g.aso], ['dog', dog, main, favHome ? g.aso : g.hso]];
+  const half = sides.map(([side, team, line, o]) => {
+    const price = o ?? -110;
+    const now = M.betChances(L, { market: 'spread', main, side, line });
+    const buy = M.betChances(L, { market: 'spread', main, side, line: line + 0.5 });
+    return { team, line, buyLine: line + 0.5, worth: M.priceFor(buy, M.ev(now, price)) };
+  });
+  const push = Number.isInteger(main) && main > 0 ? M.landsOn(M.sample(L, 'spread', main), main) : 0;
+  const nearKey = [3, 7].find((k) => Math.abs(main - k) === 0.5);
+  if (push >= 0.05) notes.push(`<li><b>On a key number.</b> ${P(push, 1)} of games with a ${main}-point spread landed exactly on ${main} (a push). Buying a half point is worth up to <b>${fmtOdds(half[0].worth)}</b> for ${esc(fav)} ${M.signed(half[0].buyLine)} and <b>${fmtOdds(half[1].worth)}</b> for ${esc(dog)} ${M.signed(half[1].buyLine)}.</li>`);
+  else if (nearKey) {
+    const side = main > nearKey ? half[0] : half[1]; // the side whose half point moves onto the key number
+    notes.push(`<li><b>Half a point off ${nearKey}.</b> Buying ${esc(side.team)} to ${M.signed(side.buyLine)} is worth up to <b>${fmtOdds(side.worth)}</b>; a book charging less than that is giving you value.</li>`);
+  } else notes.push(`<li class="muted">Not near 3 or 7, so a half point here is worth little (up to ${fmtOdds(half[1].worth)} for ${esc(dog)} ${M.signed(half[1].buyLine)}). Don't pay much to buy points.</li>`);
+
+  // 3. teaser legs
+  const tl = ['fav', 'dog'].map((side) => ({ side, team: side === 'fav' ? fav : dog, c: M.teaserLeg(L, { side, main }, 6) }));
+  const best = tl.sort((a, b) => b.c.w - a.c.w)[0];
+  if (g.sl !== 0) notes.push(`<li${best.c.w >= TEASE_NEED ? '' : ' class="muted"'}><b>Teaser:</b> ${esc(best.team)} teased 6 points to ${M.signed(best.c.line)} has won ${P(best.c.w, 1)} at this number${best.c.w >= TEASE_NEED ? `, <span class="pos">above the ${P(TEASE_NEED, 1)} a −120 teaser needs</span>` : `, below the ${P(TEASE_NEED, 1)} a −120 teaser needs`}.</li>`);
+
+  // 4. the total
+  if (g.tl != null) {
+    const o = M.betChances(L, { market: 'total', main: g.tl, side: 'over', line: g.tl });
+    const land = Number.isInteger(g.tl) ? o.p : 0;
+    notes.push(`<li class="muted">Total ${g.tl}: overs at this number won ${P(o.w / (o.w + o.l || 1), 1)} of non-pushes${land ? `, and ${P(land, 1)} landed exactly on ${g.tl}` : ''}. No total is a key number the way 3 and 7 are on spreads.</li>`);
+  }
+  return { fair, notes };
 }
 
-/** A team's record this season in games before this one. */
-function trends(team, before) {
-  const list = S.games.filter((g) => g.s === before.s && g.hs != null && g.d < before.d && (g.h === team || g.a === team)).sort((a, b) => a.d.localeCompare(b.d));
-  let w = 0, l = 0, t = 0, aw = 0, al = 0, ap = 0, o = 0, u = 0, op = 0, pf = 0, pa = 0;
-  const last = [];
-  for (const g of list) {
-    const home = g.h === team;
-    const m = home ? g.hs - g.as : g.as - g.hs;
-    pf += home ? g.hs : g.as;
-    pa += home ? g.as : g.hs;
+/** Straight-up record this season before this game. */
+function record(team, before) {
+  let w = 0, l = 0, t = 0;
+  for (const g of S.games) {
+    if (g.s !== before.s || g.hs == null || g.d >= before.d || (g.h !== team && g.a !== team)) continue;
+    const m = g.h === team ? g.hs - g.as : g.as - g.hs;
     if (m > 0) w++; else if (m < 0) l++; else t++;
-    if (g.sl != null) {
-      const c = m + (home ? -g.sl : g.sl);
-      const r = c > 0 ? 'W' : c < 0 ? 'L' : 'P';
-      if (r === 'W') aw++; else if (r === 'L') al++; else ap++;
-      last.push(r);
-    }
-    if (g.tl != null) { const d = g.hs + g.as - g.tl; if (d > 0) o++; else if (d < 0) u++; else op++; }
   }
-  const n = list.length;
-  return {
-    su: n ? `${w}-${l}${t ? `-${t}` : ''}` : '0-0',
-    ats: n ? `${aw}-${al}${ap ? `-${ap}` : ''}` : '—',
-    ou: n ? `${o}-${u}${op ? `-${op}` : ''}` : '—',
-    ppg: n ? `${(pf / n).toFixed(1)}–${(pa / n).toFixed(1)}` : '—',
-    last: last.slice(-5),
-  };
+  return `${w}-${l}${t ? `-${t}` : ''}`;
 }
 
 function fmtTime(t) {

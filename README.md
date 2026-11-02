@@ -2,18 +2,21 @@
 
 **Live at [snaptheory.app](https://snaptheory.app)** · X: [@snaptheoryapp](https://x.com/snaptheoryapp) · contact: snaptheoryadmin@gmail.com · launch status and next steps: [LAUNCH.md](LAUNCH.md) · search: [SEO.md](SEO.md)
 
-Four tools, all running in the visitor's browser:
+The question it answers: **what is an NFL bet really worth?** Everything runs in the visitor's browser.
 
-- **Backtester** (`index.html`): build a strategy (for example "home underdogs of 3+ after a loss", or "KC as an underdog vs DEN or LV") and see how it did against real closing lines: record, win rate vs break-even, units, ROI, max drawdown, a **luck check**, a profit chart, season and team breakdowns, the bet log, and **upcoming games that fit it now**.
-- **This Week** (`week.html`): every game with its line, each team's straight-up, ATS and over/under record this season, last-5 ATS form, and which systems (ready-made and your own saved ones) fire on it. Past weeks show results.
-- **Player Props** (`props.html`): pick a player, stat and line to see his hit rate (last 5/10, season, all), average and median, the fair odds that hit rate implies and the value at your price, a game-log chart, his next game with the opponent's rank against his position, splits, and a full box-score log. A **trend finder** ranks every player by how often they've cleared a line.
-- **Strategy finder** (`finder.html`): tests ~12,000 strategies on older seasons and checks each on later seasons it never saw, so you can see which "edges" held up and which faded.
+- **Bet Checker** (`index.html`, home): enter any spread, total, moneyline or teaser. It shows how often that exact bet has won and pushed at that number (from every game since 2015 that closed there), the fair price, the expected value at your odds with a margin of error, and a ladder of what each half point is worth when buying or selling points. Teasers show each leg's win rate against the break-even rate. Data: `data/lines.json`, built by `scripts/build-lines.mjs`; math in `js/lines.js`.
+- **This Week** (`week.html`): every game's line checked: the fair moneyline the spread implies, what a half point is worth on each side when the line sits on or next to 3 or 7, the teaser legs this week that have historically cleared break-even, and the total.
+- **Player Props** (`props.html`): hit rate for any line, average and median, fair odds, a game-log chart, next-game matchup rank, and **how his numbers change when a regular teammate sits out** (free). Premium adds situation splits.
+- **Backtester** (`backtester.html`): test a betting rule against real closing lines since 1999, with a luck check, season and team breakdowns, the bet log and upcoming games that fit. Old `/#s=` links redirect here.
+- **NFL key numbers** (`nfl-key-numbers.html`, generated daily): margin frequencies, push chart for every spread, half-point values.
 - **Email alerts:** switch on alerts for a saved strategy and get an email when an upcoming game fits it.
 
+The strategy finder and the props trend finder were removed in November 2026: both ranked thousands of results and mostly surfaced luck. `/finder` redirects to the backtester.
+
 Plans:
-- **Free, no sign-up:** backtester on the last 5 completed seasons plus the current one with the core filters (including team and opponent); This Week; player props for the current and previous season; top 3 results from both finders. Monetized with ads.
+- **Free, no sign-up:** backtester on the last 5 completed seasons plus the current one with the core filters (including team and opponent); This Week; player props for the current and previous season; the bet checker and key numbers. Monetized with ads.
 - **Free account:** save up to 3 strategies, with email alerts.
-- **Premium:** every season since 1999 (7,400+ games, 155,000 player games), situational filters, premium systems on This Week, the full strategy finder, player-prop situation filters and splits (home/away, favored/underdog, vs an opponent, with or without a teammate, game total, divisional, indoors/outdoors, wind), the full prop trend finder, bankroll simulation, by-team breakdowns, CSV export, unlimited saved strategies and alerts, no ads.
+- **Premium:** every season since 1999 (7,400+ games, 155,000 player games), situational filters, player-prop situation filters and splits (home/away, favored/underdog, vs an opponent, game total, divisional, indoors/outdoors, wind), bankroll simulation, by-team breakdowns, CSV export, unlimited saved strategies and alerts, no ads.
 
 Player props use real player stats, but **not** sportsbook prop lines (there's no free source for historical prop odds). Users type the book's line and price; the site shows the hit rate, the fair odds it implies and the value at their price. Adding a paid odds feed later would allow true prop ROI backtests.
 
@@ -98,18 +101,20 @@ Requires Node 20+.
 ## Files
 ```
 public/                 the website (everything here is served)
-  index.html            the backtester (builder + results)
-  week.html             this week's games, trends and system plays
-  props.html            player prop research + trend finder
-  finder.html           strategy finder
+  index.html            the bet checker (home)
+  backtester.html       the backtester (builder + results)
+  week.html             this week's games with line checks and teaser legs
+  props.html            player prop research
   pricing.html          Free vs Premium + waitlist
   js/engine.js          backtest engine: filters, grading, stats, luck check
   js/main.js            backtester UI, accounts, saved strategies + alerts, gating, sharing, CSV
   js/session.js         shared: sign-in state, account menu, dataset loading, formatters
-  js/presets.js         ready-made strategies (backtester + This Week)
+  js/presets.js         ready-made strategies (backtester)
   js/week.js            This Week page
   js/props.js           Player Props page
-  js/finder.js          strategy finder page; js/finder-worker.js runs the search
+  js/lines.js           line math: win/push chances by spread and total, fair prices, teasers
+  js/checker.js         bet checker page
+  data/lines.json       margin and total histograms by closing number (built by scripts/build-lines.mjs)
   js/chart.js           profit chart with hover readout
   data/nfl-free.json    public games (recent seasons, core fields)
   data/players-free.json  public player stats (current + previous season)
