@@ -47,5 +47,5 @@ Each listing below is free, takes about 10 minutes, and gives Google another tru
 - Search `site:snaptheory.app` on Google to see what's indexed.
 
 ## Keep it growing
-- Every new Learn guide or data page targets new searches. Good next pages: weekly "NFL Week N betting trends" recaps, a "best NFL player props this week" page from the trend finder, and head-to-head matchup pages ("Bills vs Ravens ATS history").
+- Every new Learn guide or data page targets new searches. Good next pages: weekly "NFL Week N betting trends" recaps, and head-to-head matchup pages ("Bills vs Ravens ATS history").
 - Keep the site fast and the content accurate; both matter for ranking.

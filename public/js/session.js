@@ -28,7 +28,7 @@ export async function initSession() {
 export function renderAccountMenu(s, slot = $('#account-slot')) {
   if (!slot) return;
   if (!s.session) {
-    slot.innerHTML = s.sb ? `<a class="btn btn-ghost btn-sm" href="/#signin">Sign in</a>` : '';
+    slot.innerHTML = s.sb ? `<a class="btn btn-ghost btn-sm" href="/backtester#signin">Sign in</a>` : '';
     return;
   }
   const email = s.session.user.email;
@@ -38,7 +38,7 @@ export function renderAccountMenu(s, slot = $('#account-slot')) {
       <div class="menu-pop">
         <p class="muted small">${esc(email)}</p>
         <p class="plan">${s.premium ? '<span class="pro-tag">Premium</span>' : 'Free plan · <a href="/pricing">Go Premium</a>'}</p>
-        <a class="menu-item" href="/#mine">My strategies &amp; alerts</a>
+        <a class="menu-item" href="/backtester#mine">My strategies &amp; alerts</a>
         <button class="menu-item" type="button" data-signout>Sign out</button>
       </div>
     </details>`;

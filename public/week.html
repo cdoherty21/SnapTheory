@@ -3,12 +3,12 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>NFL Lines, ATS Trends &amp; System Plays This Week | Snap Theory</title>
-  <meta name="description" content="This week&#x27;s NFL games with spreads, totals and moneylines, every team&#x27;s ATS and over/under record, and which tested betting systems apply." />
+  <title>This Week&#x27;s NFL Lines, Checked: Fair Odds, Key Numbers, Teasers | Snap Theory</title>
+  <meta name="description" content="Every NFL game this week with its line checked against how games at that number actually finished: fair moneylines, what a half point is worth, and teaser legs that have paid." />
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="Snap Theory" />
-  <meta property="og:title" content="NFL Lines, ATS Trends &amp; System Plays This Week | Snap Theory" />
-  <meta property="og:description" content="This week&#x27;s NFL games with spreads, totals and moneylines, every team&#x27;s ATS and over/under record, and which tested betting systems apply." />
+  <meta property="og:title" content="This Week&#x27;s NFL Lines, Checked: Fair Odds, Key Numbers, Teasers | Snap Theory" />
+  <meta property="og:description" content="Every NFL game this week with its line checked against how games at that number actually finished: fair moneylines, what a half point is worth, and teaser legs that have paid." />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:site" content="@snaptheoryapp" />
   <meta name="twitter:image" content="https://snaptheory.app/og.png" />
@@ -28,16 +28,16 @@
   <link rel="stylesheet" href="css/styles.css" />
   <meta name="google-adsense-account" content="ca-pub-8456905317672132" />
   <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8456905317672132" crossorigin="anonymous"></script>
-  <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "Organization", "@id": "https://snaptheory.app/#org", "name": "Snap Theory", "url": "https://snaptheory.app/", "logo": {"@type": "ImageObject", "url": "https://snaptheory.app/icons/icon-512.png", "width": 512, "height": 512}, "email": "snaptheoryadmin@gmail.com", "sameAs": ["https://x.com/snaptheoryapp"]}, {"@type": "WebApplication", "name": "Snap Theory This Week", "url": "https://snaptheory.app/week", "description": "This week's NFL lines with every team's ATS and over/under record and the betting systems that apply.", "applicationCategory": "SportsApplication", "operatingSystem": "Any (web browser)", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "featureList": ["Spreads, totals and moneylines", "ATS and over/under records", "System plays for each game"], "publisher": {"@id": "https://snaptheory.app/#org"}}]}</script>
+  <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "Organization", "@id": "https://snaptheory.app/#org", "name": "Snap Theory", "url": "https://snaptheory.app/", "logo": {"@type": "ImageObject", "url": "https://snaptheory.app/icons/icon-512.png", "width": 512, "height": 512}, "email": "snaptheoryadmin@gmail.com", "sameAs": ["https://x.com/snaptheoryapp"]}, {"@type": "WebApplication", "name": "Snap Theory This Week", "url": "https://snaptheory.app/week", "description": "This week's NFL lines checked against how games at the same number actually finished.", "applicationCategory": "SportsApplication", "operatingSystem": "Any (web browser)", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "featureList": ["Spreads, totals and moneylines", "Fair moneyline from the spread", "Value of a half point on each side", "Teaser legs that have historically paid"], "publisher": {"@id": "https://snaptheory.app/#org"}}]}</script>
 </head>
 <body data-loading>
   <header class="topbar">
     <a class="logo" href="/"><span class="logo-mark">ST</span>Snap Theory</a>
     <nav class="nav" id="site-nav" aria-label="Main">
+      <a href="/">Bet Checker</a>
       <a href="/week" class="active" aria-current="page">This Week</a>
-      <a href="/">Backtester</a>
       <a href="/props">Player Props</a>
-      <a href="/finder">Finder</a>
+      <a href="/backtester">Backtester</a>
       <a href="/nfl-teams">Teams</a>
       <a href="/learn">Learn</a>
       <a href="/pricing" data-premium>Premium</a>
@@ -54,7 +54,7 @@
 
   <section class="intro">
     <h1 id="week-title">This week</h1>
-    <p>Every game with its line, how each team has done against the spread and the total this season, and which betting systems fire on it.</p>
+    <p>Every game's line, checked against how NFL games at that same number have actually finished. What each moneyline should cost, what a half point is worth on each side, and which teaser legs have paid. No picks, just prices.</p>
   </section>
 
   <main class="page">
@@ -62,10 +62,10 @@
 
     <section class="card">
       <div class="card-head">
-        <h3>System plays</h3>
-        <span class="muted small" id="plays-sub"></span>
+        <h3>Teaser legs that have paid</h3>
+        <span class="muted small" id="teaser-sub"></span>
       </div>
-      <div class="table-wrap" id="plays"></div>
+      <div id="teasers"></div>
     </section>
 
     <div class="ad-slot ad-wide" hidden></div>
@@ -73,40 +73,28 @@
     <div class="games" id="games"></div>
 
     <p class="method muted small">
-      Lines are closing (or current, for games not played yet). ATS and over/under records count this season's games before the selected week.
-      System records are backtests on <span id="sys-range"></span>; past results don't guarantee future results.
+      Lines are closing lines for games already played and the latest lines for upcoming games. Every percentage comes from NFL games since <span id="lines-from">2015</span> that closed at the same spread or total; each sample is a few hundred games, so small differences are noise.
       Data: <a href="https://github.com/nflverse" rel="noopener">nflverse</a>, through <span id="data-updated"></span>.
     </p>
   </main>
 
-  <dialog id="upsell-dialog" class="modal">
-    <form method="dialog" class="modal-x"><button aria-label="Close">×</button></form>
-    <h2>Unlock <span class="accent">Premium</span></h2>
-    <ul class="ticks">
-      <li><b>Premium systems</b> (weather, rest, divisional, primetime, bounce-back spots) checked against every game</li>
-      <li><b>Every season since 1999</b> behind each system's record</li>
-      <li><b>Strategy finder</b> and full player-prop splits</li>
-      <li><b>Unlimited saved strategies and email alerts</b>, and no ads</li>
-    </ul>
-    <a class="btn btn-primary btn-block" href="/pricing#waitlist">Get early access</a>
-  </dialog>
   <section class="notes" aria-labelledby="notes-title">
-    <h2 id="notes-title">How to use this week’s NFL lines and ATS trends</h2>
+    <h2 id="notes-title">How to read this week’s line checks</h2>
     <div class="notes-grid">
-      <div class="note"><h3>The lines</h3><p>Each game shows the current spread, total and moneylines. Negative spreads are favorites. For games already played, the final score and whether the favorite covered and the total went over are shown.</p></div>
-      <div class="note"><h3>Team trends</h3><p>Straight-up, against-the-spread (ATS) and over/under records count this season’s games before the week shown. The dots are the last five ATS results: green covered, red didn’t. Short-term trends are noisy, so treat them as context. <a href="/learn-luck-check">Why trends mislead</a>.</p></div>
-      <div class="note"><h3>System plays</h3><p>Tested strategies that apply to a game, with each one’s full historical record. By default only systems that have made money are shown. A long record still doesn’t guarantee the next result. <a href="/learn-backtesting">How systems are tested</a>.</p></div>
+      <div class="note"><h3>Fair moneyline</h3><p>The moneyline a spread implies. If teams favored by 3 have won 60% of the time, a fair moneyline is about −150. Comparing it with the posted moneylines shows which side is priced closer to fair. It isn't a system: we tested always betting the cheaper-looking side and it didn't beat the bookmaker's margin.</p></div>
+      <div class="note"><h3>Half points and key numbers</h3><p>About 15% of NFL games are decided by exactly 3 and 9% by exactly 7. A line on or next to those numbers makes a half point worth much more. "Worth up to" is the most you could pay to buy the half point and still be no worse off. <a href="/nfl-key-numbers">Key numbers table</a>.</p></div>
+      <div class="note"><h3>Teaser legs</h3><p>A teaser moves the line 6 points in your favor on every leg, for a worse payout. It only pays off when the move crosses 3 and 7. That is why underdogs of +1.5 to +2.5 and favorites of −7.5 to −8.5 are the classic legs, and most other legs lose money. <a href="/#m=teaser&amp;pts=6&amp;legs=dog:2.5,dog:1.5&amp;o=-120">Try the teaser checker</a>.</p></div>
     </div>
   </section>
   <footer class="site-footer">
     <div class="sf-inner">
       <div class="sf-brand">
         <a class="logo" href="/"><span class="logo-mark">ST</span>Snap Theory</a>
-        <p>Free NFL betting research. Test any system against real closing lines since 1999, and find out whether it's skill or luck.</p>
+        <p>Free NFL betting research. See what any bet is really worth, from how thousands of games actually finished against the closing line.</p>
         <a class="sf-social" href="https://x.com/snaptheoryapp" rel="noopener me">Follow @snaptheoryapp on X</a>
       </div>
-      <nav class="sf-col" aria-label="Tools"><b>Tools</b><a href="/week">This Week</a><a href="/">Backtester</a><a href="/props">Player Props</a><a href="/finder">Strategy Finder</a></nav>
-      <nav class="sf-col" aria-label="Research"><b>Research</b><a href="/systems">NFL betting systems</a><a href="/nfl-ats-records">ATS records</a><a href="/nfl-teams">Team pages</a><a href="/learn">Learn</a></nav>
+      <nav class="sf-col" aria-label="Tools"><b>Tools</b><a href="/">Bet Checker</a><a href="/week">This Week</a><a href="/props">Player Props</a><a href="/backtester">Backtester</a></nav>
+      <nav class="sf-col" aria-label="Research"><b>Research</b><a href="/nfl-key-numbers">NFL key numbers</a><a href="/systems">NFL betting systems</a><a href="/nfl-ats-records">ATS records</a><a href="/nfl-teams">Team pages</a><a href="/learn">Learn</a></nav>
       <nav class="sf-col" aria-label="Company"><b>Company</b><a href="/about">About</a><a href="/pricing">Premium</a><a href="/contact">Contact</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a></nav>
     </div>
     <div class="sf-legal">

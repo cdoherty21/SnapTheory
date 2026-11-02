@@ -1,4 +1,4 @@
-// Player prop research: hit rates, game logs, matchup ranks, splits (premium) and a trend finder.
+// Player prop research: hit rates, game logs, matchup ranks, teammate-absence splits, and situation splits (premium).
 import { getConfig, initAds, $, $$, esc, toast } from './core.js';
 import { initSession, renderAccountMenu, loadGames, loadPlayers, localToday, fmtDate, fmtDay, pct, fairOdds, breakEven, fmtOdds } from './session.js';
 
@@ -28,8 +28,8 @@ const FILTERS0 = { venue: 'any', role: 'any', opp: '', mate: '', mateIn: 'with',
 
 const S = {
   sess: null, data: null, games: new Map(), upcoming: [], byPlayer: new Map(), byGame: new Map(),
-  view: 'player', pid: null, stat: 'py', line: null, side: 'over', price: null, window: '10',
-  seasons: [null, null], pos: 'any', minGames: 5, f: structuredClone(FILTERS0),
+  pid: null, stat: 'py', line: null, side: 'over', price: null, window: '10',
+  seasons: [null, null], f: structuredClone(FILTERS0),
 };
 
 // ======================= Boot =======================
@@ -91,10 +91,10 @@ function buildControls() {
 }
 
 function writeControls() {
-  // player view: only stats that apply to this player's position; trend finder: every stat
+  // only stats that apply to this player's position
   const pos = S.data.players.get(S.pid)?.pos;
-  for (const o of $$('#stat option')) o.hidden = o.disabled = S.view === 'player' && !!pos && !STAT[o.value].pos.includes(pos);
-  if (S.view === 'player' && pos && !STAT[S.stat].pos.includes(pos)) {
+  for (const o of $$('#stat option')) o.hidden = o.disabled = !!pos && !STAT[o.value].pos.includes(pos);
+  if (pos && !STAT[S.stat].pos.includes(pos)) {
     S.stat = DEFAULT_STAT[pos] || 'fp';
     S.line = defaultLine();
   }
@@ -103,20 +103,14 @@ function writeControls() {
   $('#price').value = S.price ?? '';
   setSeg('#side', S.side);
   setSeg('#window', S.window);
-  setSeg('#pos', S.pos);
   $('#season-from').value = S.seasons[0] ?? '';
   $('#season-to').value = S.seasons[1] ?? '';
-  $('#min-games').value = S.minGames;
   for (const el of $$('[data-f]')) {
     const k = el.dataset.f, v = S.f[k];
     if (el.classList.contains('seg')) setSeg(el, v);
     else if (el.dataset.i != null) el.value = v[+el.dataset.i] ?? '';
     else el.value = v ?? '';
   }
-  $$('[data-only-view]').forEach((el) => (el.hidden = el.dataset.onlyView !== S.view));
-  $$('#prop-builder .tab').forEach((t) => t.classList.toggle('active', t.dataset.view === S.view));
-  $('#player-view').hidden = S.view !== 'player';
-  $('#finder-view').hidden = S.view !== 'finder';
 }
 function setSeg(sel, v) {
   const el = typeof sel === 'string' ? $(sel) : sel;
@@ -132,18 +126,11 @@ function wire() {
     }
   });
   builder.addEventListener('click', (e) => {
-    const tab = e.target.closest('.tab');
-    if (tab) {
-      S.view = tab.dataset.view;
-      S.line = defaultLine(); // finder starts from a typical book line, player view from his median
-      return update();
-    }
     const b = e.target.closest('.seg button');
     if (!b || b.disabled) return;
     const seg = b.closest('.seg');
     if (seg.id === 'side') S.side = b.dataset.v;
     else if (seg.id === 'window') S.window = b.dataset.v;
-    else if (seg.id === 'pos') S.pos = b.dataset.v;
     else if (seg.dataset.f) S.f[seg.dataset.f] = b.dataset.v;
     update();
   });
@@ -151,7 +138,6 @@ function wire() {
   const num = (v) => (v === '' ? null : Number(v));
   $('#line').addEventListener('input', debounce((e) => { S.line = num(e.target.value); update(false); }, 250));
   $('#price').addEventListener('input', debounce((e) => { S.price = num(e.target.value); update(false); }, 250));
-  $('#min-games').addEventListener('input', debounce((e) => { S.minGames = Math.max(1, num(e.target.value) || 1); update(false); }, 250));
   $('#season-from').addEventListener('change', (e) => { S.seasons[0] = num(e.target.value); update(); });
   $('#season-to').addEventListener('change', (e) => { S.seasons[1] = num(e.target.value); update(); });
   for (const el of $$('[data-f]')) {
@@ -167,19 +153,12 @@ function wire() {
     else el.addEventListener('input', debounce(apply, 200));
   }
   $('#reset-btn').addEventListener('click', () => {
-    Object.assign(S, { f: structuredClone(FILTERS0), window: '10', seasons: [null, null], price: null, pos: 'any', minGames: 5 });
+    Object.assign(S, { f: structuredClone(FILTERS0), window: '10', seasons: [null, null], price: null });
     S.line = defaultLine();
     update();
   });
   $('#share-btn').addEventListener('click', async () => {
     try { await navigator.clipboard.writeText(location.href); toast('Link copied'); } catch {}
-  });
-  $('#f-wrap').addEventListener('click', (e) => {
-    const row = e.target.closest('[data-pid]');
-    if (!row) return;
-    S.view = 'player';
-    pickPlayer(row.dataset.pid, { keepStat: true, keepLine: true });
-    scrollTo({ top: 0, behavior: 'smooth' });
   });
   wireSearch();
 }
@@ -239,7 +218,7 @@ function pickPlayer(id, { keepStat = false, keepLine = false } = {}) {
 /** His median over the last 10 games, nudged to a half point so there are no pushes. */
 function defaultLine() {
   const st = STAT[S.stat];
-  if (S.view === 'finder' || !S.pid) return st.line;
+  if (!S.pid) return st.line;
   const vals = (S.byPlayer.get(S.pid) || []).slice(-10).map(st.f);
   if (!vals.length) return st.line;
   if (S.stat === 'td' || S.stat === 'int') return 0.5;
@@ -321,8 +300,7 @@ function median(a) {
 function update(controls = true) {
   if (controls) writeControls();
   writeHash();
-  if (S.view === 'finder') renderFinder();
-  else renderPlayer();
+  renderPlayer();
 }
 
 function renderPlayer() {
@@ -349,9 +327,10 @@ function renderPlayer() {
   } else {
     const rate = sum.rate ?? 0;
     const level = sum.n < 6 ? 'low' : rate >= be + 0.12 && sum.n >= 10 ? 'high' : rate >= be ? 'mid' : 'neg';
-    const head = { low: 'Small sample', high: 'Strong trend', mid: 'Leans his way', neg: 'Trend against' }[level];
+    const head = { low: 'Small sample', high: 'Cleared it often', mid: 'Above break-even', neg: 'Below break-even' }[level];
+    const moe = sum.w + sum.l ? 2 * Math.sqrt((rate * (1 - rate)) / (sum.w + sum.l)) : 0;
     v.className = `verdict v-${level}`;
-    v.innerHTML = `<b>${head}</b> ${S.side === 'over' ? 'Over' : 'Under'} ${esc(S.line)} hit in <b class="mono">${sum.w} of ${sum.w + sum.l}</b> games${sum.p ? ` (${sum.p} push${sum.p > 1 ? 'es' : ''})` : ''}. At ${fmtOdds(price)} you need ${pct(be)} to break even.`;
+    v.innerHTML = `<b>${head}</b> ${S.side === 'over' ? 'Over' : 'Under'} ${esc(S.line)} hit in <b class="mono">${sum.w} of ${sum.w + sum.l}</b> games${sum.p ? ` (${sum.p} push${sum.p > 1 ? 'es' : ''})` : ''}. At ${fmtOdds(price)} you need ${pct(be)} to break even. With this few games, his true rate could be ${Math.round(moe * 100)} points either way.`;
   }
 
   // tiles
@@ -370,6 +349,7 @@ function renderPlayer() {
   $('#p-tiles').innerHTML = tiles.map(([k, val, sub, c = '']) => `<div class="tile"><span>${k}</span><b class="mono ${c}">${val}</b><small>${esc(sub)}</small></div>`).join('');
 
   renderNext(p, st);
+  renderMates(st);
   drawBars($('#p-chart'), sample.map((r) => {
     const val = st.f(r), c = ctx(r);
     return { v: val, r: grade(val), label: `${c.home === false ? '@' : ''}${r.op}`, tip: `${fmtDate(c.g?.d || `${r.s}-09-01`)} ${c.home === false ? '@' : 'vs'} ${r.op}: ${fmtV(val)} ${st.short}` };
@@ -377,6 +357,56 @@ function renderPlayer() {
   $('#p-chart-sub').textContent = `${st.name.toLowerCase()} · line ${S.line ?? '—'}`;
   renderSplits(p, st);
   renderLog(p, st, pool);
+}
+
+/**
+ * How his numbers change when a regular teammate doesn't play. A teammate counts as "out" for a game when he
+ * was on the team that season (for that stretch, if he changed teams) but recorded no stats in it.
+ */
+function teammateImpact(st) {
+  const mine = (S.byPlayer.get(S.pid) || []).filter(seasonOk);
+  const seen = new Map();
+  for (const r of mine) for (const o of S.byGame.get(r.g) || []) if (o.p !== S.pid && o.tm === r.tm) seen.set(o.p, (seen.get(o.p) || 0) + 1);
+  const out = [];
+  for (const [mid, together] of seen) {
+    if (together < 3) continue;
+    const mate = S.data.players.get(mid);
+    const rows = S.byPlayer.get(mid) || [];
+    const spans = new Map(); // "season|team" -> [first week, last week] (whole season if he never switched teams)
+    for (const y of new Set(rows.map((x) => x.s))) {
+      const inYear = rows.filter((x) => x.s === y);
+      for (const tm of new Set(inYear.map((x) => x.tm))) {
+        const ws = inYear.filter((x) => x.tm === tm).map((x) => x.w);
+        spans.set(`${y}|${tm}`, new Set(inYear.map((x) => x.tm)).size > 1 ? [Math.min(...ws), Math.max(...ws)] : [0, 99]);
+      }
+    }
+    const withMate = rows.filter((x) => mine.some((r) => r.g === x.g));
+    if (!withMate.length || withMate.reduce((a, x) => a + x.fp, 0) / withMate.length < 8) continue; // regulars only
+    const played = new Set(rows.map((x) => x.g));
+    const w = [], wo = [];
+    for (const r of mine) {
+      const span = spans.get(`${r.s}|${r.tm}`);
+      if (!span || r.w < span[0] || r.w > span[1]) continue; // not on his team then
+      (played.has(r.g) ? w : wo).push(r);
+    }
+    // he must normally play when available: a backup QB who only plays when the starter is hurt isn't "out" the rest of the time
+    if (wo.length >= 2 && w.length >= 3 && w.length / (w.length + wo.length) >= 0.6) out.push({ mate, w: summarize(w, st), wo: summarize(wo, st) });
+  }
+  return out.sort((a, b) => Math.abs(b.wo.avg - b.w.avg) * Math.sqrt(b.wo.n) - Math.abs(a.wo.avg - a.w.avg) * Math.sqrt(a.wo.n)).slice(0, 6);
+}
+
+function renderMates(st) {
+  const list = teammateImpact(st);
+  $('#mates-card').hidden = !list.length;
+  if (!list.length) return;
+  const f = (x) => (x == null ? '—' : x.toFixed(1));
+  $('#mates-sub').textContent = `${st.short} per game, ${S.seasons[0] ?? S.data.from}–${S.seasons[1] ?? S.data.to}`;
+  $('#mates-wrap').innerHTML = `<table class="tbl"><thead><tr><th>Teammate</th><th>Games he was out</th><th>Avg without him</th><th>Avg with him</th><th>Change</th><th>${S.side === 'over' ? 'Over' : 'Under'} ${esc(S.line ?? '')} without / with</th></tr></thead><tbody>${list
+    .map(({ mate, w, wo }) => {
+      const d = wo.avg - w.avg;
+      return `<tr><td><b>${esc(mate.name)}</b> <span class="muted small">${esc(mate.pos)}</span></td><td class="mono">${wo.n}</td><td class="mono"><b>${f(wo.avg)}</b></td><td class="mono">${f(w.avg)}</td><td class="mono ${d > 0 ? 'pos' : d < 0 ? 'neg' : ''}">${d > 0 ? '+' : ''}${f(d)}</td><td class="mono">${S.line == null ? '—' : `${pct(wo.rate, 0)} / ${pct(w.rate, 0)}`}</td></tr>`;
+    })
+    .join('')}</tbody></table>`;
 }
 
 function activeFilters() {
@@ -478,45 +508,6 @@ function renderLog(p, st, pool) {
     '</tbody>';
 }
 
-// ---------- Trend finder ----------
-function renderFinder() {
-  const st = STAT[S.stat];
-  const line = S.line ?? st.line;
-  const posOk = (pos) => (S.pos === 'any' ? st.pos.includes(pos) : pos === S.pos);
-  const out = [];
-  for (const [id, rows] of S.byPlayer) {
-    const p = S.data.players.get(id);
-    if (!posOk(p.pos)) continue;
-    if (S.window !== 'all' && rows.at(-1).s !== S.data.to) continue; // only active players for recent windows
-    const sample = applyWindow(rows.filter(seasonOk));
-    if (sample.length < S.minGames) continue;
-    const s = summarize(sample, st, line, S.side);
-    if (s.rate == null) continue;
-    out.push({ p, s });
-  }
-  out.sort((a, b) => b.s.rate - a.s.rate || b.s.w - a.s.w || (S.side === 'over' ? b.s.avg - a.s.avg : a.s.avg - b.s.avg));
-  const winLabel = { 5: 'last 5 games', 10: 'last 10 games', season: `${S.data.to} season`, all: 'all games' }[S.window];
-  $('#f-title').textContent = `${S.side === 'over' ? 'Over' : 'Under'} ${line} ${st.short}`;
-  $('#f-desc').textContent = `${out.length} players · ${winLabel} · at least ${S.minGames} games${S.pos !== 'any' ? ` · ${S.pos}` : ''}`;
-  const FREE_ROWS = 3;
-  const top = out.slice(0, 50);
-  const head = `<thead><tr><th>#</th><th>Player</th><th>Hit</th><th>Hit %</th><th>Avg</th><th>Fair odds</th><th>Next</th></tr></thead>`;
-  const row = ({ p, s }, i) => {
-    const hide = !S.sess.premium && i >= FREE_ROWS;
-    const g = S.upcoming.find((x) => x.h === p.team || x.a === p.team);
-    const next = g ? `${g.h === p.team ? 'vs' : '@'} ${g.h === p.team ? g.a : g.h}` : '—';
-    return hide
-      ? `<tr class="blur-row"><td class="mono muted">${i + 1}</td><td>••••••••</td><td class="mono">•-•</td><td class="mono">••%</td><td class="mono">••</td><td class="mono">•••</td><td>•••</td></tr>`
-      : `<tr class="click" data-pid="${p.id}"><td class="mono muted">${i + 1}</td><td><b>${esc(p.name)}</b> <span class="muted small">${esc(p.pos)} · ${esc(p.team)}</span></td><td class="mono">${s.w}-${s.l}${s.p ? `-${s.p}` : ''}</td><td class="mono ${s.rate >= BE110 ? 'pos' : 'neg'}">${pct(s.rate, 0)}</td><td class="mono">${s.avg.toFixed(1)}</td><td class="mono">${fmtOdds(fairOdds(s.rate))}</td><td class="muted">${esc(next)}</td></tr>`;
-  };
-  const table = `<table class="tbl finder-tbl">${head}<tbody>${top.map(row).join('')}</tbody></table>`;
-  $('#f-wrap').innerHTML = !top.length
-    ? `<p class="muted small pad">No players match. Lower the minimum games or change the line.</p>`
-    : S.sess.premium
-      ? table
-      : `${table}<div class="finder-lock"><button class="btn btn-primary btn-sm" data-upsell>🔒 See all ${out.length} players</button><p class="muted small">Free shows the top ${FREE_ROWS}.</p></div>`;
-}
-
 // ---------- Bar chart ----------
 function drawBars(el, items, line) {
   if (!items.length) {
@@ -548,7 +539,6 @@ function niceTicks(max) {
 // ---------- URL state (shareable) ----------
 function writeHash() {
   const q = new URLSearchParams({ p: S.pid, st: S.stat, l: S.line ?? '', sd: S.side, w: S.window });
-  if (S.view === 'finder') q.set('v', 'finder');
   try { history.replaceState(null, '', `#${q}`); } catch {}
 }
 function readHash() {
@@ -558,7 +548,6 @@ function readHash() {
   if (q.get('l')) S.line = Number(q.get('l'));
   if (['over', 'under'].includes(q.get('sd'))) S.side = q.get('sd');
   if (['5', '10', 'season', 'all'].includes(q.get('w'))) S.window = q.get('w');
-  if (q.get('v') === 'finder') S.view = 'finder';
 }
 
 // ---------- helpers ----------

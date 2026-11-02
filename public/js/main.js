@@ -3,7 +3,6 @@ import { initSession, loadGames, localToday } from './session.js';
 import { runBacktest, normalizeConfig, verdict, encodeConfig, decodeConfig, DEFAULT_CONFIG, PREMIUM_KEYS } from './engine.js';
 import { drawChart } from './chart.js';
 import { PRESETS } from './presets.js';
-import { loadIndex } from './search.js';
 
 const SIDES = {
   side: [['favorite', 'Favorite'], ['underdog', 'Underdog'], ['home', 'Home'], ['away', 'Away']],
@@ -30,7 +29,6 @@ const state = { premium: false, sb: null, session: null, profile: null, games: [
   if (fromUrl && !state.premium && PREMIUM_KEYS.some((k) => k in fromUrl)) toast('This shared strategy uses Premium filters. Showing it without them.', 'warn');
   setConfig(fromUrl || {});
   wireEvents();
-  renderHomePlays();
   // opened from a shared strategy link: go straight to the results instead of the welcome section
   if (fromUrl || location.hash === '#backtester') $('#backtester')?.scrollIntoView();
   // links on this page that point at a strategy (#s=...) load it without a reload
@@ -242,7 +240,7 @@ function render(res) {
 
   const v = verdict(s);
   $('#verdict').className = `verdict ${v ? 'v-' + v.level : ''}`;
-  $('#verdict').innerHTML = v ? `<b>${v.level === 'high' ? 'Strong signal' : v.level === 'mid' ? 'Promising' : v.level === 'neg' ? 'Losing strategy' : 'Inconclusive'}</b> ${esc(v.text)}` : '<b>No games match.</b> Loosen a filter to see results.';
+  $('#verdict').innerHTML = v ? `<b>${v.level === 'high' ? 'Unlikely to be luck' : v.level === 'mid' ? 'Possibly real' : v.level === 'neg' ? 'Losing strategy' : 'Inconclusive'}</b> ${esc(v.text)}` : '<b>No games match.</b> Loosen a filter to see results.';
 
   const pct = (x) => (x == null ? '—' : `${(x * 100).toFixed(1)}%`);
   const signed = (x, d = 2) => (x > 0 ? '+' : x < 0 ? '−' : '') + Math.abs(x).toFixed(d);
@@ -514,55 +512,4 @@ function debounce(fn, ms) {
     clearTimeout(t);
     t = setTimeout(() => fn(...a), ms);
   };
-}
-
-// ======================= Home: popular searches =======================
-loadIndex()
-  .then((ix) => {
-    const box = $('#hero-chips');
-    if (!box) return;
-    const chip = (href, label, kind) => `<a class="hero-chip" href="${href}"><span>${kind}</span>${esc(label)}</a>`;
-    const [p1, p2, p3] = ix.players;
-    const team = ix.teams.find((t) => t[0] === (p1 && p1[3])) || ix.teams[0];
-    const [s1, s2] = ix.systems.filter((s) => !s[3]); // free systems only: anyone can open them
-    box.innerHTML = '<span class="muted small">Popular:</span>' + [
-      p1 && chip(`/props#p=${encodeURIComponent(p1[0])}`, p1[1], 'Player'),
-      p2 && chip(`/props#p=${encodeURIComponent(p2[0])}`, p2[1], 'Player'),
-      team && chip(team[2], team[1], 'Team'),
-      s1 && chip(s1[1], s1[0], 'System'),
-      s2 && chip(s2[1], s2[0], 'System'),
-      chip('/week', "This week's plays", 'Week'),
-    ].filter(Boolean).join('');
-  })
-  .catch(() => {});
-
-// ======================= Home: this week's system plays =======================
-// Upcoming games (next 9 days) where a ready-made strategy with a winning record applies.
-function renderHomePlays() {
-  const box = $('#home-plays');
-  if (!box) return;
-  const today = localToday();
-  const until = new Date(Date.now() + 9 * 864e5).toISOString().slice(0, 10);
-  const plays = [];
-  for (const p of PRESETS) {
-    if (p.premium && !state.premium) continue;
-    const res = runBacktest(state.games, p.cfg, { premium: state.premium });
-    if (res.summary.units <= 0 || res.summary.bets < 30) continue;
-    for (const u of res.upcoming) if (u.g.d >= today && u.g.d <= until) plays.push({ p, s: res.summary, u });
-  }
-  if (!plays.length) return;
-  plays.sort((a, b) => b.s.units - a.s.units || a.u.g.d.localeCompare(b.u.g.d));
-  const day = (d) => new Date(d + 'T12:00:00').toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
-  const time = (t) => { if (!t) return ''; const [h, m] = t.split(':').map(Number); return ` · ${((h + 11) % 12) + 1}:${String(m).padStart(2, '0')}${h >= 12 ? 'pm' : 'am'} ET`; };
-  $('#home-plays-grid').innerHTML = plays.slice(0, 6).map(({ p, s, u }) => `
-    <a class="hp-card" href="#s=${encodeConfig(normalizeConfig(p.cfg, state.premium))}" data-preset-name="${esc(p.name)}">
-      <span class="hp-sys">${esc(p.name)}</span>
-      <b class="hp-bet">${esc(u.label)} <span class="mono muted">${fmtOdds(u.odds)}</span></b>
-      <span class="hp-game">${esc(u.g.a)} @ ${esc(u.g.h)} · ${day(u.g.d)}${time(u.g.tm)}</span>
-      <span class="hp-rec"><span class="mono">${s.w}–${s.l}${s.p ? `–${s.p}` : ''}</span> · ${(s.winPct * 100).toFixed(1)}% · <span class="pos mono">+${s.units.toFixed(1)}u</span></span>
-    </a>`).join('');
-  $('#home-plays-sub').textContent = `${plays.length} play${plays.length === 1 ? '' : 's'} from ready-made systems with a winning record, ${state.meta.from}–${state.meta.to}. Records are past results, not predictions.`;
-  box.hidden = false;
-  // opening a play shows that system in the backtester below
-  box.addEventListener('click', (e) => { const a = e.target.closest('[data-preset-name]'); if (a) state.pendingPreset = a.dataset.presetName; });
 }

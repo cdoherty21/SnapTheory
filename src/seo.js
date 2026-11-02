@@ -4,7 +4,7 @@
 import { TEAMS, teamUrl } from '../public/js/teams.js';
 
 const TEAM_PAGES = Object.keys(TEAMS).map((t) => teamUrl(t));
-const DATA_PAGES = ['/', '/week', '/props', '/systems', '/nfl-ats-records', '/nfl-teams', ...TEAM_PAGES];
+const DATA_PAGES = ['/', '/week', '/nfl-key-numbers', '/backtester', '/props', '/systems', '/nfl-ats-records', '/nfl-teams', ...TEAM_PAGES];
 const PAGES = [
   // [path, changefreq, priority]
   ['/', 'daily', '1.0'],
@@ -13,7 +13,8 @@ const PAGES = [
   ['/nfl-teams', 'daily', '0.8'],
   ['/week', 'daily', '0.9'],
   ['/props', 'daily', '0.9'],
-  ['/finder', 'weekly', '0.8'],
+  ['/nfl-key-numbers', 'daily', '0.9'],
+  ['/backtester', 'daily', '0.9'],
   ['/learn', 'weekly', '0.8'],
   ['/learn-backtesting', 'monthly', '0.7'],
   ['/learn-break-even', 'monthly', '0.7'],
@@ -27,7 +28,7 @@ const PAGES = [
   ['/terms', 'yearly', '0.2'],
   ...TEAM_PAGES.map((p) => [p, 'daily', '0.7']),
 ];
-const CONTENT_DATE = '2026-11-01'; // last edit of the written pages
+const CONTENT_DATE = '2026-11-02'; // last edit of the written pages
 
 export function robots({ request }) {
   const origin = new URL(request.url).origin;
