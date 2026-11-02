@@ -3,7 +3,7 @@ import { getConfig, initAds, $, $$, esc } from './core.js';
 import { runBacktest, normalizeConfig, encodeConfig } from './engine.js';
 import { PRESETS } from './presets.js';
 import { TEAMS, franchise, teamUrl } from './teams.js';
-import { initSession, renderAccountMenu, loadGames, fmtDay, fmtOdds, pct } from './session.js';
+import { initSession, renderAccountMenu, loadGames, fmtDay, fmtOdds, pct, localToday } from './session.js';
 
 const S = { sess: null, games: [], meta: null, season: null, week: null, systems: [], showLosing: false };
 
@@ -22,7 +22,7 @@ const S = { sess: null, games: [], meta: null, season: null, week: null, systems
   S.systems = await systems();
 
   const weeks = [...new Set(games.filter((g) => g.s === S.season).map((g) => `${g.t}${g.w}`))];
-  const firstOpen = games.filter((g) => g.s === S.season && g.hs == null).sort((a, b) => a.d.localeCompare(b.d))[0];
+  const firstOpen = games.filter((g) => g.s === S.season && g.hs == null && g.d >= localToday()).sort((a, b) => a.d.localeCompare(b.d))[0];
   const fromHash = /^#w=([RP]\d+)$/.exec(location.hash)?.[1];
   S.week = fromHash && weeks.includes(fromHash) ? fromHash : firstOpen ? `${firstOpen.t}${firstOpen.w}` : weeks.at(-1);
   $('#weeks').innerHTML = weeks
@@ -83,7 +83,7 @@ function render() {
   $('#plays-sub').textContent = `${plays.length} play${plays.length === 1 ? '' : 's'} from ${new Set(plays.map((p) => p.s.name)).size} systems${mine ? ` · ${mine} from your strategies` : ''}`;
   const sysRec = (s) => `${s.summary.w}-${s.summary.l}-${s.summary.p}`;
   const cls = (x) => (x > 0 ? 'pos' : x < 0 ? 'neg' : '');
-  const resultCell = (b) => (b.r ? `<span class="res res-${b.r}">${{ W: 'WIN', L: 'LOSS', P: 'PUSH' }[b.r]}</span>` : '<span class="muted small">upcoming</span>');
+  const resultCell = (b) => (b.r ? `<span class="res res-${b.r}">${{ W: 'WIN', L: 'LOSS', P: 'PUSH' }[b.r]}</span>` : `<span class="muted small">${b.g.d < localToday() ? 'awaiting result' : 'upcoming'}</span>`);
   $('#plays').innerHTML =
     (plays.length
       ? `<table class="tbl"><thead><tr><th>System</th><th>Bet</th><th>Game</th><th>Odds</th><th>System record</th><th>Units</th><th></th></tr></thead><tbody>${plays
@@ -126,6 +126,7 @@ function card(g, plays) {
       <td class="mono muted">${tr.ppg}</td>
       <td class="dots">${tr.last.map((r) => `<i class="dot-${r}" title="${r === 'W' ? 'covered' : r === 'L' ? 'didn’t cover' : 'push'}"></i>`).join('')}</td>
     </tr>`;
+  const h2h = headToHead(g);
   const backtest = (team) => `/#s=${encodeConfig(normalizeConfig({ side: team === g.h ? 'home' : 'away', teams: [team] }, false))}`;
   return `
     <section class="card game">
@@ -140,11 +141,30 @@ function card(g, plays) {
           <tbody>${row(g.a, false, ta)}${row(g.h, true, th)}</tbody>
         </table>
       </div>
+      ${h2h}
       <div class="game-foot">
         <div class="chips sys-chips">${plays.length ? plays.map(({ s, b }) => `<a class="chip ${s.kind === 'mine' ? 'active' : ''}" href="${s.link}" title="${esc(s.name)}: ${s.summary.w}-${s.summary.l}-${s.summary.p}">${esc(b.label)} · ${esc(s.name)}</a>`).join('') : '<span class="muted small">No systems on this game.</span>'}</div>
         <span class="game-links small"><a href="${backtest(g.a)}">Backtest ${esc(g.a)} away</a> · <a href="${backtest(g.h)}">${esc(g.h)} at home</a> · <a href="/props">Player props</a></span>
       </div>
     </section>`;
+}
+
+/** Head-to-head between the two teams before this game: ATS record and the last meeting. */
+function headToHead(g) {
+  const A = franchise(g.a), H = franchise(g.h);
+  const met = S.games.filter((x) => x.hs != null && x.d < g.d && ((franchise(x.h) === A && franchise(x.a) === H) || (franchise(x.h) === H && franchise(x.a) === A)));
+  if (!met.length) return '';
+  let w = 0, l = 0, p = 0;
+  for (const x of met) {
+    if (x.sl == null) continue;
+    const aHome = franchise(x.h) === A;
+    const c = (aHome ? x.hs - x.as : x.as - x.hs) + (aHome ? -x.sl : x.sl); // away team's cover margin
+    if (c > 0) w++; else if (c < 0) l++; else p++;
+  }
+  const last = met.at(-1);
+  const lastW = last.hs === last.as ? 'tied' : `${franchise(last.hs > last.as ? last.h : last.a)} won ${Math.max(last.hs, last.as)}–${Math.min(last.hs, last.as)}`;
+  const when = new Date(last.d + 'T12:00:00').toLocaleDateString(undefined, { month: 'short', year: 'numeric' });
+  return `<p class="h2h small"><b>Head-to-head since ${S.meta.from}:</b> ${esc(A)} ${w}–${l}${p ? `–${p}` : ''} ATS vs ${esc(H)} in ${met.length} meeting${met.length === 1 ? '' : 's'} · last: ${lastW} (${when})</p>`;
 }
 
 /** A team's record this season in games before this one. */

@@ -16,7 +16,9 @@ const TYPE = { REG: 'R', WC: 'P', DIV: 'P', CON: 'P', SB: 'P' };
 const WD = { Sunday: 'Sun', Monday: 'Mon', Tuesday: 'Tue', Wednesday: 'Wed', Thursday: 'Thu', Friday: 'Fri', Saturday: 'Sat' };
 
 const games = rows
-  .filter((r) => r.spread_line !== '' && r.total_line !== '')
+  // Played games need lines to be graded. Upcoming games stay in even before lines are posted,
+  // so the schedule (This Week, next game on team and player pages) is always complete.
+  .filter((r) => (r.spread_line !== '' && r.total_line !== '') || (r.home_score === '' && r.away_score === ''))
   .map((r) => ({
     id: r.game_id,
     s: +r.season,
