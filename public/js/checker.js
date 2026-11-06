@@ -77,6 +77,17 @@ function writeHash() {
 // ---------------------------------------------------------------- form
 function setSeg(el, v) { $$('button', el).forEach((b) => b.classList.toggle('active', b.dataset.v === String(v))); }
 
+function resetReference() {
+  st.refA = '';
+  st.refB = '';
+  $('#ref-a').value = '';
+  $('#ref-b').value = '';
+}
+
+function syncRefLabels() {
+  syncRefLabels();
+}
+
 function syncForm() {
   setSeg($('#ck-market'), st.market);
   $$('[data-for]').forEach((el) => (el.hidden = el.dataset.for !== st.market));
@@ -112,14 +123,14 @@ function wire() {
     const b = e.target.closest('[data-v]'); if (!b) return;
     const previousMarket = st.market;
     st.market = b.dataset.v;
-    if ((previousMarket === 'spread' && st.market === 'total') || (previousMarket === 'total' && st.market === 'spread')) { st.refA = ''; st.refB = ''; }
+    if (previousMarket !== st.market) resetReference();
     if (st.market === 'teaser') st.odds = M.TEASER_ODDS[st.tz.pts][st.tz.legs.length];
     else if (st.market !== 'moneyline' && Math.abs(st.odds) > 200) st.odds = -110;
     syncForm(); render();
   });
   $('#sp-side').addEventListener('click', (e) => {
     const b = e.target.closest('[data-v]'); if (!b || b.dataset.v === st.sp.side) return;
-    st.sp.side = b.dataset.v; st.sp.line = st.sp.side === 'fav' ? -st.sp.main : st.sp.main; syncForm(); render();
+    st.sp.side = b.dataset.v; st.sp.line = st.sp.side === 'fav' ? -st.sp.main : st.sp.main; resetReference(); syncForm(); render();
   });
   $('#tt-side').addEventListener('click', (e) => {
     const b = e.target.closest('[data-v]'); if (!b) return;
@@ -156,18 +167,18 @@ function wire() {
   // the game line moves the bet line with it, unless the user has typed their own
   $('#sp-main').addEventListener('input', (e) => {
     const was = st.sp.side === 'fav' ? -st.sp.main : st.sp.main;
-    st.sp.main = Math.min(24, Math.abs(num(e.target, st.sp.main)));
+    st.sp.main = Math.min(24, Math.abs(num(e.target, st.sp.main))); resetReference();
     if (st.sp.line === was) { st.sp.line = st.sp.side === 'fav' ? -st.sp.main : st.sp.main; $('#sp-line').value = st.sp.line; }
     render();
   });
   $('#tt-main').addEventListener('input', (e) => {
     const was = st.tt.main;
-    st.tt.main = num(e.target, st.tt.main);
+    st.tt.main = num(e.target, st.tt.main); resetReference();
     if (st.tt.line === was) { st.tt.line = st.tt.main; $('#tt-line').value = st.tt.line; }
     render();
   });
-  $('#sp-line').addEventListener('input', (e) => { st.sp.line = num(e.target, st.sp.line); render(); });
-  $('#tt-line').addEventListener('input', (e) => { st.tt.line = num(e.target, st.tt.line); render(); });
+  $('#sp-line').addEventListener('input', (e) => { st.sp.line = num(e.target, st.sp.line); resetReference(); render(); });
+  $('#tt-line').addEventListener('input', (e) => { st.tt.line = num(e.target, st.tt.line); resetReference(); render(); });
   $('#ml-main').addEventListener('input', (e) => { st.ml.main = Math.min(24, Math.abs(num(e.target, st.ml.main))); render(); });
   $('#ml-fav').addEventListener('input', (e) => { st.ml.fav = num(e.target, st.ml.fav); render(); });
   $('#ml-dog').addEventListener('input', (e) => { st.ml.dog = num(e.target, st.ml.dog); render(); });
@@ -177,7 +188,7 @@ function wire() {
   $('#ck-out').addEventListener('click', (e) => {
     const r = e.target.closest('[data-line]'); if (!r) return;
     if (st.market === 'spread') st.sp.line = +r.dataset.line; else st.tt.line = +r.dataset.line;
-    syncForm(); render();
+    resetReference(); syncForm(); render();
   });
 }
 
@@ -205,12 +216,13 @@ function marketReference(c, side) {
     '</span></div><div class="ck-market-grid"><div><small>No-vig chance</small><strong>' + P(noVig) +
     '</strong></div><div><small>No-vig fair odds</small><strong>' + M.fmtPrice(fair) +
     '</strong></div><div><small>Reference hold</small><strong>' + P(hold) +
-    '</strong></div><div><small>Est. return per $100</small><strong class="' + (expected >= 0 ? 'pos' : 'neg') +
-    '">' + money(expected) + '</strong></div></div><p>This compares your price to the reference market; it is not an independent prediction. Use prices from the same line. Ideally, the reference pair comes from a sharp or consensus market, while your available odds are the price you can actually bet.</p></div>';
+    '</strong></div><div><small>Est. market-relative return / $100</small><strong class="' + (expected >= 0 ? 'pos' : 'neg') +
+    '">' + money(expected) + '</strong></div></div><p>This compares your price to the reference market; it is not an independent prediction. Use prices from the same line. Ideally, the reference pair comes from a sharp or consensus market, while your available odds are the price you can actually bet. Estimated return uses historical push frequency as an approximation, not a game-specific forecast.</p></div>';
 }
 
 function render() {
   if (!L) return;
+  syncRefLabels();
   writeHash();
   const out = $('#ck-out');
   if (st.market !== 'moneyline' && !validOdds(st.odds)) { out.innerHTML = '<p class="muted">Enter American odds: −100 or lower (like −110), or +100 or higher (like +120).</p>'; return; }
