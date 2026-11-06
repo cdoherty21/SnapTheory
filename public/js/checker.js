@@ -11,6 +11,8 @@ const st = {
   ml: { main: 3, fav: -150, dog: 130 },
   tz: { pts: 6, legs: [{ side: 'dog', main: 2.5 }, { side: 'dog', main: 1.5 }] },
   odds: -110,
+  refA: '',
+  refB: '',
 };
 let L = null;
 
@@ -58,6 +60,8 @@ function readHash() {
     if (legs.length >= 2) st.tz.legs = legs.slice(0, 4);
   }
   st.odds = n('o', m === 'teaser' ? M.TEASER_ODDS[st.tz.pts][st.tz.legs.length] : -110);
+  st.refA = q.get('ra') || '';
+  st.refB = q.get('rb') || '';
 }
 
 function writeHash() {
@@ -66,16 +70,34 @@ function writeHash() {
   if (st.market === 'total') Object.entries({ main: st.tt.main, side: st.tt.side, line: st.tt.line, o: st.odds }).forEach(([k, v]) => q.set(k, v));
   if (st.market === 'moneyline') Object.entries({ main: st.ml.main, fav: st.ml.fav, dog: st.ml.dog }).forEach(([k, v]) => q.set(k, v));
   if (st.market === 'teaser') { q.set('pts', st.tz.pts); q.set('legs', st.tz.legs.map((l) => `${l.side}:${l.main}`).join(',')); q.set('o', st.odds); }
+  if (st.market === 'spread' || st.market === 'total') { if (st.refA !== '') q.set('ra', st.refA); if (st.refB !== '') q.set('rb', st.refB); }
   history.replaceState(null, '', `#${q}`);
 }
 
 // ---------------------------------------------------------------- form
 function setSeg(el, v) { $$('button', el).forEach((b) => b.classList.toggle('active', b.dataset.v === String(v))); }
 
+function resetReference() {
+  st.refA = '';
+  st.refB = '';
+  $('#ref-a').value = '';
+  $('#ref-b').value = '';
+}
+
+function syncRefLabels() {
+  syncRefLabels();
+}
+
 function syncForm() {
   setSeg($('#ck-market'), st.market);
   $$('[data-for]').forEach((el) => (el.hidden = el.dataset.for !== st.market));
   $('#odds-field').hidden = st.market === 'moneyline';
+  $('#market-ref-field').hidden = st.market !== 'spread' && st.market !== 'total';
+  const favoriteLine = st.sp.side === 'fav' ? st.sp.line : -st.sp.line;
+  $('#ref-title').textContent = st.market === 'total' ? `Reference odds at total ${st.tt.line}` : `Reference odds at spread ${M.signed(favoriteLine)}`;
+  $('#ref-label-a').textContent = st.market === 'total' ? `Over ${st.tt.line}` : `Favorite ${M.signed(favoriteLine)}`;
+  $('#ref-label-b').textContent = st.market === 'total' ? `Under ${st.tt.line}` : `Underdog ${M.signed(-favoriteLine)}`;
+  $('#ref-a').value = st.refA; $('#ref-b').value = st.refB;
   $('#sp-main').value = st.sp.main; setSeg($('#sp-side'), st.sp.side); $('#sp-line').value = st.sp.line;
   $('#tt-main').value = st.tt.main; setSeg($('#tt-side'), st.tt.side); $('#tt-line').value = st.tt.line;
   $('#ml-main').value = st.ml.main; $('#ml-fav').value = st.ml.fav; $('#ml-dog').value = st.ml.dog;
@@ -99,14 +121,16 @@ function wire() {
   const num = (el, d) => (el.value !== '' && isFinite(+el.value) ? +el.value : d);
   $('#ck-market').addEventListener('click', (e) => {
     const b = e.target.closest('[data-v]'); if (!b) return;
+    const previousMarket = st.market;
     st.market = b.dataset.v;
+    if (previousMarket !== st.market) resetReference();
     if (st.market === 'teaser') st.odds = M.TEASER_ODDS[st.tz.pts][st.tz.legs.length];
     else if (st.market !== 'moneyline' && Math.abs(st.odds) > 200) st.odds = -110;
     syncForm(); render();
   });
   $('#sp-side').addEventListener('click', (e) => {
     const b = e.target.closest('[data-v]'); if (!b || b.dataset.v === st.sp.side) return;
-    st.sp.side = b.dataset.v; st.sp.line = st.sp.side === 'fav' ? -st.sp.main : st.sp.main; syncForm(); render();
+    st.sp.side = b.dataset.v; st.sp.line = st.sp.side === 'fav' ? -st.sp.main : st.sp.main; resetReference(); syncForm(); render();
   });
   $('#tt-side').addEventListener('click', (e) => {
     const b = e.target.closest('[data-v]'); if (!b) return;
@@ -143,36 +167,62 @@ function wire() {
   // the game line moves the bet line with it, unless the user has typed their own
   $('#sp-main').addEventListener('input', (e) => {
     const was = st.sp.side === 'fav' ? -st.sp.main : st.sp.main;
-    st.sp.main = Math.min(24, Math.abs(num(e.target, st.sp.main)));
+    st.sp.main = Math.min(24, Math.abs(num(e.target, st.sp.main))); resetReference();
     if (st.sp.line === was) { st.sp.line = st.sp.side === 'fav' ? -st.sp.main : st.sp.main; $('#sp-line').value = st.sp.line; }
     render();
   });
   $('#tt-main').addEventListener('input', (e) => {
     const was = st.tt.main;
-    st.tt.main = num(e.target, st.tt.main);
+    st.tt.main = num(e.target, st.tt.main); resetReference();
     if (st.tt.line === was) { st.tt.line = st.tt.main; $('#tt-line').value = st.tt.line; }
     render();
   });
-  $('#sp-line').addEventListener('input', (e) => { st.sp.line = num(e.target, st.sp.line); render(); });
-  $('#tt-line').addEventListener('input', (e) => { st.tt.line = num(e.target, st.tt.line); render(); });
+  $('#sp-line').addEventListener('input', (e) => { st.sp.line = num(e.target, st.sp.line); resetReference(); render(); });
+  $('#tt-line').addEventListener('input', (e) => { st.tt.line = num(e.target, st.tt.line); resetReference(); render(); });
   $('#ml-main').addEventListener('input', (e) => { st.ml.main = Math.min(24, Math.abs(num(e.target, st.ml.main))); render(); });
   $('#ml-fav').addEventListener('input', (e) => { st.ml.fav = num(e.target, st.ml.fav); render(); });
   $('#ml-dog').addEventListener('input', (e) => { st.ml.dog = num(e.target, st.ml.dog); render(); });
   $('#ck-odds').addEventListener('input', (e) => { st.odds = num(e.target, st.odds); render(); });
+  $('#ref-a').addEventListener('input', (e) => { st.refA = e.target.value; render(); });
+  $('#ref-b').addEventListener('input', (e) => { st.refB = e.target.value; render(); });
   $('#ck-out').addEventListener('click', (e) => {
     const r = e.target.closest('[data-line]'); if (!r) return;
     if (st.market === 'spread') st.sp.line = +r.dataset.line; else st.tt.line = +r.dataset.line;
-    syncForm(); render();
+    resetReference(); syncForm(); render();
   });
 }
 
 // ---------------------------------------------------------------- output
 const P = (x, d = 1) => `${(x * 100).toFixed(d)}%`;
 const money = (e) => `${e >= 0 ? '+' : '−'}$${Math.abs(e * 100).toFixed(2)}`;
-const validOdds = (o) => isFinite(o) && (o <= -100 || o >= 100);
+const validOdds = (o) => o !== '' && isFinite(+o) && (+o <= -100 || +o >= 100);
+
+
+const implied = (o) => (+o < 0 ? -o / (-o + 100) : 100 / (o + 100));
+
+function marketReference(c, side) {
+  if (!validOdds(st.refA) || !validOdds(st.refB)) {
+    return '<div class="ck-market-card"><b>Market comparison not entered</b><p>Enter both reference prices at this exact line to remove the vig and compare your available odds with the market.</p></div>';
+  }
+  const a = implied(st.refA), b = implied(st.refB), total = a + b;
+  const noVig = (side === 'fav' || side === 'over') ? a / total : b / total;
+  const hold = total - 1;
+  const push = c.p || 0;
+  const expected = (1 - push) * (noVig * M.pay(st.odds) - (1 - noVig));
+  const fair = M.american((1 - noVig) / noVig);
+  const better = M.pay(st.odds) > (1 - noVig) / noVig;
+  return '<div class="ck-market-card"><div class="ck-market-head"><b>No-vig market benchmark</b><span>' +
+    (better ? 'Your price is better than the benchmark' : 'Your price is not better than the benchmark') +
+    '</span></div><div class="ck-market-grid"><div><small>No-vig chance</small><strong>' + P(noVig) +
+    '</strong></div><div><small>No-vig fair odds</small><strong>' + M.fmtPrice(fair) +
+    '</strong></div><div><small>Reference hold</small><strong>' + P(hold) +
+    '</strong></div><div><small>Est. market-relative return / $100</small><strong class="' + (expected >= 0 ? 'pos' : 'neg') +
+    '">' + money(expected) + '</strong></div></div><p>This compares your price to the reference market; it is not an independent prediction. Use prices from the same line. Ideally, the reference pair comes from a sharp or consensus market, while your available odds are the price you can actually bet. Estimated return uses historical push frequency as an approximation, not a game-specific forecast.</p></div>';
+}
 
 function render() {
   if (!L) return;
+  syncRefLabels();
   writeHash();
   const out = $('#ck-out');
   if (st.market !== 'moneyline' && !validOdds(st.odds)) { out.innerHTML = '<p class="muted">Enter American odds: −100 or lower (like −110), or +100 or higher (like +120).</p>'; return; }
@@ -217,17 +267,18 @@ function straight() {
     return c.p >= 0.07 ? `<p class="ck-note">${P(c.p)} of these games landed exactly on ${Math.abs(b.line)}, so this bet pushes a lot. A half point either way is worth much more than usual.</p>` : lo.w - c.w >= 0.07 ? `<p class="ck-note">One more point (to ${M.signed(b.line + step * 2)}) would win ${P(lo.w - c.w)} more often, because it crosses a key number. Check the table before buying points.</p>` : '';
   })();
   return `
-    ${verdictBox(j, `${name} at ${M.fmtPrice(st.odds)}: expected ${money(j.e)} per $100 bet${j.tone === 'fair' ? ', within the margin of error' : ''}`)}
+    ${marketReference(c, b.side)}
+    <div class="ck-verdict tone-fair"><b>Historical line context</b><span>${name} at ${M.fmtPrice(st.odds)}: the historical sample implies ${money(j.e)} per $100, with substantial uncertainty. This is not a matchup-specific forecast.</span></div>
     <div class="tiles ck-tiles">
-      <div class="tile"><span>Won</span><b class="mono">${P(c.w)}</b><small>of games at this number</small></div>
+      <div class="tile"><span>Historical win rate</span><b class="mono">${P(c.w)}</b><small>not a prediction</small></div>
       <div class="tile"><span>Pushed</span><b class="mono">${P(c.p)}</b><small>stake returned</small></div>
-      <div class="tile"><span>Fair price</span><b class="mono">${M.fmtPrice(fair)}</b><small>you're getting ${M.fmtPrice(st.odds)}</small></div>
+      <div class="tile"><span>Historical fair price</span><b class="mono">${M.fmtPrice(fair)}</b><small>based on past games only</small></div>
     </div>
-    <p class="ck-summary">Not counting pushes, this bet won <b>${P(winNoPush)}</b>. At ${M.fmtPrice(st.odds)} you need <b>${P(need)}</b> to break even.
-      ${fair == null ? '' : `It's worth betting at ${M.fmtPrice(fair)} or better.`}</p>
+    <p class="ck-summary">In this historical sample, excluding pushes, the bet won <b>${P(winNoPush)}</b>. At ${M.fmtPrice(st.odds)} you need <b>${P(need)}</b> to break even. The historical fair price is not a prediction for this game.
+      </p>
     ${keyNote}
-    <div class="table-wrap"><table class="tbl ck-ladder"><thead><tr><th>Line</th><th>Won</th><th>Pushed</th><th>Fair price</th><th title="The most you could pay for that line and still do as well as your bet">Worth up to</th></tr></thead><tbody>${rows.join('')}</tbody></table></div>
-    <p class="hint">“Worth up to” is the most you could pay for that line and still do as well as your current bet. If your book charges less to buy the points, buying is the better deal. Tap a row to check it.</p>
+    <div class="table-wrap"><table class="tbl ck-ladder"><thead><tr><th>Line</th><th>Won</th><th>Pushed</th><th>Fair price</th><th>Price for same historical EV</th></tr></thead><tbody>${rows.join('')}</tbody></table></div>
+    <p class="hint">The table shows historical fair odds and the price that would preserve the same historical expected return at nearby half-point lines. It does not tell you whether a current matchup is mispriced. Tap a row to inspect another line.</p>
     <p class="hint">Based on ${M.sampleText(c.d, b.market, L.from)}. Margin of error about ±${money(j.se * 2).slice(1)} per $100.</p>`;
 }
 
@@ -237,17 +288,18 @@ function moneyline() {
   if (!M.priceable(L, 'spread', m.main)) return tooFew(`a ${m.main}-point spread`);
   const fav = M.betChances(L, { market: 'moneyline', main: m.main, side: 'fav' });
   const dog = M.betChances(L, { market: 'moneyline', main: m.main, side: 'dog' });
-  const jf = M.judge(fav, m.fav), jd = M.judge(dog, m.dog);
-  const best = jf.e >= jd.e ? ['Favorite', jf, m.fav] : ['Underdog', jd, m.dog];
-  const imp = (o) => (o < 0 ? -o / (-o + 100) : 100 / (o + 100));
-  const hold = imp(m.fav) + imp(m.dog) - 1;
-  const row = (name, c, o, j) => `<tr><td><b>${name}</b></td><td class="mono">${M.fmtPrice(o)}</td><td class="mono">${P(c.w)}</td><td class="mono">${M.fmtPrice(M.fairPrice(c))}</td><td class="mono ${j.e > 0 ? 'pos' : 'neg'}">${money(j.e)}</td></tr>`;
+  const impFav = implied(m.fav), impDog = implied(m.dog);
+  const hold = impFav + impDog - 1;
+  const noVigFav = impFav / (impFav + impDog), noVigDog = impDog / (impFav + impDog);
+  const row = (name, c, o, p) => `<tr><td><b>${name}</b></td><td class="mono">${M.fmtPrice(o)}</td><td class="mono">${P(p)}</td><td class="mono">${P(c.w)}</td><td class="mono">${M.fmtPrice(M.fairPrice(c))}</td></tr>`;
   return `
-    ${verdictBox(best[1], `${best[0]} at ${M.fmtPrice(best[2])} is the better side: expected ${money(best[1].e)} per $100${best[1].tone === 'fair' ? ', within the margin of error' : ''}`)}
-    <p class="ck-summary">Teams favored by ${m.main} ${m.main === 0 ? '(pick’em)' : ''} won <b>${P(fav.w)}</b> of the time${fav.p ? ` and tied ${P(fav.p, 1)}` : ''}. So the fair moneylines are about <b>${M.fmtPrice(M.fairPrice(fav))}</b> and <b>${M.fmtPrice(M.fairPrice(dog))}</b>. This book's two prices carry a ${P(hold)} margin.</p>
-    <div class="table-wrap"><table class="tbl"><thead><tr><th>Side</th><th>Your odds</th><th>Won</th><th>Fair price</th><th>Per $100</th></tr></thead><tbody>${row('Favorite', fav, m.fav, jf)}${row('Underdog', dog, m.dog, jd)}</tbody></table></div>
-    <p class="ck-note">This turns a spread into the moneyline it implies, so you can see whether a moneyline is priced in line with the spread. We tested always betting the side that looked cheaper this way, on every game since 2010, and it did not beat the bookmaker's margin. Use it to compare prices across books, not as a system.</p>
-    <p class="hint">Based on ${M.sampleText(fav.d, 'spread', L.from)}.</p>`;
+    <div class="ck-market-card"><div class="ck-market-head"><b>No-vig moneyline market</b><span>Two-sided sportsbook prices with the hold removed</span></div>
+      <div class="ck-market-grid"><div><small>Favorite no-vig chance</small><strong>${P(noVigFav)}</strong></div><div><small>Underdog no-vig chance</small><strong>${P(noVigDog)}</strong></div><div><small>Sportsbook hold</small><strong>${P(hold)}</strong></div><div><small>Historical sample</small><strong>${fav.n.toLocaleString()} games</strong></div></div>
+      <p>The no-vig percentages show how this sportsbook prices the matchup after removing its margin. They are not independent predictions. To identify a potentially mispriced bet, compare these probabilities with a genuinely independent model or another market.</p>
+    </div>
+    <div class="table-wrap"><table class="tbl"><thead><tr><th>Side</th><th>Book odds</th><th>No-vig chance</th><th>Historical win rate</th><th>Historical fair odds</th></tr></thead><tbody>${row('Favorite', fav, m.fav, noVigFav)}${row('Underdog', dog, m.dog, noVigDog)}</tbody></table></div>
+    <p class="ck-note">Historical win rates are derived from games with a similar closing spread. They are not a moneyline prediction: the relationship between a spread and a moneyline varies by team, matchup and context.</p>
+    <p class="hint">Historical sample: ${M.sampleText(fav.d, 'spread', L.from)}. This page does not currently have an independent matchup-specific win probability model.</p>`;
 }
 
 function teaserOut() {

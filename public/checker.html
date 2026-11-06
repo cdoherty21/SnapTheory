@@ -3,12 +3,12 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>NFL Bet Checker: Win %, Fair Price &amp; Half-Point Value | Snap Theory</title>
-  <meta name="description" content="Free NFL bet checker. Enter any spread, total, moneyline or teaser and see how often that exact bet has won, the fair price, what a half point is worth, and whether your odds are good." />
+  <title>NFL Odds Analyzer: No-Vig Prices &amp; Historical Line Data | Snap Theory</title>
+  <meta name="description" content="Compare NFL sportsbook prices after removing the vig, estimate what a line implies, and explore historical NFL spread and total results." />
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="Snap Theory" />
-  <meta property="og:title" content="NFL Bet Checker | Snap Theory" />
-  <meta property="og:description" content="Free NFL bet checker. Enter any spread, total, moneyline or teaser and see how often that exact bet has won, the fair price, what a half point is worth, and whether your odds are good." />
+  <meta property="og:title" content="NFL Odds Analyzer | Snap Theory" />
+  <meta property="og:description" content="Compare both sides of an NFL market, remove the vig, and review historical spread and total results." />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:site" content="@snaptheoryapp" />
   <meta name="twitter:image" content="https://snaptheory.app/og.png" />
@@ -28,14 +28,14 @@
   <link rel="stylesheet" href="css/styles.css" />
   <meta name="google-adsense-account" content="ca-pub-8456905317672132" />
   <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8456905317672132" crossorigin="anonymous"></script>
-  <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "Organization", "@id": "https://snaptheory.app/#org", "name": "Snap Theory", "url": "https://snaptheory.app/", "logo": {"@type": "ImageObject", "url": "https://snaptheory.app/icons/icon-512.png", "width": 512, "height": 512}, "email": "snaptheory@myprojectmail.com", "sameAs": ["https://x.com/snaptheoryapp"]}, {{"@type": "WebApplication", "name": "Snap Theory NFL Bet Checker", "url": "https://snaptheory.app/checker", "description": "Free NFL bet checker: how often any spread, total, moneyline or teaser bet has won at that exact number, its fair price and the value of buying points.", "applicationCategory": "SportsApplication", "operatingSystem": "Any (web browser)", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "featureList": ["Win, push and loss chances at any spread or total", "Fair price for any bet, including alternate lines", "What buying or selling a half point is worth", "Teaser leg win rates and expected value", "Fair moneyline from the point spread"], "publisher": {"@id": "https://snaptheory.app/#org"}}]}</script>
+  <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "Organization", "@id": "https://snaptheory.app/#org", "name": "Snap Theory", "url": "https://snaptheory.app/", "logo": {"@type": "ImageObject", "url": "https://snaptheory.app/icons/icon-512.png", "width": 512, "height": 512}, "email": "snaptheory@myprojectmail.com", "sameAs": ["https://x.com/snaptheoryapp"]}, {"@type": "WebApplication", "name": "Snap Theory NFL Odds Analyzer", "url": "https://snaptheory.app/checker", "description": "Free NFL odds analyzer: how often any spread, total, moneyline or teaser bet has won at that exact number, its fair price and the value of buying points.", "applicationCategory": "SportsApplication", "operatingSystem": "Any (web browser)", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "featureList": ["No-vig sportsbook probabilities and historical results", "Reference-market comparison and historical line prices", "What buying or selling a half point is worth", "Teaser leg win rates and expected value", "Fair moneyline from the point spread"], "publisher": {"@id": "https://snaptheory.app/#org"}}]}</script>
 </head>
 <body>
   <header class="topbar">
     <a class="logo" href="/"><span class="logo-mark">ST</span>Snap Theory</a>
     <nav class="nav" id="site-nav" aria-label="Main">
       <a href="/edges">Edge Finder</a>
-      <a href="/checker" class="active" aria-current="page">Bet Checker</a>
+      <a href="/checker" class="active" aria-current="page">Odds Analyzer</a>
       <a href="/week">This Week</a>
       <a href="/props">Props</a>
       <a href="/backtester">Backtester</a>
@@ -54,8 +54,8 @@
 
   <section class="hero hero-tight hero-small">
     <div class="hero-inner">
-      <h1>Bet <span class="accent">Checker</span></h1>
-      <p class="hero-sub">Type in any spread, total, moneyline or teaser. See how often that exact bet has won and whether your odds are a good price.</p>
+      <h1>NFL Odds <span class="accent">Analyzer</span></h1>
+      <p class="hero-sub">Compare both sides of a market, remove the sportsbook vig, and see how today’s price compares with historical NFL results.</p>
     </div>
   </section>
 
@@ -104,8 +104,16 @@
               <button type="button" class="link-btn tz-add" id="tz-add">+ Add a leg</button></div>
           </div>
 
-          <label class="field" id="odds-field"><span class="label">Your odds</span><input id="ck-odds" type="number" inputmode="numeric" value="-110" />
-            <span class="hint" id="odds-hint">American odds, e.g. −110 or +105.</span></label>
+          <label class="field" id="odds-field"><span class="label">Your available odds</span><input id="ck-odds" type="number" inputmode="numeric" value="-110" />
+            <span class="hint" id="odds-hint">The price you can actually bet at.</span></label>
+          <div class="market-ref-field" id="market-ref-field">
+            <span class="label" id="ref-title">Reference market odds</span>
+            <div class="grid2">
+              <label class="field"><span class="label" id="ref-label-a">Favorite odds</span><input id="ref-a" type="number" inputmode="numeric" placeholder="-110" /></label>
+              <label class="field"><span class="label" id="ref-label-b">Underdog odds</span><input id="ref-b" type="number" inputmode="numeric" placeholder="-110" /></label>
+            </div>
+            <span class="hint">Enter both prices at the exact same line from a reference sportsbook. The analyzer removes that market’s vig, then compares your available price with its no-vig estimate.</span>
+          </div>
         </form>
 
         <div class="ck-out" id="ck-out" aria-live="polite">
@@ -122,12 +130,12 @@
 
   <section class="notes" aria-labelledby="notes-title">
     <details class="notes-fold">
-      <summary><h2 id="notes-title">How the bet checker works</h2></summary>
+      <summary><h2 id="notes-title">How the odds analyzer works</h2></summary>
       <div class="notes-grid">
       <div class="note"><h3>Where the numbers come from</h3><p>For every spread and total we take the NFL games since 2015 that closed at that number and count how they actually finished: by how much the favorite won, or how many points were scored. 2015 is when the longer extra point arrived, which changed how often games land on 6, 7, 10 and 14.</p></div>
-      <div class="note"><h3>What "fair price" means</h3><p>The odds at which a bet would break even, given how often it has won and pushed. If you're offered better odds than fair, the bet has historically been worth taking at that price. If you're offered worse, you're paying extra. <a href="/learn-break-even">Break-even explained</a>.</p></div>
-      <div class="note"><h3>Why half points matter</h3><p>About 15% of NFL games are decided by exactly 3 points and 9% by exactly 7. Moving a line onto or off those numbers changes a bet's value far more than moving it from 5 to 5.5. The checker shows what each half point is worth so you can tell whether buying it is a good deal. <a href="/nfl-key-numbers">Key numbers table</a>.</p></div>
-      <div class="note"><h3>What it can't do</h3><p>It doesn't know about injuries, weather or anything specific to a game. It assumes the line you're betting is about as accurate as the closing line, which is the sharpest number there is. Use it to judge a price, not to pick a winner. Every result shows its sample size; a few hundred games still has a margin of error, and the verdict says so.</p></div>
+      <div class="note"><h3>What "fair price" means</h3><p>The odds at which a bet would break even, given the historical results. This is a historical reference, not a prediction for a specific game. <a href="/learn-break-even">Break-even explained</a>.</p></div>
+      <div class="note"><h3>Why half points matter</h3><p>About 15% of NFL games are decided by exactly 3 points and 9% by exactly 7. Moving a line onto or off those numbers changes a bet's value far more than moving it from 5 to 5.5. The historical table shows how each half point changed outcomes in past games; it does not say whether buying points is a good deal in a current matchup. <a href="/nfl-key-numbers">Key numbers table</a>.</p></div>
+      <div class="note"><h3>What it can’t do</h3><p>The historical data is not a prediction for a specific matchup and does not account for injuries, weather, team strength or current form. The no-vig calculation is only as useful as the reference prices you enter. It does not create an independent betting edge or guarantee value.</p></div>
     </div>
     </details>
   </section>
@@ -138,7 +146,7 @@
         <p>Free NFL betting research. See what any bet is really worth, from how thousands of games actually finished against the closing line.</p>
         <a class="sf-social" href="https://x.com/snaptheoryapp" rel="noopener me">Follow @snaptheoryapp on X</a>
       </div>
-      <nav class="sf-col" aria-label="Tools"><b>Tools</b><a href="/edges">Edge Finder</a><a href="/checker">Bet Checker</a><a href="/week">This Week</a><a href="/props">Player Props</a><a href="/backtester">Backtester</a></nav>
+      <nav class="sf-col" aria-label="Tools"><b>Tools</b><a href="/edges">Edge Finder</a><a href="/checker">Odds Analyzer</a><a href="/week">This Week</a><a href="/props">Player Props</a><a href="/backtester">Backtester</a></nav>
       <nav class="sf-col" aria-label="Research"><b>Research</b><a href="/nfl-key-numbers">NFL key numbers</a><a href="/systems">NFL betting systems</a><a href="/nfl-ats-records">ATS records</a><a href="/nfl-teams">Team pages</a><a href="/learn">Learn</a></nav>
       <nav class="sf-col" aria-label="Company"><b>Company</b><a href="/about">About</a><a href="/pricing">Premium</a><a href="/contact">Contact</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a></nav>
     </div>
