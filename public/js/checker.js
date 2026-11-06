@@ -11,6 +11,7 @@ const st = {
   ml: { main: 3, fav: -150, dog: 130 },
   tz: { pts: 6, legs: [{ side: 'dog', main: 2.5 }, { side: 'dog', main: 1.5 }] },
   odds: -110,
+  otherOdds: -110,
 };
 let L = null;
 
@@ -58,12 +59,13 @@ function readHash() {
     if (legs.length >= 2) st.tz.legs = legs.slice(0, 4);
   }
   st.odds = n('o', m === 'teaser' ? M.TEASER_ODDS[st.tz.pts][st.tz.legs.length] : -110);
+  st.otherOdds = n('oo', -110);
 }
 
 function writeHash() {
   const q = new URLSearchParams({ m: st.market });
-  if (st.market === 'spread') Object.entries({ main: st.sp.main, side: st.sp.side, line: st.sp.line, o: st.odds }).forEach(([k, v]) => q.set(k, v));
-  if (st.market === 'total') Object.entries({ main: st.tt.main, side: st.tt.side, line: st.tt.line, o: st.odds }).forEach(([k, v]) => q.set(k, v));
+  if (st.market === 'spread') Object.entries({ main: st.sp.main, side: st.sp.side, line: st.sp.line, o: st.odds, oo: st.otherOdds }).forEach(([k, v]) => q.set(k, v));
+  if (st.market === 'total') Object.entries({ main: st.tt.main, side: st.tt.side, line: st.tt.line, o: st.odds, oo: st.otherOdds }).forEach(([k, v]) => q.set(k, v));
   if (st.market === 'moneyline') Object.entries({ main: st.ml.main, fav: st.ml.fav, dog: st.ml.dog }).forEach(([k, v]) => q.set(k, v));
   if (st.market === 'teaser') { q.set('pts', st.tz.pts); q.set('legs', st.tz.legs.map((l) => `${l.side}:${l.main}`).join(',')); q.set('o', st.odds); }
   history.replaceState(null, '', `#${q}`);
@@ -75,12 +77,15 @@ function setSeg(el, v) { $$('button', el).forEach((b) => b.classList.toggle('act
 function syncForm() {
   setSeg($('#ck-market'), st.market);
   $$('[data-for]').forEach((el) => (el.hidden = el.dataset.for !== st.market));
-  $('#odds-field').hidden = st.market === 'moneyline';
+  $('#market-odds-fields').hidden = st.market === 'moneyline' || st.market === 'teaser';
+  $('#other-odds-field').hidden = st.market === 'moneyline' || st.market === 'teaser';
   $('#sp-main').value = st.sp.main; setSeg($('#sp-side'), st.sp.side); $('#sp-line').value = st.sp.line;
   $('#tt-main').value = st.tt.main; setSeg($('#tt-side'), st.tt.side); $('#tt-line').value = st.tt.line;
   $('#ml-main').value = st.ml.main; $('#ml-fav').value = st.ml.fav; $('#ml-dog').value = st.ml.dog;
   setSeg($('#tz-pts'), st.tz.pts);
   $('#ck-odds').value = st.odds;
+  $('#ck-other-odds').value = st.otherOdds;
+  $('#current-odds-label').textContent = st.market === 'spread' ? (st.sp.side === 'fav' ? 'Favorite odds' : 'Underdog odds') : (st.tt.side === 'over' ? 'Over odds' : 'Under odds');
   $('#odds-hint').textContent = st.market === 'teaser' ? `Usual price for a ${st.tz.legs.length}-team, ${st.tz.pts}-point teaser. Change it to match your book.` : 'American odds, e.g. −110 or +105.';
   renderLegs();
 }
@@ -159,6 +164,7 @@ function wire() {
   $('#ml-fav').addEventListener('input', (e) => { st.ml.fav = num(e.target, st.ml.fav); render(); });
   $('#ml-dog').addEventListener('input', (e) => { st.ml.dog = num(e.target, st.ml.dog); render(); });
   $('#ck-odds').addEventListener('input', (e) => { st.odds = num(e.target, st.odds); render(); });
+  $('#ck-other-odds').addEventListener('input', (e) => { st.otherOdds = num(e.target, st.otherOdds); render(); });
   $('#ck-out').addEventListener('click', (e) => {
     const r = e.target.closest('[data-line]'); if (!r) return;
     if (st.market === 'spread') st.sp.line = +r.dataset.line; else st.tt.line = +r.dataset.line;
@@ -190,6 +196,20 @@ function tooFew(what) {
   return `<div class="ck-verdict tone-fair"><b>Not enough games</b><span>Too few NFL games since ${L.from} have closed at ${esc(what)} to price this honestly.</span></div><p class="muted small">Try a number closer to a normal NFL line: spreads up to about 17 points, totals from about 34 to 58.</p>`;
 }
 
+function impliedProbability(o) { return o < 0 ? -o / (-o + 100) : 100 / (o + 100); }
+
+// Normalize both sides' implied probabilities to remove the bookmaker hold.
+function marketPanel(currentOdds, otherOdds, betName) {
+  if (!validOdds(otherOdds)) return `<div class="ck-note"><b>Market comparison not calculated.</b> Add the opposite side's odds at the exact same line to remove the vig and compare your price with the market's no-vig estimate. Historical results below are separate, not a game-specific prediction.</div>`;
+  const a = impliedProbability(currentOdds), b = impliedProbability(otherOdds);
+  const fairP = a / (a + b);
+  const fairOdds = M.american((1 - fairP) / fairP);
+  const evUnit = fairP * M.pay(currentOdds) - (1 - fairP);
+  const label = evUnit > 0.0001 ? 'Better than the no-vig market price' : evUnit < -0.0001 ? 'Worse than the no-vig market price' : 'At the no-vig market price';
+  return `<div class="ck-verdict tone-${evUnit > 0.0001 ? 'good' : evUnit < -0.0001 ? 'bad' : 'fair'}"><b>${label}</b><span>${betName}: market fair price about ${M.fmtPrice(fairOdds)}; your price ${M.fmtPrice(currentOdds)}. Market-based expected return: ${money(evUnit)} per $100.</span></div>
+    <div class="tiles ck-tiles"><div class="tile"><span>No-vig market probability</span><b class="mono">${P(fairP)}</b><small>After removing the hold from both sides</small></div><div class="tile"><span>Market fair odds</span><b class="mono">${M.fmtPrice(fairOdds)}</b><small>Break-even price from the two-sided market</small></div><div class="tile"><span>Market hold</span><b class="mono">${P(a + b - 1)}</b><small>Combined implied probability minus 100%</small></div></div>
+    <p class="hint">This is a market-relative price check, not proof of positive long-term value. The market can be wrong, and prices from different books or timestamps can distort the comparison.</p>`;
+}
 function straight() {
   const isSp = st.market === 'spread';
   const b = isSp ? { market: 'spread', ...st.sp } : { market: 'total', ...st.tt };
@@ -217,7 +237,8 @@ function straight() {
     return c.p >= 0.07 ? `<p class="ck-note">${P(c.p)} of these games landed exactly on ${Math.abs(b.line)}, so this bet pushes a lot. A half point either way is worth much more than usual.</p>` : lo.w - c.w >= 0.07 ? `<p class="ck-note">One more point (to ${M.signed(b.line + step * 2)}) would win ${P(lo.w - c.w)} more often, because it crosses a key number. Check the table before buying points.</p>` : '';
   })();
   return `
-    ${verdictBox(j, `${name} at ${M.fmtPrice(st.odds)}: expected ${money(j.e)} per $100 bet${j.tone === 'fair' ? ', within the margin of error' : ''}`)}
+    ${marketPanel(st.odds, st.otherOdds, name)}
+    ${verdictBox(j, `Historical result at ${name}: ${money(j.e)} per $100 at this price${j.tone === 'fair' ? ', within the margin of error' : ''}`)}
     <div class="tiles ck-tiles">
       <div class="tile"><span>Won</span><b class="mono">${P(c.w)}</b><small>of games at this number</small></div>
       <div class="tile"><span>Pushed</span><b class="mono">${P(c.p)}</b><small>stake returned</small></div>
