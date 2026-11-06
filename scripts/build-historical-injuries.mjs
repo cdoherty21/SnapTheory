@@ -25,7 +25,7 @@ async function grab(season) {
     const r = await fetch(url, { headers: { 'User-Agent': 'SnapTheory data research (snaptheory.app)' }, signal: ctl.signal });
     if (!r.ok) throw new Error(`HTTP ${r.status}`);
     const csv = await r.text();
-    if (!csv.includes('date_modified') || !csv.includes('report_status')) throw new Error('Required report timestamp fields missing');
+    if (!csv.includes('date_modified') || !csv.includes('report_status')) throw new Error('Required report timestamp fields missing; actual CSV header: ' + csv.split(/\r?\n/)[0].slice(0, 300));
     return parseCsv(csv);
   } finally { clearTimeout(timer); }
 }
