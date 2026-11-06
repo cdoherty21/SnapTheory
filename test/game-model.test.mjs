@@ -52,7 +52,7 @@ test('moneyline bets require a real quote, four prior season games each, and vig
   assert.equal(breakEvenChance(-110).toFixed(4), '0.5238');
   assert.equal(selectClosingBet(obs, 0.5), null);
   assert.equal(selectClosingBet({ ...obs, eligible: false }, 0.7), null);
-  assert.equal(selectClosingBet({ g: sample({ hml: null }), eligible: true }, 0.7)?.side, 'away');
+  assert.equal(selectClosingBet({ g: sample({ hml: null }), eligible: true }, 0.2)?.side, 'away');
   const selection = selectClosingBet(obs, 0.7);
   assert.equal(selection.side, 'home');
   assert.ok(selection.estimatedEV > 0.08);
