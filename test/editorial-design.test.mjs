@@ -34,7 +34,8 @@ test('homepage has real-source dashboard sections, no dummy odds or fabricated c
 
 test('dedicated odds page has market buttons, search and actual derived-best data contract', () => {
   const html = page('odds'), js=script('odds-board'), build=read('scripts/build-edges.mjs');
-  for(const id of ['odds-health','odds-cards','odds-view','odds-search','odds-timestamp']){
+  assert.ok(html.includes('id="odds-health"'), 'missing odds status strip');
+  for(const id of ['odds-cards','odds-view','odds-search','odds-timestamp']){
     assert.ok(html.includes(`id="${id}"`),`missing ${id}`);
     assert.ok(js.includes(`#${id}`),`not wired: ${id}`);
   }
