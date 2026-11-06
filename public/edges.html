@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>NFL Market Watch — Odds Comparisons, Matchups and Props | SnapTheory</title>
+  <title>NFL Historical Value Tracker — Odds Comparisons, Matchups and Props | SnapTheory</title>
   <meta name="description" content="Explore NFL sportsbook and prediction-market price differences with clear vig-aware probabilities and matchup-level research." />
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="Snap Theory" />
@@ -52,62 +52,33 @@
     <div id="account-slot"></div>
   </header>
 
-  <section class="intro st-research-intro">
-    <div class="st-research-hero-inner">
-      <div><span class="st-hero-label">SNAPTHEORY / MARKET WATCH</span>
-        <h1>BETTER RESEARCH.<br><span class="accent">BETTER PRICE CONTEXT.</span></h1>
-        <p>See where a published sportsbook price differs from another market or NFL history. Compare the real break-even rate after vig, then investigate the matchup. Nothing here is a guaranteed win or a validated model edge.</p>
-        <div class="st-research-actions"><a class="btn btn-primary" href="#ef-top-title">Explore price comparisons ↗</a><a class="btn btn-ghost" href="#ef-games-title">Choose a matchup →</a></div>
-      </div>
-      <div class="st-research-hero-decoration" aria-hidden="true"><span>MARKET</span><strong>WATCH</strong><i></i></div>
-    </div>
-  </section>
-  <main class="page st-research-main">
-    <div class="st-report-strip"><span class="st-signal"><i></i> RESEARCH SNAPSHOT</span><span class="ef-status" id="ef-status">Checking data freshness…</span><a href="/model">See model accuracy ↗</a></div>
-    <div class="ef-summary" id="ef-summary" aria-live="polite"><p class="muted">Loading market summary…</p></div>
-
-    <section class="st-research-section" aria-labelledby="ef-top-title">
-      <div class="st-section-head">
-        <div><span class="st-kicker">01 / SPOT THE DISCREPANCIES</span><h2 id="ef-top-title">PRICE <span>COMPARISONS.</span></h2>
-          <p>Prices that differ from a reference. Select a market to see the actual offered price, implied reference probability and break-even requirement.</p></div>
-      </div>
-      <div class="st-research-toolbar">
-        <div class="st-filter-tabs" id="ef-filter" aria-label="Filter market comparisons">
-          <button type="button" data-v="all" class="active" aria-pressed="true">All markets</button>
-          <button type="button" data-v="books" aria-pressed="false">Sportsbooks</button>
-          <button type="button" data-v="kalshi" aria-pressed="false">Kalshi</button>
-          <button type="button" data-v="props" aria-pressed="false">Player props</button>
-        </div>
-        <span class="st-legend"><i class="ref"></i>Reference estimate <i class="required"></i>Break-even</span>
-      </div>
-      <div class="edge-grid" id="ef-edges"></div>
-      <button type="button" class="btn btn-ghost btn-sm ef-more" id="ef-more" hidden></button>
+  <main class="vw-shell">
+    <section class="vw-header">
+      <span class="st-kicker">HISTORICAL VALUE TRACKER</span>
+      <h1>SPOT THE <span>DIFFERENCE.</span></h1>
+      <p>Does NFL history suggest a better chance than the sportsbook's price requires?</p>
+      <div class="vw-note">Historical patterns, not verified +EV predictions. Every price includes the sportsbook's vig.</div>
     </section>
-
+    <div class="vw-topline"><span class="st-signal"><i></i> ODDS SNAPSHOT</span><span id="vw-updated">Loading…</span><a href="/odds">Browse all sampled prices ↗</a></div>
+    <section aria-labelledby="vw-title" class="vw-section">
+      <div class="vw-title"><div><h2 id="vw-title">Historical value watchlist</h2><p>Only price gaps that pass our minimum historical sample filter appear.</p></div><a href="/backtester">Test your own strategy ↗</a></div>
+      <div id="vw-filters" class="st-filter-tabs" aria-label="Filter bets">
+        <button type="button" class="active" data-kind="all" aria-pressed="true">All</button>
+        <button type="button" data-kind="spread" aria-pressed="false">Spreads</button>
+        <button type="button" data-kind="total" aria-pressed="false">Totals</button>
+        <button type="button" data-kind="moneyline" aria-pressed="false">Moneyline</button>
+      </div>
+      <div id="vw-summary" class="vw-summary" role="status">Checking past NFL results…</div>
+      <div class="vw-grid" id="vw-results" aria-live="polite"><div class="st-loading-card">Comparing history to current odds…</div></div>
+    </section>
+    <section class="vw-how"><h2>Two numbers. One question.</h2><div class="vw-how-grid">
+      <div><span>01</span><strong>Past hit rate</strong><small>How often a similar historical bet won.</small></div>
+      <div><span>02</span><strong>Break-even</strong><small>How often your current odds need to win, after vig.</small></div>
+      <div><span>03</span><strong>Compare</strong><small>A historical gap worth researching, not a guaranteed edge.</small></div>
+    </div></section>
+    <p class="vw-disclaimer">NFL history: 2021–2025. Estimates use similar closing line and game-time cohorts from 2021–2023, shrunk toward 50%, with 2024–2025 reported separately. These statistics are observational, sensitive to small samples and multiple comparisons, and have not been validated as profitable game-level predictions. Offers may be stale. Source: nflverse and The Odds API.</p>
     <div class="ad-slot ad-wide" hidden></div>
-
-    <section class="st-research-section" aria-labelledby="ef-games-title">
-      <div class="st-section-head">
-        <div><span class="st-kicker">02 / GAME-BY-GAME INTELLIGENCE</span><h2 id="ef-games-title">MATCHUP <span>EXPLORER.</span></h2><p>Choose any upcoming NFL matchup to examine lines, player projections and the evidence behind an individual comparison.</p></div>
-        <a class="st-section-link" href="/week">Full game schedule ↗</a>
-      </div>
-      <div class="chips week-chips st-game-selector" id="ef-games" aria-label="Choose an NFL game"></div>
-      <div id="ef-game"></div>
-    </section>
-
-    <p class="method muted small">Prices change, and a reference-market discrepancy does not prove true positive expected value. Sportsbook prices may be sampled less frequently than Kalshi's live relay. Sources: Kalshi market data, <span id="ef-odds-src">The Odds API</span>, <a href="https://github.com/nflverse" rel="noopener">nflverse</a> (CC BY 4.0). Published snapshot: <span id="ef-updated"></span>. Review the <a href="/model">independent model's unsuccessful historical backtest</a> before treating any estimate as a prediction.</p>
   </main>
-
-  <section class="notes" aria-labelledby="notes-title">
-    <details class="notes-fold">
-      <summary><h2 id="notes-title">How the Edge Finder works</h2></summary>
-      <div class="notes-grid">
-      <div class="note"><h3>Why the vig matters</h3><p>An offered bet must beat its own break-even probability, not merely look close to 50/50. For sportsbooks, the calculation uses the exact quoted payout and refunds on pushes where modeled. For Kalshi, our all-in cost includes the modeled trading fee.</p></div>
-      <div class="note"><h3>How often it updates</h3><p>Kalshi prices refresh every 3 hours, sportsbook prices once a day, and injuries, depth charts and weather every morning. Prices can move between updates, so check the price before you bet.</p></div>
-      <div class="note"><h3>What it can't do</h3><p>Other sportsbooks' prices are benchmarks, not independent predictions. Historical patterns and player projections are not proven betting edges. Quotes may change, and low-liquidity contracts may not fill at the displayed cost. We do not yet have a validated independent model for NFL game-win probabilities.</p></div>
-    </div>
-    </details>
-  </section>
   <footer class="site-footer">
     <div class="sf-inner">
       <div class="sf-brand">
@@ -125,7 +96,7 @@
     </div>
   </footer>
 
-  <script type="module" src="/js/edges.js"></script>
+  <script type="module" src="/js/ev-watch.js"></script>
   <script type="module" src="/js/search.js"></script>
   <script type="module" src="/js/site.js"></script>
 </body>
