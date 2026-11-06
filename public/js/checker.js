@@ -181,7 +181,30 @@ function wire() {
 // ---------------------------------------------------------------- output
 const P = (x, d = 1) => `${(x * 100).toFixed(d)}%`;
 const money = (e) => `${e >= 0 ? '+' : '−'}$${Math.abs(e * 100).toFixed(2)}`;
-const validOdds = (o) => isFinite(o) && (o <= -100 || o >= 100);
+const validOdds = (o) => o !== '' && isFinite(+o) && (+o <= -100 || +o >= 100);
+
+
+const implied = (o) => (+o < 0 ? -o / (-o + 100) : 100 / (o + 100));
+
+function marketReference(c, side) {
+  if (!validOdds(st.refA) || !validOdds(st.refB)) {
+    return '<div class="ck-market-card"><b>Market comparison not entered</b><p>Enter both reference prices at this exact line to remove the vig and compare your available odds with the market.</p></div>';
+  }
+  const a = implied(st.refA), b = implied(st.refB), total = a + b;
+  const noVig = (side === 'fav' || side === 'over') ? a / total : b / total;
+  const hold = total - 1;
+  const push = c.p || 0;
+  const expected = (1 - push) * (noVig * M.pay(st.odds) - (1 - noVig));
+  const fair = M.american((1 - noVig) / noVig);
+  const better = M.pay(st.odds) > (1 - noVig) / noVig;
+  return '<div class="ck-market-card"><div class="ck-market-head"><b>No-vig market benchmark</b><span>' +
+    (better ? 'Your price is better than the benchmark' : 'Your price is not better than the benchmark') +
+    '</span></div><div class="ck-market-grid"><div><small>No-vig chance</small><strong>' + P(noVig) +
+    '</strong></div><div><small>No-vig fair odds</small><strong>' + M.fmtPrice(fair) +
+    '</strong></div><div><small>Reference hold</small><strong>' + P(hold) +
+    '</strong></div><div><small>Est. return per $100</small><strong class="' + (expected >= 0 ? 'pos' : 'neg') +
+    '">' + money(expected) + '</strong></div></div><p>This compares your price to the reference market; it is not an independent prediction. Use prices from the same line. Ideally, the reference pair comes from a sharp or consensus market, while your available odds are the price you can actually bet.</p></div>';
+}
 
 function render() {
   if (!L) return;
@@ -229,13 +252,14 @@ function straight() {
     return c.p >= 0.07 ? `<p class="ck-note">${P(c.p)} of these games landed exactly on ${Math.abs(b.line)}, so this bet pushes a lot. A half point either way is worth much more than usual.</p>` : lo.w - c.w >= 0.07 ? `<p class="ck-note">One more point (to ${M.signed(b.line + step * 2)}) would win ${P(lo.w - c.w)} more often, because it crosses a key number. Check the table before buying points.</p>` : '';
   })();
   return `
-    ${verdictBox(j, `${name} at ${M.fmtPrice(st.odds)}: expected ${money(j.e)} per $100 bet${j.tone === 'fair' ? ', within the margin of error' : ''}`)}
+    ${marketReference(c, b.side)}
+    <div class="ck-verdict tone-fair"><b>Historical line context</b><span>${name} at ${M.fmtPrice(st.odds)}: the historical sample implies ${money(j.e)} per $100, with substantial uncertainty. This is not a matchup-specific forecast.</span></div>
     <div class="tiles ck-tiles">
-      <div class="tile"><span>Won</span><b class="mono">${P(c.w)}</b><small>of games at this number</small></div>
+      <div class="tile"><span>Historical win rate</span><b class="mono">${P(c.w)}</b><small>not a prediction</small></div>
       <div class="tile"><span>Pushed</span><b class="mono">${P(c.p)}</b><small>stake returned</small></div>
-      <div class="tile"><span>Fair price</span><b class="mono">${M.fmtPrice(fair)}</b><small>you're getting ${M.fmtPrice(st.odds)}</small></div>
+      <div class="tile"><span>Historical fair price</span><b class="mono">${M.fmtPrice(fair)}</b><small>based on past games only</small></div>
     </div>
-    <p class="ck-summary">Not counting pushes, this bet won <b>${P(winNoPush)}</b>. At ${M.fmtPrice(st.odds)} you need <b>${P(need)}</b> to break even.
+    <p class="ck-summary">In this historical sample, excluding pushes, the bet won <b>${P(winNoPush)}</b>. At ${M.fmtPrice(st.odds)} you need <b>${P(need)}</b> to break even. The historical fair price is not a prediction for this game.
       ${fair == null ? '' : `It's worth betting at ${M.fmtPrice(fair)} or better.`}</p>
     ${keyNote}
     <div class="table-wrap"><table class="tbl ck-ladder"><thead><tr><th>Line</th><th>Won</th><th>Pushed</th><th>Fair price</th><th title="The most you could pay for that line and still do as well as your bet">Worth up to</th></tr></thead><tbody>${rows.join('')}</tbody></table></div>
