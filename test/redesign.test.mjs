@@ -15,26 +15,22 @@ const weekJS = read('public/js/week.js');
 const shell = read('public/js/site.js');
 const css = read('public/css/styles.css');
 
-test('premium NFL homepage shows real market, matchup and prop modules with matching renderer hooks', () => {
-  for(const id of ['home-feature','home-edges','home-edge-tabs','home-brief','home-odds','home-props','home-model','home-ticker','hero-games-count','hero-market-count','hero-books-count','hero-updated','home-odds-update']) {
-    assert.match(home, new RegExp('id="' + id + '"'), id + ' missing in homepage');
-    assert.ok(homeJS.includes("'#" + id + "'"), id + ' not populated by controller');
+test('backtester-first homepage has accessible history and odds sections', () => {
+  for(const id of ['sh-demo','sh-odds','sh-watch']) {
+    assert.match(home,new RegExp(`id="${id}"`));
+    assert.ok(homeJS.includes(`'${id}'`));
   }
-  assert.match(home, /PLAYER SPOTLIGHT/);
-  assert.match(home, /THE ODDS BOARD/);
-  assert.match(home, /TRANSPARENCY/);
-  assert.match(homeJS, /allEdges\(d\)/);
-  assert.match(homeJS, /score\.kind/);
-  assert.match(homeJS, /not a validated|not independently proven/i);
+  assert.match(homeJS,/runBacktest/);
+  assert.doesNotMatch(home,/id="home-model"/);
 });
 
-test('one set of focused navigation is shared across every page, with no injury/weather tabs', () => {
-  for(const item of ['Home','Market Watch','Game Hub','Player Props','Odds Board','Model Lab']) assert.ok(shell.includes(item));
-  assert.doesNotMatch(shell, /\['\/(?:injuries|weather)'/);
-  assert.match(shell, /mobile-dock/);
-  assert.match(css, /\.mobile-dock/);
-  assert.match(css, /max-width:680px/);
-  assert.match(css, /prefers-reduced-motion:reduce/);
+test('single main navigation prioritizes the Backtester; no injury/weather or Model Lab main tabs', () => {
+  const nav=shell.slice(shell.indexOf('const links ='),shell.indexOf('const extra ='));
+  for(const route of ['/backtester','/edges','/checker','/odds'])assert.ok(nav.includes(route));
+  assert.ok(nav.indexOf('/backtester')<nav.indexOf('/edges'));
+  assert.doesNotMatch(nav,/\['\/(?:injuries|weather|model)'/);
+  assert.match(shell,/mobile-dock/);
+  assert.match(css,/prefers-reduced-motion:reduce/);
 });
 
 test('actual price comparison has a dedicated accessible UI and a no-fabrication fallback', () => {
@@ -50,18 +46,17 @@ test('actual price comparison has a dedicated accessible UI and a no-fabrication
   assert.match(read('scripts/build-edges.mjs'), /res\.best\.totalUnder = bestAt/);
 });
 
-test('Market Watch and Game Hub keep their existing working data hooks after visual redesign', () => {
-  for(const id of ['ef-summary','ef-filter','ef-status','ef-games','ef-game','ef-edges','ef-more','ef-games-title','ef-updated']) {
-    assert.match(edgeHTML, new RegExp('id="' + id + '"'));
-    assert.ok(edgeJS.includes("'#" + id + "'"));
+test('Market Watch is historical EV research and Game Hub keeps matchups',()=>{
+  for(const id of ['vw-results','vw-filters','vw-summary']){
+    assert.match(edgeHTML,new RegExp(`id="${id}"`));
   }
-  for(const id of ['weeks','week-title','games','teasers','teaser-sub','data-updated','lines-from']) {
-    assert.match(hub, new RegExp('id="' + id + '"'));
-    assert.ok(weekJS.includes("'#" + id + "'"));
+  assert.match(read('public/js/ev-watch.js'),/screenHistoricalValue/);
+  for(const id of ['weeks','week-title','games','teasers','teaser-sub','data-updated','lines-from']){
+    assert.match(hub,new RegExp(`id="${id}"`));
+    assert.ok(weekJS.includes("'#"+id+"'"));
   }
-  assert.doesNotMatch(edgeHTML, /href="\/(?:injuries|weather)"/);
-  assert.match(weekJS, /st-gamehub-card/);
-  assert.match(edgeJS, /verifiedPropContext/);
+  assert.doesNotMatch(edgeHTML,/href="\/(?:injuries|weather)"/);
+  assert.match(weekJS,/st-gamehub-card/);
 });
 
 test('an injury is mentioned only when it specifically adjusts this prop and the player status is confirmed', () => {

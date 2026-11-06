@@ -3,354 +3,107 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>NFL Betting Backtester: Test Any System Since 1999 | Snap Theory</title>
-  <meta name="description" content="Free NFL betting backtester. Test any spread, total or moneyline system against real closing lines since 1999, with record, ROI, units and a luck check." />
-  <meta property="og:type" content="website" />
-  <meta property="og:site_name" content="Snap Theory" />
-  <meta property="og:title" content="NFL Betting Backtester: Test Any System Since 1999 | Snap Theory" />
-  <meta property="og:description" content="Free NFL betting backtester. Test any spread, total or moneyline system against real closing lines since 1999, with record, ROI, units and a luck check." />
-  <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:site" content="@snaptheoryapp" />
-  <meta name="twitter:image" content="https://snaptheory.app/og.png" />
+  <title>NFL Backtester — See How Your Bet Would Have Performed | SnapTheory</title>
+  <meta name="description" content="Choose an NFL bet, team, venue and conditions. Test combinations against actual historical closing spreads, totals and moneylines. See win rate, sample size, and returns after vig." />
   <meta name="theme-color" content="#0b0d10" />
-  <link rel="icon" href="/favicon.ico" sizes="48x48" />
-  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
-  <link rel="manifest" href="/site.webmanifest" />
   <link rel="canonical" href="https://snaptheory.app/backtester" />
-  <meta property="og:url" content="https://snaptheory.app/backtester" />
-  <meta property="og:image" content="https://snaptheory.app/og.png" />
-  <meta property="og:image:width" content="1200" />
-  <meta property="og:image:height" content="630" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" /><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/styles.css" />
-  <meta name="google-adsense-account" content="ca-pub-8456905317672132" />
-  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8456905317672132" crossorigin="anonymous"></script>
-  <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "Organization", "@id": "https://snaptheory.app/#org", "name": "Snap Theory", "url": "https://snaptheory.app/", "logo": {"@type": "ImageObject", "url": "https://snaptheory.app/icons/icon-512.png", "width": 512, "height": 512}, "email": "snaptheory@myprojectmail.com", "sameAs": ["https://x.com/snaptheoryapp"]}, {"@type": "WebApplication", "name": "Snap Theory NFL Betting Backtester", "url": "https://snaptheory.app/backtester", "description": "Free NFL betting backtester: test spread, total and moneyline strategies against closing lines since 1999.", "applicationCategory": "SportsApplication", "operatingSystem": "Any (web browser)", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "featureList": ["Backtest NFL spread, total and moneyline strategies", "Closing lines since 1999", "Record, ROI, units and max drawdown", "Luck check (statistical significance)", "Upcoming games that fit a strategy"], "publisher": {"@id": "https://snaptheory.app/#org"}}]}</script>
+  <link rel="stylesheet" href="/css/styles.css" />
 </head>
-<body>
+<body class="st-backtest-page">
   <header class="topbar">
     <a class="logo" href="/"><span class="logo-mark">ST</span>Snap Theory</a>
-    <nav class="nav" id="site-nav" aria-label="Main">
-      <a href="/edges">Edge Finder</a>
-      <a href="/checker">Bet Checker</a>
-      <a href="/week">This Week</a>
-      <a href="/props">Props</a>
-      <a href="/backtester" class="active" aria-current="page">Backtester</a>
-      <a href="/learn">Learn</a>
-      <a href="/pricing" data-premium>Premium</a>
-    </nav>
-    <button type="button" class="search-trigger" data-search-open aria-label="Search players, teams and betting systems">
-      <svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M20 20l-4-4" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
-      <span class="st-label">Search players, teams, systems…</span><kbd>/</kbd>
-    </button>
-    <button type="button" class="menu-toggle" aria-label="Open menu" aria-expanded="false" aria-controls="site-nav">
-      <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
-    </button>
-    <div id="account-slot">
-      <button class="btn btn-ghost btn-sm" id="signin-open" type="button">Sign in</button>
-    </div>
+    <nav class="nav" id="site-nav" aria-label="Main"><a href="/backtester">Backtester</a><a href="/edges">Market Watch</a><a href="/odds">Odds Board</a><a href="/week">Games</a></nav>
+    <button class="search-trigger" type="button" data-search-open aria-label="Search NFL research"><svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M20 20l-4-4" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg><span class="st-label">Search…</span></button>
+    <button type="button" class="menu-toggle" aria-label="Open menu" aria-expanded="false" aria-controls="site-nav"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button><div id="account-slot"></div>
   </header>
+  <main class="bt-shell" id="backtester">
+    <div class="bt-intro"><span class="st-kicker">THE NFL BACKTESTER</span>
+      <h1>YOUR IDEA. <span>THE REAL RESULTS.</span></h1>
+      <p>Choose a bet. Add any conditions. See how it performed against actual NFL closing lines.</p>
+    </div>
+    <div class="bt-templates" id="bt-presets" aria-label="Example backtests">
+      <button type="button" data-preset="bills">Bills ATS</button>
+      <button type="button" data-preset="primetime">Primetime unders</button>
+      <button type="button" data-preset="home-dogs">Home underdogs</button>
+      <button type="button" data-preset="wind">Windy-game unders</button>
+    </div>
 
-  <section class="intro" id="backtester">
-    <h1>Backtester</h1>
-    <p>Have a betting rule you trust? Build it on the left and see how it really did, and whether the record beats luck. Most rules don't.</p>
-  </section>
-
-  <div class="workspace">
-    <!-- ================= BUILDER ================= -->
-    <aside class="builder card" id="builder">
-      <div class="presets">
-        <div class="presets-head"><span class="label">Try a ready-made strategy</span><span class="muted small" id="preset-range"></span></div>
-        <div class="preset-list" id="presets"></div>
-      </div>
-
-      <div class="group">
-        <h3>The bet</h3>
-        <div class="field">
-          <span class="label">Market</span>
-          <div class="seg" data-k="market">
-            <button data-v="spread">Spread</button><button data-v="moneyline">Moneyline</button><button data-v="total">Total</button>
+    <div class="bt-layout">
+      <section class="bt-builder" aria-labelledby="bt-builder-title">
+        <div class="bt-panel-heading"><div><span class="st-kicker">01 / BUILD A BET</span><h2 id="bt-builder-title">What are we testing?</h2></div><button type="button" class="bt-reset" id="bt-reset">Reset</button></div>
+        <div class="bt-field"><label for="bt-market">Bet type</label>
+          <select id="bt-market"><option value="spread">Spread (ATS)</option><option value="total">Over / Under</option><option value="moneyline">Moneyline (Win)</option></select>
+        </div>
+        <div class="bt-field"><label for="bt-side">Bet on</label>
+          <select id="bt-side"><option value="team">Selected team</option><option value="favorite">Favorites</option><option value="underdog">Underdogs</option><option value="home">Home teams</option><option value="away">Away teams</option></select>
+        </div>
+        <div class="bt-field" id="bt-team-field"><label for="bt-team">Team</label><select id="bt-team"><option value="">Choose a team</option></select></div>
+        <div class="bt-field" id="bt-venue-field"><label for="bt-venue">Playing</label>
+          <select id="bt-venue"><option value="any">Home or away</option><option value="home">Home only</option><option value="away">Away only</option></select>
+        </div>
+        <div class="bt-field"><label for="bt-condition">Game condition</label><select id="bt-condition">
+          <option value="any">All games</option>
+          <option value="primetime">Primetime (7 PM+ ET)</option>
+          <option value="daytime">Day games</option>
+          <option value="division">Division games</option>
+          <option value="nondivision">Nondivision games</option>
+          <option value="playoffs">Playoffs</option>
+          <option value="regseason">Regular season</option>
+          <option value="after-win">After a win</option>
+          <option value="after-loss">After a loss</option>
+          <option value="bye">Coming off a bye</option>
+          <option value="wind">Wind 12+ mph</option>
+        </select></div>
+        <details class="bt-extra" id="bt-more">
+          <summary>Add more filters <span aria-hidden="true">＋</span></summary>
+          <div class="bt-extra-grid">
+            <label class="bt-field"><span>Opponent</span><select id="bt-opp"><option value="">Any opponent</option></select></label>
+            <label class="bt-field"><span>Game time</span><select id="bt-time"><option value="any">Any time</option><option value="yes">Primetime only</option><option value="no">Day games only</option></select></label>
+            <label class="bt-field"><span>Divisional</span><select id="bt-div"><option value="any">Any</option><option value="yes">Yes</option><option value="no">No</option></select></label>
+            <label class="bt-field"><span>Rest situation</span><select id="bt-rest"><option value="any">Any</option><option value="team">Team off bye</option><option value="opp">Opponent off bye</option><option value="short">Team on short rest</option></select></label>
+            <label class="bt-field"><span>Previous result</span><select id="bt-prev"><option value="any">Any</option><option value="W">Coming off win</option><option value="L">Coming off loss</option></select></label>
+            <label class="bt-field"><span>Week</span><select id="bt-week"><option value="">Any week</option></select></label>
+            <label class="bt-field"><span>Min spread / total</span><input id="bt-line-min" type="number" inputmode="decimal" step="0.5" placeholder="No minimum" /></label>
+            <label class="bt-field"><span>Max spread / total</span><input id="bt-line-max" type="number" inputmode="decimal" step="0.5" placeholder="No maximum" /></label>
+            <label class="bt-field"><span>Min wind (mph)</span><input id="bt-wind" type="number" min="0" max="70" step="1" placeholder="Any" /></label>
+            <label class="bt-field"><span>From season</span><select id="bt-from"></select></label>
+            <label class="bt-field"><span>Through season</span><select id="bt-to"></select></label>
           </div>
-        </div>
-        <div class="field">
-          <span class="label">Bet on</span>
-          <div class="seg" data-k="side" id="side-seg"></div>
-        </div>
-        <div class="field" data-hide-total>
-          <span class="label">Playing at</span>
-          <div class="seg" data-k="venue">
-            <button data-v="any">Anywhere</button><button data-v="home">Home</button><button data-v="away">Away</button>
-          </div>
-        </div>
-      </div>
-
-      <div class="group">
-        <h3>Filters</h3>
-        <div class="field">
-          <span class="label">Seasons</span>
-          <div class="range">
-            <select data-k="seasons" data-i="0" aria-label="From season"></select>
-            <span>to</span>
-            <select data-k="seasons" data-i="1" aria-label="To season"></select>
-          </div>
-          <p class="hint" id="season-hint"></p>
-        </div>
-        <div class="field">
-          <span class="label">Games</span>
-          <div class="seg" data-k="types">
-            <button data-v="all">All</button><button data-v="R">Regular season</button><button data-v="P">Playoffs</button>
-          </div>
-        </div>
-        <div class="field">
-          <span class="label" id="line-label">Team's spread</span>
-          <div class="range">
-            <input data-k="line" data-i="0" type="number" step="0.5" inputmode="decimal" placeholder="min" />
-            <span>to</span>
-            <input data-k="line" data-i="1" type="number" step="0.5" inputmode="decimal" placeholder="max" />
-          </div>
-          <p class="hint" id="line-hint">Negative = favored. E.g. −7 to −3 means favored by 3 to 7.</p>
-        </div>
-        <details class="field teams-field" open>
-          <summary><span class="label" id="teams-label">Team bet on</span> <span id="teams-summary" class="muted small">All teams</span></summary>
-          <div class="team-grid chips multi" data-k="teams" id="team-grid"></div>
-          <p class="hint" id="teams-hint">Pick one or more. For totals, games involving any of them.</p>
         </details>
-        <details class="field teams-field" data-hide-total id="opps-field">
-          <summary><span class="label">Opponent</span> <span id="opps-summary" class="muted small">Any opponent</span></summary>
-          <div class="team-grid chips multi" data-k="opps" id="opp-grid"></div>
-        </details>
-      </div>
-
-      <!-- Premium filters -->
-      <div class="group premium-group" id="premium-group">
-        <h3>Situational filters <span class="pro-tag">Premium</span></h3>
-        <div class="lock-cover" id="lock-cover" hidden>
-          <button type="button" class="btn btn-primary btn-sm" data-upsell>🔒 Unlock situational filters</button>
-        </div>
-        <div class="premium-fields">
-          <div class="field">
-            <span class="label">Week</span>
-            <div class="range"><input data-k="weeks" data-i="0" type="number" min="1" max="22" placeholder="1" /><span>to</span><input data-k="weeks" data-i="1" type="number" min="1" max="22" placeholder="22" /></div>
-          </div>
-          <div class="field">
-            <span class="label">Rest advantage (days)</span>
-            <div class="range"><input data-k="restAdv" data-i="0" type="number" placeholder="min" /><span>to</span><input data-k="restAdv" data-i="1" type="number" placeholder="max" /></div>
-            <p class="hint">Team's days of rest minus opponent's.</p>
-          </div>
-          <div class="field">
-            <span class="label">Coming off a bye</span>
-            <div class="seg" data-k="bye"><button data-v="any">Any</button><button data-v="team">Team</button><button data-v="opp">Opponent</button></div>
-          </div>
-          <div class="field">
-            <span class="label">Short week (≤5 days rest)</span>
-            <div class="seg" data-k="shortWeek"><button data-v="any">Any</button><button data-v="team">Team</button><button data-v="opp">Opponent</button></div>
-          </div>
-          <div class="field">
-            <span class="label">Divisional game</span>
-            <div class="seg" data-k="div"><button data-v="any">Any</button><button data-v="yes">Yes</button><button data-v="no">No</button></div>
-          </div>
-          <div class="field">
-            <span class="label">Primetime (7pm ET+)</span>
-            <div class="seg" data-k="primetime"><button data-v="any">Any</button><button data-v="yes">Yes</button><button data-v="no">No</button></div>
-          </div>
-          <div class="field">
-            <span class="label">Day of week</span>
-            <div class="chips multi" data-k="days">
-              <button data-v="Thu">Thu</button><button data-v="Sat">Sat</button><button data-v="Sun">Sun</button><button data-v="Mon">Mon</button>
-            </div>
-          </div>
-          <div class="field">
-            <span class="label">Stadium</span>
-            <div class="chips multi" data-k="roof">
-              <button data-v="outdoors">Outdoors</button><button data-v="dome">Dome</button><button data-v="closed">Roof closed</button><button data-v="open">Roof open</button>
-            </div>
-          </div>
-          <div class="field">
-            <span class="label">Surface</span>
-            <div class="seg" data-k="surface"><button data-v="any">Any</button><button data-v="grass">Grass</button><button data-v="turf">Turf</button></div>
-          </div>
-          <div class="field">
-            <span class="label">Temperature (°F)</span>
-            <div class="range"><input data-k="temp" data-i="0" type="number" placeholder="min" /><span>to</span><input data-k="temp" data-i="1" type="number" placeholder="max" /></div>
-          </div>
-          <div class="field">
-            <span class="label">Wind (mph)</span>
-            <div class="range"><input data-k="wind" data-i="0" type="number" min="0" placeholder="min" /><span>to</span><input data-k="wind" data-i="1" type="number" min="0" placeholder="max" /></div>
-          </div>
-          <div class="field" data-hide-total>
-            <span class="label">Game total</span>
-            <div class="range"><input data-k="total" data-i="0" type="number" step="0.5" placeholder="min" /><span>to</span><input data-k="total" data-i="1" type="number" step="0.5" placeholder="max" /></div>
-          </div>
-          <div class="field" data-hide-total>
-            <span class="label">Team moneyline</span>
-            <div class="range"><input data-k="ml" data-i="0" type="number" placeholder="e.g. -300" /><span>to</span><input data-k="ml" data-i="1" type="number" placeholder="e.g. +250" /></div>
-          </div>
-          <div class="subgroup" data-hide-total>
-            <span class="label">Team's previous game</span>
-            <div class="grid2">
-              <div class="seg seg-sm" data-k="prevSU"><button data-v="any">Any</button><button data-v="W">Won</button><button data-v="L">Lost</button></div>
-              <div class="seg seg-sm" data-k="prevATS"><button data-v="any">Any ATS</button><button data-v="W">Covered</button><button data-v="L">Didn't</button></div>
-            </div>
-            <div class="range"><input data-k="prevMargin" data-i="0" type="number" placeholder="margin min" /><span>to</span><input data-k="prevMargin" data-i="1" type="number" placeholder="max" /></div>
-            <p class="hint">Margin is points won by (negative = lost by). E.g. max −14 means "lost by 14+".</p>
-          </div>
-          <div class="subgroup" data-hide-total>
-            <span class="label">Opponent's previous game</span>
-            <div class="grid2">
-              <div class="seg seg-sm" data-k="oppPrevSU"><button data-v="any">Any</button><button data-v="W">Won</button><button data-v="L">Lost</button></div>
-              <div class="seg seg-sm" data-k="oppPrevATS"><button data-v="any">Any ATS</button><button data-v="W">Covered</button><button data-v="L">Didn't</button></div>
-            </div>
-          </div>
-          <div class="subgroup">
-            <span class="label">Bankroll simulation</span>
-            <div class="seg seg-sm" data-k="staking.mode"><button data-v="flat">1 unit</button><button data-v="fixed">Fixed $</button><button data-v="pct">% of bankroll</button></div>
-            <div class="grid2" id="stake-inputs">
-              <label>Starting bankroll<input data-k="staking.bankroll" type="number" min="1" /></label>
-              <label id="stake-amt">Bet size ($)<input data-k="staking.amount" type="number" min="1" /></label>
-              <label id="stake-pct">Bet size (%)<input data-k="staking.pct" type="number" min="0.1" max="100" step="0.1" /></label>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <button class="link-btn reset" type="button" id="reset-btn">Reset all filters</button>
-    </aside>
-
-    <!-- ================= RESULTS ================= -->
-    <main class="results" id="results">
-      <div class="results-head">
-        <div>
-          <h2 id="strategy-title">Strategy</h2>
-          <p class="muted small" id="strategy-desc"></p>
-        </div>
-        <div class="actions">
-          <button class="btn btn-ghost btn-sm" id="share-btn" type="button">Share</button>
-          <button class="btn btn-ghost btn-sm" id="save-btn" type="button">Save</button>
-          <button class="btn btn-ghost btn-sm" id="mine-btn" type="button">My strategies</button>
-        </div>
-      </div>
-
-      <div id="verdict" class="verdict"></div>
-      <div class="tiles" id="tiles"></div>
-
-      <section class="card chart-card">
-        <div class="card-head"><h3>Profit over time</h3><span class="muted small" id="chart-sub">units, 1 unit risked per bet</span></div>
-        <div class="chart" id="chart"></div>
+        <button type="button" id="bt-run" class="btn btn-primary bt-run">See historical results <span aria-hidden="true">↗</span></button>
+        <p class="bt-data-note" id="bt-data-date">Loading historical NFL data…</p>
       </section>
 
-      <section class="card" id="upcoming-card" hidden>
-        <div class="card-head"><h3>Upcoming games that fit</h3><span class="muted small">at current lines</span></div>
-        <div id="upcoming"></div>
-      </section>
-
-      <div class="ad-slot ad-wide" hidden></div>
-
-      <details class="fold">
-        <summary>Season by season <small>did it work every year, or just once?</small></summary>
-        <div class="fold-body"><div class="table-wrap"><table class="tbl" id="season-table"></table></div></div>
-      </details>
-      <details class="fold">
-        <summary>By team <span class="pro-tag" id="team-pro">Premium</span></summary>
-        <div class="fold-body"><div class="table-wrap" id="team-wrap"><table class="tbl" id="team-table"></table></div></div>
-      </details>
-
-      <details class="fold">
-        <summary>Every bet <small>the full log</small></summary>
-        <div class="fold-body">
-          <p><button class="btn btn-ghost btn-sm" id="csv-btn" type="button">Export CSV <span class="pro-tag">Premium</span></button></p>
-          <div class="table-wrap"><table class="tbl" id="log-table"></table></div>
-          <div id="log-more"></div>
+      <section class="bt-results" id="bt-results" aria-labelledby="bt-results-title" aria-live="polite">
+        <div class="bt-panel-heading"><div><span class="st-kicker">02 / WHAT ACTUALLY HAPPENED</span><h2 id="bt-results-title">Historical results</h2></div><button type="button" id="bt-share" class="bt-reset">Share ↗</button></div>
+        <p id="bt-description" class="bt-description">Choose a strategy to see how often it hit.</p>
+        <div class="bt-metrics">
+          <div class="bt-metric bt-primary-metric"><small>Hit rate</small><strong id="bt-rate">—</strong><span id="bt-record">Wins / losses</span></div>
+          <div class="bt-metric"><small>Bets</small><strong id="bt-count">—</strong><span>Historical sample</span></div>
+          <div class="bt-metric"><small>Net return</small><strong id="bt-profit">—</strong><span>Units after vig</span></div>
         </div>
-      </details>
-
-      <p class="method muted small">
-        Uses closing lines. 1 unit is risked per bet at the listed odds; spread and total bets before 2006 assume −110. Pushes return the stake.
-        The "luck check" is a one-sided test of whether average profit per bet is above zero. Past results don't guarantee future results.
-        Data: <a href="https://github.com/nflverse" rel="noopener">nflverse</a>. Games through <span id="data-updated"></span>.
-      </p>
-    </main>
-  </div>
-
-  <button type="button" class="mini-bar" id="mini-bar" hidden>
-    <span id="mini-text"></span><b>See results ↓</b>
-  </button>
-
-  <!-- Modals -->
-  <dialog id="auth-dialog" class="modal">
-    <form method="dialog" class="modal-x"><button aria-label="Close">×</button></form>
-    <div class="tabs" role="tablist">
-      <button class="tab active" data-tab="signin" type="button">Sign in</button>
-      <button class="tab" data-tab="signup" type="button">Create account</button>
+        <div class="bt-prob-card">
+          <div class="bt-bar-heading"><span>Historical hit rate</span><b id="bt-actual">—</b></div>
+          <div class="bt-bar"><i id="bt-hit-bar"></i></div>
+          <div class="bt-bar-heading"><span>Average break-even rate</span><b id="bt-required">—</b></div>
+          <div class="bt-bar"><i class="bt-hurdle" id="bt-need-bar"></i></div>
+        </div>
+        <div id="bt-conclusion" class="bt-conclusion">Real results, not predictions.</div>
+        <div class="bt-result-chart">
+          <div class="bt-panel-heading"><h3>Season by season</h3><span id="bt-years-label" class="bt-soft"></span></div>
+          <div id="bt-season-chart" class="bt-year-grid"></div>
+        </div>
+        <details class="bt-log-fold"><summary>See the games <span aria-hidden="true">⌄</span></summary>
+          <div id="bt-games" class="bt-game-log"></div></details>
+        <p class="bt-fine">Each game is graded at its historical closing line. Pushes refund stakes. Results can change with filters and don't establish a profitable future betting strategy. Do not treat a small, selected sample as a prediction.</p>
+      </section>
     </div>
-    <form id="auth-form" class="stack">
-      <label data-only="signup">Display name<input name="display_name" maxlength="40" autocomplete="nickname" /></label>
-      <label>Email<input name="email" type="email" required autocomplete="email" /></label>
-      <label>Password<input name="password" type="password" required minlength="6" autocomplete="current-password" /></label>
-      <label class="check" data-only="signup"><input name="age" type="checkbox" /> I am 21 or older</label>
-      <button class="btn btn-primary btn-block" type="submit" id="auth-submit">Sign in</button>
-      <button class="link-btn" type="button" id="forgot-btn" data-only="signin">Forgot password?</button>
-      <p class="form-msg" id="auth-msg" role="alert"></p>
-    </form>
-  </dialog>
-
-  <dialog id="upsell-dialog" class="modal">
-    <form method="dialog" class="modal-x"><button aria-label="Close">×</button></form>
-    <h2>Unlock <span class="accent">Premium</span></h2>
-    <ul class="ticks">
-      <li><b>Every season since 1999</b>, more than 7,400 games (free covers the last 5 seasons)</li>
-      <li><b>Situational filters</b>: rest, byes, short weeks, divisional, primetime, weather, stadium, previous-game results</li>
-      <li><b>Bankroll simulation</b> with fixed or % staking</li>
-      <li><b>By-team breakdowns</b>, full bet logs and CSV export</li>
-      <li>Full <b>player-prop splits</b></li>
-      <li><b>Unlimited saved strategies and alerts</b>, and no ads</li>
-    </ul>
-    <a class="btn btn-primary btn-block" href="/pricing#waitlist">Get early access</a>
-  </dialog>
-
-  <dialog id="mine-dialog" class="modal">
-    <form method="dialog" class="modal-x"><button aria-label="Close">×</button></form>
-    <h2>My strategies</h2>
-    <form id="save-form" class="save-row">
-      <input name="name" placeholder="Name this strategy" maxlength="80" required />
-      <button class="btn btn-primary" type="submit">Save current</button>
-    </form>
-    <p class="form-msg" id="save-msg"></p>
-    <div id="mine-list" class="mine-list"></div>
-    <p class="muted small">Turn on <b>🔔 alerts</b> and we'll email you when an upcoming game fits that strategy (checked daily).</p>
-  </dialog>
-  <section class="notes" aria-labelledby="notes-title">
-    <details class="notes-fold">
-      <summary><h2 id="notes-title">How the NFL betting backtester works</h2></summary>
-      <div class="notes-grid">
-      <div class="note"><h3>What it does</h3><p>Pick a bet type (spread, moneyline or total), a side and any filters. We apply that rule to every NFL game in the data and grade each bet against the closing line, the last price before kickoff. <a href="/learn-backtesting">Step-by-step guide</a>.</p></div>
-      <div class="note"><h3>Reading the results</h3><p>Compare your win rate with the break-even rate shown under it: at -110 odds you need 52.4% just to break even. Units are profit when risking 1 unit per bet; ROI is profit per unit risked. <a href="/learn-break-even">Why 52.4%?</a></p></div>
-      <div class="note"><h3>The luck check</h3><p>The chance a strategy with no real edge would do at least this well. Small samples and heavily filtered rules often look great by luck alone, so treat anything above 5% with suspicion. <a href="/learn-luck-check">Skill or luck?</a></p></div>
-      <div class="note"><h3>Where the data comes from</h3><p>Every game and closing line since 1999 from the open-source nflverse project. Moneylines and actual spread and total prices start in 2006; earlier spread and total bets are graded at -110. <a href="/learn-lines">Lines explained</a>.</p></div>
-    </div>
-    </details>
-  </section>
-  <footer class="site-footer">
-    <div class="sf-inner">
-      <div class="sf-brand">
-        <a class="logo" href="/"><span class="logo-mark">ST</span>Snap Theory</a>
-        <p>Free NFL betting research. See what any bet is really worth, from how thousands of games actually finished against the closing line.</p>
-        <a class="sf-social" href="https://x.com/snaptheoryapp" rel="noopener me">Follow @snaptheoryapp on X</a>
-      </div>
-      <nav class="sf-col" aria-label="Tools"><b>Tools</b><a href="/edges">Edge Finder</a><a href="/checker">Bet Checker</a><a href="/week">This Week</a><a href="/props">Player Props</a><a href="/backtester">Backtester</a></nav>
-      <nav class="sf-col" aria-label="Research"><b>Research</b><a href="/nfl-key-numbers">NFL key numbers</a><a href="/systems">NFL betting systems</a><a href="/nfl-ats-records">ATS records</a><a href="/nfl-teams">Team pages</a><a href="/learn">Learn</a></nav>
-      <nav class="sf-col" aria-label="Company"><b>Company</b><a href="/about">About</a><a href="/pricing">Premium</a><a href="/contact">Contact</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a></nav>
-    </div>
-    <div class="sf-legal">
-      <p><b>21+.</b> Snap Theory is an independent research site. We don't take bets, link to sportsbooks or sell picks. Past results don't guarantee future results. Gambling problem? Call <a href="tel:18004264537">1-800-GAMBLER</a>.</p>
-      <p>Data: <a href="https://github.com/nflverse" rel="noopener">nflverse</a>. © 2026 Snap Theory.</p>
-    </div>
-  </footer>
-
-  <script type="module" src="js/main.js"></script>
-  <script type="module" src="/js/search.js"></script>
-  <script type="module" src="/js/site.js"></script>
-</body>
-</html>
+    <div class="ad-slot ad-wide" hidden></div>
+  </main>
+  <footer class="site-footer"><div class="sf-inner"><div class="sf-brand"><a class="logo" href="/"><span class="logo-mark">ST</span>Snap Theory</a><p>Simple NFL numbers. Transparent history.</p></div><nav class="sf-col" aria-label="Tools"><b>Tools</b><a href="/backtester">Backtester</a><a href="/edges">Market Watch</a><a href="/odds">Odds Board</a><a href="/checker">Odds Analyzer</a></nav><nav class="sf-col" aria-label="Research"><b>Research</b><a href="/week">Games</a><a href="/props">Props</a><a href="/learn">Learn</a><a href="/model">Model evaluation</a></nav><nav class="sf-col" aria-label="Company"><b>Company</b><a href="/about">About</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a></nav></div><div class="sf-legal"><p><b>21+.</b> Research only; no guaranteed profits. Need gambling support? Call <a href="tel:18004264537">1-800-GAMBLER</a>.</p><p>Data: <a href="https://github.com/nflverse">nflverse</a>.</p></div></footer>
+  <script type="module" src="/js/backtest-simple.js"></script>
+  <script type="module" src="/js/search.js"></script><script type="module" src="/js/site.js"></script>
+</body></html>
