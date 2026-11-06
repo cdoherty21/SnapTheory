@@ -1,0 +1,70 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { breakEvenChance, impliedChance, expectedReturn, removeVig, outsideConsensus, contractValue } from '../public/js/price-value.js';
+import { allEdges, edgeCard, priceMeter } from '../public/js/edgelist.js';
+
+const close = (actual, expected, tolerance = 1e-8) =>
+  assert.ok(Math.abs(actual - expected) <= tolerance, `${actual} should equal ${expected}`);
+
+test('vig-aware hurdle: -110 needs 52.38% wins and a fair 50/50 bet loses money', () => {
+  close(breakEvenChance(-110), 110 / 210);
+  close(expectedReturn(-110, 0.5), -0.04545454545454547);
+  close(removeVig(-110, -110).a, 0.5);
+  close(removeVig(-110, -110).overround, 0.04761904761904767);
+});
+
+test('pushes refund stake and lower the unconditional win probability needed', () => {
+  close(breakEvenChance(-110, 0.1), 0.9 * 110 / 210);
+  close(expectedReturn(-110, 0.45, 0.1), 0.45 * (100 / 110) - 0.45);
+  assert.equal(breakEvenChance(0), null);
+  assert.equal(impliedChance(-40), null);
+});
+
+test('sportsbook benchmark excludes the offered book and needs at least three other prices', () => {
+  const quotes = [
+    { key: 'outlier', oddsA: -300, oddsB: 250 },
+    { key: 'a', oddsA: -110, oddsB: -110 },
+    { key: 'b', oddsA: -110, oddsB: -110 },
+    { key: 'c', oddsA: -110, oddsB: -110 },
+  ];
+  const peer = outsideConsensus(quotes, 'outlier');
+  close(peer.a, 0.5);
+  assert.equal(peer.peers, 3);
+  assert.equal(outsideConsensus(quotes.slice(0, 3), 'outlier'), null);
+  assert.equal(outsideConsensus([{ key: 'a', oddsA: 0, oddsB: -110 }], 'ignored', 1), null);
+});
+
+test('Kalshi all-in cost is the break-even probability and includes the fee', () => {
+  const c = contractValue(0.52, 0.55);
+  close(c.breakEven, 0.52);
+  close(c.ev, 0.55 / 0.52 - 1);
+  assert.equal(contractValue(0, 0.5), null);
+});
+
+test('visual comparison uses offered payout to compute break-even, never a free 50 percent assumption', () => {
+  const data = { games: [{
+    id: 'g1', ko: '2026-11-08T18:00:00.000Z', a: 'NYJ', h: 'BUF',
+    lines: { books: 4, edges: [{ type: 'moneyline', side: 'home', price: -110, book: 'Test Book', fairProb: 0.56, ev: 0.0691, referenceBooks: 3 }] },
+    props: [], kalshi: { edges: [] },
+  }] };
+  const e = allEdges(data)[0];
+  assert.equal(e.price, '-110');
+  close(e.required, 110 / 210);
+  close(e.chance, 0.56);
+  assert.match(priceMeter(e), /Break-even/);
+  assert.match(edgeCard(e), /Reference estimate/);
+  assert.match(edgeCard(e), /vig\/fees/);
+  assert.match(edgeCard(e), /Other books/);
+});
+
+test('historical Kalshi comparisons clearly label their less reliable evidence source', () => {
+  const data = { games: [{ id: 'g1', ko: '2026-11-08T18:00:00.000Z', a: 'NYJ', h: 'BUF', props: [], kalshi: {
+    edges: [{ type: 'kalshi-total', label: 'Over 50.5', cost: 0.52, fairProb: 0.57, vol: 7 }],
+  } }] };
+  const e = allEdges(data)[0];
+  close(e.required, 0.52);
+  assert.equal(e.thin, true);
+  assert.match(edgeCard(e), /History-based/);
+  assert.match(edgeCard(e), /Limited liquidity/);
+  assert.match(edgeCard(e), /all-in/);
+});
