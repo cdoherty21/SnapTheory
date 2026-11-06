@@ -109,7 +109,9 @@ function wire() {
   const num = (el, d) => (el.value !== '' && isFinite(+el.value) ? +el.value : d);
   $('#ck-market').addEventListener('click', (e) => {
     const b = e.target.closest('[data-v]'); if (!b) return;
+    const previousMarket = st.market;
     st.market = b.dataset.v;
+    if ((previousMarket === 'spread' && st.market === 'total') || (previousMarket === 'total' && st.market === 'spread')) { st.refA = ''; st.refB = ''; }
     if (st.market === 'teaser') st.odds = M.TEASER_ODDS[st.tz.pts][st.tz.legs.length];
     else if (st.market !== 'moneyline' && Math.abs(st.odds) > 200) st.odds = -110;
     syncForm(); render();
@@ -273,17 +275,18 @@ function moneyline() {
   if (!M.priceable(L, 'spread', m.main)) return tooFew(`a ${m.main}-point spread`);
   const fav = M.betChances(L, { market: 'moneyline', main: m.main, side: 'fav' });
   const dog = M.betChances(L, { market: 'moneyline', main: m.main, side: 'dog' });
-  const jf = M.judge(fav, m.fav), jd = M.judge(dog, m.dog);
-  const best = jf.e >= jd.e ? ['Favorite', jf, m.fav] : ['Underdog', jd, m.dog];
-  const imp = (o) => (o < 0 ? -o / (-o + 100) : 100 / (o + 100));
-  const hold = imp(m.fav) + imp(m.dog) - 1;
-  const row = (name, c, o, j) => `<tr><td><b>${name}</b></td><td class="mono">${M.fmtPrice(o)}</td><td class="mono">${P(c.w)}</td><td class="mono">${M.fmtPrice(M.fairPrice(c))}</td><td class="mono ${j.e > 0 ? 'pos' : 'neg'}">${money(j.e)}</td></tr>`;
+  const impFav = implied(m.fav), impDog = implied(m.dog);
+  const hold = impFav + impDog - 1;
+  const noVigFav = impFav / (impFav + impDog), noVigDog = impDog / (impFav + impDog);
+  const row = (name, c, o, p) => `<tr><td><b>${name}</b></td><td class="mono">${M.fmtPrice(o)}</td><td class="mono">${P(p)}</td><td class="mono">${P(c.w)}</td><td class="mono">${M.fmtPrice(M.fairPrice(c))}</td></tr>`;
   return `
-    ${verdictBox(best[1], `${best[0]} at ${M.fmtPrice(best[2])} is the better side: expected ${money(best[1].e)} per $100${best[1].tone === 'fair' ? ', within the margin of error' : ''}`)}
-    <p class="ck-summary">Teams favored by ${m.main} ${m.main === 0 ? '(pick’em)' : ''} won <b>${P(fav.w)}</b> of the time${fav.p ? ` and tied ${P(fav.p, 1)}` : ''}. So the fair moneylines are about <b>${M.fmtPrice(M.fairPrice(fav))}</b> and <b>${M.fmtPrice(M.fairPrice(dog))}</b>. This book's two prices carry a ${P(hold)} margin.</p>
-    <div class="table-wrap"><table class="tbl"><thead><tr><th>Side</th><th>Your odds</th><th>Won</th><th>Fair price</th><th>Per $100</th></tr></thead><tbody>${row('Favorite', fav, m.fav, jf)}${row('Underdog', dog, m.dog, jd)}</tbody></table></div>
-    <p class="ck-note">This turns a spread into the moneyline it implies, so you can see whether a moneyline is priced in line with the spread. We tested always betting the side that looked cheaper this way, on every game since 2010, and it did not beat the bookmaker's margin. Use it to compare prices across books, not as a system.</p>
-    <p class="hint">Based on ${M.sampleText(fav.d, 'spread', L.from)}.</p>`;
+    <div class="ck-market-card"><div class="ck-market-head"><b>No-vig moneyline market</b><span>Two-sided sportsbook prices with the hold removed</span></div>
+      <div class="ck-market-grid"><div><small>Favorite no-vig chance</small><strong>${P(noVigFav)}</strong></div><div><small>Underdog no-vig chance</small><strong>${P(noVigDog)}</strong></div><div><small>Sportsbook hold</small><strong>${P(hold)}</strong></div><div><small>Historical sample</small><strong>${fav.n.toLocaleString()} games</strong></div></div>
+      <p>The no-vig percentages show how this sportsbook prices the matchup after removing its margin. They are not independent predictions. To identify a potentially mispriced bet, compare these probabilities with a genuinely independent model or another market.</p>
+    </div>
+    <div class="table-wrap"><table class="tbl"><thead><tr><th>Side</th><th>Book odds</th><th>No-vig chance</th><th>Historical win rate</th><th>Historical fair odds</th></tr></thead><tbody>${row('Favorite', fav, m.fav, noVigFav)}${row('Underdog', dog, m.dog, noVigDog)}</tbody></table></div>
+    <p class="ck-note">Historical win rates are derived from games with a similar closing spread. They are not a moneyline prediction: the relationship between a spread and a moneyline varies by team, matchup and context.</p>
+    <p class="hint">Historical sample: ${M.sampleText(fav.d, 'spread', L.from)}. This page does not currently have an independent matchup-specific win probability model.</p>`;
 }
 
 function teaserOut() {
