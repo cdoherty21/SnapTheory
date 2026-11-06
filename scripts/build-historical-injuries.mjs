@@ -6,10 +6,10 @@ import fs from 'node:fs';
 import { parseCsv } from './csv.mjs';
 import { unpackNFL } from '../public/js/game-model.js';
 import { makeHistoricalInjuryMap } from '../public/js/injury-timing.js';
+import { loadModelDataset } from './model-dataset.mjs';
 
 const DST = new URL('../public/data/injury-history.json', import.meta.url);
-const DS = new URL('../public/data/nfl-free.json', import.meta.url);
-const ds = JSON.parse(fs.readFileSync(DS));
+const ds = loadModelDataset();
 const games = unpackNFL(ds);
 const old = (() => { try { return JSON.parse(fs.readFileSync(DST)); } catch { return { games: {} }; } })();
 const years = [...new Set(games.map((g) => g.s))].sort();
