@@ -1,0 +1,34 @@
+name: One-time Market Watch browser diagnosis
+on:
+  push:
+    branches: [fix/market-watch-runtime-stall]
+    paths: [.github/workflows/diagnose-market-watch.yml]
+permissions:
+  contents: read
+jobs:
+  diagnose:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Test live site resource accessibility
+        run: |
+          for path in /edges /js/ev-watch.js /js/historical-value.js /js/engine.js /js/core.js /data/nfl-free.json /data/edges.json; do
+            echo "RESOURCE: $path"
+            curl -L --max-time 18 -s -o /dev/null -w "HTTP:%{http_code} CONTENT_TYPE:%{content_type} BYTES:%{size_download} FINAL:%{url_effective}\n" "https://snaptheory.app$path" || true
+          done
+      - name: Install temporary browser dependencies
+        run: |
+          npm install --no-save playwright@1.56.1
+          npx playwright install chromium
+      - name: Test mobile runtime and clicks
+        run: node scripts/diagnose-market-watch.mjs
+      - name: Capture screenshot
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: market-watch-mobile-screenshot
+          path: market-watch.png
+          if-no-files-found: ignore
