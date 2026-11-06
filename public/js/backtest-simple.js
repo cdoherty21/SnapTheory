@@ -39,8 +39,8 @@ function renderSideOptions(preserve) {
 }
 function refreshFields() {
   const total = el('bt-market').value==='total', teamSide=el('bt-side').value==='team';
-  el('bt-team-field').hidden=!total && !teamSide && !el('bt-team').value;
-  el('bt-team-field').querySelector('label').firstChild.textContent=total ? 'Team involved (optional)' : 'Team';
+  el('bt-team-field').hidden=false; // Optional team filter also works with favorite/underdog and totals.
+  el('bt-team-field').querySelector('label').firstChild.textContent=total ? 'Team involved (optional)' : teamSide ? 'Team to back' : 'Team filter (optional)';
   el('bt-venue-field').hidden=total;
   el('bt-opp').disabled=total;
   el('bt-prev').disabled=total;
