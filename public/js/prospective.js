@@ -58,8 +58,8 @@ export function captureNewObservations({ observations = [], predictions, games, 
     const ctxTime = isISO(context?.updated) && Date.parse(context.updated) <= now &&
       now - Date.parse(context.updated) <= 24 * 3600e3 ? context.updated : null;
     const injuries = ctxTime ? {
-      home: (context.injuries?.[g.h] || []).filter((x) => ['Out', 'Doubtful', 'Questionable'].includes(x.status)).map((x) => ({ pos: x.pos, status: x.status })),
-      away: (context.injuries?.[g.a] || []).filter((x) => ['Out', 'Doubtful', 'Questionable'].includes(x.status)).map((x) => ({ pos: x.pos, status: x.status })),
+      home: (context.injuries?.[g.h] || []).filter((x) => Number(x.week) === g.w && ['Out', 'Doubtful', 'Questionable'].includes(x.status)).map((x) => ({ pos: x.pos, status: x.status })),
+      away: (context.injuries?.[g.a] || []).filter((x) => Number(x.week) === g.w && ['Out', 'Doubtful', 'Questionable'].includes(x.status)).map((x) => ({ pos: x.pos, status: x.status })),
     } : null;
     const weather = ctxTime && context.weather?.[g.id] ? {
       roof: context.weather[g.id].roof || null, temp: context.weather[g.id].temp ?? null,
