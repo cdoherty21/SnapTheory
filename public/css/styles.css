@@ -677,3 +677,10 @@ html.menu-open { overflow: hidden; }
   .ef-tbl td[data-label]::before { content: attr(data-label) ': '; color: var(--muted); font: 600 0.72rem var(--body); text-transform: uppercase; letter-spacing: 0.04em; }
   .ef-why { max-width: none; }
 }
+.ef-kalshi-status { margin-top: 0.5rem; }
+.ef-kwin { display: flex; flex-wrap: wrap; gap: 0.6rem 1.4rem; margin-bottom: 0.8rem; }
+.ef-kw b { font-size: 1.05rem; margin-right: 0.3rem; }
+.ef-ladders { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; }
+.ef-ladder .label { margin: 0 0 0.3rem; }
+.ef-ladder .tbl td, .ef-ladder .tbl th { padding: 0.3rem 0.4rem; }
+@media (max-width: 860px) { .ef-ladders { grid-template-columns: 1fr; } }

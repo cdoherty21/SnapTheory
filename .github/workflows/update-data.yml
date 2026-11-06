@@ -7,6 +7,10 @@ on:
   workflow_dispatch:
 permissions:
   contents: write
+# never two data jobs pushing at once (see refresh-markets.yml)
+concurrency:
+  group: data-commit
+  cancel-in-progress: false
 jobs:
   update:
     runs-on: ubuntu-latest
@@ -24,6 +28,8 @@ jobs:
         env:
           ODDS_API_KEY: ${{ secrets.ODDS_API_KEY }}
         run: node scripts/fetch-odds.mjs
+      - name: Kalshi prediction-market prices (free, no key)
+        run: node scripts/fetch-kalshi.mjs
       - run: node scripts/build-players.mjs
       - run: node scripts/build-seo-pages.mjs
       - name: Edge Finder (projections, backtest, edges)
@@ -41,6 +47,7 @@ jobs:
           git add cache public/data public/premium-data public/systems.html public/nfl-ats-records.html public/nfl-teams.html public/nfl-key-numbers.html public/teams
           if git diff --cached --quiet; then echo "No changes"; exit 0; fi
           git commit -m "Update NFL data"
+          git pull --rebase origin main
           git push
       # Emails users whose saved strategies match an upcoming game. Skips itself until the
       # secrets below are added (Settings > Secrets and variables > Actions), so it never fails the run.

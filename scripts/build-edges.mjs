@@ -12,6 +12,7 @@ import fs from 'node:fs';
 import * as P from '../public/js/project.js';
 import * as Lm from '../public/js/lines.js';
 import { STADIUMS, milesBetween, kickoffUtc } from '../public/js/stadiums.js';
+import { takerFee } from './providers/kalshi.mjs';
 
 const PUB = new URL('../public/', import.meta.url);
 const read = (f, fallback) => { try { return JSON.parse(fs.readFileSync(new URL(f, PUB))); } catch { return fallback; } };
@@ -376,9 +377,120 @@ function propEdge(pr, offers, pool) {
   return { line, books: at.length, marketOver: +market.toFixed(4), modelOver: +model.toFixed(4), modelAgrees: side === 'over' ? model > market + 0.03 : model < market - 0.03, best: side === 'over' ? bestOver : bestUnder, side, ev: +Math.max(evOver, evUnder).toFixed(4) };
 }
 
+// ---------------------------------------------------------------- 5. Kalshi (prediction market, free public data)
+// Kalshi prices are probabilities: a contract pays $1 if it happens. Three uses:
+//   - game winner: Kalshi's price vs the sportsbooks' (each side judged against the other)
+//   - spread and total ladders ("wins by over 7.5", "over 44.5"): each rung priced with our key-number model,
+//     centred on the sportsbook line, after Kalshi's trading fee
+//   - player yardage ladders: the yardage Kalshi's market sees as 50/50, next to our projection
+const kalshi = process.env.KALSHI_FILE ? JSON.parse(fs.readFileSync(process.env.KALSHI_FILE)) : (() => { try { return JSON.parse(fs.readFileSync(new URL('../cache/kalshi.json', import.meta.url))); } catch { return null; } })();
+
+const KALSHI_MIN_EDGE = 0.03; // model-priced rungs need a bigger cushion than pure price comparisons
+const mid = (q) => (q.bid != null && q.ask != null && q.ask - q.bid <= 0.1 ? (q.bid + q.ask) / 2 : null);
+const centsToAmerican = (c) => (c <= 0 || c >= 1 ? null : c >= 0.5 ? -Math.round((100 * c) / (1 - c)) : Math.round((100 * (1 - c)) / c));
+
+/** P(value > x) + half of P(value = x) on the histogram, interpolated between half points. */
+function survival(d, x, shift = 0) {
+  const at = (v) => { let over = 0, eq = 0; d.h.forEach((c, i) => { const m = d.min + i + shift; if (m > v) over += c; else if (m === v) eq += c; }); return (over + eq / 2) / d.n; };
+  const lo = Math.floor(x * 2) / 2, hi = lo + 0.5, t = (x - lo) / 0.5;
+  return t === 0 ? at(lo) : at(lo) * (1 - t) + at(hi) * t;
+}
+/** Shift (in points) toward making the market line a coin flip, removing the sample's own lean. */
+function centre(d, line) {
+  let a = -4, b = 4;
+  for (let i = 0; i < 30; i++) { const m = (a + b) / 2; if (survival(d, line, m) < 0.5) a = m; else b = m; }
+  // At most 1 point: a bigger shift overcorrects the sample's own noise (checked against Kalshi's liquid prices:
+  // average gap 1.7 points with a 1-point cap, vs 2.7 with no shift and 2.0 with an unlimited one).
+  return Math.max(-1, Math.min(1, (a + b) / 2));
+}
+
+function attachKalshi(out, k) {
+  let n = 0;
+  for (const g of out.games) {
+    const ev = k.events[`${g.a}@${g.h}|${g.d}`] || Object.values(k.events).find((e) => e.away === g.a && e.home === g.h);
+    if (!ev) continue;
+    n++;
+    const res = { updated: k.updated, winner: {}, spread: [], total: [], edges: [] };
+    const fromBooks = !!g.lines;
+    const src = fromBooks ? `${g.lines.books} sportsbooks` : 'the posted line';
+    // sportsbook reference: consensus from The Odds API when connected, else the posted line (nflverse)
+    const homePts = g.lines?.spread?.home ?? (g.sl == null ? null : -g.sl);
+    const totalRef = g.lines?.total?.pt ?? g.tl;
+    let pHome = g.lines?.ml?.pHome ?? (g.hml != null && g.aml != null ? P.noVig(g.hml, g.aml) : null);
+    // ---- winner
+    for (const [team, side] of [[g.h, 'home'], [g.a, 'away']]) {
+      const q = ev.winner[team];
+      if (!q) continue;
+      const fair = pHome == null ? null : side === 'home' ? pHome : 1 - pHome;
+      res.winner[team] = { mid: mid(q), ask: q.ask, fair: fair == null ? null : +fair.toFixed(4) };
+      if (fair != null && q.ask > 0 && q.ask < 1) {
+        const cost = q.ask + takerFee(q.ask);
+        const e = fair / cost - 1;
+        if (e > 0.02) res.edges.push({ type: 'kalshi-winner', team, venue: 'Kalshi', cost: +cost.toFixed(3), price: centsToAmerican(cost), fairProb: +fair.toFixed(4), ev: +e.toFixed(4), ref: src });
+      }
+    }
+    // a sportsbook moneyline judged against Kalshi's price (only when Kalshi's market is tight and traded)
+    for (const [team, ml] of [[g.h, g.hml], [g.a, g.aml]]) {
+      const q = ev.winner[team], m = q && mid(q);
+      if (fromBooks || ml == null || m == null || q.ask - q.bid > 0.04 || q.vol < 1000) continue;
+      const e = P.evAt(ml, m);
+      if (e > 0.02) res.edges.push({ type: 'book-vs-kalshi', team, venue: 'Posted moneyline', price: ml, fairProb: +m.toFixed(4), ev: +e.toFixed(4), ref: 'Kalshi' });
+    }
+    // ---- spread ladder
+    if (homePts != null && Lm.priceable(L, 'spread', homePts)) {
+      const F = Math.abs(homePts), favTeam = homePts <= 0 ? g.h : g.a;
+      const d = Lm.sample(L, 'spread', F), shift = centre(d, F);
+      for (const r of ev.spread) {
+        const p = r.team === favTeam ? survival(d, r.over, shift) : 1 - survival(d, -r.over, shift);
+        res.spread.push({ team: r.team, over: r.over, mid: mid(r), fair: +p.toFixed(4) });
+        rungEdges(res, r, p, `${r.team} wins by over ${r.over}`, 'kalshi-spread', src);
+      }
+    }
+    // ---- total ladder
+    if (totalRef != null && Lm.priceable(L, 'total', totalRef)) {
+      const d = Lm.sample(L, 'total', totalRef), shift = centre(d, totalRef);
+      for (const r of ev.total) {
+        const p = survival(d, r.over, shift);
+        res.total.push({ over: r.over, mid: mid(r), fair: +p.toFixed(4) });
+        rungEdges(res, r, p, `Over ${r.over} points`, 'kalshi-total', src, `Under ${r.over} points`);
+      }
+    }
+    // ---- player ladders: the yardage the market sees as 50/50
+    for (const pr of g.props) {
+      const lad = ev.props[`${P.nameKey(pr.name)}|${pr.market}`];
+      if (!lad) continue;
+      const pts = lad.rungs.map((r) => [r.over, mid(r)]).filter(([, m]) => m != null);
+      let line = null;
+      for (let i = 1; i < pts.length; i++) if (pts[i - 1][1] >= 0.5 && pts[i][1] < 0.5) { const [x0, y0] = pts[i - 1], [x1, y1] = pts[i]; line = +(x0 + ((y0 - 0.5) / (y0 - y1)) * (x1 - x0)).toFixed(1); break; }
+      pr.kalshi = { line, rungs: pts.length };
+    }
+    res.edges.sort((a, b) => b.ev - a.ev);
+    g.kalshi = res;
+  }
+  const diffs = out.games.flatMap((g) => [...(g.kalshi?.spread || []), ...(g.kalshi?.total || [])]).filter((r) => r.mid != null && r.fair >= 0.2 && r.fair <= 0.8).map((r) => Math.abs(r.mid - r.fair));
+  out.kalshiAgreement = diffs.length ? { rungs: diffs.length, avgGap: +(diffs.reduce((a, b) => a + b, 0) / diffs.length).toFixed(4) } : null;
+  out.kalshiUpdated = k.updated;
+  console.log(`kalshi: matched ${n} of ${out.games.length} games, ${out.games.reduce((a, g) => a + (g.kalshi?.edges.length || 0), 0)} edges`);
+}
+
+/**
+ * YES and NO on one ladder rung, after Kalshi's fee. Only rungs our model puts between 20% and 80% count:
+ * long shots depend on the far tails of the historical distribution, its least reliable part.
+ */
+function rungEdges(res, r, p, yesLabel, type, src, noLabel = `${yesLabel.replace(/^(\w+) wins by over/, '$1 does not win by over')}`) {
+  if (p < 0.2 || p > 0.8) return;
+  for (const [ask, prob, label] of [[r.ask, p, yesLabel], [r.noAsk, 1 - p, noLabel]]) {
+    if (!(ask > 0 && ask < 1)) continue;
+    const cost = ask + takerFee(ask);
+    const e = prob / cost - 1;
+    if (e > KALSHI_MIN_EDGE) res.edges.push({ type, label, venue: 'Kalshi', cost: +cost.toFixed(3), price: centsToAmerican(cost), fairProb: +prob.toFixed(4), ev: +e.toFixed(4), ref: src, vol: r.vol });
+  }
+}
+
+if (kalshi) attachKalshi(out, kalshi);
 for (const g of out.games) g.props.forEach((p) => delete p.own);
 delete out.pools;
 fs.writeFileSync(new URL('data/edges.json', PUB), JSON.stringify(out));
 console.log(`model: trained ${report.trainSeasons} (${train.length} cases), tested ${report.testSeasons} (${test.length} cases), settings ${JSON.stringify(report.params)}`);
 for (const [mk, r] of Object.entries(report.markets)) console.log(`  ${r.label}: MAE ${r.maeModel} vs ${r.maeBaseline} for a plain average (${r.improvement > 0 ? '+' : ''}${r.improvement}% better), calibration ${r.calibration.map((b) => `${Math.round(b.predicted * 100)}→${Math.round(b.actual * 100)}`).join(' ')}`);
-console.log(`edges.json: ${out.games.length} games, ${out.games.reduce((a, g) => a + g.props.length, 0)} projections, odds ${odds ? 'connected' : 'not connected'} (${(JSON.stringify(out).length / 1024).toFixed(0)} KB)`);
+console.log(`edges.json: ${out.games.length} games, ${out.games.reduce((a, g) => a + g.props.length, 0)} projections, odds ${odds ? 'connected' : 'not connected'}, Kalshi ${kalshi ? 'connected' : 'not connected'} (${(JSON.stringify(out).length / 1024).toFixed(0)} KB)`);

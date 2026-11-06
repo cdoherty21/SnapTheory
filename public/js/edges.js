@@ -39,7 +39,11 @@ function renderStatus() {
     $('#ef-status').innerHTML = `<div class="verdict v-high"><b>Odds connected.</b> Snapshot from ${esc(when(d.oddsUpdated))} across ${books} sportsbooks. Prices move during the day, so confirm at your book.</div>`;
     $('#ef-odds-time').textContent = when(d.oddsUpdated);
   } else {
-    $('#ef-status').innerHTML = `<div class="verdict v-low"><b>Sportsbook odds aren't connected yet.</b> Price edges appear here once the free odds feed is switched on. Until then, game context and player projections below are live and updated daily.</div>`;
+    $('#ef-status').innerHTML = `<div class="verdict v-low"><b>Sportsbook odds feed not connected yet.</b> Multi-book price comparisons appear once it's switched on. Kalshi prices, game context and player projections below are live.</div>`;
+  }
+  if (d.kalshiUpdated) {
+    const a = d.kalshiAgreement;
+    $('#ef-status').insertAdjacentHTML('beforeend', `<div class="verdict v-high ef-kalshi-status"><b>Kalshi connected.</b> Prediction-market prices from ${esc(when(d.kalshiUpdated))}.${a ? ` Our key-number model and Kalshi's prices differ by ${(a.avgGap * 100).toFixed(1)} points on average across ${a.rungs} ladder prices, so the edges below are the exceptions, not the rule.` : ''}</div>`);
   }
 }
 
@@ -64,12 +68,25 @@ function allEdges() {
       out.push({ g, kind: 'props', label: `${p.name} ${p.side} ${p.line} ${m.short}`, game, book: p.best.book, price: p.best.price, fairPrice: fair(fp), ev: p.ev, note: `${p.books} books' consensus: ${pct(fp)} ${p.side}. Our projection: ${p.mean} (${p.modelAgrees ? 'agrees' : 'doesn’t clearly agree'}).`, agrees: p.modelAgrees });
     }
   }
+  for (const g of S.data.games) for (const e of g.kalshi?.edges || []) {
+    const game = `${g.a} @ ${g.h}`;
+    const cents = e.cost != null ? `${Math.round(e.cost * 100)}¢` : null;
+    if (e.type === 'book-vs-kalshi') {
+      out.push({ g, kind: 'lines', label: `${e.team} moneyline`, game, book: 'posted line', price: e.price, fairPrice: fair(e.fairProb), ev: e.ev, note: `Kalshi's market gives ${e.team} ${pct(e.fairProb)}, more than this moneyline implies.` });
+      continue;
+    }
+    const label = e.type === 'kalshi-winner' ? `${e.team} to win` : e.label;
+    const why = e.type === 'kalshi-winner'
+      ? `${e.ref[0].toUpperCase()}${e.ref.slice(1)} give ${e.team} ${pct(e.fairProb)}; Kalshi charges ${cents} including its fee.`
+      : `Our key-number model, centred on ${e.ref}, gives ${pct(e.fairProb)}; Kalshi charges ${cents} including its fee${e.vol < 100 ? ' (thinly traded: check the price)' : ''}.`;
+    out.push({ g, kind: 'kalshi', label, game, book: `Kalshi ${cents}`, price: e.price, fairPrice: fair(e.fairProb), ev: e.ev, note: why });
+  }
   return out.sort((a, b) => b.ev - a.ev);
 }
 
 function renderEdges() {
   const box = $('#ef-edges');
-  if (!S.data.oddsConnected) {
+  if (!S.data.oddsConnected && !S.data.kalshiUpdated) {
     box.innerHTML = `<p class="muted">No odds yet. When connected, this table lists every price that beats the market consensus by at least 1.5%, with the book, the fair price and the expected value per $100.</p>`;
     return;
   }
@@ -106,9 +123,10 @@ function renderGames() {
       <p class="ef-weather small"><b>Weather:</b> ${weather}</p>
       <div class="ef-teams">${teamCtx(g.a)}${teamCtx(g.h)}</div>
     </section>
+    ${kalshiBlock(g)}
     <section class="card">
       <div class="card-head"><h3>Player projections</h3><span class="muted small">${props.length} props · our statistics</span></div>
-      ${props.length ? `<div class="table-wrap"><table class="tbl ef-tbl"><thead><tr><th>Player</th><th>Market</th><th>Projection</th><th>Fair line</th><th>Last 5</th><th>Book line</th><th>Market / our over %</th><th>Notes</th></tr></thead><tbody>${props.map(propRow).join('')}</tbody></table></div>` : '<p class="muted">No projections for this game yet (depth charts or recent stats missing).</p>'}
+      ${props.length ? `<div class="table-wrap"><table class="tbl ef-tbl"><thead><tr><th>Player</th><th>Market</th><th>Projection</th><th>Fair line</th><th>Last 5</th><th>Kalshi line</th><th>Book line</th><th>Market / our over %</th><th>Notes</th></tr></thead><tbody>${props.map(propRow).join('')}</tbody></table></div>` : '<p class="muted">No projections for this game yet (depth charts or recent stats missing).</p>'}
       <p class="hint">"Fair line" is where our projection is closest to 50/50. Projections are a second opinion: in the backtest below they beat a plain recent average by only a little.</p>
     </section>`;
 }
@@ -118,7 +136,7 @@ function propRow(p) {
   const book = p.line != null ? `<span class="mono">${p.line}</span>${p.best ? ` <span class="muted small">${fmtOdds(p.best.price)} ${p.side} @ ${esc(p.best.book)}</span>` : ''}` : '<span class="muted">—</span>';
   const pcts = p.marketOver != null ? `<span class="mono">${pct(p.marketOver)} / ${pct(p.modelOver)}</span>` : '<span class="muted">—</span>';
   const notes = [p.status ? `<b class="warn">${esc(p.status)}</b>` : '', ...p.why.map(esc), p.ev > 0.015 ? `<span class="pos">Edge ${money(p.ev)} on the ${p.side}</span>` : ''].filter(Boolean).join(' · ');
-  return `<tr><td><b>${esc(p.name)}</b> <span class="muted small">${esc(p.pos)} · ${esc(p.team)}</span></td><td data-label="Market">${esc(m.short)}</td><td class="mono" data-label="Projection"><b>${p.mean}</b></td><td class="mono" data-label="Fair line">${p.fair ?? '—'}</td><td class="mono muted small" data-label="Last 5">${p.last.join(', ')}</td><td data-label="Book line">${book}</td><td data-label="Market / our over %">${pcts}</td><td class="small muted ef-why">${notes || '—'}</td></tr>`;
+  return `<tr><td><b>${esc(p.name)}</b> <span class="muted small">${esc(p.pos)} · ${esc(p.team)}</span></td><td data-label="Market">${esc(m.short)}</td><td class="mono" data-label="Projection"><b>${p.mean}</b></td><td class="mono" data-label="Fair line">${p.fair ?? '—'}</td><td class="mono muted small" data-label="Last 5">${p.last.join(', ')}</td><td class="mono" data-label="Kalshi line">${p.kalshi?.line ?? '—'}</td><td data-label="Book line">${book}</td><td data-label="Market / our over %">${pcts}</td><td class="small muted ef-why">${notes || '—'}</td></tr>`;
 }
 
 // ---------------------------------------------------------------- model accuracy
@@ -137,4 +155,25 @@ function keptText(p) {
   const all = [['opponent strength', p.oppShrink !== 'none'], ['wind', true], ['the betting total (implied points)', p.envPower > 0], ['teammates who are out', p.boostShare > 0]];
   const kept = all.filter(([, k]) => k).map(([n]) => n), off = all.filter(([, k]) => !k).map(([n]) => n);
   return `The daily tuning keeps only adjustments that improve accuracy on past games. Kept: ${kept.join(', ')}.${off.length ? ` Switched off because they did <b>not</b> help: ${off.join(', ')}.` : ''}`;
+}
+
+/** Kalshi prices for one game: who wins, and the spread and total ladders next to our model. */
+function kalshiBlock(g) {
+  const k = g.kalshi;
+  if (!k) return '';
+  const winner = Object.entries(k.winner).map(([t, w]) => `<span class="ef-kw"><b>${esc(t)}</b> ${w.mid != null ? pct(w.mid) : '—'}<small class="muted"> Kalshi${w.fair != null ? ` · ${pct(w.fair)} sportsbook` : ''}</small></span>`).join('');
+  const ladder = (rows, label) => {
+    const use = rows.filter((r) => r.mid != null && r.fair >= 0.1 && r.fair <= 0.9);
+    if (!use.length) return '';
+    return `<div class="ef-ladder"><p class="label">${label}</p><table class="tbl"><thead><tr><th></th><th>Kalshi</th><th>Our model</th></tr></thead><tbody>${use.map((r) => {
+      const gap = r.fair - r.mid;
+      return `<tr><td>${r.team ? `${esc(r.team)} by ${Math.ceil(r.over)}+` : `${Math.ceil(r.over)}+ pts`}</td><td class="mono">${pct(r.mid)}</td><td class="mono ${Math.abs(gap) >= 0.04 ? (gap > 0 ? 'pos' : 'neg') : ''}">${pct(r.fair)}</td></tr>`;
+    }).join('')}</tbody></table></div>`;
+  };
+  return `<section class="card">
+      <div class="card-head"><h3>Kalshi prediction market</h3><span class="muted small">prices are chances: 62% = 62¢ to win $1</span></div>
+      <div class="ef-kwin">${winner}</div>
+      <div class="ef-ladders">${ladder(k.spread.filter((r) => r.team === g.h), `${esc(g.h)} wins by…`)}${ladder(k.spread.filter((r) => r.team === g.a), `${esc(g.a)} wins by…`)}${ladder(k.total, 'Total points…')}</div>
+      <p class="hint">"Our model" prices each rung from how NFL games at this spread or total have finished, centred on the sportsbook line. Green: we think it's more likely than Kalshi does; red: less likely. Kalshi's fee is included only in the edges list above.</p>
+    </section>`;
 }

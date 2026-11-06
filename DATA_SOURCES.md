@@ -11,7 +11,7 @@ ads, so it counts as **commercial use**. Every claim below was checked against t
 | Game odds from several US sportsbooks | The Odds API, Starter plan | Yes, 500 credits/month, free key by email | Yes, including commercial use | **Yes** (once the key is added) |
 | NFL player prop odds | The Odds API, Starter plan | Yes, but each game costs credits | Yes | **Yes, budgeted** (see below) |
 | Historical sportsbook odds | The Odds API | **No** (paid plans only) | n/a | No. Use nflverse closing lines (already in use) |
-| Game, spread, total and player-prop prices (prediction market) | Kalshi public market data | Yes, no key | **Not verified.** Kalshi's developer agreement is behind bot protection, which we won't bypass | Only after the owner reads and accepts Kalshi's terms |
+| Game, spread, total and player-prop prices (prediction market) | Kalshi public market data | Yes, no key | **Yes**: the owner read Kalshi's Developer Agreement and confirmed displaying prices is allowed | **Yes** (every 3 hours) |
 | Closing lines 1999+, scores, schedules | nflverse (`games.csv`) | Yes | Yes, CC BY 4.0, credit required | **Yes** (in use) |
 | Weekly player stats | nflverse `stats_player` | Yes | Yes, CC BY 4.0 | **Yes** (in use) |
 | Injury reports (current season) | nflverse `injuries` | Yes | Yes, CC BY 4.0 | **Yes** |
@@ -47,7 +47,10 @@ ads, so it counts as **commercial use**. Every claim below was checked against t
 ### Kalshi (prediction market)
 - **Free, no key:** "Kalshi provides several public endpoints that don't require API keys."
 - **NFL coverage (checked 2026-11-06):** game winners (56 open markets, all traded), spreads, totals, and player-yardage ladders (passing and rushing yards). Prop ladders are thinly traded, with wide bid-ask spreads.
-- **Terms:** not verified. kalshi.com's developer agreement returns a bot-protection page to automated readers. **The owner should read it before we display Kalshi prices.**
+- **Terms:** use is governed by Kalshi's Developer Agreement (kalshi.com/developer-agreement). Its page blocks automated readers, so the owner read it and confirmed (November 2026) that displaying prices is allowed.
+- **How we use it:** `scripts/providers/kalshi.mjs` collects open NFL markets (winner, spread and total ladders, passing/rushing/receiving yard ladders) every 3 hours. Raw snapshots stay in `cache/kalshi.json`; the site shows prices, our model's prices and edges after Kalshi's taker fee (about 7% × p × (1 − p) per contract).
+- **Browser access:** Kalshi refuses requests from other websites (no CORS), so prices can't update live in the page; the 3-hour job is the refresh rate.
+- **Rate limits:** the public API answers 429 when called too fast; the adapter waits and retries.
 
 ### National Weather Service (api.weather.gov)
 - "All of the information presented via the API is intended to be open data, free to use for any purpose ... we do not charge any fees."

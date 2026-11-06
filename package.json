@@ -6,7 +6,7 @@
     "dev": "node dev-server.js",
     "test": "node --test test/*.test.mjs",
     "validate": "node scripts/validate-data.mjs",
-    "data": "node scripts/build-data.mjs && node scripts/build-lines.mjs && node scripts/build-context.mjs && node scripts/fetch-odds.mjs && node scripts/build-players.mjs && node scripts/build-seo-pages.mjs && node scripts/build-edges.mjs && node scripts/validate-data.mjs",
+    "data": "node scripts/build-data.mjs && node scripts/build-lines.mjs && node scripts/build-context.mjs && node scripts/fetch-odds.mjs && node scripts/fetch-kalshi.mjs && node scripts/build-players.mjs && node scripts/build-seo-pages.mjs && node scripts/build-edges.mjs && node scripts/validate-data.mjs",
     "alerts": "node scripts/send-alerts.mjs"
   },
   "engines": {

@@ -1,0 +1,34 @@
+# Refreshes Kalshi prices and the Edge Finder every 3 hours (Kalshi is free, so it can update more often than
+# the once-a-day sportsbook snapshot, which is limited by The Odds API's free credits). Commits only the Edge
+# Finder files; Cloudflare redeploys on the commit.
+name: Refresh market prices
+on:
+  schedule:
+    - cron: '41 */3 * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: data-commit
+  cancel-in-progress: false
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node scripts/fetch-kalshi.mjs
+      - run: node scripts/build-edges.mjs
+      - run: node scripts/validate-data.mjs
+      - run: npm test
+      - name: Commit if changed
+        run: |
+          git config user.name "data-bot"
+          git config user.email "data-bot@users.noreply.github.com"
+          git add cache/kalshi.json public/data/edges.json public/data/model-report.json
+          if git diff --cached --quiet; then echo "No changes"; exit 0; fi
+          git commit -m "Refresh market prices"
+          git pull --rebase origin main
+          git push

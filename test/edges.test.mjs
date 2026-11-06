@@ -106,3 +106,36 @@ test('every team has a stadium; distances are sane', () => {
   assert.ok(d > 2600 && d < 2800, `${d}`);
   assert.equal(milesBetween(STADIUMS.NYG, STADIUMS.NYJ), 0);
 });
+
+// ---------- Kalshi adapter ----------
+import { parseEvent, normalize, takerFee } from '../scripts/providers/kalshi.mjs';
+
+test('Kalshi event tickers map to our games and team codes', () => {
+  assert.deepEqual(parseEvent('KXNFLGAME-26NOV08ARISEA'), { key: 'ARI@SEA|2026-11-08', away: 'ARI', home: 'SEA', d: '2026-11-08' });
+  assert.equal(parseEvent('KXNFLSPREAD-26NOV15JACTEN').key, 'JAX@TEN|2026-11-15'); // JAC -> JAX
+  assert.equal(parseEvent('KXNFLGAME-26NOV08LARWAS').key, 'LA@WAS|2026-11-08'); // LAR -> LA
+  assert.equal(parseEvent('KXNFLGAME-26NOV09GBNE').key, 'GB@NE|2026-11-09'); // two-letter codes
+  assert.equal(parseEvent('KXNFLGAME-26NOV08XXXYYY'), null);
+  assert.equal(parseEvent('garbage'), null);
+});
+
+test('Kalshi markets normalize into winner, ladders and player ladders', () => {
+  const ev = 'KXNFLGAME-26NOV08ARISEA';
+  const out = normalize({
+    winner: [{ event_ticker: ev, ticker: `${ev}-SEA`, yes_bid_dollars: '0.78', yes_ask_dollars: '0.79', no_bid_dollars: '0.21', no_ask_dollars: '0.22', volume_fp: '100' }],
+    spread: [{ event_ticker: 'KXNFLSPREAD-26NOV08ARISEA', ticker: 'KXNFLSPREAD-26NOV08ARISEA-SEA8', floor_strike: 7.5, yes_bid_dollars: '0.5', yes_ask_dollars: '0.52' }],
+    total: [{ event_ticker: 'KXNFLTOTAL-26NOV08ARISEA', ticker: 'x-40', floor_strike: 39.5, yes_bid_dollars: '0.5', yes_ask_dollars: '0.53' }],
+    player_pass_yds: [{ event_ticker: 'KXNFLPASSYDS-26NOV08ARISEA', ticker: 'p', yes_sub_title: 'Sam Darnold: 250+', floor_strike: 249.5, yes_bid_dollars: '0.4', yes_ask_dollars: '0.45' }],
+  });
+  const e = out['ARI@SEA|2026-11-08'];
+  assert.equal(e.winner.SEA.ask, 0.79);
+  assert.deepEqual([e.spread[0].team, e.spread[0].over], ['SEA', 7.5]);
+  assert.equal(e.total[0].over, 39.5);
+  assert.equal(Object.keys(e.props)[0], 'samdarnold|player_pass_yds');
+});
+
+test('Kalshi fee is largest at 50 cents and zero at the ends', () => {
+  close(takerFee(0.5), 0.0175);
+  assert.ok(takerFee(0.9) < takerFee(0.5));
+  assert.equal(takerFee(0), 0);
+});
