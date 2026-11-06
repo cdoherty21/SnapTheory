@@ -4,7 +4,7 @@ import { unpack } from './engine.js';
 import { screenHistoricalValue } from './historical-value.js';
 import { esc, getConfig, initAds } from './core.js';
 import { initSession, renderAccountMenu } from './session.js';
-const el=(id)=>document.getElementById(id), pct=(n)=>n==null?'—':(100*n).toFixed(1)+'%';
+// Defense in depth for older cached HTML: the former Edge Finder used a\n// blocking data-loading flag; this screen never uses that lock.\ndocument.body.removeAttribute('data-loading');\nconst el=(id)=>document.getElementById(id), pct=(n)=>n==null?'—':(100*n).toFixed(1)+'%';
 const fmtOdds=(n)=>n>0?'+'+n:String(n);
 const stamp=(s)=>s&&Number.isFinite(Date.parse(s))?new Date(s).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'not timestamped';
 const stale=(s)=>!s||!Number.isFinite(Date.parse(s))||Date.now()-Date.parse(s)>12*3600e3;
