@@ -5,7 +5,7 @@
 // Disclaimer: This is not a true archived sequence of daily reports. nflverse's
 // weekly rows can be revised; therefore historical results are exploratory only.
 // The prospective ledger stores actual retrieved snapshots and is the stronger audit.
-import { kickoffUtc } from '../public/js/stadiums.js';
+import { kickoffUtc } from './stadiums.js';
 
 const WEIGHTS = { QB: 4, RB: 1.2, FB: 1, WR: 1.2, TE: 1.1, OL: 1.3, OT: 1.3, OG: 1.3, C: 1.3,
   T: 1.3, G: 1.3, LB: 0.9, CB: 0.9, S: 0.9, DB: 0.9, DL: 0.9, DE: 0.9, DT: 0.9,
