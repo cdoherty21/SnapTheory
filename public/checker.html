@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>NFL Bet Checker: Win %, Fair Price &amp; Half-Point Value | Snap Theory</title>
-  <meta name="description" content="Free NFL bet checker. Enter any spread, total, moneyline or teaser and see how often that exact bet has won, the fair price, what a half point is worth, and whether your odds are good." />
+  <title>NFL Odds Analyzer: No-Vig Prices &amp; Historical Line Data | Snap Theory</title>
+  <meta name="description" content="Compare NFL sportsbook prices after removing the vig, estimate what a line implies, and explore historical NFL spread and total results." />
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="Snap Theory" />
   <meta property="og:title" content="NFL Bet Checker | Snap Theory" />
@@ -54,8 +54,8 @@
 
   <section class="hero hero-tight hero-small">
     <div class="hero-inner">
-      <h1>Bet <span class="accent">Checker</span></h1>
-      <p class="hero-sub">Type in any spread, total, moneyline or teaser. See how often that exact bet has won and whether your odds are a good price.</p>
+      <h1>NFL Odds <span class="accent">Analyzer</span></h1>
+      <p class="hero-sub">Compare both sides of a market, remove the sportsbook vig, and see how today’s price compares with historical NFL results.</p>
     </div>
   </section>
 
@@ -104,8 +104,16 @@
               <button type="button" class="link-btn tz-add" id="tz-add">+ Add a leg</button></div>
           </div>
 
-          <label class="field" id="odds-field"><span class="label">Your odds</span><input id="ck-odds" type="number" inputmode="numeric" value="-110" />
-            <span class="hint" id="odds-hint">American odds, e.g. −110 or +105.</span></label>
+          <label class="field" id="odds-field"><span class="label">Your available odds</span><input id="ck-odds" type="number" inputmode="numeric" value="-110" />
+            <span class="hint" id="odds-hint">The price you can actually bet at.</span></label>
+          <div class="market-ref-field" id="market-ref-field">
+            <span class="label" id="ref-title">Reference market odds</span>
+            <div class="grid2">
+              <label class="field"><span class="label" id="ref-label-a">Favorite odds</span><input id="ref-a" type="number" inputmode="numeric" placeholder="-110" /></label>
+              <label class="field"><span class="label" id="ref-label-b">Underdog odds</span><input id="ref-b" type="number" inputmode="numeric" placeholder="-110" /></label>
+            </div>
+            <span class="hint">Enter both prices at the exact same line from a reference sportsbook. The analyzer removes that market’s vig, then compares your available price with its no-vig estimate.</span>
+          </div>
         </form>
 
         <div class="ck-out" id="ck-out" aria-live="polite">
@@ -125,9 +133,9 @@
       <summary><h2 id="notes-title">How the bet checker works</h2></summary>
       <div class="notes-grid">
       <div class="note"><h3>Where the numbers come from</h3><p>For every spread and total we take the NFL games since 2015 that closed at that number and count how they actually finished: by how much the favorite won, or how many points were scored. 2015 is when the longer extra point arrived, which changed how often games land on 6, 7, 10 and 14.</p></div>
-      <div class="note"><h3>What "fair price" means</h3><p>The odds at which a bet would break even, given how often it has won and pushed. If you're offered better odds than fair, the bet has historically been worth taking at that price. If you're offered worse, you're paying extra. <a href="/learn-break-even">Break-even explained</a>.</p></div>
+      <div class="note"><h3>What "fair price" means</h3><p>The odds at which a bet would break even, given the historical results. This is a historical reference, not a prediction for a specific game. <a href="/learn-break-even">Break-even explained</a>.</p></div>
       <div class="note"><h3>Why half points matter</h3><p>About 15% of NFL games are decided by exactly 3 points and 9% by exactly 7. Moving a line onto or off those numbers changes a bet's value far more than moving it from 5 to 5.5. The checker shows what each half point is worth so you can tell whether buying it is a good deal. <a href="/nfl-key-numbers">Key numbers table</a>.</p></div>
-      <div class="note"><h3>What it can't do</h3><p>It doesn't know about injuries, weather or anything specific to a game. It assumes the line you're betting is about as accurate as the closing line, which is the sharpest number there is. Use it to judge a price, not to pick a winner. Every result shows its sample size; a few hundred games still has a margin of error, and the verdict says so.</p></div>
+      <div class="note"><h3>What it can’t do</h3><p>The historical data is not a prediction for a specific matchup and does not account for injuries, weather, team strength or current form. The no-vig calculation is only as useful as the reference prices you enter. It does not create an independent betting edge or guarantee value.</p></div>
     </div>
     </details>
   </section>
