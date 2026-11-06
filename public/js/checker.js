@@ -77,7 +77,7 @@ function setSeg(el, v) { $$('button', el).forEach((b) => b.classList.toggle('act
 function syncForm() {
   setSeg($('#ck-market'), st.market);
   $$('[data-for]').forEach((el) => (el.hidden = el.dataset.for !== st.market));
-  $('#market-odds-fields').hidden = st.market === 'moneyline' || st.market === 'teaser';
+  $('#market-odds-fields').hidden = st.market === 'moneyline';
   $('#other-odds-field').hidden = st.market === 'moneyline' || st.market === 'teaser';
   $('#sp-main').value = st.sp.main; setSeg($('#sp-side'), st.sp.side); $('#sp-line').value = st.sp.line;
   $('#tt-main').value = st.tt.main; setSeg($('#tt-side'), st.tt.side); $('#tt-line').value = st.tt.line;
