@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Snap Theory: Find Better-Priced NFL Bets, Free</title>
-  <meta name="description" content="Snap Theory compares sportsbook and Kalshi prices with each other and with NFL history, and shows you the bets priced better than they should be. Free, updated through the day." />
+  <title>SnapTheory — NFL Odds Research, Matchups &amp; Player Props</title>
+  <meta name="description" content="Explore NFL matchups, bookmaker price comparisons and player prop trends in one visual dashboard. Free research with vig-aware math and a transparent model track record." />
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="Snap Theory" />
   <meta property="og:title" content="Snap Theory: Find Better-Priced NFL Bets, Free" />
@@ -53,85 +53,128 @@
     <div id="account-slot"></div>
   </header>
 
-  <section class="hero home-hero">
-    <div class="hero-inner">
-      <span class="hero-eyebrow">NFL odds • cost-aware research</span>
-      <h1>Know the price. <span class="accent">Know the break-even point.</span></h1>
-      <p class="hero-sub">See what a bet must win to overcome sportsbook vig or trading fees, then compare that hurdle with market prices and NFL history. Visual research, not promises of winning picks.</p>
-      <div class="hero-ctas">
-        <a class="btn btn-primary btn-lg" href="/edges">See this week's edges</a>
-        <a class="btn btn-ghost btn-lg" href="/checker">Check a bet</a>
+  <div class="st-market-strip">
+    <div class="st-shell st-strip-inner">
+      <span class="st-signal"><i aria-hidden="true"></i> NFL MARKET DESK</span>
+      <span id="home-ticker">Independent odds research • Current market snapshot loading</span>
+      <a href="/model">See our track record <span aria-hidden="true">↗</span></a>
+    </div>
+  </div>
+
+  <section class="st-front-hero" aria-labelledby="st-hero-title">
+    <div class="st-hero-glow" aria-hidden="true"></div>
+    <div class="st-shell st-hero-grid">
+      <div class="st-hero-copy">
+        <div class="st-overline"><span class="st-overline-icon" aria-hidden="true">↗</span> YOUR NFL RESEARCH, REIMAGINED</div>
+        <h1 id="st-hero-title">THE MARKET MOVES.<br><span>STAY AHEAD OF THE NUMBERS.</span></h1>
+        <p>Find the most interesting NFL price differences, explore every matchup and check the numbers behind a bet. One clear dashboard built for football fans, not spreadsheets.</p>
+        <div class="st-hero-actions">
+          <a href="/edges" class="btn btn-primary btn-lg">Explore price comparisons <span aria-hidden="true">↗</span></a>
+          <a href="/week" class="btn st-outline-btn btn-lg">See this week’s games <span aria-hidden="true">→</span></a>
+        </div>
+        <div class="st-hero-meta">
+          <span><span class="st-check" aria-hidden="true">✓</span> NFL-only data</span>
+          <span><span class="st-check" aria-hidden="true">✓</span> No sign-up needed</span>
+          <span><span class="st-check" aria-hidden="true">✓</span> Vig-aware pricing</span>
+        </div>
       </div>
-      <p class="hero-note">Free research · no account required · check quote timestamps before betting</p>
-      <div class="home-feature" id="home-feature" aria-live="polite"><span class="muted">Loading a real market example…</span></div>
+      <div class="st-featured-board" id="home-feature" aria-live="polite">
+        <div class="st-board-skeleton">
+          <div class="st-board-heading"><span class="st-board-label">FEATURED MATCHUP</span><span class="st-board-label">LOADING</span></div>
+          <div class="st-skeleton-line"></div><div class="st-skeleton-line narrow"></div>
+          <p class="muted">Bringing this week’s matchups into focus…</p>
+        </div>
+      </div>
+    </div>
+    <div class="st-shell st-hero-foot">
+      <div class="st-hero-stat"><strong id="hero-games-count">—</strong><span>Upcoming games</span></div>
+      <div class="st-hero-stat"><strong id="hero-market-count">—</strong><span>Markets to explore</span></div>
+      <div class="st-hero-stat"><strong id="hero-books-count">—</strong><span>Books in snapshot</span></div>
+      <div class="st-hero-stat st-hero-stamp"><span class="st-dot" aria-hidden="true"></span><span id="hero-updated">Checking the market feed…</span></div>
     </div>
   </section>
 
-  <main class="page home-page">
-    <section aria-labelledby="home-edges-title">
-      <div class="sec-head">
-        <h2 id="home-edges-title">Best prices right now <span class="live-tag" id="home-live" hidden><span class="live-dot" aria-hidden="true"></span>Live</span></h2>
-        <a class="sec-link" href="/edges">All edges →</a>
+  <main class="st-shell st-home-main">
+    <section class="st-section" id="market-watch" aria-labelledby="home-edges-title">
+      <div class="st-section-head">
+        <div><span class="st-kicker">01 / MARKET INTELLIGENCE</span><h2 id="home-edges-title">Prices worth a <span>second look.</span></h2><p>Compare the offered price with an outside market or historical reference. A gap is a research lead, not a proven winning pick.</p></div>
+        <a class="st-section-link" href="/edges">Open Market Watch <span aria-hidden="true">↗</span></a>
       </div>
-      <p class="home-brief" id="home-brief">Loading the latest available market snapshot…</p>
-      <div class="edge-grid" id="home-edges"><p class="muted">Loading…</p></div>
-    </section>
-
-    <section class="value-lesson" aria-labelledby="home-vig-title">
-      <h2 id="home-vig-title">The price you pay changes everything</h2>
-      <p class="muted">A 50/50 bet at −110 is not worth betting just because it has a 50% chance. The bookmaker's margin means you need to win more often to break even.</p>
-      <div class="value-lesson-grid">
-        <div class="value-lesson-steps">
-          <div class="value-lesson-step"><span class="value-step-num">1</span><div><b>See the price you can actually get</b><span>Odds already include the sportsbook's margin. Kalshi contracts include an estimated trading fee in the displayed all-in cost.</span></div></div>
-          <div class="value-lesson-step"><span class="value-step-num">2</span><div><b>See the break-even hurdle</b><span>At −110, you need a 52.38% win rate, excluding pushes. The calculator includes push refunds when they apply.</span></div></div>
-          <div class="value-lesson-step"><span class="value-step-num">3</span><div><b>Compare against a clearly labeled reference</b><span>Other sportsbooks and NFL history can reveal price differences. Neither automatically proves that the probability is correct.</span></div></div>
+      <div class="st-section-toolbar">
+        <div class="st-filter-tabs" id="home-edge-tabs" aria-label="Filter price comparisons">
+          <button type="button" class="active" data-kind="all" aria-pressed="true">All markets</button>
+          <button type="button" data-kind="books" aria-pressed="false">Sportsbooks</button>
+          <button type="button" data-kind="kalshi" aria-pressed="false">Kalshi</button>
+          <button type="button" data-kind="props" aria-pressed="false">Player props</button>
         </div>
-        <div class="value-lesson-example">
-          <b>Example: an even matchup at −110</b>
-          <div class="ec-visual" role="img" aria-label="Illustration: a 50 percent outcome requires a 52.38 percent chance to break even at minus 110 odds">
-            <div class="ec-meter-row"><span>50/50 outcome</span><b class="mono">50.0%</b></div>
-            <div class="ec-track"><i class="ec-fill ec-fill-ref" style="width:50%"></i></div>
-            <div class="ec-meter-row"><span>Win rate needed after vig</span><b class="mono">52.4%</b></div>
-            <div class="ec-track"><i class="ec-fill ec-fill-need" style="width:52.38%"></i></div>
-          </div>
-          <p class="value-loss">−$4.55 per $100 risked</p>
-          <small>Hypothetical example, not a live bet or model prediction. A fair 50% chance does not overcome −110 pricing.</small>
+        <span id="home-brief" class="st-feed-note">Checking market data…</span>
+      </div>
+      <div class="st-opportunity-grid" id="home-edges" aria-live="polite"><div class="st-loading-card">Loading price comparisons…</div></div>
+    </section>
+
+    <section class="st-section" id="odds-board" aria-labelledby="home-odds-title">
+      <div class="st-section-head">
+        <div><span class="st-kicker">02 / THE ODDS BOARD</span><h2 id="home-odds-title">The week at <span>a glance.</span></h2><p>Read the current published matchup lines and sportsbook reference probabilities without hunting through tables.</p></div>
+        <a class="st-section-link" href="/week">Every NFL game <span aria-hidden="true">↗</span></a>
+      </div>
+      <div class="st-odds-header"><span>FEATURED UPCOMING MATCHUPS</span><span id="home-odds-update">Market snapshot</span></div>
+      <div class="st-odds-board" id="home-odds"><div class="st-loading-card">Loading the game board…</div></div>
+      <p class="st-context-note">Moneyline probabilities are market benchmarks with the sportsbook margin removed, not predictions from a validated model. Odds and lines can change before kickoff.</p>
+    </section>
+
+    <section class="st-section" id="player-spotlight" aria-labelledby="home-props-title">
+      <div class="st-section-head">
+        <div><span class="st-kicker">03 / PLAYER SPOTLIGHT</span><h2 id="home-props-title">Follow the <span>player trends.</span></h2><p>Recent game logs, matchup context and preliminary projections—made quick to read.</p></div>
+        <a class="st-section-link" href="/props">Open Prop Research <span aria-hidden="true">↗</span></a>
+      </div>
+      <div class="st-props-grid" id="home-props"><div class="st-loading-card">Loading player trends…</div></div>
+    </section>
+
+    <section class="st-feature-split st-section" aria-label="Featured tools and transparency">
+      <div class="st-product-callout">
+        <div class="st-kicker">TOOLS / POWERED BY THE NUMBERS</div>
+        <h2>THE BEST PRICE<br>IS THE ONE YOU<br><span>UNDERSTAND.</span></h2>
+        <p>At −110, a 50% chance isn't enough. See the break-even rate at your actual odds, compare it to the market, and understand exactly where the numbers come from.</p>
+        <a class="btn btn-primary" href="/checker">Analyze your odds <span aria-hidden="true">↗</span></a>
+        <div class="st-callout-visual" aria-label="An illustrative 50 percent chance versus a 52.4 percent break-even requirement at minus 110">
+          <div><span>Even game probability</span><b>50.0%</b></div>
+          <div class="st-callout-track"><i style="width:50%"></i></div>
+          <div><span>Break-even at −110</span><b>52.4%</b></div>
+          <div class="st-callout-track alt"><i style="width:52.38%"></i></div>
+          <small>Illustrative math • Vig included • Not a live pick</small>
         </div>
       </div>
-    </section>
-
-    <section aria-labelledby="home-tools-title">
-      <div class="sec-head"><h2 id="home-tools-title">Pick a tool, not a wall of numbers</h2></div>
-      <div class="home-tools">
-        <a class="home-tool" href="/edges"><span class="home-tool-icon" aria-hidden="true">📊</span><b>Edge Finder</b><span>Compare a real market reference with the win rate needed to beat the vig. See game weather and injury context.</span><strong>Compare prices →</strong></a>
-        <a class="home-tool" href="/checker"><span class="home-tool-icon" aria-hidden="true">🎯</span><b>Odds Analyzer</b><span>Enter a price, compare no-vig odds, and see historical key numbers with easy probability charts.</span><strong>Analyze my odds →</strong></a>
-        <a class="home-tool" href="/props"><span class="home-tool-icon" aria-hidden="true">🏈</span><b>Player Props</b><span>See player projections alongside recent game results and the market line. Understand the uncertainty.</span><strong>Explore players →</strong></a>
+      <div class="st-proof-callout">
+        <span class="st-kicker">TRANSPARENCY / NO HYPE</span>
+        <h2>SHOW THE WORK.<br><span>EVEN WHEN IT LOSES.</span></h2>
+        <p>A model is only as good as its results against real sportsbook prices. Our independent NFL model is still experimental. We publish the backtest and prospective tracking instead of claiming an edge we haven't demonstrated.</p>
+        <div class="st-proof-result" id="home-model">Loading the audited model results…</div>
+        <a class="st-section-link" href="/model">Read the Model Lab <span aria-hidden="true">↗</span></a>
       </div>
     </section>
 
-    <section aria-labelledby="home-research-title">
-      <div class="sec-head"><h2 id="home-research-title">NFL betting trends and research</h2></div>
-      <p class="muted">Go beyond this week's lines. Explore original NFL data, historical records and strategies tested against real closing lines.</p>
-      <div class="home-tools">
-        <a class="home-tool" href="/model"><b>Model Lab: real results</b><span>Does our independent NFL model actually beat sportsbooks? Inspect the held-out tests—including failed results, betting ROI after vig and experimental predictions.</span></a>
-        <a class="home-tool" href="/daily-report"><b>Daily NFL market report</b><span>Current price gaps, market updates and a shareable research card built from the latest data.</span></a>
-        <a class="home-tool" href="/nfl-ats-records"><b>NFL ATS records</b><span>Every team's record against the spread and over/under, with home, away, favorite and underdog splits.</span></a>
-        <a class="home-tool" href="/systems"><b>NFL betting systems</b><span>Popular betting strategies tested against closing lines since 1999, with records, ROI and luck checks.</span></a>
-        <a class="home-tool" href="/nfl-key-numbers"><b>NFL key numbers</b><span>See how often games land on key margins and what each half point is historically worth.</span></a>
-        <a class="home-tool" href="/nfl-teams"><b>NFL team trends</b><span>Explore each team's ATS and over/under history, splits and season-by-season results.</span></a>
+    <section class="st-section" aria-labelledby="home-tools-title">
+      <div class="st-section-head">
+        <div><span class="st-kicker">04 / EXPLORE SNAPTHEORY</span><h2 id="home-tools-title">Everything NFL. <span>Nothing extra.</span></h2><p>Go straight to the tool or topic you're looking for.</p></div>
+      </div>
+      <div class="st-destination-grid">
+        <a href="/week" class="st-destination"><span class="st-destination-mark" aria-hidden="true">01</span><span><b>Game Hub</b><small>Schedules, spreads, totals &amp; matchups</small></span><span aria-hidden="true">↗</span></a>
+        <a href="/props" class="st-destination"><span class="st-destination-mark" aria-hidden="true">02</span><span><b>Player Props</b><small>Recent form &amp; line analysis</small></span><span aria-hidden="true">↗</span></a>
+        <a href="/daily-report" class="st-destination"><span class="st-destination-mark" aria-hidden="true">03</span><span><b>Daily Market Report</b><small>Shareable NFL price research</small></span><span aria-hidden="true">↗</span></a>
+        <a href="/backtester" class="st-destination"><span class="st-destination-mark" aria-hidden="true">04</span><span><b>Strategy Backtester</b><small>Test ideas against historical closing lines</small></span><span aria-hidden="true">↗</span></a>
+        <a href="/nfl-key-numbers" class="st-destination"><span class="st-destination-mark" aria-hidden="true">05</span><span><b>NFL Key Numbers</b><small>Why 3 and 7 matter</small></span><span aria-hidden="true">↗</span></a>
+        <a href="/model" class="st-destination"><span class="st-destination-mark" aria-hidden="true">06</span><span><b>Model Lab</b><small>Real accuracy, calibration &amp; forward tests</small></span><span aria-hidden="true">↗</span></a>
       </div>
     </section>
 
-    <section class="home-how" aria-labelledby="home-how-title">
-      <h2 id="home-how-title">How it works</h2>
-      <ol>
-        <li><b>We collect prices.</b> Kalshi and sportsbook odds for every NFL game, several times a day.</li>
-        <li><b>We calculate the actual break-even chance,</b> including sportsbook pricing or Kalshi's estimated fees and any refundable pushes.</li>
-        <li><b>We compare with outside benchmarks,</b> clearly separating other bookmakers' prices from historical estimates.</li>
-      </ol>
-      <p class="muted">Important: a market-relative gap is a research lead, not proof of a profitable bet. We do not yet have a fully validated independent NFL game-win probability model.</p>
+    <section class="st-explainer st-section" aria-labelledby="st-how-title">
+      <div class="st-section-head"><div><span class="st-kicker">THE SNAPTHEORY PROCESS</span><h2 id="st-how-title">Less noise. <span>More clarity.</span></h2></div></div>
+      <div class="st-explainer-grid">
+        <div><span class="st-explainer-no">01</span><strong>Follow the market</strong><p>Compare published NFL prices across bookmakers and prediction markets.</p></div>
+        <div><span class="st-explainer-no">02</span><strong>Understand the hurdle</strong><p>Every price has a break-even probability. We account for vig and modeled fees.</p></div>
+        <div><span class="st-explainer-no">03</span><strong>Explore the evidence</strong><p>Check data sources, historical context and model performance before drawing conclusions.</p></div>
+      </div>
     </section>
-
     <div class="ad-slot ad-wide" hidden></div>
   </main>
 
