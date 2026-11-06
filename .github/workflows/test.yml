@@ -19,5 +19,7 @@ jobs:
       - run: npm run model:injuries
       - name: Smoke-test the real pre-kickoff audit collector
         run: npm run track
+      - name: Rebuild odds summaries and visually featured market data
+        run: node scripts/build-edges.mjs
       - run: npm test
       - run: node scripts/validate-data.mjs
