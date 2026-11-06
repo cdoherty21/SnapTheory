@@ -37,6 +37,9 @@ export function allEdges(data) {
   for (const g of data?.games || []) {
     const game = `${g.a} @ ${g.h}`;
     for (const e of g.lines?.edges || []) {
+      // Old snapshots compared some offers with benchmarks containing that
+      // same bookmaker. Never present those old comparisons as peer-only edges.
+      if (!e.referenceBooks || e.referenceBooks < 3) continue;
       const team = e.side === 'home' ? g.h : g.a;
       const p = e.type === 'moneyline' ? e.fairProb : e.winProb;
       const push = e.pushProb || 0;
@@ -56,16 +59,16 @@ export function allEdges(data) {
     }
 
     for (const p of g.props || []) {
-      if (!(p.ev > 0.015) || !p.best || p.marketOver == null) continue;
+      if (!(p.ev > 0.015) || !p.best || p.marketOver == null || !p.referenceBooks || p.referenceBooks < 3) continue;
       const chance = p.side === 'over' ? p.marketOver : 1 - p.marketOver;
       const metrics = quoteMetrics(p.best.price, chance);
       if (!metrics) continue;
       out.push({ g, kind: 'props', game,
         label: `${p.name} ${p.side} ${p.line} ${MARKETS[p.market]?.short || p.market}`,
         where: p.best.book, price: fmtOdds(p.best.price), worth: fmtOdds(fair(chance)),
-        ...metrics, source: 'Other books · no-vig', peerCount: p.referenceBooks || p.books - 1,
+        ...metrics, source: 'Other books · no-vig', peerCount: p.referenceBooks,
         priceType: 'sportsbook',
-        note: `${p.referenceBooks || p.books - 1} other sportsbooks imply ${pct(chance, 1)}. ${p.modelAgrees ? 'Our preliminary player projection points the same direction; it is not a validated betting signal.' : 'Player projection not used as an edge signal.'}` });
+        note: `${p.referenceBooks} other sportsbooks imply ${pct(chance, 1)}. ${p.modelAgrees ? 'Our preliminary player projection points the same direction; it is not a validated betting signal.' : 'Player projection not used as an edge signal.'}` });
     }
 
     for (const e of g.kalshi?.edges || []) {
