@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>NFL Bet Checker: Win %, Fair Price &amp; Half-Point Value | Snap Theory</title>
+  <meta name="description" content="Free NFL bet checker. Enter any spread, total, moneyline or teaser and see how often that exact bet has won, the fair price, what a half point is worth, and whether your odds are good." />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Snap Theory" />
+  <meta property="og:title" content="NFL Bet Checker | Snap Theory" />
+  <meta property="og:description" content="Free NFL bet checker. Enter any spread, total, moneyline or teaser and see how often that exact bet has won, the fair price, what a half point is worth, and whether your odds are good." />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:site" content="@snaptheoryapp" />
+  <meta name="twitter:image" content="https://snaptheory.app/og.png" />
+  <meta name="theme-color" content="#0b0d10" />
+  <link rel="icon" href="/favicon.ico" sizes="48x48" />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+  <link rel="manifest" href="/site.webmanifest" />
+  <link rel="canonical" href="https://snaptheory.app/checker" />
+  <meta property="og:url" content="https://snaptheory.app/checker" />
+  <meta property="og:image" content="https://snaptheory.app/og.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/styles.css" />
+  <meta name="google-adsense-account" content="ca-pub-8456905317672132" />
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8456905317672132" crossorigin="anonymous"></script>
+  <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "Organization", "@id": "https://snaptheory.app/#org", "name": "Snap Theory", "url": "https://snaptheory.app/", "logo": {"@type": "ImageObject", "url": "https://snaptheory.app/icons/icon-512.png", "width": 512, "height": 512}, "email": "snaptheory@myprojectmail.com", "sameAs": ["https://x.com/snaptheoryapp"]}, {{"@type": "WebApplication", "name": "Snap Theory NFL Bet Checker", "url": "https://snaptheory.app/checker", "description": "Free NFL bet checker: how often any spread, total, moneyline or teaser bet has won at that exact number, its fair price and the value of buying points.", "applicationCategory": "SportsApplication", "operatingSystem": "Any (web browser)", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "featureList": ["Win, push and loss chances at any spread or total", "Fair price for any bet, including alternate lines", "What buying or selling a half point is worth", "Teaser leg win rates and expected value", "Fair moneyline from the point spread"], "publisher": {"@id": "https://snaptheory.app/#org"}}]}</script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="logo" href="/"><span class="logo-mark">ST</span>Snap Theory</a>
+    <nav class="nav" id="site-nav" aria-label="Main">
+      <a href="/edges">Edge Finder</a>
+      <a href="/checker" class="active" aria-current="page">Bet Checker</a>
+      <a href="/week">This Week</a>
+      <a href="/props">Props</a>
+      <a href="/backtester">Backtester</a>
+      <a href="/learn">Learn</a>
+      <a href="/pricing" data-premium>Premium</a>
+    </nav>
+    <button type="button" class="search-trigger" data-search-open aria-label="Search players, teams and betting systems">
+      <svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M20 20l-4-4" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
+      <span class="st-label">Search players, teams, systems…</span><kbd>/</kbd>
+    </button>
+    <button type="button" class="menu-toggle" aria-label="Open menu" aria-expanded="false" aria-controls="site-nav">
+      <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+    </button>
+    <div id="account-slot"></div>
+  </header>
+
+  <section class="hero hero-tight hero-small">
+    <div class="hero-inner">
+      <h1>Bet <span class="accent">Checker</span></h1>
+      <p class="hero-sub">Type in any spread, total, moneyline or teaser. See how often that exact bet has won and whether your odds are a good price.</p>
+    </div>
+  </section>
+
+  <main class="page checker-page">
+    <section class="checker card" id="checker" aria-label="Bet checker">
+      <div class="ck-tabs seg" id="ck-market" role="tablist" aria-label="Bet type">
+        <button data-v="spread" class="active" role="tab">Spread</button><button data-v="total" role="tab">Total</button><button data-v="moneyline" role="tab">Moneyline</button><button data-v="teaser" role="tab">Teaser</button>
+      </div>
+
+      <div class="ck-grid">
+        <form class="ck-form" id="ck-form" autocomplete="off" onsubmit="return false">
+          <!-- spread -->
+          <div data-for="spread">
+            <label class="field"><span class="label">Game spread</span>
+              <span class="ck-in"><span class="ck-pre">Favorite −</span><input id="sp-main" type="number" step="0.5" min="0" max="24" value="3" inputmode="decimal" /></span>
+              <span class="hint">The main line, e.g. 3 if the favorite is −3.</span></label>
+            <div class="field"><span class="label">Your bet</span>
+              <div class="seg" id="sp-side"><button type="button" data-v="fav">Favorite</button><button type="button" data-v="dog" class="active">Underdog</button></div></div>
+            <label class="field"><span class="label">Your line</span>
+              <input id="sp-line" type="number" step="0.5" inputmode="decimal" />
+              <span class="hint">As on your bet slip. Change it to check an alternate line or bought points.</span></label>
+          </div>
+          <!-- total -->
+          <div data-for="total" hidden>
+            <label class="field"><span class="label">Game total</span><input id="tt-main" type="number" step="0.5" min="28" max="64" value="44.5" inputmode="decimal" /></label>
+            <div class="field"><span class="label">Your bet</span>
+              <div class="seg" id="tt-side"><button type="button" data-v="over" class="active">Over</button><button type="button" data-v="under">Under</button></div></div>
+            <label class="field"><span class="label">Your total</span><input id="tt-line" type="number" step="0.5" inputmode="decimal" />
+              <span class="hint">Change it to check an alternate total.</span></label>
+          </div>
+          <!-- moneyline -->
+          <div data-for="moneyline" hidden>
+            <label class="field"><span class="label">Game spread</span>
+              <span class="ck-in"><span class="ck-pre">Favorite −</span><input id="ml-main" type="number" step="0.5" min="0" max="24" value="3" inputmode="decimal" /></span></label>
+            <div class="grid2">
+              <label class="field"><span class="label">Favorite moneyline</span><input id="ml-fav" type="number" inputmode="numeric" value="-150" /></label>
+              <label class="field"><span class="label">Underdog moneyline</span><input id="ml-dog" type="number" inputmode="numeric" value="130" /></label>
+            </div>
+          </div>
+          <!-- teaser -->
+          <div data-for="teaser" hidden>
+            <div class="field"><span class="label">Teaser points</span>
+              <div class="seg" id="tz-pts"><button type="button" data-v="6" class="active">6</button><button type="button" data-v="6.5">6.5</button><button type="button" data-v="7">7</button></div></div>
+            <div class="field"><span class="label">Legs</span>
+              <div id="tz-legs" class="tz-legs"></div>
+              <button type="button" class="link-btn tz-add" id="tz-add">+ Add a leg</button></div>
+          </div>
+
+          <label class="field" id="odds-field"><span class="label">Your odds</span><input id="ck-odds" type="number" inputmode="numeric" value="-110" />
+            <span class="hint" id="odds-hint">American odds, e.g. −110 or +105.</span></label>
+        </form>
+
+        <div class="ck-out" id="ck-out" aria-live="polite">
+          <p class="muted">Loading…</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="facts" aria-labelledby="facts-title">
+      <h2 id="facts-title">Things the closing line won't tell you</h2>
+      <p class="muted">Counted from every NFL game since <span data-from>2015</span>. Tap any card to check it yourself.</p>
+      <div class="fact-grid" id="facts"></div>
+    </section>
+
+
+    <div class="ad-slot ad-wide" hidden></div>
+  </main>
+
+  <section class="notes" aria-labelledby="notes-title">
+    <h2 id="notes-title">How the bet checker works</h2>
+    <div class="notes-grid">
+      <div class="note"><h3>Where the numbers come from</h3><p>For every spread and total we take the NFL games since 2015 that closed at that number and count how they actually finished: by how much the favorite won, or how many points were scored. 2015 is when the longer extra point arrived, which changed how often games land on 6, 7, 10 and 14.</p></div>
+      <div class="note"><h3>What "fair price" means</h3><p>The odds at which a bet would break even, given how often it has won and pushed. If you're offered better odds than fair, the bet has historically been worth taking at that price. If you're offered worse, you're paying extra. <a href="/learn-break-even">Break-even explained</a>.</p></div>
+      <div class="note"><h3>Why half points matter</h3><p>About 15% of NFL games are decided by exactly 3 points and 9% by exactly 7. Moving a line onto or off those numbers changes a bet's value far more than moving it from 5 to 5.5. The checker shows what each half point is worth so you can tell whether buying it is a good deal. <a href="/nfl-key-numbers">Key numbers table</a>.</p></div>
+      <div class="note"><h3>What it can't do</h3><p>It doesn't know about injuries, weather or anything specific to a game. It assumes the line you're betting is about as accurate as the closing line, which is the sharpest number there is. Use it to judge a price, not to pick a winner. Every result shows its sample size; a few hundred games still has a margin of error, and the verdict says so.</p></div>
+    </div>
+  </section>
+  <footer class="site-footer">
+    <div class="sf-inner">
+      <div class="sf-brand">
+        <a class="logo" href="/"><span class="logo-mark">ST</span>Snap Theory</a>
+        <p>Free NFL betting research. See what any bet is really worth, from how thousands of games actually finished against the closing line.</p>
+        <a class="sf-social" href="https://x.com/snaptheoryapp" rel="noopener me">Follow @snaptheoryapp on X</a>
+      </div>
+      <nav class="sf-col" aria-label="Tools"><b>Tools</b><a href="/edges">Edge Finder</a><a href="/checker">Bet Checker</a><a href="/week">This Week</a><a href="/props">Player Props</a><a href="/backtester">Backtester</a></nav>
+      <nav class="sf-col" aria-label="Research"><b>Research</b><a href="/nfl-key-numbers">NFL key numbers</a><a href="/systems">NFL betting systems</a><a href="/nfl-ats-records">ATS records</a><a href="/nfl-teams">Team pages</a><a href="/learn">Learn</a></nav>
+      <nav class="sf-col" aria-label="Company"><b>Company</b><a href="/about">About</a><a href="/pricing">Premium</a><a href="/contact">Contact</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a></nav>
+    </div>
+    <div class="sf-legal">
+      <p><b>21+.</b> Snap Theory is an independent research site. We don't take bets, link to sportsbooks or sell picks. Past results don't guarantee future results. Gambling problem? Call <a href="tel:18004264537">1-800-GAMBLER</a>.</p>
+      <p>Data: <a href="https://github.com/nflverse" rel="noopener">nflverse</a>. © 2026 Snap Theory.</p>
+    </div>
+  </footer>
+
+  <script type="module" src="/js/checker.js"></script>
+  <script type="module" src="/js/search.js"></script>
+  <script type="module" src="/js/site.js"></script>
+</body>
+</html>

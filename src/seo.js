@@ -14,6 +14,7 @@ const PAGES = [
   ['/week', 'daily', '0.9'],
   ['/props', 'daily', '0.9'],
   ['/edges', 'daily', '1.0'],
+  ['/checker', 'monthly', '0.9'],
   ['/nfl-key-numbers', 'daily', '0.9'],
   ['/backtester', 'daily', '0.9'],
   ['/learn', 'weekly', '0.8'],

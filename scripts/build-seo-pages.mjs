@@ -120,7 +120,7 @@ ${sysTable}
     <h2>Test your own system</h2>
     <p>The <a href="/backtester">NFL betting backtester</a> tests any idea against every game since 1999: spreads, totals or moneylines, with filters for teams, opponents, line ranges, weather, rest, divisional games and previous results.</p>
     <h2>A better use of your time than systems</h2>
-    <p>Since few systems beat the margin, the more reliable edge for most bettors is price: getting the better number, knowing when a half point is worth buying, and only teasing through 3 and 7. The <a href="/">bet checker</a> shows what any bet has been worth at its exact number, and <a href="/nfl-key-numbers">NFL key numbers</a> lays out how often games land on each margin.</p>
+    <p>Since few systems beat the margin, the more reliable edge for most bettors is price: getting the better number, knowing when a half point is worth buying, and only teasing through 3 and 7. The <a href="/checker">bet checker</a> shows what any bet has been worth at its exact number, and <a href="/nfl-key-numbers">NFL key numbers</a> lays out how often games land on each margin.</p>
     <p class="small muted">Data: <a href="https://github.com/nflverse" rel="noopener">nflverse</a>. Spread and total bets before 2006 are graded at -110. Snap Theory is a research site; we don't take bets or sell picks. 21+.</p>`;
 
 
@@ -196,14 +196,14 @@ ${atsTable(allTime, 'all-')}
       <li><b>Over–under:</b> how often a team's games went over or under the closing total.</li>
       <li><b>Short-term records are noisy.</b> Over a handful of games, ATS records swing a lot by chance; a 6–2 start says little about the next game. <a href="/learn-luck-check">Why trends mislead</a>.</li>
     </ul>
-    <p>To test whether a team's ATS trend holds up over more games, open the <a href="/">NFL betting backtester</a> and pick the team (and opponent) under <b>Team bet on</b>. <a href="/week">This Week</a> shows every upcoming game with both teams' ATS and over/under records side by side.</p>
+    <p>To test whether a team's ATS trend holds up over more games, open the <a href="/backtester">NFL betting backtester</a> and pick the team (and opponent) under <b>Team bet on</b>. <a href="/week">This Week</a> shows every upcoming game with both teams' ATS and over/under records side by side.</p>
     <p class="small muted">Data: <a href="https://github.com/nflverse" rel="noopener">nflverse</a> closing lines. Snap Theory is a research site; we don't take bets or sell picks. 21+.</p>`;
 
 // ---------------------------------------------------------------- 3. 404
 const notFound = `    <h1>Page not found</h1>
     <p class="lead">That page doesn't exist, or it moved. Here's where to go instead:</p>
     <ul>
-      <li><a href="/"><b>NFL betting backtester</b></a>: test any betting system against closing lines since 1999</li>
+      <li><a href="/backtester"><b>NFL betting backtester</b></a>: test any betting system against closing lines since 1999</li>
       <li><a href="/week"><b>This Week</b></a>: lines, ATS trends and system plays</li>
       <li><a href="/props"><b>Player Props</b></a>: hit rates, game logs and fair odds</li>
       <li><a href="/systems"><b>NFL betting systems</b></a>: records of popular systems since 1999</li>
@@ -251,11 +251,11 @@ const L = JSON.parse(fs.readFileSync(new URL('data/lines.json', PUB)));
     <h2>What half a point is worth</h2>
     <p>Buying half a point costs you price. This table shows, for an underdog at each closing spread, how much more often the bet wins (counting a push as half a win) when you move it half a point, and the most you could pay for that half point and do no worse than the original line at −110. If your book charges less than that, buying is worth it. Highlighted rows are worth paying −125 or more for.</p>
     <div class="table-wrap"><table class="tbl seo-tbl"><thead><tr><th>Move</th><th>Extra wins</th><th>Worth paying up to</th></tr></thead><tbody>${halfRows.join('')}</tbody></table></div>
-    <p>The same applies to favorites in reverse: moving −3.5 to −3, or −7.5 to −7, is the valuable half point. Check any line in the <a href="/">bet checker</a>.</p>
+    <p>The same applies to favorites in reverse: moving −3.5 to −3, or −7.5 to −7, is the valuable half point. Check any line in the <a href="/checker">bet checker</a>.</p>
     <h2>Key numbers for totals</h2>
     <p>The most common combined scores since ${L.from} are ${topTotals.map(([v, p]) => `<b>${v}</b> (${P(p)})`).join(', ')}. Even the most common total only happens about ${P(topTotals[0][1], 0)} of the time, so a half point on a total is worth much less than a half point on a spread near 3 or 7. Paying extra to buy points on totals is rarely worth it.</p>
     <h2>What this means for teasers</h2>
-    <p>A 6-point teaser is only worth it when the 6 points cross both 3 and 7. That's an underdog of +1.5 to +2.5 moving to +7.5 to +8.5, or a favorite of −7.5 to −8.5 moving to −1.5 to −2.5. Teasing a −3 favorite to +3, or a +7 underdog to +13, moves the line across numbers games rarely land on, and those legs have lost money. <a href="/#m=teaser&amp;pts=6&amp;legs=dog:2.5,dog:1.5&amp;o=-120">Check a teaser</a>.</p>
+    <p>A 6-point teaser is only worth it when the 6 points cross both 3 and 7. That's an underdog of +1.5 to +2.5 moving to +7.5 to +8.5, or a favorite of −7.5 to −8.5 moving to −1.5 to −2.5. Teasing a −3 favorite to +3, or a +7 underdog to +13, moves the line across numbers games rarely land on, and those legs have lost money. <a href="/checker#m=teaser&amp;pts=6&amp;legs=dog:2.5,dog:1.5&amp;o=-120">Check a teaser</a>.</p>
     <p class="small muted">Data: <a href="https://github.com/nflverse" rel="noopener">nflverse</a> closing lines and final scores, regular season and playoffs. Snap Theory is a research site; we don't take bets or sell picks. 21+.</p>`;
   out('nfl-key-numbers.html', page({
     path: '/nfl-key-numbers', wide: true, main,
@@ -450,9 +450,9 @@ console.log(`teams: ${Object.keys(TEAM).length} pages + index`);
   const systems = sysRows.map((r) => [r.name, r.link, `${rec(r.s)} since 1999 · ${signed(r.s.units)}u`, r.premium ? 1 : 0]);
   const pages = [
     ['Edge Finder: best odds vs the market', '/edges', 'Book prices vs consensus, projections, injuries, weather'],
-    ['Bet checker: what is my bet worth?', '/', 'Win and push odds, fair price for any spread, total, moneyline or teaser'],
-    ['Teaser calculator', '/#m=teaser&pts=6&legs=dog:2.5,dog:1.5&o=-120', 'Leg win rates and expected value for any teaser'],
-    ['Buy points / half point value', '/#m=spread&main=3&side=dog&line=3.5&o=-130', 'What a half point is worth at any spread'],
+    ['Bet checker: what is my bet worth?', '/checker', 'Win and push odds, fair price for any spread, total, moneyline or teaser'],
+    ['Teaser calculator', '/checker#m=teaser&pts=6&legs=dog:2.5,dog:1.5&o=-120', 'Leg win rates and expected value for any teaser'],
+    ['Buy points / half point value', '/checker#m=spread&main=3&side=dog&line=3.5&o=-130', 'What a half point is worth at any spread'],
     ['This Week: NFL lines checked', '/week', 'Fair moneylines, key numbers, teaser legs'],
     ['NFL key numbers and push chart', '/nfl-key-numbers', 'How often games land on 3, 7 and every margin'],
     ['NFL betting backtester', '/backtester', 'Test any spread, total or moneyline system'],
