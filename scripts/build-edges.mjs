@@ -313,7 +313,21 @@ function attachOdds(out, odds) {
 /** Game lines: consensus fair price from all books (margin removed), and every book price valued against it. */
 function gameLineEdges(og) {
   const books = Object.entries(og.books);
-  const res = { books: books.length, spread: null, total: null, ml: null, best: {}, edges: [] };
+  const res = { books: books.length, spread: null, total: null, ml: null, best: {}, bookChoices: [], edges: [] };
+  // UI-only, normalized game market quotes. Not an API mirror: exclude upstream
+  // metadata and alternate lines, retain one three-market selection per book.
+  // Provider snapshots can be stale: the source timestamp travels with the quote.
+  for (const [key, b] of books) {
+    const entry = { key, name: b.title || key, updated: b.updated || null };
+    if (Array.isArray(b.ml) && validAmerican(b.ml[0]) && validAmerican(b.ml[1]))
+      entry.moneyline = { away: b.ml[0], home: b.ml[1] };
+    if (b.spread?.length === 2 && validAmerican(b.spread[0].price) && validAmerican(b.spread[1].price))
+      entry.spread = { away: { point: b.spread[0].pt, odds: b.spread[0].price },
+        home: { point: b.spread[1].pt, odds: b.spread[1].price } };
+    if (b.total && validAmerican(b.total.over) && validAmerican(b.total.under))
+      entry.total = { line: b.total.pt, over: b.total.over, under: b.total.under };
+    if (entry.moneyline || entry.spread || entry.total) res.bookChoices.push(entry);
+  }
   // The Odds API does not permit reselling the full raw quote feed.
   // Publish only one DERIVED best offer per side at the exact specified line.
   const bestAt = (extract) => {
