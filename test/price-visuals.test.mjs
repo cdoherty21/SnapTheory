@@ -51,7 +51,7 @@ test('visual comparison uses offered payout to compute break-even, never a free 
   assert.equal(e.price, '-110');
   close(e.required, 110 / 210);
   close(e.chance, 0.56);
-  assert.match(priceMeter(e), /Break-even/);
+  assert.match(priceMeter(e), /break-even/i);
   assert.match(edgeCard(e), /Reference estimate/);
   assert.match(edgeCard(e), /vig\/fees/);
   assert.match(edgeCard(e), /Other books/);
