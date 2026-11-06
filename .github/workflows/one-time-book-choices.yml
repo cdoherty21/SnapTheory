@@ -1,0 +1,31 @@
+# One-time data migration to add timestamped bookmaker choices before launch.
+# Removed from the branch immediately after successful migration.
+name: One-time sportsbook selection migration
+on:
+  push:
+    branches: [feature/backtester-first-ev-workflow]
+    paths: [.github/workflows/one-time-book-choices.yml]
+permissions:
+  contents: write
+jobs:
+  migrate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Rebuild user-facing bookmaker choices from cached real odds
+        run: node scripts/build-edges.mjs
+      - name: Verify all tests and derived data
+        run: |
+          npm test
+          npm run validate
+      - name: Commit real normalized sportsbook selections
+        run: |
+          git config user.name "data-bot"
+          git config user.email "data-bot@users.noreply.github.com"
+          git add public/data/edges.json public/data/model-report.json
+          if git diff --cached --quiet; then echo "No changes"; exit 0; fi
+          git commit -m "Publish normalized sportsbook choices for user-driven Odds Analyzer"
+          git push origin HEAD:feature/backtester-first-ev-workflow
