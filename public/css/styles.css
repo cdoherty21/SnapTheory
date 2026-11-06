@@ -1482,3 +1482,62 @@ a:focus-visible,button:focus-visible,summary:focus-visible,[role=button]:focus-v
  .st-gamehub-foot a:last-child {text-align:left;}
  .st-teaser-fold>summary {align-items:flex-start;flex-direction:column;}
 }
+
+
+/* ---------- Player Props / Odds Analyzer / Model Lab polish ---------- */
+.st-prop-flow {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.75rem;margin-top:1.4rem;margin-bottom:.5rem;}
+.st-prop-flow>div {display:flex;align-items:center;gap:1rem;border:1px solid #354239;background:#1a2320;border-radius:11px;padding:.9rem 1.1rem;}
+.st-prop-flow>div>span {display:grid;place-items:center;flex:none;width:36px;height:36px;border:1px solid #4f6842;border-radius:9px;color:var(--accent);font:800 .85rem var(--mono);}
+.st-prop-flow b {font:800 1.2rem var(--st-display);text-transform:uppercase;white-space:nowrap;}
+.st-prop-flow small {color:#a6b5b8;font-size:.71rem;margin-left:auto;text-align:right;}
+.workspace .builder {background:linear-gradient(160deg,#20292b,#151b22);border:1px solid #35433e;padding:1.5rem;border-radius:14px;}
+.workspace .builder>.group {border-color:#364139;}
+.workspace .builder h3 {font:800 1.35rem var(--st-display);}
+.workspace .results .card,.workspace .card {border-radius:14px;}
+.workspace .tiles .tile {background:#182128;border:1px solid #344039;border-radius:12px;}
+.workspace .verdict {border-radius:12px;}
+.workspace .results h2,.workspace .results h3 {font-family:var(--st-display);font-size:clamp(1.45rem,2vw,1.8rem);}
+#p-prob-visual .ec-visual {background:linear-gradient(145deg,#202a22,#141b21);padding:1.1rem;}
+#p-prob-visual .ec-track {height:13px;margin:.45rem 0 .9rem;}
+#prop-builder .combo-list {background:#1a2527;border:1px solid #405344;box-shadow:0 20px 55px rgba(0,0,0,.35);}
+.checker-page {max-width:1220px;}
+.checker-page .checker {border:1px solid #394739;background:linear-gradient(155deg,#202b27,#131b21);}
+.checker-page .ck-tabs {margin-bottom:1.35rem;display:flex;gap:.3rem;padding:.4rem;}
+.checker-page .ck-tabs button {font-size:.9rem;padding:.75rem 1rem;}
+.checker-page .ck-form,.checker-page .ck-out {border-radius:13px;}
+.checker-page #ck-out .tiles .tile {border-color:#34423d;}
+.checker-page .ec-visual {padding:1rem;background:#182221;}
+.checker-page .ck-visual-guide .ec-track {height:12px;}
+.model-page {max-width:1320px;gap:1.3rem;}
+.model-page .model-alert {border-radius:15px;padding:1.3rem 1.5rem;}
+.model-page .model-alert strong {font-size:clamp(1.7rem,3vw,2.45rem);}
+.model-page .model-grid .card,.model-page>section.card {padding:clamp(1.2rem,2.7vw,2rem);}
+.model-page .model-grid h2,.model-page>section.card>h2 {font:800 clamp(1.6rem,2.6vw,2.2rem) var(--st-display);}
+.model-stats {gap:.9rem;}
+.model-page .model-stat {min-height:115px;justify-content:center;}
+.model-roi {letter-spacing:-.035em;}
+.model-bar-track {height:15px;}
+.model-cal-row {background:#1d2725;border-color:#34453d;}
+.model-game {background:linear-gradient(150deg,#202928,#151b21);padding:1.25rem;border-radius:13px;}
+.model-game-top strong {font:800 1.4rem var(--st-display);text-transform:uppercase;}
+.model-season {border-color:#35433f;}
+.model-season:first-of-type {border-top:1px solid #35433f;}
+.model-forward-card {background:#1a2325;padding:1.05rem;}
+.page .stats .stat {background:#1b2326;border-color:#34433b;}
+.page #report-edges .edge-card {box-shadow:0 8px 30px rgba(0,0,0,.13);}
+.page #share-card {border-radius:12px;}
+@media(max-width:850px){
+ .st-prop-flow {grid-template-columns:1fr;}
+ .st-prop-flow>div {padding:.85rem 1rem;}
+ .st-prop-flow small {margin-left:auto;}
+}
+@media(max-width:680px){
+ .workspace .builder {padding:1.05rem;}
+ .st-prop-flow {margin-top:1rem;}
+ .checker-page .ck-tabs {overflow-x:auto;}
+ .checker-page .ck-tabs button {font-size:.8rem;padding:.65rem .75rem;}
+ .model-page .model-grid .card,.model-page>section.card {padding:1.05rem;}
+ .model-page .model-alert {padding:1rem;}
+ .st-prop-flow b {font-size:1.05rem;}
+ .st-prop-flow small {font-size:.67rem;}
+}
