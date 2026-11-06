@@ -1,6 +1,6 @@
 # Launch checklist
 
-**Site:** https://snaptheory.app · **X:** [@snaptheoryapp](https://x.com/snaptheoryapp) · **Contact / waitlist Gmail:** snaptheoryadmin@gmail.com · **Code:** github.com/cdoherty21/Snap_Theory (private)
+**Site:** https://snaptheory.app · **X:** [@snaptheoryapp](https://x.com/snaptheoryapp) · **Contact:** snaptheory@myprojectmail.com (Cloudflare Email Routing) · **Google login for Search Console and the waitlist sheet:** snaptheoryadmin@gmail.com · **Code:** github.com/cdoherty21/Snap_Theory (private)
 
 ## Done ✅
 
@@ -9,7 +9,8 @@
 | ✅ | Site live on Cloudflare (Worker + static files), deploys automatically from `main` | Cloudflare → Workers & Pages → **snap-theory** |
 | ✅ | Domain **snaptheory.app** + **www.snaptheory.app**, registered through Cloudflare | Cloudflare → Domain Registration; Worker → **Domains** tab |
 | ✅ | Daily data update (games + player stats), no more failure emails | GitHub → Actions → **Update NFL data** |
-| ✅ | Gmail for the site | snaptheoryadmin@gmail.com |
+| ✅ | Site email (public contact) | snaptheory@myprojectmail.com |
+| ✅ | Google account (Search Console, waitlist Google Sheet) | snaptheoryadmin@gmail.com |
 | ✅ | Waitlist + pricing poll saving to a Google Sheet, with confirmation emails | Google Sheet **Snap Theory waitlist** (in the Snap Theory Gmail's Drive) |
 | ✅ | Privacy and Terms pages with real date and contact email | `public/privacy.html`, `public/terms.html` |
 | ✅ | Search engines: sitemap, robots.txt, canonical links; share image for links | `https://snaptheory.app/sitemap.xml`, `public/og.png` |

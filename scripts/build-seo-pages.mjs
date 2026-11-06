@@ -23,7 +23,7 @@ const updatedText = new Date(UPDATED + 'T12:00:00Z').toLocaleDateString('en-US',
 // ---------------------------------------------------------------- page shell
 const shell = fs.readFileSync(new URL('about.html', PUB), 'utf8');
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const ORG = { '@type': 'Organization', '@id': `${SITE}/#org`, name: 'Snap Theory', url: `${SITE}/`, logo: { '@type': 'ImageObject', url: `${SITE}/icons/icon-512.png`, width: 512, height: 512 }, email: 'snaptheoryadmin@gmail.com', sameAs: ['https://x.com/snaptheoryapp'] };
+const ORG = { '@type': 'Organization', '@id': `${SITE}/#org`, name: 'Snap Theory', url: `${SITE}/`, logo: { '@type': 'ImageObject', url: `${SITE}/icons/icon-512.png`, width: 512, height: 512 }, email: 'snaptheory@myprojectmail.com', sameAs: ['https://x.com/snaptheoryapp'] };
 
 function page({ path, title, desc, main, ld = [], noindex = false, wide = false, active = '' }) {
   let s = shell
