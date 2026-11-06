@@ -12,7 +12,7 @@ export const PREMIUM_KEYS = ['weeks', 'restAdv', 'bye', 'shortWeek', 'div', 'day
 
 export const DEFAULT_CONFIG = {
   market: 'spread', // spread | moneyline | total
-  side: 'underdog', // home | away | favorite | underdog | over | under
+  side: 'underdog', // team | home | away | favorite | underdog | over | under
   venue: 'any', // any | home | away   (where the team we bet is playing)
   seasons: [null, null],
   types: 'all', // all | R | P
@@ -60,7 +60,14 @@ export function pickBet(g, c) {
     return { kind: 'total', side: c.side, line: g.tl, odds: (over ? g.oo : g.uo) ?? DEFAULT_JUICE, label: `${over ? 'Over' : 'Under'} ${g.tl}` };
   }
   let home;
-  if (c.side === 'home') home = true;
+  // A selected team's record must follow that franchise both home AND away.
+  // Earlier "Home/Away" selectors could not answer "Bills ATS" correctly.
+  if (c.side === 'team') {
+    if (c.teams.length !== 1) return null;
+    const selected = c.teams[0];
+    if (g.h !== selected && g.a !== selected) return null;
+    home = g.h === selected;
+  } else if (c.side === 'home') home = true;
   else if (c.side === 'away') home = false;
   else {
     // favorite / underdog by spread; pick'em falls back to moneyline
