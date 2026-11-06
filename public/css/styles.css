@@ -1787,3 +1787,29 @@ html,body{max-width:100%;overflow-x:clip}
  .vw-title h2,.sh-title h2{font-size:2.4rem}
  .vw-card{padding:1rem}
 }
+
+
+/* Sportsbook-first analyzer: show the answer first; advanced math on demand. */
+.bp-preview{border:1px solid #415745;background:linear-gradient(145deg,#1d2924,#141d23);border-radius:14px;padding:clamp(1rem,2vw,1.45rem);margin:1rem 0}
+.bp-preview h3{font:800 clamp(1.25rem,3vw,1.8rem) var(--st-display);text-transform:uppercase;margin:0 0 .85rem}
+.bp-preview-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.6rem}
+.bp-preview-grid>div{min-width:0;background:#121b1d;border:1px solid #35493c;border-radius:10px;padding:.8rem;display:flex;flex-direction:column;gap:.3rem}
+.bp-preview-grid small{font-size:.69rem;color:#aac0b4}
+.bp-preview-grid strong{font:800 clamp(1.35rem,3.3vw,2rem)/1.1 var(--st-display);overflow-wrap:anywhere}
+.bp-preview-grid>div:nth-child(2) strong{color:var(--accent)}
+.bp-meter{width:100%;height:11px;background:#35443d;border-radius:100px;overflow:hidden;margin:1rem 0 .65rem}
+.bp-meter i{display:block;height:100%;width:0;background:var(--accent);border-radius:100px;transition:width .15s}
+.bp-preview-note{display:block;color:#9fb6ad;font-size:.73rem;line-height:1.55}
+.bp-detailed{border:1px solid #37473c;border-radius:13px;margin:0 0 1rem;background:#171e21;overflow:hidden}
+.bp-detailed>summary{display:flex;justify-content:space-between;align-items:center;cursor:pointer;padding:1rem 1.15rem;list-style:none;font-weight:800;font-size:.84rem;color:#d7e6d7}
+.bp-detailed>summary::-webkit-details-marker{display:none}
+.bp-detailed>summary span{color:var(--accent)}
+.bp-detailed .checker{border-radius:0;margin:0;border:0}
+@media(max-width:560px){
+ .bp-preview-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .bp-preview-grid>div:last-child{grid-column:1/-1}
+ .bp-preview-grid strong{font-size:1.6rem}
+ .bp-preview{padding:.85rem}
+ .bp-preview-grid>div{padding:.75rem}
+ .bp-detailed>summary{padding:.85rem}
+}
