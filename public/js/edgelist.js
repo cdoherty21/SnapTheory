@@ -4,6 +4,7 @@
 import { esc } from './core.js';
 import { MARKETS } from './project.js';
 import { breakEvenChance, contractValue, expectedReturn } from './price-value.js';
+import { verifiedPropContext } from './context-reason.js';
 
 export const pct = (x, d = 0) => (x == null || !Number.isFinite(x) ? '—' : `${(x * 100).toFixed(d)}%`);
 export const money = (ev) => `${ev >= 0 ? '+' : '−'}$${Math.abs(ev * 100).toFixed(2)}`;
@@ -68,7 +69,7 @@ export function allEdges(data) {
         where: p.best.book, price: fmtOdds(p.best.price), worth: fmtOdds(fair(chance)),
         ...metrics, source: 'Other books · no-vig', peerCount: p.referenceBooks,
         priceType: 'sportsbook',
-        note: `${p.referenceBooks} other sportsbooks imply ${pct(chance, 1)}. ${p.modelAgrees ? 'Our preliminary player projection points the same direction; it is not a validated betting signal.' : 'Player projection not used as an edge signal.'}` });
+        note: `${p.referenceBooks} other sportsbooks imply ${pct(chance, 1)}. ${p.modelAgrees ? 'Our preliminary player projection points the same direction; it is not a validated betting signal.' : 'Player projection not used as an edge signal.'}${verifiedPropContext(p, g).map((r) => ' ' + r.description).join('')}` });
     }
 
     for (const e of g.kalshi?.edges || []) {
