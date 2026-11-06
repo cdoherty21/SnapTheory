@@ -1,4 +1,5 @@
 name: One-time Market Watch browser diagnosis
+# Re-run after correcting the actual JavaScript ReferenceError.
 on:
   push:
     branches: [fix/market-watch-runtime-stall]
