@@ -186,10 +186,15 @@ function verdictBox(j, sub) {
   return `<div class="ck-verdict tone-${j.tone}"><b>${j.label}</b><span>${sub}</span></div>`;
 }
 
+/** Honest answer for numbers the data can't price (huge spreads, extreme totals). */
+function tooFew(what) {
+  return `<div class="ck-verdict tone-fair"><b>Not enough games</b><span>Too few NFL games since ${L.from} have closed at ${esc(what)} to price this honestly.</span></div><p class="muted small">Try a number closer to a normal NFL line: spreads up to about 17 points, totals from about 34 to 58.</p>`;
+}
+
 function straight() {
   const isSp = st.market === 'spread';
   const b = isSp ? { market: 'spread', ...st.sp } : { market: 'total', ...st.tt };
-  if (!isSp && (b.main < 28 || b.main > 64)) return '<p class="muted">Enter a game total between 28 and 64.</p>';
+  if (!M.priceable(L, b.market, b.main)) return tooFew(isSp ? `a ${Math.abs(b.main)}-point spread` : `a total of ${b.main}`);
   const c = M.betChances(L, b);
   const j = M.judge(c, st.odds);
   const name = isSp ? `${b.side === 'fav' ? 'Favorite' : 'Underdog'} ${M.signed(b.line)}` : `${b.side === 'over' ? 'Over' : 'Under'} ${b.line}`;
@@ -231,6 +236,7 @@ function straight() {
 function moneyline() {
   const m = st.ml;
   if (!validOdds(m.fav) || !validOdds(m.dog)) return '<p class="muted">Enter both moneylines as American odds, like −150 and +130.</p>';
+  if (!M.priceable(L, 'spread', m.main)) return tooFew(`a ${m.main}-point spread`);
   const fav = M.betChances(L, { market: 'moneyline', main: m.main, side: 'fav' });
   const dog = M.betChances(L, { market: 'moneyline', main: m.main, side: 'dog' });
   const jf = M.judge(fav, m.fav), jd = M.judge(dog, m.dog);
@@ -247,6 +253,8 @@ function moneyline() {
 }
 
 function teaserOut() {
+  const bad = st.tz.legs.find((l) => !M.priceable(L, l.side === 'over' || l.side === 'under' ? 'total' : 'spread', l.main));
+  if (bad) return tooFew(bad.side === 'over' || bad.side === 'under' ? `a total of ${bad.main}` : `a ${bad.main}-point spread`);
   const t = M.teaser(L, st.tz.legs, st.tz.pts, st.odds);
   // t.ev is exact (pushed legs paid at the smaller teaser); the margin of error comes from the leg samples
   const { se } = M.judge({ w: t.w, p: t.p, l: t.l, n: t.n }, st.odds);

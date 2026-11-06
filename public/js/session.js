@@ -98,7 +98,4 @@ export const fmtOdds = (o) => (o == null ? '—' : o > 0 ? `+${o}` : `${o}`);
 export const fmtDate = (d) => new Date(d + 'T12:00:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: '2-digit' });
 export const fmtDay = (d) => new Date(d + 'T12:00:00').toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
 export const pct = (x, d = 1) => (x == null ? '—' : `${(x * 100).toFixed(d)}%`);
-/** American odds for a win probability. */
-export const fairOdds = (p) => (p == null || p <= 0 || p >= 1 ? null : p >= 0.5 ? -Math.round((100 * p) / (1 - p)) : Math.round((100 * (1 - p)) / p));
-/** Win probability needed to break even at American odds. */
-export const breakEven = (o) => (o < 0 ? -o / (-o + 100) : 100 / (o + 100));
+export { fairOdds, breakEven } from './propmath.js';

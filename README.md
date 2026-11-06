@@ -98,6 +98,18 @@ DEV_PREMIUM=1 npm run dev # preview every Premium feature locally, no Supabase n
 ```
 Requires Node 20+.
 
+## Tests and data checks
+```
+npm test                         # betting math, backtest engine, prop math, premium access control (Node's built-in runner, no installs)
+node scripts/validate-data.mjs   # sanity checks on the built datasets
+```
+- `test/lines.test.mjs`: Bet Checker math: odds conversions, win/push chances and sign conventions, "worth up to" prices, teasers with pushes, and checks on the real `lines.json` (adds up, buying points never hurts, 3 and 7 are the key numbers, numbers with too little history are refused).
+- `test/engine.test.mjs`: which side a strategy bets, grading (spread, moneyline, total, pushes), units and break-even, filters, free vs premium filters, share links, the luck check.
+- `test/propmath.test.mjs`: prop grading, hit rates, fair odds, and the teammate-out splits (injured starter, backup QB, mid-season trade, bit players).
+- `test/access.test.mjs`: runs the real Worker: `/premium-data/*` is always 404; `/api/data` returns 401 signed out, 403 for free or profile-less accounts, 200 only for premium; only the two datasets can be requested; `wrangler.jsonc` routes `/premium-data/*` through the Worker; no page loads premium files directly.
+
+GitHub runs the tests on every pull request and push to main (`.github/workflows/test.yml`). The daily data job runs the data checks and the tests **before** committing: if nflverse sends something broken (missing seasons, fewer games than yesterday, impossible scores or lines, a missing column), the job stops and the site keeps yesterday's data.
+
 ## Files
 ```
 public/                 the website (everything here is served)
@@ -112,6 +124,7 @@ public/                 the website (everything here is served)
   js/presets.js         ready-made strategies (backtester)
   js/week.js            This Week page
   js/props.js           Player Props page
+  js/propmath.js        prop math: grading, hit rates, fair odds, teammate-out splits
   js/lines.js           line math: win/push chances by spread and total, fair prices, teasers
   js/checker.js         bet checker page
   data/lines.json       margin and total histograms by closing number (built by scripts/build-lines.mjs)

@@ -14,14 +14,20 @@ export function loadLines(url = '/data/lines.json') {
   return linesP;
 }
 
-/** The sample for a spread (favourite's points, 0 to 24) or a total. Snaps to the nearest half point. */
+/**
+ * The sample for a spread (favourite's points) or a total. Snaps to the nearest half point. Numbers beyond the
+ * data (spreads of 17+, totals far from normal) come back with `outside: true`: too few games to price them.
+ */
 export function sample(L, market, line) {
   const tbl = L[market];
-  const keys = Object.keys(tbl).map(Number);
+  const keys = Object.keys(tbl).map(Number).sort((a, b) => a - b);
   const v = market === 'spread' ? Math.abs(line) : line;
   const x = Math.min(Math.max(Math.round(v * 2) / 2, keys[0]), keys.at(-1));
-  return { ...tbl[x], line: x };
+  return { ...tbl[x], line: x, outside: Math.round(v * 2) / 2 !== x };
 }
+
+/** Is there enough history at this number to price a bet on it? */
+export const priceable = (L, market, line) => !sample(L, market, line).outside;
 
 /** Chances of win / push / loss for "value > x" (op '>') or "value < x" (op '<') in a sample. */
 export function chances(d, op, x) {

@@ -4,7 +4,9 @@
   "type": "module",
   "scripts": {
     "dev": "node dev-server.js",
-    "data": "node scripts/build-data.mjs && node scripts/build-players.mjs && node scripts/build-seo-pages.mjs",
+    "test": "node --test test/*.test.mjs",
+    "validate": "node scripts/validate-data.mjs",
+    "data": "node scripts/build-data.mjs && node scripts/build-lines.mjs && node scripts/build-players.mjs && node scripts/build-seo-pages.mjs && node scripts/validate-data.mjs",
     "alerts": "node scripts/send-alerts.mjs"
   },
   "engines": {
