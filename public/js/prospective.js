@@ -55,13 +55,18 @@ export function captureNewObservations({ observations = [], predictions, games, 
     if (!quote) continue; // no credible timestamped executable-price proxy: do NOT invent one
     const obs = { g: { ...g, hml: quote.homeOdds, aml: quote.awayOdds }, eligible: !!p.sufficientHistory };
     const selected = selectClosingBet(obs, p.homeWin); // fixed before the season; paper only
-    const ctxTime = isISO(context?.updated) && Date.parse(context.updated) <= now &&
-      now - Date.parse(context.updated) <= 24 * 3600e3 ? context.updated : null;
-    const injuries = ctxTime ? {
+    const fresh = (t) => isISO(t) && Date.parse(t) <= now &&
+      now - Date.parse(t) <= 24 * 3600e3 ? t : null;
+    const sectionTime = (key) => context?.sectionUpdated && Object.hasOwn(context.sectionUpdated, key)
+      ? context.sectionUpdated[key] : context?.updated;
+    const ctxTime = fresh(context?.updated);
+    const injuryTime = fresh(sectionTime('injuries'));
+    const weatherTime = fresh(sectionTime('weather'));
+    const injuries = injuryTime ? {
       home: (context.injuries?.[g.h] || []).filter((x) => Number(x.week) === g.w && ['Out', 'Doubtful', 'Questionable'].includes(x.status)).map((x) => ({ pos: x.pos, status: x.status })),
       away: (context.injuries?.[g.a] || []).filter((x) => Number(x.week) === g.w && ['Out', 'Doubtful', 'Questionable'].includes(x.status)).map((x) => ({ pos: x.pos, status: x.status })),
     } : null;
-    const weather = ctxTime && context.weather?.[g.id] ? {
+    const weather = weatherTime && context.weather?.[g.id] ? {
       roof: context.weather[g.id].roof || null, temp: context.weather[g.id].temp ?? null,
       wind: context.weather[g.id].wind ?? null, rain: context.weather[g.id].rain ?? null,
       validAt: context.weather[g.id].at || null,
@@ -73,7 +78,8 @@ export function captureNewObservations({ observations = [], predictions, games, 
         fingerprint: model?.fingerprint || null, homeProbability: p.homeWin, awayProbability: p.awayWin,
         sufficientHistory: !!p.sufficientHistory },
       quote, // exactly one time-stamped two-way book quote, for privately audited paper settlement
-      context: { acquiredAt: ctxTime, injuries, weather, status: ctxTime ? 'captured-as-of-run' : 'missing-or-stale' },
+      context: { acquiredAt: ctxTime, injuriesAcquiredAt: injuryTime, weatherAcquiredAt: weatherTime,
+        injuries, weather, status: injuryTime || weatherTime ? 'captured-as-of-run' : 'missing-or-stale' },
       paperRule: selected ? {
         side: selected.side, offeredOdds: selected.odds, breakEven: rounded(selected.threshold),
         estimatedEV: rounded(selected.estimatedEV), modelProbability: rounded(selected.chance),
@@ -158,7 +164,8 @@ export function summarizeProspective(observations, nowISO) {
       id: o.id, season: o.season, capturedAt: o.capturedAt, kickoffAt: o.kickoffAt,
       leadHours: o.leadHours, homeProbability: o.model.homeProbability, bookmakerHomeProbability: rounded(o.quote.marketHome),
       referenceSource: o.quote.bookmaker, quotedAt: o.quote.quotedAt,
-      contextRecorded: !!o.context.acquiredAt, weatherRecorded: !!o.context.weather,
+      contextRecorded: !!(o.context.injuriesAcquiredAt || o.context.weatherAcquiredAt),
+      weatherRecorded: !!o.context.weather,
       paperSelected: !!o.paperRule, settled: !!o.settled, tie: o.settled?.tie ?? null,
       modelBrier: o.settled?.modelBrier ?? null, bookmakerBrier: o.settled?.marketBrier ?? null,
       hypotheticalUnits: o.settled?.paperUnits ?? null,
