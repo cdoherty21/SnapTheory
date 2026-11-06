@@ -45,10 +45,15 @@
     </button>
     <div id="account-slot"></div>
   </header>
-  <section class="intro">
-    <p class="hero-eyebrow">Reproducible scorecard • experimental NFL model</p>
-    <h1>Did the model <span class="accent">beat the sportsbook?</span></h1>
-    <p>Real games, locked test seasons, and actual historical closing moneyline payouts. We show losses as prominently as wins.</p>
+  <section class="intro st-research-intro">
+    <div class="st-research-hero-inner">
+      <div><span class="st-hero-label">SNAPTHEORY / PERFORMANCE TRANSPARENCY</span>
+        <h1>THE NUMBERS.<br><span class="accent">THE WHOLE STORY.</span></h1>
+        <p>A beautiful dashboard is not evidence of a profitable model. Explore the real 2024–2025 holdout scores, sportsbook comparisons and the forward-only forecast audit. We publish results even when they lose.</p>
+        <div class="st-research-actions"><a class="btn btn-primary" href="#model-status">See the audited results ↗</a><a class="btn btn-ghost" href="/edges">Explore market prices →</a></div>
+      </div>
+      <div class="st-research-hero-decoration" aria-hidden="true"><span>MODEL</span><strong>LAB</strong><i></i></div>
+    </div>
   </section>
   <main class="page model-page" id="model-page">
     <section class="model-alert" id="model-status" aria-live="polite">
@@ -58,22 +63,22 @@
     <div class="model-stats" id="model-stats"></div>
     <section class="model-grid" aria-label="Model evaluation charts">
       <div class="card">
-        <h2>Prediction quality</h2>
+        <h2>MODEL VS. THE MARKET</h2>
         <p class="muted small">Brier score measures probability error. Lower is better. The bookmaker comparison removes the vig from both sides of the closing moneyline.</p>
         <div id="model-brier"><p class="muted">Loading…</p></div>
       </div>
       <div class="card">
-        <h2>Could it overcome the vig?</h2>
+        <h2>PROFITABILITY AFTER VIG</h2>
         <p class="muted small">A fixed, mechanical bet-selection rule was chosen before testing 2024–2025. Flat one-unit bets; price assumed to be the historical closing line.</p>
         <div id="model-profit"><p class="muted">Loading…</p></div>
       </div>
     </section>
     <section class="card">
-      <h2>Year-by-year, no hiding the bad seasons</h2>
+      <h2>THE SEASON-BY-SEASON SCORECARD</h2>
       <div id="model-seasons"></div>
     </section>
     <section class="card">
-      <h2>Calibration: predicted vs observed</h2>
+      <h2>FORECAST CALIBRATION</h2>
       <p class="muted small">When the model estimates 60–80% home win probability, how often did those teams really win? Very small buckets are noisy.</p>
       <div class="model-calibration" id="model-calibration"></div>
     </section>
@@ -83,11 +88,6 @@
       <div class="model-alert" id="forward-status"><strong>Awaiting forward-test data</strong><p>No prospective evidence yet.</p></div>
       <div id="forward-stats" class="model-stats"></div>
       <div id="forward-recent" class="model-forward-recent"></div>
-    </section>
-    <section class="card" id="injury-audit" aria-labelledby="injury-audit-title">
-      <h2 id="injury-audit-title">Injury-adjusted model · separate experiment</h2>
-      <p class="muted small">To reduce hindsight bias, historical injury entries must have a source update timestamp at least 24 hours before kickoff. nflverse injury files can be revised, so this historical reconstruction is not a true archive of frozen daily reports. Weather is stored in prospective snapshots, not retroactively taken from postgame observations.</p>
-      <div id="injury-status"><p class="muted">Loading timestamped injury research…</p></div>
     </section>
     <section class="model-upcoming">
       <h2>Upcoming games · experimental forecasts</h2>
