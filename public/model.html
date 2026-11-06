@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>SnapTheory NFL Model Lab | Real Backtest vs Sportsbook Odds</title>
+  <meta name="description" content="See our independent NFL win-probability model's real held-out backtest, calibration, sportsbook comparison, vig-adjusted betting ROI, and experimental upcoming forecasts." />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Snap Theory" />
+  <meta property="og:title" content="NFL Model Lab: Honest Results vs Sportsbooks" />
+  <meta property="og:description" content="Is our NFL model any good? Inspect its held-out test and historical betting ROI after vig." />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:site" content="@snaptheoryapp" />
+  <meta name="twitter:image" content="https://snaptheory.app/og.png" />
+  <meta name="theme-color" content="#0b0d10" />
+  <link rel="icon" href="/favicon.ico" />
+  <link rel="manifest" href="/site.webmanifest" />
+  <link rel="canonical" href="https://snaptheory.app/model" />
+  <meta property="og:url" content="https://snaptheory.app/model" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/styles.css" />
+  <meta name="google-adsense-account" content="ca-pub-8456905317672132" />
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8456905317672132" crossorigin="anonymous"></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="logo" href="/"><span class="logo-mark">ST</span>Snap Theory</a>
+    <nav class="nav" id="site-nav" aria-label="Main">
+      <a href="/edges">Edge Finder</a>
+      <a href="/checker">Odds Analyzer</a>
+      <a href="/week">This Week</a>
+      <a href="/props">Props</a>
+      <a href="/backtester">Backtester</a>
+      <a href="/learn">Learn</a>
+      <a href="/pricing" data-premium>Premium</a>
+    </nav>
+    <button type="button" class="search-trigger" data-search-open aria-label="Search players, teams and betting systems">
+      <svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M20 20l-4-4" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
+      <span class="st-label">Search players, teams, systems…</span><kbd>/</kbd>
+    </button>
+    <button type="button" class="menu-toggle" aria-label="Open menu" aria-expanded="false" aria-controls="site-nav">
+      <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+    </button>
+    <div id="account-slot"></div>
+  </header>
+  <section class="intro">
+    <p class="hero-eyebrow">Reproducible scorecard • experimental NFL model</p>
+    <h1>Did the model <span class="accent">beat the sportsbook?</span></h1>
+    <p>Real games, locked test seasons, and actual historical closing moneyline payouts. We show losses as prominently as wins.</p>
+  </section>
+  <main class="page model-page" id="model-page">
+    <section class="model-alert" id="model-status" aria-live="polite">
+      <strong>Evaluating model performance…</strong>
+      <p>Model results loading.</p>
+    </section>
+    <div class="model-stats" id="model-stats"></div>
+    <section class="model-grid" aria-label="Model evaluation charts">
+      <div class="card">
+        <h2>Prediction quality</h2>
+        <p class="muted small">Brier score measures probability error. Lower is better. The bookmaker comparison removes the vig from both sides of the closing moneyline.</p>
+        <div id="model-brier"><p class="muted">Loading…</p></div>
+      </div>
+      <div class="card">
+        <h2>Could it overcome the vig?</h2>
+        <p class="muted small">A fixed, mechanical bet-selection rule was chosen before testing 2024–2025. Flat one-unit bets; price assumed to be the historical closing line.</p>
+        <div id="model-profit"><p class="muted">Loading…</p></div>
+      </div>
+    </section>
+    <section class="card">
+      <h2>Year-by-year, no hiding the bad seasons</h2>
+      <div id="model-seasons"></div>
+    </section>
+    <section class="card">
+      <h2>Calibration: predicted vs observed</h2>
+      <p class="muted small">When the model estimates 60–80% home win probability, how often did those teams really win? Very small buckets are noisy.</p>
+      <div class="model-calibration" id="model-calibration"></div>
+    </section>
+    <section class="model-upcoming">
+      <h2>Upcoming games · experimental forecasts</h2>
+      <p class="muted">The model uses only past team results, home field and rest. It does not yet have validated historical injury or weather adjustments. These are <b>not betting recommendations</b>.</p>
+      <p class="hint" id="model-updated"></p>
+      <div class="model-games" id="model-games"></div>
+    </section>
+    <details class="fold">
+      <summary>Exactly how we tested this model</summary>
+      <div class="fold-body">
+        <p>Train only on 2021–2023 game outcomes. Each game's inputs use scores from earlier completed games only. Predict game winners without sportsbook odds as model inputs. Freeze the model and test on the entire 2024–2025 period, then report 2026 separately.</p>
+        <p>Compare predictions to the de-vigged probabilities from historical closing moneylines. Evaluate Brier score, log loss, winner accuracy, 5 probability buckets, and ROI on a fixed selection rule (at least an 8% estimated expected return and 5 percentage points above the break-even probability; each team must have 4 games played). The bet outcome uses the real historical closing odds, with a flat stake. Ties are excluded from two-way winner evaluations.</p>
+        <p>These results are research, not proof of a tradable edge. Closing odds may differ from prices accessible when placing a bet, and injuries, weather and lineup changes require appropriately timestamped historical data to validate.</p>
+        <p><a href="/data/game-model-report.json">View the machine-readable evaluation</a> · <a href="/data/game-model.json">View experimental forecasts</a></p>
+      </div>
+    </details>
+    <div class="ad-slot ad-wide" hidden></div>
+  </main>
+  <footer class="site-footer">
+    <div class="sf-inner">
+      <div class="sf-brand"><a class="logo" href="/"><span class="logo-mark">ST</span>Snap Theory</a>
+      <p>Independent NFL research, including the results that did not work.</p></div>
+      <nav class="sf-col" aria-label="Tools"><b>Tools</b><a href="/edges">Edge Finder</a><a href="/checker">Odds Analyzer</a><a href="/model">Model Lab</a><a href="/props">Player Props</a></nav>
+      <nav class="sf-col" aria-label="Research"><b>Research</b><a href="/daily-report">Daily report</a><a href="/nfl-key-numbers">NFL key numbers</a><a href="/learn">Learn</a></nav>
+      <nav class="sf-col" aria-label="Company"><b>Company</b><a href="/about">About</a><a href="/contact">Contact</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a></nav>
+    </div>
+    <div class="sf-legal"><p><b>21+.</b> Research only, not picks or a sportsbook. Historical results don't guarantee future returns. Gambling problem? Call <a href="tel:18004264537">1-800-GAMBLER</a>.</p><p>Data: <a href="https://github.com/nflverse" rel="noopener">nflverse</a>. © 2026 Snap Theory.</p></div>
+  </footer>
+  <script type="module" src="/js/model-page.js"></script>
+  <script type="module" src="/js/search.js"></script>
+  <script type="module" src="/js/site.js"></script>
+</body>
+</html>

@@ -21,6 +21,8 @@ jobs:
           node-version: 22
       - run: node scripts/build-data.mjs
       - run: node scripts/build-lines.mjs
+      - name: Independent NFL win-model and evaluation
+        run: npm run model
       - name: Game context (injuries, depth charts, snap counts, weather)
         run: node scripts/build-context.mjs
       # Free odds feed: skips itself until the ODDS_API_KEY secret is added (Settings > Secrets and variables > Actions)
