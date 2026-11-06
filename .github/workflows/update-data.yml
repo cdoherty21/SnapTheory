@@ -23,6 +23,10 @@ jobs:
       - run: node scripts/build-lines.mjs
       - name: Independent NFL win-model and evaluation
         run: npm run model
+      - name: Historical injury reports (timestamp-limited reconstruction)
+        run: npm run history:injuries
+      - name: Experimental injury model evaluation
+        run: npm run model:injuries
       - name: Game context (injuries, depth charts, snap counts, weather)
         run: node scripts/build-context.mjs
       # Free odds feed: skips itself until the ODDS_API_KEY secret is added (Settings > Secrets and variables > Actions)
@@ -34,6 +38,8 @@ jobs:
         run: node scripts/fetch-kalshi.mjs
       - run: node scripts/build-players.mjs
       - run: node scripts/build-seo-pages.mjs
+      - name: Freeze timestamped pregame model and sportsbook quote for later paper grading
+        run: npm run track
       - name: Edge Finder (projections, backtest, edges)
         run: node scripts/build-edges.mjs
       # Nothing is committed unless the new data passes its sanity checks and every test passes.
