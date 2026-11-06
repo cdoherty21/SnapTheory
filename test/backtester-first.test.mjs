@@ -75,3 +75,22 @@ test('backtester, bookmaker picker and Market Watch are actual live-data pages',
   assert.match(read('scripts/build-edges.mjs'),/res\.bookChoices\.push/);
   assert.match(read('public/js/book-picker.js'),/bookChoices/);
 });
+
+test('Odds Analyzer shows three glanceable values and keeps detailed form collapsed',()=>{
+  const html=read('public/checker.html'), controller=read('public/js/book-picker.js');
+  for(const id of ['bp-price','bp-historical','bp-break-even','bp-past-bar','bp-evidence']){
+    assert.match(html,new RegExp('id="'+id+'"'));
+    assert.ok(controller.includes("'"+id+"'"),id);
+  }
+  assert.match(html,/class="bp-detailed"/);
+  assert.match(controller,/M\.betChances/);
+  assert.match(controller,/M\.needed/);
+  assert.match(read('public/css/styles.css'),/\.bp-preview-grid/);
+});
+
+test('Backtester combined team filter stays available for favorite and underdog scenarios',()=>{
+  const script=read('public/js/backtest-simple.js');
+  assert.match(script,/bt-team-field'\)\.hidden=false/);
+  const rules=read('public/js/engine.js');
+  assert.match(rules,/c\.side === 'team'/);
+});
