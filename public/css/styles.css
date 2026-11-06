@@ -933,3 +933,16 @@ html.menu-open { overflow: hidden; }
   .model-stat { padding:.85rem; }
   .model-page .card { padding:1rem; }
 }
+
+
+/* ---------- Real prospective model evidence ---------- */
+#prospective-audit, #injury-audit { display:flex; flex-direction:column; gap:.85rem; }
+#prospective-audit .model-stats, #injury-audit .model-stats { margin:.15rem 0 .25rem; }
+.model-forward-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.85rem; margin-top:.75rem; }
+.model-forward-recent h3 { margin:.4rem 0 .7rem; }
+.model-forward-card { border:1px solid var(--line); border-radius:13px; background:var(--panel-2); padding:.9rem; }
+.model-forward-card .ec-track { margin:.22rem 0 .65rem; }
+.model-forward-card small { color:var(--muted); display:block; margin-top:.55rem; font-size:.74rem; line-height:1.5; }
+#forward-status.model-alert { margin-bottom:.1rem; }
+@media (max-width:930px) { .model-forward-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+@media (max-width:660px) { .model-forward-grid { grid-template-columns:1fr; } }
