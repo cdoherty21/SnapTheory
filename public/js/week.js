@@ -77,7 +77,7 @@ function renderTeasers(games) {
   const open = games.filter((g) => g.hs == null);
   const legs = teaserLegs(open.length ? open : games);
   const good = legs.filter((l) => l.c.w >= TEASE_NEED);
-  const linkFor = (ls) => `/#m=teaser&pts=6&legs=${ls.map((l) => `${l.side}:${l.main}`).join(',')}&o=${M.TEASER_ODDS[6][ls.length]}`;
+  const linkFor = (ls) => `/checker#m=teaser&pts=6&legs=${ls.map((l) => `${l.side}:${l.main}`).join(',')}&o=${M.TEASER_ODDS[6][ls.length]}`;
   const row = (l) => `<tr><td><b>${esc(l.team)} ${l.side === 'over' || l.side === 'under' ? l.from : l.from}</b> <span class="muted small">${esc(l.g.a)} @ ${esc(l.g.h)}</span></td><td class="mono">${l.side === 'over' ? 'o' : l.side === 'under' ? 'u' : ''}${l.side === 'over' || l.side === 'under' ? l.c.line : M.signed(l.c.line)}</td><td class="mono ${l.c.w >= TEASE_NEED ? 'pos' : ''}">${P(l.c.w, 1)}</td><td class="muted small">${l.c.n} games</td></tr>`;
   const none = !legs.length;
   $('#teaser-sub').textContent = none ? '' : `${good.length} of ${legs.length} possible legs have historically won often enough`;
@@ -108,7 +108,7 @@ function card(g) {
       <td class="mono">${fmtOdds(home ? g.hml : g.aml)}</td>
       <td class="mono muted">${check.fair[home ? 'h' : 'a'] ?? '—'}</td>
     </tr>`;
-  const ckLink = g.sl == null ? '' : `/#m=spread&main=${Math.abs(g.sl)}&side=${g.sl >= 0 ? 'dog' : 'fav'}&line=${M.signed(g.sl).replace('PK', '0')}&o=${g.aso ?? -110}`;
+  const ckLink = g.sl == null ? '' : `/checker#m=spread&main=${Math.abs(g.sl)}&side=${g.sl >= 0 ? 'dog' : 'fav'}&line=${M.signed(g.sl).replace('PK', '0')}&o=${g.aso ?? -110}`;
   return `
     <section class="card game">
       <div class="card-head">
