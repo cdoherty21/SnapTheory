@@ -9,6 +9,7 @@ import fs from 'node:fs';
 
 const FROM = 2015;
 const MIN_GAMES = 250;
+const MIN_KEEP = 100; // numbers with fewer games than this (very big spreads, extreme totals) are left out: too few to price
 const src = JSON.parse(fs.readFileSync(new URL('../public/premium-data/nfl-full.json', import.meta.url)));
 const games = src.rows.map((r) => Object.fromEntries(src.fields.map((f, i) => [f, r[i]]))).filter((g) => g.hs != null && g.s >= FROM);
 
@@ -36,7 +37,7 @@ function table(pairs, from, to) {
     const min = Math.min(...vals), max = Math.max(...vals);
     const h = new Array(max - min + 1).fill(0);
     for (const v of vals) h[v - min]++;
-    out[x] = { n: set.length, lo: x - w, hi: x + w, min, h };
+    if (set.length >= MIN_KEEP) out[x] = { n: set.length, lo: x - w, hi: x + w, min, h };
   }
   return out;
 }

@@ -1,6 +1,7 @@
 // Player prop research: hit rates, game logs, matchup ranks, teammate-absence splits, and situation splits (premium).
 import { getConfig, initAds, $, $$, esc, toast } from './core.js';
-import { initSession, renderAccountMenu, loadGames, loadPlayers, localToday, fmtDate, fmtDay, pct, fairOdds, breakEven, fmtOdds } from './session.js';
+import { initSession, renderAccountMenu, loadGames, loadPlayers, localToday, fmtDate, fmtDay, pct, fmtOdds } from './session.js';
+import { fairOdds, breakEven, gradeProp, summarizeValues, teammateSplits, median } from './propmath.js';
 
 // ---------- Stats people bet ----------
 const STATS = [
@@ -279,22 +280,8 @@ function applyWindow(rows, w = S.window) {
   return rows.slice(-Number(w));
 }
 
-function grade(v, line = S.line, side = S.side) {
-  if (line == null) return null;
-  if (v === line) return 'P';
-  return (v > line) === (side === 'over') ? 'W' : 'L';
-}
-
-function summarize(rows, st = STAT[S.stat], line = S.line, side = S.side) {
-  const vals = rows.map(st.f);
-  let w = 0, l = 0, p = 0;
-  for (const v of vals) { const g = grade(v, line, side); if (g === 'W') w++; else if (g === 'L') l++; else if (g === 'P') p++; }
-  return { n: rows.length, w, l, p, rate: w + l ? w / (w + l) : null, avg: vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : null, med: vals.length ? median(vals) : null };
-}
-function median(a) {
-  const s = [...a].sort((x, y) => x - y), m = s.length >> 1;
-  return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
-}
+const grade = (v, line = S.line, side = S.side) => gradeProp(v, line, side);
+const summarize = (rows, st = STAT[S.stat], line = S.line, side = S.side) => summarizeValues(rows.map(st.f), line, side);
 
 // ======================= Render =======================
 function update(controls = true) {
@@ -365,34 +352,10 @@ function renderPlayer() {
  */
 function teammateImpact(st) {
   const mine = (S.byPlayer.get(S.pid) || []).filter(seasonOk);
-  const seen = new Map();
-  for (const r of mine) for (const o of S.byGame.get(r.g) || []) if (o.p !== S.pid && o.tm === r.tm) seen.set(o.p, (seen.get(o.p) || 0) + 1);
-  const out = [];
-  for (const [mid, together] of seen) {
-    if (together < 3) continue;
-    const mate = S.data.players.get(mid);
-    const rows = S.byPlayer.get(mid) || [];
-    const spans = new Map(); // "season|team" -> [first week, last week] (whole season if he never switched teams)
-    for (const y of new Set(rows.map((x) => x.s))) {
-      const inYear = rows.filter((x) => x.s === y);
-      for (const tm of new Set(inYear.map((x) => x.tm))) {
-        const ws = inYear.filter((x) => x.tm === tm).map((x) => x.w);
-        spans.set(`${y}|${tm}`, new Set(inYear.map((x) => x.tm)).size > 1 ? [Math.min(...ws), Math.max(...ws)] : [0, 99]);
-      }
-    }
-    const withMate = rows.filter((x) => mine.some((r) => r.g === x.g));
-    if (!withMate.length || withMate.reduce((a, x) => a + x.fp, 0) / withMate.length < 8) continue; // regulars only
-    const played = new Set(rows.map((x) => x.g));
-    const w = [], wo = [];
-    for (const r of mine) {
-      const span = spans.get(`${r.s}|${r.tm}`);
-      if (!span || r.w < span[0] || r.w > span[1]) continue; // not on his team then
-      (played.has(r.g) ? w : wo).push(r);
-    }
-    // he must normally play when available: a backup QB who only plays when the starter is hurt isn't "out" the rest of the time
-    if (wo.length >= 2 && w.length >= 3 && w.length / (w.length + wo.length) >= 0.6) out.push({ mate, w: summarize(w, st), wo: summarize(wo, st) });
-  }
-  return out.sort((a, b) => Math.abs(b.wo.avg - b.w.avg) * Math.sqrt(b.wo.n) - Math.abs(a.wo.avg - a.w.avg) * Math.sqrt(a.wo.n)).slice(0, 6);
+  return teammateSplits(S.pid, mine, S.byGame, S.byPlayer)
+    .map((x) => ({ mate: S.data.players.get(x.id), w: summarize(x.with, st), wo: summarize(x.without, st) }))
+    .sort((a, b) => Math.abs(b.wo.avg - b.w.avg) * Math.sqrt(b.wo.n) - Math.abs(a.wo.avg - a.w.avg) * Math.sqrt(a.wo.n))
+    .slice(0, 6);
 }
 
 function renderMates(st) {

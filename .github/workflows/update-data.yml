@@ -19,6 +19,12 @@ jobs:
       - run: node scripts/build-lines.mjs
       - run: node scripts/build-players.mjs
       - run: node scripts/build-seo-pages.mjs
+      # Nothing is committed unless the new data passes its sanity checks and every test passes.
+      # If nflverse sends something broken, the job stops here and the site keeps yesterday's data.
+      - name: Check the new data
+        run: node scripts/validate-data.mjs
+      - name: Run tests
+        run: npm test
       - name: Commit if changed
         run: |
           git config user.name "data-bot"

@@ -55,7 +55,7 @@ function render() {
 function teaserLegs(games) {
   const legs = [];
   for (const g of games) {
-    if (g.sl != null && g.sl !== 0) {
+    if (g.sl != null && g.sl !== 0 && M.priceable(S.L, 'spread', g.sl)) {
       const favHome = g.sl > 0, main = Math.abs(g.sl);
       const fav = favHome ? g.h : g.a, dog = favHome ? g.a : g.h;
       for (const side of ['fav', 'dog']) {
@@ -63,7 +63,7 @@ function teaserLegs(games) {
         legs.push({ g, side, main, c, team: side === 'fav' ? fav : dog, from: side === 'fav' ? `−${main}` : `+${main}` });
       }
     }
-    if (g.tl != null) {
+    if (g.tl != null && M.priceable(S.L, 'total', g.tl)) {
       for (const side of ['over', 'under']) {
         const c = M.teaserLeg(S.L, { side, main: g.tl }, 6);
         legs.push({ g, side, main: g.tl, c, team: side === 'over' ? 'Over' : 'Under', from: `${g.tl}` });
@@ -100,7 +100,7 @@ function card(g) {
     const tot = g.tl == null ? '' : g.hs + g.as === g.tl ? 'total pushed' : g.hs + g.as > g.tl ? 'over hit' : 'under hit';
     result = `<p class="game-result"><b class="mono">${g.as}–${g.hs}</b> <span class="muted">${[ats, tot].filter(Boolean).join(' · ')}</span></p>`;
   }
-  const check = g.sl != null ? lineCheck(g) : { fair: {}, notes: [`<li class="muted">Lines aren’t posted for this game yet.</li>`] };
+  const check = g.sl != null && M.priceable(S.L, 'spread', g.sl) ? lineCheck(g) : g.sl != null ? { fair: {}, notes: [`<li class="muted">Too few games have closed at a spread this big to price it honestly.</li>`] } : { fair: {}, notes: [`<li class="muted">Lines aren’t posted for this game yet.</li>`] };
   const row = (team, home) => `
     <tr>
       <td><a class="team-link" href="${teamUrl(team) || '/nfl-teams'}" title="${esc(TEAMS[franchise(team)] || team)} betting record"><b class="team">${esc(team)}</b></a> <span class="muted small">${rec(team)}</span>${done ? ` <b class="mono score">${home ? g.hs : g.as}</b>` : ''}</td>
@@ -172,7 +172,7 @@ function lineCheck(g) {
   if (g.sl !== 0) notes.push(`<li${best.c.w >= TEASE_NEED ? '' : ' class="muted"'}><b>Teaser:</b> ${esc(best.team)} teased 6 points to ${M.signed(best.c.line)} has won ${P(best.c.w, 1)} at this number${best.c.w >= TEASE_NEED ? `, <span class="pos">above the ${P(TEASE_NEED, 1)} a −120 teaser needs</span>` : `, below the ${P(TEASE_NEED, 1)} a −120 teaser needs`}.</li>`);
 
   // 4. the total
-  if (g.tl != null) {
+  if (g.tl != null && M.priceable(L, 'total', g.tl)) {
     const o = M.betChances(L, { market: 'total', main: g.tl, side: 'over', line: g.tl });
     const land = Number.isInteger(g.tl) ? o.p : 0;
     notes.push(`<li class="muted">Total ${g.tl}: overs at this number won ${P(o.w / (o.w + o.l || 1), 1)} of non-pushes${land ? `, and ${P(land, 1)} landed exactly on ${g.tl}` : ''}. No total is a key number the way 3 and 7 are on spreads.</li>`);
