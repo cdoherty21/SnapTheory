@@ -7,7 +7,7 @@ permissions:
   contents: read
 jobs:
   diagnose:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -23,7 +23,13 @@ jobs:
         run: |
           npm install --no-save playwright@1.56.1
           npx playwright install chromium
-      - name: Test mobile runtime and clicks
+      - name: Test actual local mobile rendering and click behavior
+        run: |
+          npm run dev > /tmp/snaptheory-dev.log 2>&1 &
+          for i in {1..15}; do curl -s -f http://localhost:3000/edges -o /dev/null && break; sleep 1; done
+          TEST_URL=http://localhost:3000/edges node scripts/diagnose-market-watch.mjs
+      - name: Test production mobile rendering and click behavior
+        continue-on-error: true
         run: node scripts/diagnose-market-watch.mjs
       - name: Capture screenshot
         if: always()
