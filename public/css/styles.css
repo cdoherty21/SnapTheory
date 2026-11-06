@@ -784,3 +784,17 @@ html.menu-open { overflow: hidden; }
 .games { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
 @media (max-width: 900px) { .games { grid-template-columns: 1fr; } }
 .up-more { margin-top: 0.5rem; color: var(--accent); }
+
+/* Odds analyzer reference-market comparison */
+.market-ref-field { display:flex; flex-direction:column; gap:.55rem; padding:.85rem; border:1px solid var(--line); border-radius:12px; background:var(--panel); }
+.market-ref-field[hidden] { display:none; }
+.ck-market-card { padding:1rem; border:1px solid var(--line); border-radius:12px; background:var(--panel); display:flex; flex-direction:column; gap:.65rem; }
+.ck-market-card > b, .ck-market-head b { font:800 1.3rem var(--display); text-transform:uppercase; }
+.ck-market-card p { margin:0; color:var(--muted); font-size:.9rem; }
+.ck-market-head { display:flex; flex-direction:column; gap:.15rem; }
+.ck-market-head span { color:var(--accent); font-size:.88rem; font-weight:600; }
+.ck-market-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.75rem; }
+.ck-market-grid > div { display:flex; flex-direction:column; gap:.2rem; padding:.7rem; border-radius:9px; background:var(--panel-2); }
+.ck-market-grid small { color:var(--muted); font-size:.75rem; }
+.ck-market-grid strong { font:700 1.1rem var(--mono); }
+@media (min-width:620px) { .ck-market-grid { grid-template-columns:repeat(4,minmax(0,1fr)); } }
