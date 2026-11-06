@@ -13,7 +13,7 @@ const evAt = (o, p) => p * (o < 0 ? 100 / -o : o / 100) - (1 - p);
 /** Current Kalshi NFL events (winner + ladders), keyed "AWAY@HOME|YYYY-MM-DD". Throws if Kalshi can't be reached. */
 export async function fetchLive() {
   const entries = await Promise.all(Object.entries(SERIES).map(async ([k, s]) => {
-    const r = await fetch(`/api/kalshi?series=${s}`);
+    const r = await fetch(`/api/kalshi?series=${s}`, { cache: 'no-store' });
     if (!r.ok) throw new Error(`kalshi ${r.status}`);
     return [k, (await r.json()).markets || []];
   }));

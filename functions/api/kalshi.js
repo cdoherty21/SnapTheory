@@ -16,9 +16,12 @@ export async function onRequestGet({ request }) {
   if (!LIVE_SERIES.includes(series)) return json({ error: 'Unknown series' }, 400);
   const cache = typeof caches !== 'undefined' ? caches.default : null;
   const key = new Request(`https://snaptheory.app/__kalshi-cache/${series}`);
+  // Browsers must never keep their own copy (Cloudflare's zone "browser cache TTL" would otherwise stretch
+  // max-age=30 into hours); freshness is controlled by our own 30-second edge cache only.
+  const toClient = (body, state) => new Response(body, { headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Snap-Cache': state } });
   try {
     const hit = cache && (await cache.match(key));
-    if (hit) return hit;
+    if (hit) return toClient(hit.body, 'HIT');
   } catch {}
   let r;
   try {
@@ -27,7 +30,7 @@ export async function onRequestGet({ request }) {
     return json({ error: 'Kalshi unreachable' }, 502, { 'Cache-Control': 'no-store' });
   }
   if (!r.ok) return json({ error: `Kalshi ${r.status}` }, 502, { 'Cache-Control': 'no-store' });
-  const res = new Response(r.body, { headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': `public, max-age=${TTL}` } });
-  if (cache) { try { await cache.put(key, res.clone()); } catch {} }
-  return res;
+  const stored = new Response(r.body, { headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': `public, max-age=${TTL}` } });
+  if (cache) { try { await cache.put(key, stored.clone()); } catch {} }
+  return toClient(stored.body, 'MISS');
 }
