@@ -247,11 +247,9 @@ function render(res) {
   const cls = (x) => (x > 0 ? 'pos' : x < 0 ? 'neg' : '');
   const tiles = [
     ['Record', `${s.w}-${s.l}-${s.p}`, `${s.bets.toLocaleString()} bets`],
-    ['Win rate', pct(s.winPct), s.breakEven != null ? `need ${pct(s.breakEven)} to break even` : ''],
-    ['Units', signed(s.units), 'profit, 1 unit risked per bet', cls(s.units)],
-    ['ROI', s.roi == null ? '—' : (s.roi > 0 ? '+' : '') + pct(s.roi), 'per unit risked', cls(s.roi)],
-    ['Luck check', s.pValue == null ? '—' : s.pValue < 0.001 ? '<0.1%' : s.pValue > 0.999 ? '>99.9%' : pct(s.pValue), 'chance a no-edge system does this well'],
-    ['Max drawdown', s.maxDrawdown ? `−${s.maxDrawdown.toFixed(1)}u` : '0u', `worst losing streak: ${s.worstStreak}`],
+    ['Win rate', pct(s.winPct), s.breakEven != null ? `needed ${pct(s.breakEven)} to break even` : ''],
+    ['Profit', `${signed(s.units, 1)}u`, s.roi == null ? 'betting 1 unit each time' : `${s.roi > 0 ? '+' : ''}${pct(s.roi)} per bet · worst dip −${(s.maxDrawdown || 0).toFixed(1)}u`, cls(s.units)],
+    ['Luck check', s.pValue == null ? '—' : s.pValue < 0.001 ? '<0.1%' : s.pValue > 0.999 ? '>99.9%' : pct(s.pValue), 'chance pure luck does this well'],
   ];
   if (s.bankroll) {
     const b = s.bankroll;
@@ -266,9 +264,12 @@ function render(res) {
   // upcoming
   const upcoming = res.upcoming.filter((u) => u.g.d >= localToday());
   $('#upcoming-card').hidden = !upcoming.length;
+  const UP = 8;
   $('#upcoming').innerHTML = upcoming
+    .slice(0, state.allUpcoming ? upcoming.length : UP)
     .map((u) => `<div class="up-row"><span class="muted small mono">${fmtDate(u.g.d)}</span><span>${esc(u.g.a)} @ ${esc(u.g.h)}</span><b>${esc(u.label)}</b><span class="mono muted">${fmtOdds(u.odds)}</span></div>`)
-    .join('');
+    .join('') + (upcoming.length > UP ? `<button type="button" class="link-btn up-more" id="up-more">${state.allUpcoming ? 'Show fewer' : `Show all ${upcoming.length}`}</button>` : '');
+  $('#up-more')?.addEventListener('click', () => { state.allUpcoming = !state.allUpcoming; render(state.res); });
 
   // season table
   const row = (key, x) => `<tr><td>${esc(key)}</td><td class="mono">${x.w}-${x.l}-${x.p}</td><td class="mono">${pct(x.winPct)}</td><td class="mono ${cls(x.units)}">${signed(x.units)}</td><td class="mono ${cls(x.roi)}">${x.roi == null ? '—' : (x.roi > 0 ? '+' : '') + pct(x.roi)}</td></tr>`;

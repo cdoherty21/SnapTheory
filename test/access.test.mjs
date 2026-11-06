@@ -9,7 +9,7 @@ import worker from '../src/worker.js';
 
 const SUPABASE = 'https://supabase.test';
 const USERS = { 'token-premium': { id: 'u1', plan: 'premium' }, 'token-free': { id: 'u2', plan: 'free' }, 'token-noprofile': { id: 'u3', plan: null } };
-let assetCalls, realFetch;
+let assetCalls, realFetch, kalshiCalls = [];
 
 function env(overrides = {}) {
   return {
@@ -25,6 +25,7 @@ beforeEach(() => {
   realFetch = globalThis.fetch;
   globalThis.fetch = async (url, init = {}) => {
     const u = new URL(url);
+    if (u.host === 'api.elections.kalshi.com') { kalshiCalls.push(u.searchParams.get('series_ticker')); return Response.json({ markets: [{ ticker: 'KXNFLGAME-26NOV08ARISEA-SEA' }] }); }
     assert.equal(u.origin, SUPABASE, `unexpected request to ${u.origin}`);
     const token = (init.headers?.Authorization || '').replace('Bearer ', '');
     const user = USERS[token];
@@ -117,4 +118,17 @@ test('no page loads premium files directly', () => {
     const src = fs.readFileSync(new URL(f, dir), 'utf8');
     assert.ok(!/['"`]\/?premium-data\//.test(src), `${f} references /premium-data/ directly`);
   }
+});
+
+test('/api/kalshi relays only the three live NFL series, cached', async () => {
+  kalshiCalls = [];
+  for (const bad of ['', 'KXNFLPASSYDS', 'KXHIGHNY', '../markets']) assert.equal((await get(`/api/kalshi?series=${encodeURIComponent(bad)}`)).status, 400, bad);
+  assert.deepEqual(kalshiCalls, []);
+  const r = await get('/api/kalshi?series=KXNFLGAME');
+  assert.equal(r.status, 200);
+  assert.match(r.headers.get('Cache-Control'), /max-age=30/);
+  assert.equal(r.headers.get('Access-Control-Allow-Origin'), null); // our pages only
+  assert.equal((await r.json()).markets.length, 1);
+  assert.deepEqual(kalshiCalls, ['KXNFLGAME']);
+  assert.equal((await get('/api/kalshi?series=KXNFLGAME', { method: 'POST' })).status, 405);
 });

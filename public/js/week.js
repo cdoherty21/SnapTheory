@@ -81,11 +81,16 @@ function renderTeasers(games) {
   const row = (l) => `<tr><td><b>${esc(l.team)} ${l.side === 'over' || l.side === 'under' ? l.from : l.from}</b> <span class="muted small">${esc(l.g.a)} @ ${esc(l.g.h)}</span></td><td class="mono">${l.side === 'over' ? 'o' : l.side === 'under' ? 'u' : ''}${l.side === 'over' || l.side === 'under' ? l.c.line : M.signed(l.c.line)}</td><td class="mono ${l.c.w >= TEASE_NEED ? 'pos' : ''}">${P(l.c.w, 1)}</td><td class="muted small">${l.c.n} games</td></tr>`;
   const none = !legs.length;
   $('#teaser-sub').textContent = none ? '' : `${good.length} of ${legs.length} possible legs have historically won often enough`;
+  const table = (ls) => `<div class="table-wrap"><table class="tbl"><thead><tr><th>Leg</th><th>Teased to</th><th>Has won</th><th>Sample</th></tr></thead><tbody>${ls.map(row).join('')}</tbody></table></div>`;
+  const misses = legs.filter((l) => l.c.w < TEASE_NEED).slice(0, 4);
   $('#teasers').innerHTML = none
-    ? `<p class="muted small">No lines posted for this week yet.</p>`
-    : `<p class="small muted">A 2-team, 6-point teaser at −120 needs each leg to win <b>${P(TEASE_NEED, 1)}</b> of the time. These are this week's legs that have done that at their number since ${S.L.from}, plus the closest misses. It's a price check, not a pick: it says nothing about injuries or matchups.</p>
-      <div class="table-wrap"><table class="tbl"><thead><tr><th>Leg</th><th>Teased to</th><th>Won</th><th>Sample</th></tr></thead><tbody>${(good.length ? good : []).concat(legs.filter((l) => l.c.w < TEASE_NEED).slice(0, good.length ? 2 : 4)).map(row).join('')}</tbody></table></div>
-      ${good.length >= 2 ? `<a class="btn btn-ghost btn-sm" href="${linkFor(good.slice(0, 2))}">Check the top two as a teaser →</a>` : ''}`;
+    ? `<p class="muted">No lines posted for this week yet.</p>`
+    : `${good.length ? table(good) : `<p class="muted">No leg this week has won often enough (${P(TEASE_NEED, 1)} for a −120 teaser). Skipping teasers is the right call.</p>`}
+      ${good.length >= 2 ? `<a class="btn btn-ghost btn-sm" href="${linkFor(good.slice(0, 2))}">Check the top two as a teaser →</a>` : ''}
+      <details class="more-line"><summary>${good.length ? 'Closest misses and how this works' : 'Closest misses'}</summary>
+        <p class="small muted">A 2-team, 6-point teaser at −120 needs each leg to win ${P(TEASE_NEED, 1)} of the time. "Has won" counts every NFL game since ${S.L.from} at the same number. It's a price check, not a pick: it knows nothing about injuries or matchups.</p>
+        ${table(misses)}
+      </details>`;
 }
 
 // ---------------------------------------------------------------- game cards
@@ -100,13 +105,12 @@ function card(g) {
     const tot = g.tl == null ? '' : g.hs + g.as === g.tl ? 'total pushed' : g.hs + g.as > g.tl ? 'over hit' : 'under hit';
     result = `<p class="game-result"><b class="mono">${g.as}–${g.hs}</b> <span class="muted">${[ats, tot].filter(Boolean).join(' · ')}</span></p>`;
   }
-  const check = g.sl != null && M.priceable(S.L, 'spread', g.sl) ? lineCheck(g) : g.sl != null ? { fair: {}, notes: [`<li class="muted">Too few games have closed at a spread this big to price it honestly.</li>`] } : { fair: {}, notes: [`<li class="muted">Lines aren’t posted for this game yet.</li>`] };
+  const check = g.sl != null && M.priceable(S.L, 'spread', g.sl) ? lineCheck(g) : g.sl != null ? { fair: {}, notes: [{ top: true, html: `<li class="muted">Too few games have closed at a spread this big to price it honestly.</li>` }] } : { fair: {}, notes: [{ top: true, html: `<li class="muted">Lines aren’t posted for this game yet.</li>` }] };
   const row = (team, home) => `
     <tr>
       <td><a class="team-link" href="${teamUrl(team) || '/nfl-teams'}" title="${esc(TEAMS[franchise(team)] || team)} betting record"><b class="team">${esc(team)}</b></a> <span class="muted small">${rec(team)}</span>${done ? ` <b class="mono score">${home ? g.hs : g.as}</b>` : ''}</td>
       <td class="mono">${spreadTxt(home)} <span class="muted small">${g.sl == null ? '' : fmtOdds(home ? g.hso : g.aso)}</span></td>
       <td class="mono">${fmtOdds(home ? g.hml : g.aml)}</td>
-      <td class="mono muted">${check.fair[home ? 'h' : 'a'] ?? '—'}</td>
     </tr>`;
   const ckLink = g.sl == null ? '' : `/checker#m=spread&main=${Math.abs(g.sl)}&side=${g.sl >= 0 ? 'dog' : 'fav'}&line=${M.signed(g.sl).replace('PK', '0')}&o=${g.aso ?? -110}`;
   return `
@@ -118,11 +122,12 @@ function card(g) {
       ${result}
       <div class="table-wrap">
         <table class="tbl game-tbl">
-          <thead><tr><th>Team</th><th>Spread</th><th>Moneyline</th><th title="The moneyline the spread implies, from how games at this spread finished">Fair ML</th></tr></thead>
+          <thead><tr><th>Team</th><th>Spread</th><th>Moneyline</th></tr></thead>
           <tbody>${row(g.a, false)}${row(g.h, true)}</tbody>
         </table>
       </div>
-      <ul class="line-notes">${check.notes.join('')}</ul>
+      ${check.notes.filter((n) => n.top).length ? `<ul class="line-notes">${check.notes.filter((n) => n.top).map((n) => n.html).join('')}</ul>` : '<p class="muted line-quiet">Nothing stands out on this line.</p>'}
+      ${check.notes.some((n) => !n.top) ? `<details class="more-line"><summary>More on this line</summary><ul class="line-notes">${check.notes.filter((n) => !n.top).map((n) => n.html).join('')}</ul></details>` : ''}
       <div class="game-foot">
         <span class="game-links small">${ckLink ? `<a href="${ckLink}">Check a bet on this game</a> · ` : ''}<a href="/props">Player props</a></span>
       </div>
@@ -147,7 +152,7 @@ function lineCheck(g) {
       const better = ef >= ed ? [fav, fml, ef] : [dog, dml, ed];
       ml += ` At the posted prices, the ${esc(better[0])} moneyline (${fmtOdds(better[1])}) is the closer of the two to fair (${money(better[2])} per $100${Math.abs(better[2]) < 0.03 ? ', about even' : ''}).`;
     }
-    notes.push(`<li>${ml}</li>`);
+    notes.push({ top: false, html: `<li>${ml}</li>` });
   }
 
   // 2. key numbers: what half a point is worth on each side
@@ -160,22 +165,22 @@ function lineCheck(g) {
   });
   const push = Number.isInteger(main) && main > 0 ? M.landsOn(M.sample(L, 'spread', main), main) : 0;
   const nearKey = [3, 7].find((k) => Math.abs(main - k) === 0.5);
-  if (push >= 0.05) notes.push(`<li><b>On a key number.</b> ${P(push, 1)} of games with a ${main}-point spread landed exactly on ${main} (a push). Buying a half point is worth up to <b>${fmtOdds(half[0].worth)}</b> for ${esc(fav)} ${M.signed(half[0].buyLine)} and <b>${fmtOdds(half[1].worth)}</b> for ${esc(dog)} ${M.signed(half[1].buyLine)}.</li>`);
+  if (push >= 0.05) notes.push({ top: true, html: `<li><b>On a key number.</b> ${P(push, 1)} of games with a ${main}-point spread landed exactly on ${main} (a push). Buying a half point is worth up to <b>${fmtOdds(half[0].worth)}</b> for ${esc(fav)} ${M.signed(half[0].buyLine)} and <b>${fmtOdds(half[1].worth)}</b> for ${esc(dog)} ${M.signed(half[1].buyLine)}.</li>` });
   else if (nearKey) {
     const side = main > nearKey ? half[0] : half[1]; // the side whose half point moves onto the key number
-    notes.push(`<li><b>Half a point off ${nearKey}.</b> Buying ${esc(side.team)} to ${M.signed(side.buyLine)} is worth up to <b>${fmtOdds(side.worth)}</b>; a book charging less than that is giving you value.</li>`);
-  } else notes.push(`<li class="muted">Not near 3 or 7, so a half point here is worth little (up to ${fmtOdds(half[1].worth)} for ${esc(dog)} ${M.signed(half[1].buyLine)}). Don't pay much to buy points.</li>`);
+    notes.push({ top: true, html: `<li><b>Half a point off ${nearKey}.</b> Buying ${esc(side.team)} to ${M.signed(side.buyLine)} is worth up to <b>${fmtOdds(side.worth)}</b>; a book charging less than that is giving you value.</li>` });
+  } else notes.push({ top: false, html: `<li class="muted">Not near 3 or 7, so a half point here is worth little (up to ${fmtOdds(half[1].worth)} for ${esc(dog)} ${M.signed(half[1].buyLine)}). Don't pay much to buy points.</li>` });
 
   // 3. teaser legs
   const tl = ['fav', 'dog'].map((side) => ({ side, team: side === 'fav' ? fav : dog, c: M.teaserLeg(L, { side, main }, 6) }));
   const best = tl.sort((a, b) => b.c.w - a.c.w)[0];
-  if (g.sl !== 0) notes.push(`<li${best.c.w >= TEASE_NEED ? '' : ' class="muted"'}><b>Teaser:</b> ${esc(best.team)} teased 6 points to ${M.signed(best.c.line)} has won ${P(best.c.w, 1)} at this number${best.c.w >= TEASE_NEED ? `, <span class="pos">above the ${P(TEASE_NEED, 1)} a −120 teaser needs</span>` : `, below the ${P(TEASE_NEED, 1)} a −120 teaser needs`}.</li>`);
+  if (g.sl !== 0) notes.push({ top: best.c.w >= TEASE_NEED, html: `<li${best.c.w >= TEASE_NEED ? '' : ' class="muted"'}><b>Teaser:</b> ${esc(best.team)} teased 6 points to ${M.signed(best.c.line)} has won ${P(best.c.w, 1)} at this number${best.c.w >= TEASE_NEED ? `, <span class="pos">above the ${P(TEASE_NEED, 1)} a −120 teaser needs</span>` : `, below the ${P(TEASE_NEED, 1)} a −120 teaser needs`}.</li>` });
 
   // 4. the total
   if (g.tl != null && M.priceable(L, 'total', g.tl)) {
     const o = M.betChances(L, { market: 'total', main: g.tl, side: 'over', line: g.tl });
     const land = Number.isInteger(g.tl) ? o.p : 0;
-    notes.push(`<li class="muted">Total ${g.tl}: overs at this number won ${P(o.w / (o.w + o.l || 1), 1)} of non-pushes${land ? `, and ${P(land, 1)} landed exactly on ${g.tl}` : ''}. No total is a key number the way 3 and 7 are on spreads.</li>`);
+    notes.push({ top: false, html: `<li class="muted">Total ${g.tl}: overs at this number won ${P(o.w / (o.w + o.l || 1), 1)} of non-pushes${land ? `, and ${P(land, 1)} landed exactly on ${g.tl}` : ''}. No total is a key number the way 3 and 7 are on spreads.</li>` });
   }
   return { fair, notes };
 }

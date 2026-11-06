@@ -32,7 +32,6 @@ let L = null;
   $$('[data-games]').forEach((el) => (el.textContent = `${L.games.toLocaleString()}`));
   $$('[data-from]').forEach((el) => (el.textContent = L.from));
   render();
-  facts();
   window.addEventListener('hashchange', () => { readHash(); syncForm(); render(); });
 })();
 
@@ -205,7 +204,7 @@ function straight() {
   const step = isSp || b.side === 'under' ? 0.5 : -0.5; // the direction that helps the bettor
   const e0 = M.ev(c, st.odds);
   const rows = [];
-  for (let k = -4; k <= 4; k++) {
+  for (let k = -3; k <= 3; k++) {
     const line = Math.round((b.line + k * step) * 2) / 2;
     if (!isSp && line <= 0) continue;
     const ck = M.betChances(L, { ...b, line });
@@ -222,7 +221,6 @@ function straight() {
     <div class="tiles ck-tiles">
       <div class="tile"><span>Won</span><b class="mono">${P(c.w)}</b><small>of games at this number</small></div>
       <div class="tile"><span>Pushed</span><b class="mono">${P(c.p)}</b><small>stake returned</small></div>
-      <div class="tile"><span>Lost</span><b class="mono">${P(c.l)}</b><small>&nbsp;</small></div>
       <div class="tile"><span>Fair price</span><b class="mono">${M.fmtPrice(fair)}</b><small>you're getting ${M.fmtPrice(st.odds)}</small></div>
     </div>
     <p class="ck-summary">Not counting pushes, this bet won <b>${P(winNoPush)}</b>. At ${M.fmtPrice(st.odds)} you need <b>${P(need)}</b> to break even.
@@ -280,24 +278,4 @@ function teaserOut() {
     <div class="table-wrap"><table class="tbl"><thead><tr><th>Leg</th><th>Teased to</th><th>Leg won</th><th>Pushed</th><th>Sample</th></tr></thead><tbody>${rows.join('')}</tbody></table></div>
     <p class="ck-note">The best teaser legs move a line through both 3 and 7, the two most common NFL margins: underdogs of +1.5 to +2.5 and favorites of −7.5 to −8.5 with 6 points. Moving a total by 6 points rarely helps as much, because totals have no numbers that common.</p>
     <p class="hint">Legs are treated as separate games. A pushed leg drops off and the teaser is paid at the smaller size (one leg left counts as −110), as most US books do. Since ${L.from}.</p>`;
-}
-
-// ---------------------------------------------------------------- facts
-function facts() {
-  const pctOf = (h, v) => (h.h[v - h.min] || 0) / h.n;
-  const top = [...L.margins.h.keys()].map((i) => [i + L.margins.min, L.margins.h[i] / L.margins.n]).filter(([v]) => v > 0).sort((a, b) => b[1] - a[1]).slice(0, 5);
-  const d3 = M.sample(L, 'spread', 3);
-  const dog3 = M.betChances(L, { market: 'spread', main: 3, side: 'dog', line: 3 });
-  const dog35 = M.betChances(L, { market: 'spread', main: 3, side: 'dog', line: 3.5 });
-  const worth = M.priceFor(dog35, M.ev(dog3, -110));
-  const good = M.teaser(L, [{ side: 'dog', main: 2.5 }, { side: 'dog', main: 1.5 }], 6, -120);
-  const bad = M.teaser(L, [{ side: 'fav', main: 3 }, { side: 'dog', main: 7 }], 6, -120);
-  const topT = [...L.points.h.keys()].map((i) => [i + L.points.min, L.points.h[i] / L.points.n]).sort((a, b) => b[1] - a[1]).slice(0, 4);
-  const card = (href, kicker, big, text) => `<a class="fact" href="${href}"><span class="fact-k">${kicker}</span><b>${big}</b><p>${text}</p><i aria-hidden="true">Check it →</i></a>`;
-  $('#facts').innerHTML = [
-    card('#m=spread&main=3&side=dog&line=3&o=-110', 'Key numbers', `${P(pctOf(L.margins, 3), 0)} of games end by exactly 3`, `Then 7 (${P(pctOf(L.margins, 7), 0)}), ${top.filter(([v]) => v !== 3 && v !== 7).slice(0, 2).map(([v, p]) => `${v} (${P(p, 0)})`).join(' and ')}. Every other margin is under 6%. That's why −3 and −2.5 are completely different bets.`),
-    card('#m=spread&main=3&side=dog&line=3.5&o=-130', 'Buying the hook', `+3 → +3.5 is worth up to ${M.fmtPrice(worth)}`, `${P(M.landsOn(d3, 3))} of games with a 3-point spread land exactly on 3. Turning those pushes into wins is worth paying up to ${M.fmtPrice(worth)} instead of −110. Compare that with what your book charges.`),
-    card('#m=teaser&pts=6&legs=dog:2.5,dog:1.5&o=-120', 'Teasers', `Right legs: ${money(good.ev)} per $100. Wrong legs: ${money(bad.ev)}`, `Teasing +1.5 to +2.5 underdogs through 3 and 7 won ${P(good.legs[0].w, 0)} of legs, above the ${P(good.needed, 0)} a −120 teaser needs. Teasing a −3 favorite won only ${P(bad.legs[0].w, 0)}.`),
-    card('#m=total&main=44.5&side=under&line=44.5&o=-110', 'Totals', `Most common final scores: ${topT.map(([v]) => v).join(', ')}`, `But each happens only about ${P(topT[0][1], 0)} of the time, so a half point on a total is worth much less than a half point on a spread. Don't pay much to buy points on totals.`),
-  ].join('');
 }
