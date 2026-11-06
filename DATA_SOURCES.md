@@ -1,0 +1,71 @@
+# Data sources: what is really free (audit, November 2026)
+
+Rule for this project: **$0 recurring cost**, and only sources whose terms allow what we do. Snap Theory shows
+ads, so it counts as **commercial use**. Every claim below was checked against the provider's own pages on
+2026-11-06; quotes are from those pages. Re-check before relying on a source for something new.
+
+## Summary
+
+| Need | Source | Free? | Allowed for us? | Use it? |
+|---|---|---|---|---|
+| Game odds from several US sportsbooks | The Odds API, Starter plan | Yes, 500 credits/month, free key by email | Yes, including commercial use | **Yes** (once the key is added) |
+| NFL player prop odds | The Odds API, Starter plan | Yes, but each game costs credits | Yes | **Yes, budgeted** (see below) |
+| Historical sportsbook odds | The Odds API | **No** (paid plans only) | n/a | No. Use nflverse closing lines (already in use) |
+| Game, spread, total and player-prop prices (prediction market) | Kalshi public market data | Yes, no key | **Not verified.** Kalshi's developer agreement is behind bot protection, which we won't bypass | Only after the owner reads and accepts Kalshi's terms |
+| Closing lines 1999+, scores, schedules | nflverse (`games.csv`) | Yes | Yes, CC BY 4.0, credit required | **Yes** (in use) |
+| Weekly player stats | nflverse `stats_player` | Yes | Yes, CC BY 4.0 | **Yes** (in use) |
+| Injury reports (current season) | nflverse `injuries` | Yes | Yes, CC BY 4.0 | **Yes** |
+| Depth charts | nflverse `depth_charts` | Yes | Yes, CC BY 4.0 | **Yes** |
+| Snap counts | nflverse `snap_counts` | Yes | Yes, CC BY 4.0 | **Yes** |
+| Weekly rosters | nflverse `weekly_rosters` | Yes | Yes, CC BY 4.0 | **Yes** |
+| Play-by-play | nflverse `pbp` | Yes | Yes, CC BY 4.0 | Yes, if needed (large files) |
+| Weather forecasts | US National Weather Service API | Yes, no key | Yes, "free to use for any purpose" | **Yes** |
+| Weather forecasts | Open-Meteo free API | Yes | **No.** The free API is non-commercial only | **No** |
+| Scores, odds, injuries | ESPN APIs and pages | n/a | **No.** Terms forbid automated access | **No** |
+| Sportsbook websites | DraftKings, FanDuel, etc. | n/a | Scraping is generally prohibited | **No** |
+| Hosting | Cloudflare Workers free plan | Yes | Yes | In use |
+| Scheduled jobs | GitHub Actions | Free minutes; private repos get a monthly allowance | Yes | In use (a few minutes a day) |
+| AI / language models | none | n/a | n/a | **Not used.** All analysis is our own statistics |
+
+## Details
+
+### The Odds API (the-odds-api.com)
+- **Free:** "Starter FREE 500 credits per month · All sports · Most bookmakers · All betting markets". Historical odds are listed only on the paid plans.
+- **Registration:** an API key is sent by email.
+- **Cost of a request:** "The usage quota cost is 1 per region per market." All NFL games' moneyline + spread + total for US books is one call costing 3.
+- **Player props:** included ("NFL, NCAAF, CFL Player Props": pass yards, rush yards, receptions, receiving yards, anytime TD, and more), but "accessed one event at a time", so each game costs (number of markets × regions).
+- **Updates:** game markets update frequently; "Additional markets update at 1 minute intervals."
+- **Terms:** "We support and encourage the use of our data in websites ... including commercial use"; storing it, displaying it and "calculating and displaying values you derive from our data" are permitted. Not allowed: reselling it "as a standalone data product ... through your own API, data feed, downloadable files". "Attribution to The Odds API is not required, but is always appreciated." They encourage responsible-gambling messaging (we already show 21+ and 1-800-GAMBLER).
+- **Our budget (500 credits/month):**
+  - Game lines for every game, once a day: 3 × 30 = **90**
+  - Props for every game, once, about a day before kickoff, 4 markets (pass yds, rush yds, rec yds, receptions): about 15 games × 4 ≈ 60 a week ≈ **260**
+  - Total ≈ **350**, leaving room for retries and an anytime-TD market on key games. More frequent updates would need a paid plan.
+- **Limitation:** odds are snapshots, not a live feed. Line-movement history only exists from the day we start saving snapshots.
+
+### Kalshi (prediction market)
+- **Free, no key:** "Kalshi provides several public endpoints that don't require API keys."
+- **NFL coverage (checked 2026-11-06):** game winners (56 open markets, all traded), spreads, totals, and player-yardage ladders (passing and rushing yards). Prop ladders are thinly traded, with wide bid-ask spreads.
+- **Terms:** not verified. kalshi.com's developer agreement returns a bot-protection page to automated readers. **The owner should read it before we display Kalshi prices.**
+
+### National Weather Service (api.weather.gov)
+- "All of the information presented via the API is intended to be open data, free to use for any purpose ... we do not charge any fees."
+- No key. A `User-Agent` identifying the app and a contact email is required. Rate limit is "not public information, but allows a generous amount for typical use".
+- Forecasts out to about 7 days, hourly. US only, which covers every NFL stadium except international games.
+
+### Open-Meteo: not usable
+- "The free API is for non-commercial use, rate-limited to 10,000 calls/day." Commercial use requires a paid plan, and Snap Theory has ads.
+
+### nflverse (github.com/nflverse/nflverse-data)
+- Free downloads from GitHub releases, no key. Updated automatically by nflverse's own scheduled jobs.
+- Checked 2026-11-06: `injuries_2026.csv` has practice and game-status reports through week 9; `depth_charts_2026.csv` has entries timestamped 2026-11-05; `snap_counts_2026.csv` and `roster_weekly_2026.csv` cover the current season.
+- **License:** CC BY 4.0. Commercial use is allowed; we must credit nflverse and link to it. The site footers do this.
+
+### ESPN: not usable
+- Disney's terms forbid accessing or copying their products "using a robot, spider, script, or other automated means ... data mining or web scraping".
+
+## Data we cannot get for free (documented limits)
+- **Historical player-prop lines.** No free source exists, so prop backtests use player stats against a line the user enters, or our own saved snapshots going forward.
+- **Real-time / in-game odds.** The free budget allows daily snapshots, not a live feed.
+- **Sharp-book consensus (e.g. Pinnacle).** Coverage on the free plan is "most bookmakers", mainly US books.
+
+Plan: each source gets its own small adapter module, so a paid provider can replace one later without touching the rest of the site.

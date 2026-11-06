@@ -1,6 +1,6 @@
 # Snap Theory: NFL betting research
 
-**Live at [snaptheory.app](https://snaptheory.app)** · X: [@snaptheoryapp](https://x.com/snaptheoryapp) · contact: snaptheoryadmin@gmail.com · launch status and next steps: [LAUNCH.md](LAUNCH.md) · search: [SEO.md](SEO.md)
+**Live at [snaptheory.app](https://snaptheory.app)** · X: [@snaptheoryapp](https://x.com/snaptheoryapp) · contact: snaptheory@myprojectmail.com · launch status and next steps: [LAUNCH.md](LAUNCH.md) · search: [SEO.md](SEO.md)
 
 The question it answers: **what is an NFL bet really worth?** Everything runs in the visitor's browser.
 

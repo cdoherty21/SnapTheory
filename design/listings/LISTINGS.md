@@ -1,6 +1,6 @@
 # Directory listings: copy-ready
 
-Sign up for each with **snaptheoryadmin@gmail.com**. Every listing gives Google another link to snaptheory.app.
+Sign up for each with **snaptheory@myprojectmail.com**. Every listing gives Google another link to snaptheory.app.
 **Images** (this folder): `1-backtester.png` … `6-team-page.png` (screenshots), plus `public/og.png` (1200×630 cover) and `public/icons/icon-512.png` (square logo).
 
 ---
@@ -15,7 +15,7 @@ Sign up for each with **snaptheoryadmin@gmail.com**. Every listing gives Google 
 | Category | Sports analytics / Sports betting research |
 | Pricing | Free (Premium coming; waitlist open) |
 | Platform | Web (desktop and mobile browsers) |
-| Contact | snaptheoryadmin@gmail.com |
+| Contact | snaptheory@myprojectmail.com |
 | X / Twitter | https://x.com/snaptheoryapp |
 | Tags | nfl, sports betting, backtesting, sports analytics, statistics, player props, ats trends, free tools |
 
