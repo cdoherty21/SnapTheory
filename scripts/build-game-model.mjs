@@ -2,9 +2,9 @@
 // Run: npm run model. Neither training features nor model fitting consume sportsbook odds.
 import fs from 'node:fs';
 import { buildNFLStudy } from '../public/js/game-model.js';
+import { loadModelDataset } from './model-dataset.mjs';
 
-const dataPath = new URL('../public/data/nfl-free.json', import.meta.url);
-const data = JSON.parse(fs.readFileSync(dataPath, 'utf8'));
+const data = loadModelDataset();
 const result = buildNFLStudy(data);
 
 const reportPath = new URL('../public/data/game-model-report.json', import.meta.url);
