@@ -4,7 +4,7 @@
 import { TEAMS, teamUrl } from '../public/js/teams.js';
 
 const TEAM_PAGES = Object.keys(TEAMS).map((t) => teamUrl(t));
-const DATA_PAGES = ['/', '/model', '/daily-report', '/edges', '/week', '/nfl-key-numbers', '/backtester', '/props', '/systems', '/nfl-ats-records', '/nfl-teams', ...TEAM_PAGES];
+const DATA_PAGES = ['/', '/odds', '/model', '/daily-report', '/edges', '/week', '/nfl-key-numbers', '/backtester', '/props', '/systems', '/nfl-ats-records', '/nfl-teams', ...TEAM_PAGES];
 const PAGES = [
   // [path, changefreq, priority]
   ['/', 'daily', '1.0'],
@@ -15,6 +15,7 @@ const PAGES = [
   ['/week', 'daily', '0.9'],
   ['/props', 'daily', '0.9'],
   ['/edges', 'daily', '1.0'],
+  ['/odds', 'daily', '0.95'],
   ['/model', 'daily', '0.7'],
   ['/checker', 'monthly', '0.9'],
   ['/nfl-key-numbers', 'daily', '0.9'],

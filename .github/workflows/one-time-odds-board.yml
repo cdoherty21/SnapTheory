@@ -1,0 +1,29 @@
+# One-shot migration: publish derived best quote fields immediately for the new Odds Board.
+# This workflow is removed after the migration succeeds.
+name: One-time derived odds board data
+on:
+  push:
+    branches: [feature/editorial-visual-redesign]
+    paths: [.github/workflows/one-time-odds-board.yml]
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Build new derived best-price summaries
+        run: node scripts/build-edges.mjs
+      - run: npm test
+      - run: node scripts/validate-data.mjs
+      - name: Commit license-safe derived odds snapshot to feature branch
+        run: |
+          git config user.name "data-bot"
+          git config user.email "data-bot@users.noreply.github.com"
+          git add public/data/edges.json public/data/model-report.json
+          if git diff --cached --quiet; then echo "No derived changes"; exit 0; fi
+          git commit -m "Publish derived best-odds summaries for new comparison board"
+          git push origin HEAD:feature/editorial-visual-redesign

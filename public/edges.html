@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>NFL Edge Finder: Best Odds vs the Market, Props &amp; Projections | Snap Theory</title>
-  <meta name="description" content="Free NFL Edge Finder: every sportsbook price compared with the market consensus, player prop projections with their real track record, injuries, weather, rest and travel for this week&#x27;s games." />
+  <title>NFL Market Watch — Odds Comparisons, Matchups and Props | SnapTheory</title>
+  <meta name="description" content="Explore NFL sportsbook and prediction-market price differences with clear vig-aware probabilities and matchup-level research." />
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="Snap Theory" />
   <meta property="og:title" content="NFL Edge Finder | Snap Theory" />
@@ -52,21 +52,33 @@
     <div id="account-slot"></div>
   </header>
 
-  <section class="intro">
-    <h1>Compare prices <span class="accent">after the vig</span></h1>
-    <p>Browse market price differences visually. Each card shows the benchmark win chance versus the chance your offered odds must beat to cover sportsbook vig or estimated Kalshi fees. These are candidates to investigate, not guaranteed profitable bets.</p>
+  <section class="intro st-research-intro">
+    <div class="st-research-hero-inner">
+      <div><span class="st-hero-label">SNAPTHEORY / MARKET WATCH</span>
+        <h1>BETTER RESEARCH.<br><span class="accent">BETTER PRICE CONTEXT.</span></h1>
+        <p>See where a published sportsbook price differs from another market or NFL history. Compare the real break-even rate after vig, then investigate the matchup. Nothing here is a guaranteed win or a validated model edge.</p>
+        <div class="st-research-actions"><a class="btn btn-primary" href="#ef-top-title">Explore price comparisons ↗</a><a class="btn btn-ghost" href="#ef-games-title">Choose a matchup →</a></div>
+      </div>
+      <div class="st-research-hero-decoration" aria-hidden="true"><span>MARKET</span><strong>WATCH</strong><i></i></div>
+    </div>
   </section>
-
-  <main class="page">
-    <p class="ef-status" id="ef-status"></p>
-    <p class="ef-legend">Want to see whether our independent win model actually beats the sportsbook? <a href="/model">Read the model's honest backtest and experimental forecasts</a>. The model has not passed validation, so its percentages do not generate betting picks.</p>
+  <main class="page st-research-main">
+    <div class="st-report-strip"><span class="st-signal"><i></i> RESEARCH SNAPSHOT</span><span class="ef-status" id="ef-status">Checking data freshness…</span><a href="/model">See model accuracy ↗</a></div>
     <div class="ef-summary" id="ef-summary" aria-live="polite"><p class="muted">Loading market summary…</p></div>
-    <p class="ef-legend"><i class="ref"></i>Green = reference estimate &nbsp; <i class="required"></i>Gray = break-even hurdle at the offered price, including the quoted vig or fee. The difference is an estimate, not a confirmed advantage.</p>
 
-    <section aria-labelledby="ef-top-title">
-      <div class="sec-head">
-        <h2 id="ef-top-title">Price comparisons worth checking</h2>
-        <div class="seg seg-sm" id="ef-filter"><button data-v="all" class="active">All</button><button data-v="kalshi">Kalshi</button><button data-v="books">Sportsbooks</button><button data-v="props">Props</button></div>
+    <section class="st-research-section" aria-labelledby="ef-top-title">
+      <div class="st-section-head">
+        <div><span class="st-kicker">01 / SPOT THE DISCREPANCIES</span><h2 id="ef-top-title">PRICE <span>COMPARISONS.</span></h2>
+          <p>Prices that differ from a reference. Select a market to see the actual offered price, implied reference probability and break-even requirement.</p></div>
+      </div>
+      <div class="st-research-toolbar">
+        <div class="st-filter-tabs" id="ef-filter" aria-label="Filter market comparisons">
+          <button type="button" data-v="all" class="active" aria-pressed="true">All markets</button>
+          <button type="button" data-v="books" aria-pressed="false">Sportsbooks</button>
+          <button type="button" data-v="kalshi" aria-pressed="false">Kalshi</button>
+          <button type="button" data-v="props" aria-pressed="false">Player props</button>
+        </div>
+        <span class="st-legend"><i class="ref"></i>Reference estimate <i class="required"></i>Break-even</span>
       </div>
       <div class="edge-grid" id="ef-edges"></div>
       <button type="button" class="btn btn-ghost btn-sm ef-more" id="ef-more" hidden></button>
@@ -74,15 +86,16 @@
 
     <div class="ad-slot ad-wide" hidden></div>
 
-    <section aria-labelledby="ef-games-title">
-      <div class="sec-head"><h2 id="ef-games-title">Games this week</h2></div>
-      <div class="chips week-chips" id="ef-games" aria-label="Games"></div>
+    <section class="st-research-section" aria-labelledby="ef-games-title">
+      <div class="st-section-head">
+        <div><span class="st-kicker">02 / GAME-BY-GAME INTELLIGENCE</span><h2 id="ef-games-title">MATCHUP <span>EXPLORER.</span></h2><p>Choose any upcoming NFL matchup to examine lines, player projections and the evidence behind an individual comparison.</p></div>
+        <a class="st-section-link" href="/week">Full game schedule ↗</a>
+      </div>
+      <div class="chips week-chips st-game-selector" id="ef-games" aria-label="Choose an NFL game"></div>
       <div id="ef-game"></div>
     </section>
 
-    <p class="method muted small">
-      Prices change during the day: check the actual book or Kalshi before betting. "Reference fair price" is derived from other books' no-vig prices or historical NFL game distributions. "Estimated per $100" assumes that reference is correct; it is not a validated return forecast. Data: Kalshi public market data; <span id="ef-odds-src">The Odds API</span>; <a href="https://github.com/nflverse" rel="noopener">nflverse</a> (CC BY 4.0); US National Weather Service. Updated <span id="ef-updated"></span>.
-    </p>
+    <p class="method muted small">Prices change, and a reference-market discrepancy does not prove true positive expected value. Sportsbook prices may be sampled less frequently than Kalshi's live relay. Sources: Kalshi market data, <span id="ef-odds-src">The Odds API</span>, <a href="https://github.com/nflverse" rel="noopener">nflverse</a> (CC BY 4.0). Published snapshot: <span id="ef-updated"></span>. Review the <a href="/model">independent model's unsuccessful historical backtest</a> before treating any estimate as a prediction.</p>
   </main>
 
   <section class="notes" aria-labelledby="notes-title">

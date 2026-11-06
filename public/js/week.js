@@ -95,43 +95,43 @@ function renderTeasers(games) {
 
 // ---------------------------------------------------------------- game cards
 function card(g) {
-  const done = g.hs != null;
-  const rec = (team) => record(team, g);
-  const spreadTxt = (home) => (g.sl == null ? '—' : M.signed(home ? -g.sl : g.sl));
-  let result = '';
-  if (done) {
-    const cover = g.hs - g.as - (g.sl ?? 0);
-    const ats = g.sl == null ? '' : cover === 0 ? 'Push against the spread' : `${cover > 0 ? g.h : g.a} covered`;
-    const tot = g.tl == null ? '' : g.hs + g.as === g.tl ? 'total pushed' : g.hs + g.as > g.tl ? 'over hit' : 'under hit';
-    result = `<p class="game-result"><b class="mono">${g.as}–${g.hs}</b> <span class="muted">${[ats, tot].filter(Boolean).join(' · ')}</span></p>`;
-  }
-  const check = g.sl != null && M.priceable(S.L, 'spread', g.sl) ? lineCheck(g) : g.sl != null ? { fair: {}, notes: [{ top: true, html: `<li class="muted">Too few games have closed at a spread this big to price it honestly.</li>` }] } : { fair: {}, notes: [{ top: true, html: `<li class="muted">Lines aren’t posted for this game yet.</li>` }] };
-  const row = (team, home) => `
-    <tr>
-      <td><a class="team-link" href="${teamUrl(team) || '/nfl-teams'}" title="${esc(TEAMS[franchise(team)] || team)} betting record"><b class="team">${esc(team)}</b></a> <span class="muted small">${rec(team)}</span>${done ? ` <b class="mono score">${home ? g.hs : g.as}</b>` : ''}</td>
-      <td class="mono">${spreadTxt(home)} <span class="muted small">${g.sl == null ? '' : fmtOdds(home ? g.hso : g.aso)}</span></td>
-      <td class="mono">${fmtOdds(home ? g.hml : g.aml)}</td>
-    </tr>`;
-  const ckLink = g.sl == null ? '' : `/checker#m=spread&main=${Math.abs(g.sl)}&side=${g.sl >= 0 ? 'dog' : 'fav'}&line=${M.signed(g.sl).replace('PK', '0')}&o=${g.aso ?? -110}`;
-  return `
-    <section class="card game">
-      <div class="card-head">
-        <h3>${esc(g.a)} @ ${esc(g.h)}</h3>
-        <span class="muted small">${fmtDay(g.d)}${g.tm ? ` · ${fmtTime(g.tm)} ET` : ''}${g.n ? ' · neutral site' : ''} · Total <b class="mono">${g.tl ?? '—'}</b></span>
-      </div>
-      ${result}
-      <div class="table-wrap">
-        <table class="tbl game-tbl">
-          <thead><tr><th>Team</th><th>Spread</th><th>Moneyline</th></tr></thead>
-          <tbody>${row(g.a, false)}${row(g.h, true)}</tbody>
-        </table>
-      </div>
-      ${check.notes.filter((n) => n.top).length ? `<ul class="line-notes">${check.notes.filter((n) => n.top).map((n) => n.html).join('')}</ul>` : '<p class="muted line-quiet">Nothing stands out on this line.</p>'}
-      ${check.notes.some((n) => !n.top) ? `<details class="more-line"><summary>More on this line</summary><ul class="line-notes">${check.notes.filter((n) => !n.top).map((n) => n.html).join('')}</ul></details>` : ''}
-      <div class="game-foot">
-        <span class="game-links small">${ckLink ? `<a href="${ckLink}">Check a bet on this game</a> · ` : ''}<a href="/props">Player props</a></span>
-      </div>
-    </section>`;
+  const done = g.hs != null && g.as != null;
+  const ko = `${fmtDay(g.d)}${g.tm ? ' · ' + fmtTime(g.tm) + ' ET' : ''}`;
+  const sp = (home) => g.sl == null ? '—' : M.signed(home ? -g.sl : g.sl);
+  const quote = (home) => fmtOdds(home ? g.hml : g.aml);
+  const spreadOdds = (home) => g.sl == null ? '—' : fmtOdds(home ? g.hso : g.aso);
+  const team = (abbr, home) => `<div class="st-matchup-team">
+    <a href="${teamUrl(abbr) || '/nfl-teams'}" class="st-matchup-team-name">
+      <span class="st-team-mark">${esc(abbr)}</span>
+      <span><b>${esc(TEAMS[franchise(abbr)] || abbr)}</b><small>${esc(record(abbr, g))} · ${home ? 'Home' : 'Away'}</small></span>
+    </a>
+    ${done ? `<strong class="st-score">${home ? g.hs : g.as}</strong>` : ''}
+  </div>`;
+  const check = g.sl != null && M.priceable(S.L, 'spread', g.sl) ? lineCheck(g)
+    : { fair: {}, notes: [{ top: true, html: `<li class="muted">${g.sl == null ? 'Lines are not yet available for this game.' : 'Not enough historical games at this unusually large spread.'}</li>` }] };
+  const top = check.notes.filter((n) => n.top);
+  const other = check.notes.filter((n) => !n.top);
+  const result = done ? (g.hs === g.as ? 'Final · Tied' : `Final · ${esc(g.hs > g.as ? g.h : g.a)} won`) : 'Scheduled';
+  const ck = g.sl == null ? '' : `/checker#m=spread&main=${Math.abs(g.sl)}&side=${g.sl >= 0 ? 'dog' : 'fav'}&line=${M.signed(g.sl).replace('PK','0')}&o=${g.aso ?? -110}`;
+  return `<article class="st-gamehub-card">
+    <div class="st-gamehub-card-top"><span><i class="st-dot"></i> ${esc(ko)}</span><span>${esc(result)}</span></div>
+    <div class="st-matchup-teams">${team(g.a,false)}<div class="st-matchup-divider">AT</div>${team(g.h,true)}</div>
+    <div class="st-gamehub-numbers">
+      <div><small>${esc(g.a)} SPREAD</small><b>${sp(false)}</b><span>${spreadOdds(false)}</span></div>
+      <div><small>${esc(g.h)} SPREAD</small><b>${sp(true)}</b><span>${spreadOdds(true)}</span></div>
+      <div><small>${esc(g.a)} ML</small><b>${quote(false)}</b><span>posted line</span></div>
+      <div><small>${esc(g.h)} ML</small><b>${quote(true)}</b><span>posted line</span></div>
+    </div>
+    <div class="st-gamehub-bottom">
+      <div><small>GAME TOTAL</small><b>${g.tl ?? '—'}</b></div>
+      <div><small>GAME STATUS</small><strong>${done ? 'FINAL' : 'UPCOMING'}</strong></div>
+      <a href="/edges#g=${encodeURIComponent(g.id)}">Explore game ↗</a>
+    </div>
+    ${top.length ? `<div class="st-gamehub-context"><strong>Line insight</strong><ul>${top.slice(0,2).map((n)=>n.html).join('')}</ul></div>`
+      : '<p class="st-gamehub-noinsight">No notable historical line pattern in this snapshot.</p>'}
+    ${other.length ? `<details class="st-gamehub-more"><summary>More historical analysis <span aria-hidden="true">⌄</span></summary><ul class="line-notes">${other.map((n)=>n.html).join('')}</ul></details>` : ''}
+    <div class="st-gamehub-foot">${ck ? `<a href="${ck}">Check a quoted spread →</a>` : '<span>Spread checker available once a line is posted</span>'}<a href="/odds">Best sampled sportsbook quotes ↗</a></div>
+  </article>`;
 }
 
 /** What the line says, in plain sentences. */

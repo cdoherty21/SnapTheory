@@ -11,7 +11,7 @@
 import fs from 'node:fs';
 import * as P from '../public/js/project.js';
 import * as Lm from '../public/js/lines.js';
-import { outsideConsensus } from '../public/js/price-value.js';
+import { outsideConsensus, validAmerican } from '../public/js/price-value.js';
 import { STADIUMS, milesBetween, kickoffUtc } from '../public/js/stadiums.js';
 import { takerFee } from './providers/kalshi.mjs';
 
@@ -220,6 +220,16 @@ const now = Date.now();
 const upcoming = [...games.values()].filter((g) => g.hs == null && g.s === SEASON).map((g) => ({ g, ko: kickoffUtc(g.d, g.tm || '13:00') })).filter(({ ko }) => ko > now && ko - now < 8 * 864e5).sort((a, b) => a.ko - b.ko);
 
 const outStatus = new Set(['Out', 'Doubtful']);
+// Treat source context as actionable only if it was truly fetched recently.
+// A previous saved section can be retained after a failed refresh, but its age
+// must not be disguised by the context file's later global update timestamp.
+const sourceFresh = (key, hours) => {
+  const ts = ctx.sectionUpdated?.[key];
+  const age = ts ? now - Date.parse(ts) : Infinity;
+  return Number.isFinite(age) && age >= 0 && age <= hours * 3600e3;
+};
+const injuriesFresh = sourceFresh('injuries', 72);
+const weatherFresh = sourceFresh('weather', 36);
 const lastGame = (team) => [...games.values()].filter((x) => x.hs != null && (x.h === team || x.a === team) && x.s === SEASON).sort((a, b) => b.d.localeCompare(a.d))[0];
 
 function travel(team, g) {
@@ -231,9 +241,10 @@ function travel(team, g) {
 
 const out = { updated: new Date().toISOString(), benchmarkVersion: 2, season: SEASON, oddsUpdated: odds?.updated || null, oddsConnected: !!odds?.games?.length, games: [] }; // a snapshot with no games (e.g. a rejected key) doesn't count as connected
 for (const { g, ko } of upcoming) {
-  const gameOut = { id: g.id, d: g.d, tm: g.tm, n: g.n, ko: ko.toISOString(), a: g.a, h: g.h, sl: g.sl, tl: g.tl, aml: g.aml, hml: g.hml, weather: ctx.weather[g.id] || null, rest: { a: g.ar, h: g.hr }, travel: { a: travel(g.a, g), h: travel(g.h, g) }, injuries: {}, props: [], lines: null };
+  const validWeather = weatherFresh && ctx.weather?.[g.id] || null;
+  const gameOut = { id: g.id, d: g.d, tm: g.tm, n: g.n, ko: ko.toISOString(), a: g.a, h: g.h, sl: g.sl, tl: g.tl, aml: g.aml, hml: g.hml, weather: validWeather, rest: { a: g.ar, h: g.hr }, travel: { a: travel(g.a, g), h: travel(g.h, g) }, injuries: {}, props: [], lines: null };
   for (const team of [g.a, g.h]) {
-    const inj = (ctx.injuries[team] || []).filter((x) => x.status);
+    const inj = injuriesFresh && ctx.season === SEASON ? (ctx.injuries?.[team] || []).filter((x) => Number(x.week) === g.w && x.status) : [];
     gameOut.injuries[team] = inj.map((x) => ({ name: x.name, pos: x.pos, status: x.status, injury: x.injury }));
     const opp = team === g.h ? g.a : g.h;
     const outIds = new Set(inj.filter((x) => outStatus.has(x.status)).map((x) => x.id));
@@ -256,7 +267,7 @@ for (const { g, ko } of upcoming) {
       if (!pl || !prior.length) continue;
       const pv = vol[id] ? { tgt: vol[id].tgt / vol[id].n, ru: vol[id].ru / vol[id].n } : { tgt: 0, ru: 0 };
       const absentHere = Object.assign([...absent], { presentVolume: { tgt: presentVolume.tgt - pv.tgt, ru: presentVolume.ru - pv.ru } });
-      const f = features(id, prior, { ...g, wind: ctx.weather[g.id]?.wind ?? null, roof: ctx.weather[g.id]?.roof === 'outdoors' ? 'outdoors' : 'other' }, team, opp, absentHere);
+      const f = features(id, prior, { ...g, wind: validWeather?.wind ?? null, roof: validWeather?.roof === 'outdoors' ? 'outdoors' : 'other' }, team, opp, absentHere);
       if (!f) continue;
       const status = inj.find((x) => x.id === id)?.status || '';
       for (const [mk, m] of Object.entries(P.MARKETS)) {
@@ -302,7 +313,19 @@ function attachOdds(out, odds) {
 /** Game lines: consensus fair price from all books (margin removed), and every book price valued against it. */
 function gameLineEdges(og) {
   const books = Object.entries(og.books);
-  const res = { books: books.length, spread: null, total: null, ml: null, edges: [] };
+  const res = { books: books.length, spread: null, total: null, ml: null, best: {}, edges: [] };
+  // The Odds API does not permit reselling the full raw quote feed.
+  // Publish only one DERIVED best offer per side at the exact specified line.
+  const bestAt = (extract) => {
+    const priced = books.map(([key, book]) => {
+      const o = extract(book);
+      if (!o || !validAmerican(o.price)) return null;
+      return { price: o.price, book: book.title || key, updated: book.updated || null, ...(Number.isFinite(o.point) ? { point: o.point } : {}) };
+    }).filter(Boolean);
+    return priced.length ? priced.reduce((a, b) => b.price > a.price ? b : a) : null;
+  };
+  res.best.home = bestAt((b) => b.ml && { price: b.ml[1] });
+  res.best.away = bestAt((b) => b.ml && { price: b.ml[0] });
   // moneyline consensus
   const mlQuotes = books.filter(([, b]) => b.ml).map(([key, b]) => ({ key, oddsA: b.ml[1], oddsB: b.ml[0] })); // A is home
   if (mlQuotes.length) {
@@ -322,6 +345,8 @@ function gameLineEdges(og) {
   if (sp.length) {
     const homePts = median(sp.map(([, b]) => b.spread[1].pt));
     res.spread = { home: homePts };
+    res.best.spreadHome = bestAt((b) => b.spread?.[1]?.pt === homePts ? { price: b.spread[1].price, point: homePts } : null);
+    res.best.spreadAway = bestAt((b) => b.spread?.[0]?.pt === -homePts ? { price: b.spread[0].price, point: -homePts } : null);
     for (const [k, b] of sp) {
       const peers = sp.filter(([key]) => key !== k);
       if (peers.length < 3) continue;
@@ -347,6 +372,8 @@ function gameLineEdges(og) {
   if (tt.length) {
     const cons = median(tt.map(([, b]) => b.total.pt));
     res.total = { pt: cons };
+    res.best.totalOver = bestAt((b) => b.total?.pt === cons ? { price: b.total.over, point: cons } : null);
+    res.best.totalUnder = bestAt((b) => b.total?.pt === cons ? { price: b.total.under, point: cons } : null);
     for (const [k, b] of tt) {
       const peers = tt.filter(([key]) => key !== k);
       if (peers.length < 3) continue;
