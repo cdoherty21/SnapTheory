@@ -262,10 +262,10 @@ function straight() {
       <div class="tile"><span>Historical fair price</span><b class="mono">${M.fmtPrice(fair)}</b><small>based on past games only</small></div>
     </div>
     <p class="ck-summary">In this historical sample, excluding pushes, the bet won <b>${P(winNoPush)}</b>. At ${M.fmtPrice(st.odds)} you need <b>${P(need)}</b> to break even. The historical fair price is not a prediction for this game.
-      ${fair == null ? '' : `It's worth betting at ${M.fmtPrice(fair)} or better.`}</p>
+      </p>
     ${keyNote}
-    <div class="table-wrap"><table class="tbl ck-ladder"><thead><tr><th>Line</th><th>Won</th><th>Pushed</th><th>Fair price</th><th title="The most you could pay for that line and still do as well as your bet">Worth up to</th></tr></thead><tbody>${rows.join('')}</tbody></table></div>
-    <p class="hint">“Worth up to” is the most you could pay for that line and still do as well as your current bet. If your book charges less to buy the points, buying is the better deal. Tap a row to check it.</p>
+    <div class="table-wrap"><table class="tbl ck-ladder"><thead><tr><th>Line</th><th>Won</th><th>Pushed</th><th>Fair price</th><th>Historical fair odds</th></tr></thead><tbody>${rows.join('')}</tbody></table></div>
+    <p class="hint">The table shows how historical results change at nearby half-point lines. It does not tell you whether a current matchup is mispriced. Tap a row to inspect another line.</p>
     <p class="hint">Based on ${M.sampleText(c.d, b.market, L.from)}. Margin of error about ±${money(j.se * 2).slice(1)} per $100.</p>`;
 }
 
