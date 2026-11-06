@@ -73,7 +73,18 @@
       </div>
       <div id="bp-status" class="bp-status" role="status">Loading sportsbook quotes…</div>
     </section>
-    <section class="checker card" id="checker" aria-label="Bet checker">
+    <section class="bp-preview" aria-labelledby="bp-preview-title" id="bp-quick">
+      <h3 id="bp-preview-title">Your bet at a glance</h3>
+      <div class="bp-preview-grid">
+        <div><small>Book odds</small><strong id="bp-price">—</strong></div>
+        <div><small>Past hit rate</small><strong id="bp-historical">—</strong></div>
+        <div><small>Win rate needed</small><strong id="bp-break-even">—</strong></div>
+      </div>
+      <div class="bp-meter"><i id="bp-past-bar"></i></div>
+      <small class="bp-preview-note" id="bp-evidence">Choose a bet. Past results are not a prediction.</small>
+    </section>
+    <details class="bp-detailed"><summary>Adjust odds or see detailed analysis <span aria-hidden="true">⌄</span></summary>
+        <section class="checker card" id="checker" aria-label="Bet checker">
       <div class="ck-tabs seg" id="ck-market" role="tablist" aria-label="Bet type">
         <button data-v="spread" class="active" role="tab">Spread</button><button data-v="total" role="tab">Total</button><button data-v="moneyline" role="tab">Moneyline</button><button data-v="teaser" role="tab">Teaser</button>
       </div>
@@ -134,6 +145,7 @@
         </div>
       </div>
     </section>
+    </details>
 
     <p class="muted ck-more">Why half points matter so much: <a href="/nfl-key-numbers">NFL key numbers</a>.</p>
 
