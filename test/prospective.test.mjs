@@ -46,6 +46,18 @@ test('a prior week injury report is never presented as injury news for this game
   assert.deepEqual(x.context.injuries.away, []);
 });
 
+test('a failed injury or weather fetch never inherits a fresh global update timestamp', () => {
+  const stale = { ...ctx, sectionUpdated: {
+    injuries: '2026-11-05T10:00:00Z', weather: null,
+  } };
+  const x = capture({ context: stale }).observations[0];
+  assert.equal(x.context.injuries, null);
+  assert.equal(x.context.weather, null);
+  assert.equal(x.context.injuriesAcquiredAt, null);
+  assert.equal(x.context.weatherAcquiredAt, null);
+  assert.equal(x.context.status, 'missing-or-stale');
+});
+
 test('once captured, future price changes, revised models and context cannot rewrite the record', () => {
   const original = capture().observations;
   const raw = JSON.stringify(original);
