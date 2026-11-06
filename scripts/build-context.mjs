@@ -110,14 +110,27 @@ async function weather() {
   return out;
 }
 
-const result = { updated: new Date().toISOString(), season: SEASON, source: 'nflverse (CC BY 4.0), US National Weather Service' };
+const result = { updated: new Date().toISOString(), season: SEASON,
+  source: 'nflverse (CC BY 4.0), US National Weather Service', sectionUpdated: {} };
 for (const [k, fn] of Object.entries({ injuries, depth, snaps, weather })) {
-  try { result[k] = await fn(); } catch (e) { notes.push(`${k}: ${e.message}`); result[k] = {}; }
+  try {
+    result[k] = await fn();
+    result.sectionUpdated[k] = new Date().toISOString();
+  } catch (e) {
+    notes.push(`${k}: ${e.message}`);
+    result[k] = {};
+    result.sectionUpdated[k] = null;
+  }
 }
-// keep yesterday's section if today's download failed
+// Keep yesterday's section on failed downloads, but retain the ORIGINAL
+// retrieval timestamp. A stale injury report must never look freshly fetched.
 try {
   const prev = JSON.parse(fs.readFileSync(new URL('data/context.json', PUB)));
-  for (const k of ['injuries', 'depth', 'snaps']) if (!Object.keys(result[k]).length && prev[k]) { result[k] = prev[k]; notes.push(`${k}: kept previous data`); }
+  for (const k of ['injuries', 'depth', 'snaps']) if (!Object.keys(result[k]).length && prev[k]) {
+    result[k] = prev[k];
+    result.sectionUpdated[k] = prev.sectionUpdated?.[k] || prev.updated || null;
+    notes.push(`${k}: kept previous data and its old retrieval timestamp`);
+  }
 } catch {}
 fs.writeFileSync(new URL('data/context.json', PUB), JSON.stringify(result));
 const count = (o) => Object.values(o).reduce((a, x) => a + (Array.isArray(x) ? x.length : 1), 0);
