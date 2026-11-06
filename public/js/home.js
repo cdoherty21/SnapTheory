@@ -6,6 +6,7 @@ import { allEdges, fmtOdds, pct, money } from './edgelist.js';
 import { MARKETS } from './project.js';
 import { TEAMS } from './teams.js';
 import { startLive } from './kalshi-live.js';
+import { propReason } from './context-reason.js';
 
 const score = { feed: null, kind: 'all' };
 const now = () => Date.now();
@@ -91,21 +92,6 @@ function gameRow(g) {
   </a>`;
 }
 
-function allowedReason(p, g) {
-  // Only show injury impact when the projection actually reports a teammate
-  // usage adjustment, and each named teammate appears in this game's
-  // confirmed Out/Doubtful injury context.
-  const out = (g.injuries?.[p.team] || []).filter((i) => ['Out','Doubtful'].includes(i.status));
-  const injuryReason = (p.why || []).find((x) => /volume with .+ out/i.test(x));
-  if (injuryReason) {
-    const names = /volume with (.+) out/i.exec(injuryReason)?.[1]?.split(/,\s*/).map((x) => x.trim()) || [];
-    if (names.length && names.every((name) => out.some((i) => i.name === name))) return `Injury context: ${injuryReason}`;
-  }
-  const wind = (p.why || []).find((x) => /wind forecast/i.test(x));
-  if (wind && g.weather?.roof === 'outdoors' && g.weather.wind >= 15) return `Game conditions: ${wind}`;
-  return (p.why || []).find((x) => !/injur|volume with|wind|weather/i.test(x)) || 'A preliminary trend estimate; not a validated betting signal.';
-}
-
 function propCard(o) {
   const { g, p } = o;
   const unit = MARKETS[p.market]?.short || p.market;
@@ -118,7 +104,7 @@ function propCard(o) {
     <h3>${typed(p.name)}</h3><p class="st-prop-category">${typed(unit)}</p>
     <div class="st-prop-metrics"><div><small>PROJECTED</small><b>${typed(p.mean)}</b></div><div><small>${hasLine ? 'AVAILABLE LINE' : 'MARKET LINE'}</small><b>${hasLine ? typed(p.line) : '—'}</b></div></div>
     <div class="st-prop-chart" role="img" aria-label="Last five observed values: ${typed(samples.join(', '))}">${strips || '<span class="muted">Recent game data unavailable</span>'}</div>
-    <p class="st-prop-reason">${typed(allowedReason(p,g))}</p>
+    <p class="st-prop-reason">${typed(propReason(p,g))}</p>
     <span class="st-card-action">Explore player data <span aria-hidden="true">↗</span></span>
   </a>`;
 }
