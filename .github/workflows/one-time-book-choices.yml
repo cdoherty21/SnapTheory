@@ -1,6 +1,7 @@
 # One-time data migration to add timestamped bookmaker choices before launch.
 # Removed from the branch immediately after successful migration.
 name: One-time sportsbook selection migration
+# Retry once UI assertions were updated for primary versus secondary navigation.
 on:
   push:
     branches: [feature/backtester-first-ev-workflow]
