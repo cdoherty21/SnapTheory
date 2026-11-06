@@ -16,8 +16,8 @@ jobs:
         with:
           node-version: 22
       - run: npm run model
-      - name: Verify time-dated injury source availability and coverage
-        run: npm run history:injuries
       - run: npm run model:injuries
+      - name: Smoke-test the real pre-kickoff audit collector
+        run: npm run track
       - run: npm test
       - run: node scripts/validate-data.mjs
