@@ -8,7 +8,7 @@ const prediction = (p = .68) => ({ updated: '2026-11-07T11:00:00.000Z', games: [
   id: '2026_09_CIN_ATL', homeWin: p, awayWin: 1 - p, sufficientHistory: true,
 }] });
 const ctx = { updated: '2026-11-07T11:00:00Z', injuries: {
-  CIN: [{ status: 'Out', pos: 'WR' }], ATL: [{ status: 'Questionable', pos: 'QB' }],
+  CIN: [{ status: 'Out', pos: 'WR', week: 9 }], ATL: [{ status: 'Questionable', pos: 'QB', week: 9 }],
 }, weather: { '2026_09_CIN_ATL': { roof: 'retractable', wind: 10, temp: 61, rain: 5, at: '2026-11-08T13:00:00-05:00' } } };
 const odds = (time = '2026-11-07T11:30:00Z') => ({ games: [{
   away: 'CIN', home: 'ATL', commence: '2026-11-08T18:00:00Z',
@@ -35,6 +35,15 @@ test('freeze a full pregame prediction and timely quote at T-minus-30h', () => {
   assert.ok(x.paperRule);
   assert.ok(x.paperRule.estimatedEV > 0.08);
   assert.ok(x.paperRule.breakEven > 0.52);
+});
+
+test('a prior week injury report is never presented as injury news for this game', () => {
+  const oldWeek = { ...ctx, injuries: {
+    CIN: [{ status: 'Out', pos: 'QB', week: 8 }], ATL: [{ status: 'Out', pos: 'QB', week: 8 }],
+  } };
+  const x = capture({ context: oldWeek }).observations[0];
+  assert.deepEqual(x.context.injuries.home, []);
+  assert.deepEqual(x.context.injuries.away, []);
 });
 
 test('once captured, future price changes, revised models and context cannot rewrite the record', () => {
