@@ -82,9 +82,9 @@ function syncForm() {
   $$('[data-for]').forEach((el) => (el.hidden = el.dataset.for !== st.market));
   $('#odds-field').hidden = st.market === 'moneyline';
   $('#market-ref-field').hidden = st.market !== 'spread' && st.market !== 'total';
-  $('#ref-title').textContent = st.market === 'total' ? 'Reference market odds at this total' : 'Reference market odds at this spread';
-  $('#ref-label-a').textContent = st.market === 'total' ? 'Over odds' : 'Favorite odds';
-  $('#ref-label-b').textContent = st.market === 'total' ? 'Under odds' : 'Underdog odds';
+  $('#ref-title').textContent = st.market === 'total' ? `Reference odds at total ${st.tt.line}` : `Reference odds at spread ${M.signed(st.sp.line)}`;
+  $('#ref-label-a').textContent = st.market === 'total' ? `Over ${st.tt.line}` : `Favorite ${M.signed(-st.sp.line)}`;
+  $('#ref-label-b').textContent = st.market === 'total' ? `Under ${st.tt.line}` : `Underdog ${M.signed(st.sp.line)}`;
   $('#ref-a').value = st.refA; $('#ref-b').value = st.refB;
   $('#sp-main').value = st.sp.main; setSeg($('#sp-side'), st.sp.side); $('#sp-line').value = st.sp.line;
   $('#tt-main').value = st.tt.main; setSeg($('#tt-side'), st.tt.side); $('#tt-line').value = st.tt.line;
