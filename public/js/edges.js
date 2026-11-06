@@ -55,11 +55,24 @@ function renderStatus() {
 }
 
 function renderEdges() {
-  const list = allEdges(S.data).filter((e) => S.filter === 'all' || e.kind === S.filter);
+  const all = allEdges(S.data);
+  const list = all.filter((e) => S.filter === 'all' || e.kind === S.filter);
+  const timestamp = S.data.oddsUpdated || S.data.updated;
+  const old = !timestamp || Date.now() - new Date(timestamp).getTime() > 12 * 60 * 60 * 1000;
+  const marketQuotes = S.data.games.reduce((n, g) => n + (g.lines?.books || 0), 0);
+  $('#ef-summary').innerHTML = [
+    ['Games tracked', String(S.data.games.length)],
+    ['Comparisons to inspect', String(all.length)],
+    ['Sportsbook quotes', S.data.oddsConnected ? `${marketQuotes} game/book sets` : 'Not connected'],
+  ].map(([label, value]) => `<div class="ef-summary-item"><small>${esc(label)}</small><strong>${esc(value)}</strong></div>`).join('');
+
   const show = S.showAll ? list : list.slice(0, TOP);
   $('#ef-edges').innerHTML = show.length
     ? show.map(edgeCard).join('')
-    : `<p class="muted ef-empty">${S.filter === 'books' && !S.data.oddsConnected ? 'Sportsbook comparisons start once the price feed is switched on.' : 'No edges here right now. Prices are usually close to fair; check back after the next update.'}</p>`;
+    : `<p class="muted ef-empty">${S.filter === 'books' && !S.data.oddsConnected ? 'Sportsbook comparisons require the price feed.' : 'No qualifying price comparisons right now. Not every market offers value.'}</p>`;
+  const freshness = old ? ' • Sportsbook quotes may be stale; verify current prices' : '';
+  const stamp = $('#ef-updated');
+  stamp.textContent = `${when(timestamp)}${freshness}`;
   const more = $('#ef-more');
   more.hidden = list.length <= TOP;
   more.textContent = S.showAll ? 'Show fewer' : `Show all ${list.length}`;
@@ -117,14 +130,21 @@ function kalshiTab(g) {
   const ladder = (rows, label) => {
     const use = rows.filter((r) => r.mid != null && r.fair >= 0.15 && r.fair <= 0.85);
     if (!use.length) return '';
-    return `<div class="ef-ladder"><p class="ef-ladtitle">${label}</p><table class="tbl"><thead><tr><th></th><th>Kalshi</th><th>History</th></tr></thead><tbody>${use.map((r) => {
-      const gap = r.fair - r.mid;
-      return `<tr><td>${r.team ? `by ${Math.ceil(r.over)}+` : `${Math.ceil(r.over)}+ pts`}</td><td class="mono">${pct(r.mid)}</td><td class="mono ${Math.abs(gap) >= 0.04 ? (gap > 0 ? 'pos' : 'neg') : ''}">${pct(r.fair)}</td></tr>`;
-    }).join('')}</tbody></table></div>`;
+    return `<div class="ef-ladder"><p class="ef-ladtitle">${label}</p><div class="ef-ladder-chart">${use.map((r) => {
+      const name = r.team ? `by ${Math.ceil(r.over)}+` : `${Math.ceil(r.over)}+ pts`;
+      const reference = Math.max(0, Math.min(100, r.fair * 100));
+      const midpoint = Math.max(0, Math.min(100, r.mid * 100));
+      return `<div class="ec-visual" role="img" aria-label="${esc(name)}: historical ${pct(r.fair)}, Kalshi midpoint ${pct(r.mid)}">
+        <b class="small">${esc(name)}</b>
+        <div class="ec-meter-row"><span>History</span><b class="mono">${pct(r.fair)}</b></div><div class="ec-track"><i class="ec-fill ec-fill-ref" style="width:${reference.toFixed(1)}%"></i></div>
+        <div class="ec-meter-row"><span>Market midpoint</span><b class="mono">${pct(r.mid)}</b></div><div class="ec-track"><i class="ec-fill ec-fill-need" style="width:${midpoint.toFixed(1)}%"></i></div>
+      </div>`;
+    }).join('')}</div></div>`;
   };
   return `<div class="ef-kwin">${winner}</div>
+    <p class="ef-legend"><i class="ref"></i>NFL historical frequency &nbsp; <i class="required"></i>Kalshi midpoint (before trading fee)</p>
     <div class="ef-ladders">${ladder(k.spread.filter((r) => r.team === g.h), `${esc(g.h)} wins by…`)}${ladder(k.spread.filter((r) => r.team === g.a), `${esc(g.a)} wins by…`)}${ladder(k.total, 'Total points')}</div>
-    <p class="hint">Percentages are chances (62% costs 62¢ to win $1). "History" is how often NFL games at this sportsbook line have done it. Green means history says more likely than Kalshi's price.</p>`;
+    <p class="hint">The midpoint is a market quote, not the price you can necessarily buy at. Actual Kalshi purchase cost includes the ask and fee. Historical outcomes are context, not a matchup prediction; inspect the price cards for all-in cost calculations.</p>`;
 }
 
 function playersTab(g) {

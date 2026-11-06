@@ -11,6 +11,7 @@
 import fs from 'node:fs';
 import * as P from '../public/js/project.js';
 import * as Lm from '../public/js/lines.js';
+import { outsideConsensus } from '../public/js/price-value.js';
 import { STADIUMS, milesBetween, kickoffUtc } from '../public/js/stadiums.js';
 import { takerFee } from './providers/kalshi.mjs';
 
@@ -228,7 +229,7 @@ function travel(team, g) {
   return at && from ? Math.round(milesBetween(from, at)) : null;
 }
 
-const out = { updated: new Date().toISOString(), season: SEASON, oddsUpdated: odds?.updated || null, oddsConnected: !!odds?.games?.length, games: [] }; // a snapshot with no games (e.g. a rejected key) doesn't count as connected
+const out = { updated: new Date().toISOString(), benchmarkVersion: 2, season: SEASON, oddsUpdated: odds?.updated || null, oddsConnected: !!odds?.games?.length, games: [] }; // a snapshot with no games (e.g. a rejected key) doesn't count as connected
 for (const { g, ko } of upcoming) {
   const gameOut = { id: g.id, d: g.d, tm: g.tm, n: g.n, ko: ko.toISOString(), a: g.a, h: g.h, sl: g.sl, tl: g.tl, aml: g.aml, hml: g.hml, weather: ctx.weather[g.id] || null, rest: { a: g.ar, h: g.hr }, travel: { a: travel(g.a, g), h: travel(g.h, g) }, injuries: {}, props: [], lines: null };
   for (const team of [g.a, g.h]) {
@@ -303,14 +304,16 @@ function gameLineEdges(og) {
   const books = Object.entries(og.books);
   const res = { books: books.length, spread: null, total: null, ml: null, edges: [] };
   // moneyline consensus
-  const mlFair = books.filter(([, b]) => b.ml).map(([, b]) => P.noVig(b.ml[1], b.ml[0])); // home fair prob
-  if (mlFair.length) {
-    const pHome = mlFair.reduce((a, b) => a + b, 0) / mlFair.length;
-    res.ml = { pHome: +pHome.toFixed(4) };
+  const mlQuotes = books.filter(([, b]) => b.ml).map(([key, b]) => ({ key, oddsA: b.ml[1], oddsB: b.ml[0] })); // A is home
+  if (mlQuotes.length) {
+    const all = mlQuotes.map((q) => P.noVig(q.oddsA, q.oddsB));
+    res.ml = { pHome: +(all.reduce((sum, p) => sum + p, 0) / all.length).toFixed(4), books: mlQuotes.length };
     for (const [k, b] of books) if (b.ml) {
-      for (const [i, side, p] of [[1, 'home', pHome], [0, 'away', 1 - pHome]]) {
-        const ev = P.evAt(b.ml[i], p);
-        if (ev > 0.015) res.edges.push({ type: 'moneyline', side, book: b.title, key: k, price: b.ml[i], fairProb: +p.toFixed(4), ev: +ev.toFixed(4) });
+      const reference = outsideConsensus(mlQuotes, k, 3);
+      if (!reference) continue; // never rank a book against its own price or an unreliable single-book reference
+      for (const [i, side, p] of [[1, 'home', reference.a], [0, 'away', 1 - reference.a]]) {
+        const ev = P.evAt(b.ml[i], p); // quoted price already contains the sportsbook's vig
+        if (ev > 0.015) res.edges.push({ type: 'moneyline', side, book: b.title, key: k, price: b.ml[i], fairProb: +p.toFixed(4), referenceBooks: reference.peers, ev: +ev.toFixed(4) });
       }
     }
   }
@@ -318,20 +321,25 @@ function gameLineEdges(og) {
   const sp = books.filter(([, b]) => b.spread);
   if (sp.length) {
     const homePts = median(sp.map(([, b]) => b.spread[1].pt));
-    const fav = Math.abs(homePts);
     res.spread = { home: homePts };
-    for (const [k, b] of sp) for (const [i, side] of [[1, 'home'], [0, 'away']]) {
+    for (const [k, b] of sp) {
+      const peers = sp.filter(([key]) => key !== k);
+      if (peers.length < 3) continue;
+      const referencePts = median(peers.map(([, x]) => x.spread[1].pt));
+      const fav = Math.abs(referencePts);
+      for (const [i, side] of [[1, 'home'], [0, 'away']]) {
       const pt = b.spread[i].pt, price = b.spread[i].price;
-      const homeFav = homePts < 0;
+      const homeFav = referencePts < 0;
       const isFav = (side === 'home') === homeFav;
       if (!Lm.priceable(L, 'spread', fav)) continue;
       const c = Lm.betChances(L, { market: 'spread', main: fav, side: isFav ? 'fav' : 'dog', line: pt });
       // the sample's own bias (underdogs slightly beat closing lines) is removed so a book at the consensus price is ~fair
       const base = Lm.betChances(L, { market: 'spread', main: fav, side: isFav ? 'fav' : 'dog', line: isFav ? -fav : fav });
       const adj = 0.5 * (1 - base.p) - base.w; // shift so the consensus line is a coin flip
-      const w = Math.min(1, Math.max(0, c.w + adj));
+      const w = Math.min(1 - c.p, Math.max(0, c.w + adj));
       const ev = P.evAt(price, w, c.p);
-      if (ev > 0.015) res.edges.push({ type: 'spread', side, book: b.title, key: k, point: pt, price, consensus: homePts, winProb: +w.toFixed(4), pushProb: +c.p.toFixed(4), ev: +ev.toFixed(4) });
+      if (ev > 0.015) res.edges.push({ type: 'spread', side, book: b.title, key: k, point: pt, price, consensus: referencePts, winProb: +w.toFixed(4), pushProb: +c.p.toFixed(4), referenceBooks: peers.length, ev: +ev.toFixed(4) });
+      }
     }
   }
   // totals: same idea with the totals table
@@ -339,13 +347,19 @@ function gameLineEdges(og) {
   if (tt.length) {
     const cons = median(tt.map(([, b]) => b.total.pt));
     res.total = { pt: cons };
-    if (Lm.priceable(L, 'total', cons)) for (const [k, b] of tt) for (const side of ['over', 'under']) {
-      const c = Lm.betChances(L, { market: 'total', main: cons, side, line: b.total.pt });
-      const base = Lm.betChances(L, { market: 'total', main: cons, side, line: cons });
-      const w = Math.min(1, Math.max(0, c.w + (0.5 * (1 - base.p) - base.w)));
-      const price = b.total[side];
-      const ev = P.evAt(price, w, c.p);
-      if (ev > 0.015) res.edges.push({ type: 'total', side, book: b.title, key: k, point: b.total.pt, price, consensus: cons, winProb: +w.toFixed(4), pushProb: +c.p.toFixed(4), ev: +ev.toFixed(4) });
+    for (const [k, b] of tt) {
+      const peers = tt.filter(([key]) => key !== k);
+      if (peers.length < 3) continue;
+      const referenceTotal = median(peers.map(([, x]) => x.total.pt));
+      if (!Lm.priceable(L, 'total', referenceTotal)) continue;
+      for (const side of ['over', 'under']) {
+        const c = Lm.betChances(L, { market: 'total', main: referenceTotal, side, line: b.total.pt });
+        const base = Lm.betChances(L, { market: 'total', main: referenceTotal, side, line: referenceTotal });
+        const w = Math.min(1 - c.p, Math.max(0, c.w + (0.5 * (1 - base.p) - base.w)));
+        const price = b.total[side];
+        const ev = P.evAt(price, w, c.p);
+        if (ev > 0.015) res.edges.push({ type: 'total', side, book: b.title, key: k, point: b.total.pt, price, consensus: referenceTotal, winProb: +w.toFixed(4), pushProb: +c.p.toFixed(4), referenceBooks: peers.length, ev: +ev.toFixed(4) });
+      }
     }
   }
   res.edges.sort((a, b) => b.ev - a.ev);
@@ -362,19 +376,26 @@ function propEdge(pr, offers, pool) {
   const line = +Object.entries(lineCounts).sort((a, b) => b[1] - a[1] || a[0] - b[0])[0][0];
   const at = Object.entries(offers).filter(([, o]) => o.line === line && o.over != null && o.under != null);
   if (!at.length) return {};
-  const market = at.reduce((a, [, o]) => a + P.noVig(o.over, o.under), 0) / at.length;
+  const market = at.reduce((sum, [, o]) => sum + P.noVig(o.over, o.under), 0) / at.length;
   const ch = P.chances(pr.mean, line, pr.own, pool, P.MARKETS[pr.market].stat === 'rec', OWN_WEIGHT);
   if (!ch) return {};
   const model = ch.over / (ch.over + ch.under || 1);
-  // The edge is measured against the market's own consensus. Our model barely beats a plain average in the
-  // backtest, so it doesn't move the fair price; it's shown alongside as a second opinion.
-  const blend = market;
+  // Our projected player averages have not demonstrated a calibrated betting edge.
+  // Only other sportsbooks' paired, same-line prices form the price benchmark.
+  const quotes = at.map(([key, o]) => ({ key, oddsA: o.over, oddsB: o.under }));
   const bestOver = at.reduce((a, [k, o]) => (!a || o.over > a.price ? { book: o.title, key: k, price: o.over } : a), null);
   const bestUnder = at.reduce((a, [k, o]) => (!a || o.under > a.price ? { book: o.title, key: k, price: o.under } : a), null);
-  const evOver = P.evAt(bestOver.price, blend), evUnder = P.evAt(bestUnder.price, 1 - blend);
+  const refOver = outsideConsensus(quotes, bestOver.key, 3);
+  const refUnder = outsideConsensus(quotes, bestUnder.key, 3);
+  if (!refOver || !refUnder) return { line, books: at.length, marketOver: +market.toFixed(4), modelOver: +model.toFixed(4) };
+  const evOver = P.evAt(bestOver.price, refOver.a), evUnder = P.evAt(bestUnder.price, 1 - refUnder.a);
   const side = evOver >= evUnder ? 'over' : 'under';
-  if (at.length < 3) return { line, books: at.length, marketOver: +market.toFixed(4), modelOver: +model.toFixed(4) }; // a consensus needs at least 3 books
-  return { line, books: at.length, marketOver: +market.toFixed(4), modelOver: +model.toFixed(4), modelAgrees: side === 'over' ? model > market + 0.03 : model < market - 0.03, best: side === 'over' ? bestOver : bestUnder, side, ev: +Math.max(evOver, evUnder).toFixed(4) };
+  const reference = side === 'over' ? refOver : refUnder;
+  const referenceOver = reference.a;
+  return { line, books: at.length, referenceBooks: reference.peers,
+    marketOver: +referenceOver.toFixed(4), modelOver: +model.toFixed(4),
+    modelAgrees: side === 'over' ? model > referenceOver + 0.03 : model < referenceOver - 0.03,
+    best: side === 'over' ? bestOver : bestUnder, side, ev: +Math.max(evOver, evUnder).toFixed(4) };
 }
 
 // ---------------------------------------------------------------- 5. Kalshi (prediction market, free public data)

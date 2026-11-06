@@ -798,3 +798,82 @@ html.menu-open { overflow: hidden; }
 .ck-market-grid small { color:var(--muted); font-size:.75rem; }
 .ck-market-grid strong { font:700 1.1rem var(--mono); }
 @media (min-width:620px) { .ck-market-grid { grid-template-columns:repeat(4,minmax(0,1fr)); } }
+
+
+/* ---------- Vig-aware visual research (mobile-first) ---------- */
+.hero-eyebrow { display:inline-flex; align-items:center; gap:.45rem; color:var(--accent); font-size:.78rem; font-weight:800; letter-spacing:.13em; text-transform:uppercase; }
+.home-hero .hero-sub { max-width:730px; margin-inline:auto; }
+.home-hero .hero-inner { max-width:1140px; }
+.home-feature { width: min(760px,100%); margin:1.65rem auto 0; background:linear-gradient(155deg,#202a1d,#161c20 62%,#10151d); border:1px solid #40523b; border-radius:18px; padding:1.2rem 1.35rem; text-align:left; box-shadow:0 16px 44px rgba(0,0,0,.22); }
+.home-feature-heading { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:.5rem; margin-bottom:.7rem; }
+.home-feature-heading span { font-size:.72rem; font-weight:700; color:var(--accent); text-transform:uppercase; letter-spacing:.07em; }
+.home-feature-heading small { font-size:.76rem; color:var(--muted); }
+.home-feature b { font-size:1.13rem; }
+.home-feature .ec-visual { margin:.8rem 0 .6rem; }
+.home-feature .ec-visual .ec-meter-row { font-size:.83rem; }
+.home-feature .home-feature-foot { font-size:.8rem; color:var(--muted); margin:.45rem 0 0; line-height:1.6; }
+.home-brief { display:flex; align-items:center; gap:.5rem; flex-wrap:wrap; color:var(--muted); font-size:.85rem; margin:0 0 1rem; }
+.home-brief strong { color:var(--text); }
+.home-brief[data-stale=true] { color:var(--warn); }
+.home-tool { position:relative; overflow:hidden; }
+.home-tool-icon { display:inline-flex; align-items:center; justify-content:center; width:43px; height:43px; background:#253018; border:1px solid #3b5120; border-radius:12px; font-size:1.35rem; margin-bottom:.3rem; }
+.home-tool strong { margin-top:auto; padding-top:.25rem; font-size:.83rem; color:var(--accent); }
+.value-lesson { background:linear-gradient(145deg,#171f1a,#13161b); border:1px solid #334338; border-radius:16px; padding:clamp(1.1rem,3vw,1.8rem); }
+.value-lesson h2 { font-size:clamp(1.4rem,3vw,1.9rem); }
+.value-lesson .muted { max-width:760px; }
+.value-lesson-grid { display:grid; grid-template-columns:minmax(0,1.3fr) minmax(0,1fr); gap:1.4rem; align-items:center; margin-top:1rem; }
+.value-lesson-steps { display:flex; flex-direction:column; gap:.85rem; }
+.value-lesson-step { display:flex; align-items:flex-start; gap:.75rem; }
+.value-step-num { width:27px; height:27px; border:1px solid #496632; background:#223014; color:var(--accent); font-size:.8rem; font-weight:800; border-radius:50%; display:grid; place-items:center; flex:none; }
+.value-lesson-step b { display:block; color:var(--text); font-size:.92rem; }
+.value-lesson-step span { color:var(--muted); font-size:.83rem; line-height:1.5; display:block; }
+.value-lesson-example { border:1px solid var(--line); background:var(--bg); border-radius:14px; padding:1rem; }
+.value-lesson-example > b { display:block; margin-bottom:.6rem; }
+.value-lesson-example small { color:var(--muted); font-size:.76rem; }
+.value-loss { color:var(--neg); font:700 1.1rem var(--mono); margin:.75rem 0 0; }
+
+/* Probability charts are CSS-based and need no third-party JS or images. */
+.ec-visual { border:1px solid var(--line); border-radius:12px; padding:.8rem .85rem; background:#0f1318; }
+.ec-meter-row { display:flex; justify-content:space-between; align-items:baseline; gap:.7rem; font-size:.78rem; color:#c7d0d9; }
+.ec-meter-row b { color:var(--text); font-size:.84rem; }
+.ec-track { height:9px; width:100%; border-radius:999px; background:#292f37; overflow:hidden; margin:.22rem 0 .63rem; }
+.ec-track:last-of-type { margin-bottom:.32rem; }
+.ec-fill { display:block; height:100%; border-radius:999px; }
+.ec-fill-ref { background:var(--accent); }
+.ec-fill-need { background:#788699; }
+.ec-gap { font-size:.76rem; color:var(--muted); }
+.ec-source { align-self:flex-start; padding:.2rem .55rem; border:1px solid #36413b; background:#1e2820; border-radius:999px; font-size:.69rem; letter-spacing:.02em; font-weight:700; color:#d5e5cb; }
+.edge-card .ec-visual { margin:.28rem 0; }
+.edge-card .ec-edge { display:flex; flex-direction:column; gap:.08rem; font-size:1.13rem; }
+.edge-card .ec-edge small { font-size:.75rem; line-height:1.4; }
+.edge-card .ec-prices { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.5rem; font-size:.78rem; }
+.edge-card .ec-prices span { display:flex; flex-direction:column; }
+.edge-card .ec-prices b { margin:0; font-size:1rem; }
+.edge-card .ec-top { flex-wrap:wrap; line-height:1.45; }
+.edge-card .ec-where { white-space:normal; text-align:right; }
+.ec-open { color:var(--accent); font-size:.8rem; font-weight:700; margin-top:auto; padding-top:.25rem; }
+.ef-summary { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.7rem; margin:0 0 1rem; }
+.ef-summary-item { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:.9rem 1rem; display:flex; flex-direction:column; gap:.12rem; }
+.ef-summary-item small { color:var(--muted); font-size:.78rem; }
+.ef-summary-item strong { font:700 1.35rem var(--mono); }
+.ef-legend { color:var(--muted); margin:.35rem 0 .9rem; font-size:.82rem; line-height:1.6; }
+.ef-legend i { display:inline-block; height:.55rem; width:.9rem; border-radius:3px; vertical-align:middle; margin-right:.24rem; }
+.ef-legend .ref { background:var(--accent); } .ef-legend .required { background:#788699; }
+.ef-ladder-chart { display:grid; gap:.55rem; margin:.8rem 0; }
+.ef-ladder-chart .ec-track { margin:.1rem 0 .4rem; }
+.ck-visual-guide { margin:.6rem 0 .3rem; }
+.ck-visual-guide .ec-gap { display:block; margin-top:.3rem; }
+.ck-visual-guide .ec-meter-row { margin-top:.22rem; }
+@media(max-width:760px) {
+ .value-lesson-grid { grid-template-columns:1fr; }
+ .home-feature { margin-top:1.2rem; }
+ .home-brief { align-items:flex-start; }
+}
+@media(max-width:560px) {
+ .home-feature { padding:.95rem; }
+ .ef-summary { grid-template-columns:1fr 1fr; }
+ .ef-summary-item:last-child { grid-column:1 / -1; }
+ .edge-card .ec-prices { grid-template-columns:1fr 1fr; }
+ .edge-card .ec-prices span { font-size:.74rem; }
+ .value-lesson-example { padding:.85rem; }
+}

@@ -36,7 +36,7 @@
     <a class="logo" href="/"><span class="logo-mark">ST</span>Snap Theory</a>
     <nav class="nav" id="site-nav" aria-label="Main">
       <a href="/edges">Edge Finder</a>
-      <a href="/checker">Bet Checker</a>
+      <a href="/checker">Odds Analyzer</a>
       <a href="/week">This Week</a>
       <a href="/props">Props</a>
       <a href="/backtester">Backtester</a>
@@ -55,13 +55,15 @@
 
   <section class="hero home-hero">
     <div class="hero-inner">
-      <h1>Find NFL bets that are <span class="accent">priced wrong.</span></h1>
-      <p class="hero-sub">We compare sportsbook and Kalshi prices with each other and with what really happens in NFL games. When a price is better than it should be, it shows up here.</p>
+      <span class="hero-eyebrow">NFL odds • cost-aware research</span>
+      <h1>Know the price. <span class="accent">Know the break-even point.</span></h1>
+      <p class="hero-sub">See what a bet must win to overcome sportsbook vig or trading fees, then compare that hurdle with market prices and NFL history. Visual research, not promises of winning picks.</p>
       <div class="hero-ctas">
         <a class="btn btn-primary btn-lg" href="/edges">See this week's edges</a>
         <a class="btn btn-ghost btn-lg" href="/checker">Check a bet</a>
       </div>
-      <p class="hero-note">Free · no sign-up · updated through the day</p>
+      <p class="hero-note">Free research · no account required · check quote timestamps before betting</p>
+      <div class="home-feature" id="home-feature" aria-live="polite"><span class="muted">Loading a real market example…</span></div>
     </div>
   </section>
 
@@ -71,15 +73,39 @@
         <h2 id="home-edges-title">Best prices right now <span class="live-tag" id="home-live" hidden><span class="live-dot" aria-hidden="true"></span>Live</span></h2>
         <a class="sec-link" href="/edges">All edges →</a>
       </div>
+      <p class="home-brief" id="home-brief">Loading the latest available market snapshot…</p>
       <div class="edge-grid" id="home-edges"><p class="muted">Loading…</p></div>
     </section>
 
+    <section class="value-lesson" aria-labelledby="home-vig-title">
+      <h2 id="home-vig-title">The price you pay changes everything</h2>
+      <p class="muted">A 50/50 bet at −110 is not worth betting just because it has a 50% chance. The bookmaker's margin means you need to win more often to break even.</p>
+      <div class="value-lesson-grid">
+        <div class="value-lesson-steps">
+          <div class="value-lesson-step"><span class="value-step-num">1</span><div><b>See the price you can actually get</b><span>Odds already include the sportsbook's margin. Kalshi contracts include an estimated trading fee in the displayed all-in cost.</span></div></div>
+          <div class="value-lesson-step"><span class="value-step-num">2</span><div><b>See the break-even hurdle</b><span>At −110, you need a 52.38% win rate, excluding pushes. The calculator includes push refunds when they apply.</span></div></div>
+          <div class="value-lesson-step"><span class="value-step-num">3</span><div><b>Compare against a clearly labeled reference</b><span>Other sportsbooks and NFL history can reveal price differences. Neither automatically proves that the probability is correct.</span></div></div>
+        </div>
+        <div class="value-lesson-example">
+          <b>Example: an even matchup at −110</b>
+          <div class="ec-visual" role="img" aria-label="Illustration: a 50 percent outcome requires a 52.38 percent chance to break even at minus 110 odds">
+            <div class="ec-meter-row"><span>50/50 outcome</span><b class="mono">50.0%</b></div>
+            <div class="ec-track"><i class="ec-fill ec-fill-ref" style="width:50%"></i></div>
+            <div class="ec-meter-row"><span>Win rate needed after vig</span><b class="mono">52.4%</b></div>
+            <div class="ec-track"><i class="ec-fill ec-fill-need" style="width:52.38%"></i></div>
+          </div>
+          <p class="value-loss">−$4.55 per $100 risked</p>
+          <small>Hypothetical example, not a live bet or model prediction. A fair 50% chance does not overcome −110 pricing.</small>
+        </div>
+      </div>
+    </section>
+
     <section aria-labelledby="home-tools-title">
-      <div class="sec-head"><h2 id="home-tools-title">Three ways to use it</h2></div>
+      <div class="sec-head"><h2 id="home-tools-title">Pick a tool, not a wall of numbers</h2></div>
       <div class="home-tools">
-        <a class="home-tool" href="/edges"><b>Edge Finder</b><span>This week's best-priced bets, with injuries, weather and the reasons behind each one.</span></a>
-        <a class="home-tool" href="/checker"><b>Bet Checker</b><span>Type in any bet and see how often it has won and whether your odds are fair.</span></a>
-        <a class="home-tool" href="/props"><b>Player Props</b><span>How often a player has cleared a line, and how he does when a teammate is out.</span></a>
+        <a class="home-tool" href="/edges"><span class="home-tool-icon" aria-hidden="true">📊</span><b>Edge Finder</b><span>Compare a real market reference with the win rate needed to beat the vig. See game weather and injury context.</span><strong>Compare prices →</strong></a>
+        <a class="home-tool" href="/checker"><span class="home-tool-icon" aria-hidden="true">🎯</span><b>Odds Analyzer</b><span>Enter a price, compare no-vig odds, and see historical key numbers with easy probability charts.</span><strong>Analyze my odds →</strong></a>
+        <a class="home-tool" href="/props"><span class="home-tool-icon" aria-hidden="true">🏈</span><b>Player Props</b><span>See player projections alongside recent game results and the market line. Understand the uncertainty.</span><strong>Explore players →</strong></a>
       </div>
     </section>
 
@@ -99,10 +125,10 @@
       <h2 id="home-how-title">How it works</h2>
       <ol>
         <li><b>We collect prices.</b> Kalshi and sportsbook odds for every NFL game, several times a day.</li>
-        <li><b>We work out what each bet is worth,</b> from the whole market and from how thousands of past NFL games actually finished.</li>
-        <li><b>You see the gaps.</b> Only bets priced better than they're worth, explained in plain English.</li>
+        <li><b>We calculate the actual break-even chance,</b> including sportsbook pricing or Kalshi's estimated fees and any refundable pushes.</li>
+        <li><b>We compare with outside benchmarks,</b> clearly separating other bookmakers' prices from historical estimates.</li>
       </ol>
-      <p class="muted">No picks, no hype: a good price doesn't guarantee a win, it just means the odds are on your side over time.</p>
+      <p class="muted">Important: a market-relative gap is a research lead, not proof of a profitable bet. We do not yet have a fully validated independent NFL game-win probability model.</p>
     </section>
 
     <div class="ad-slot ad-wide" hidden></div>

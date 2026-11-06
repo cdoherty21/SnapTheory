@@ -35,7 +35,7 @@
     <a class="logo" href="/"><span class="logo-mark">ST</span>Snap Theory</a>
     <nav class="nav" id="site-nav" aria-label="Main">
       <a href="/edges">Edge Finder</a>
-      <a href="/checker">Bet Checker</a>
+      <a href="/checker">Odds Analyzer</a>
       <a href="/week">This Week</a>
       <a href="/props" class="active" aria-current="page">Props</a>
       <a href="/backtester">Backtester</a>
@@ -53,8 +53,8 @@
   </header>
 
   <section class="intro">
-    <h1>Will he hit the over?</h1>
-    <p>Pick a player, a stat and a line. See how often he's cleared it and how his numbers change when a teammate is out.</p>
+    <h1>Player props, <span class="accent">made visual</span></h1>
+    <p>Pick a player, stat and line. Compare recent results with the win rate your actual odds require after vig, see the game-by-game chart, and explore how situations change the sample.</p>
   </section>
 
   <div class="workspace">
@@ -167,6 +167,7 @@
       </div>
 
       <div id="p-verdict" class="verdict"></div>
+      <div id="p-prob-visual" class="ck-visual-guide" aria-live="polite" hidden></div>
       <div class="tiles" id="p-tiles"></div>
 
       <section class="card" id="next-card" hidden>

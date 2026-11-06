@@ -214,14 +214,20 @@ function marketReference(c, side) {
   const push = c.p || 0;
   const expected = (1 - push) * (noVig * M.pay(st.odds) - (1 - noVig));
   const fair = M.american((1 - noVig) / noVig);
-  const better = M.pay(st.odds) > (1 - noVig) / noVig;
+  const need = M.needed(st.odds);
+  const better = noVig > need;
   return '<div class="ck-market-card"><div class="ck-market-head"><b>No-vig market benchmark</b><span>' +
     (better ? 'Your price is better than the benchmark' : 'Your price is not better than the benchmark') +
     '</span></div><div class="ck-market-grid"><div><small>No-vig chance</small><strong>' + P(noVig) +
     '</strong></div><div><small>No-vig fair odds</small><strong>' + M.fmtPrice(fair) +
     '</strong></div><div><small>Reference hold</small><strong>' + P(hold) +
     '</strong></div><div><small>Est. market-relative return / $100</small><strong class="' + (expected >= 0 ? 'pos' : 'neg') +
-    '">' + money(expected) + '</strong></div></div><p>This compares your price to the reference market; it is not an independent prediction. Use prices from the same line. Ideally, the reference pair comes from a sharp or consensus market, while your available odds are the price you can actually bet. Estimated return uses historical push frequency as an approximation, not a game-specific forecast.</p></div>';
+    '">' + money(expected) + '</strong></div></div>' +
+    '<div class="ck-visual-guide"><div class="ec-visual" role="img" aria-label="No-vig reference chance ' + P(noVig) + ' versus break-even hurdle ' + P(need) + '">' +
+    '<div class="ec-meter-row"><span>Reference chance without vig</span><b>' + P(noVig) + '</b></div><div class="ec-track"><i class="ec-fill ec-fill-ref" style="width:' + (noVig * 100).toFixed(1) + '%"></i></div>' +
+    '<div class="ec-meter-row"><span>Win rate needed after vig</span><b>' + P(need) + '</b></div><div class="ec-track"><i class="ec-fill ec-fill-need" style="width:' + (need * 100).toFixed(1) + '%"></i></div>' +
+    '<span class="ec-gap">These are win chances excluding pushes. The estimated dollar return separately applies historical pushes.</span></div></div>' +
+    '<p>This compares your price to the reference market; it is not an independent prediction. Use prices from the same line. Ideally, the reference pair comes from a sharp or consensus market, while your available odds are the price you can actually bet. Estimated return uses historical push frequency as an approximation, not a game-specific forecast.</p></div>';
 }
 
 function render() {
@@ -273,6 +279,11 @@ function straight() {
   return `
     ${marketReference(c, b.side)}
     <div class="ck-verdict tone-fair"><b>Historical line context</b><span>${name} at ${M.fmtPrice(st.odds)}: the historical sample implies ${money(j.e)} per $100, with substantial uncertainty. This is not a matchup-specific forecast.</span></div>
+    <div class="ck-visual-guide"><div class="ec-visual" role="img" aria-label="Historical wins excluding pushes ${P(winNoPush)}; needed at your odds ${P(need)}">
+      <div class="ec-meter-row"><span>Historical results excluding pushes</span><b class="mono">${P(winNoPush)}</b></div><div class="ec-track"><i class="ec-fill ec-fill-ref" style="width:${(winNoPush * 100).toFixed(1)}%"></i></div>
+      <div class="ec-meter-row"><span>Win rate needed at your price</span><b class="mono">${P(need)}</b></div><div class="ec-track"><i class="ec-fill ec-fill-need" style="width:${(need * 100).toFixed(1)}%"></i></div>
+      <span class="ec-gap">Illustrates past NFL outcomes at this line; not a game-specific prediction.</span>
+    </div></div>
     <div class="tiles ck-tiles">
       <div class="tile"><span>Historical win rate</span><b class="mono">${P(c.w)}</b><small>not a prediction</small></div>
       <div class="tile"><span>Pushed</span><b class="mono">${P(c.p)}</b><small>stake returned</small></div>
