@@ -58,6 +58,15 @@ for (const m of ['spread', 'total']) for (const [k, d] of Object.entries(L[m])) 
 const at3 = L.margins.h[3 - L.margins.min] / L.margins.n;
 check(at3 > 0.1 && at3 < 0.2, `lines.json says ${(at3 * 100).toFixed(1)}% of games end by 3 (normal is about 15%)`);
 
+// ---------- Edge Finder ----------
+const ctxData = read('data/context.json');
+check(Object.keys(ctxData.depth || {}).length >= 28, `context.json has depth charts for only ${Object.keys(ctxData.depth || {}).length} teams`);
+const edges = read('data/edges.json');
+check(Array.isArray(edges.games), 'edges.json is malformed');
+const report = read('data/model-report.json');
+check(Object.keys(report.markets || {}).length === 4, 'model-report.json is missing markets');
+for (const [k, m] of Object.entries(report.markets || {})) check(m.cases > 1000 && m.maeModel > 0, `model-report ${k} looks wrong`);
+
 // ---------- search ----------
 const ix = read('data/search-index.json');
 check(ix.players.length >= 300 && ix.teams.length === 32, 'search-index.json is incomplete');

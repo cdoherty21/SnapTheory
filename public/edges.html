@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>NFL Edge Finder: Best Odds vs the Market, Props &amp; Projections | Snap Theory</title>
+  <meta name="description" content="Free NFL Edge Finder: every sportsbook price compared with the market consensus, player prop projections with their real track record, injuries, weather, rest and travel for this week&#x27;s games." />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Snap Theory" />
+  <meta property="og:title" content="NFL Edge Finder | Snap Theory" />
+  <meta property="og:description" content="Free NFL Edge Finder: every sportsbook price compared with the market consensus, player prop projections with their real track record, injuries, weather, rest and travel for this week&#x27;s games." />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:site" content="@snaptheoryapp" />
+  <meta name="twitter:image" content="https://snaptheory.app/og.png" />
+  <meta name="theme-color" content="#0b0d10" />
+  <link rel="icon" href="/favicon.ico" sizes="48x48" />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+  <link rel="manifest" href="/site.webmanifest" />
+  <link rel="canonical" href="https://snaptheory.app/edges" />
+  <meta property="og:url" content="https://snaptheory.app/edges" />
+  <meta property="og:image" content="https://snaptheory.app/og.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/styles.css" />
+  <meta name="google-adsense-account" content="ca-pub-8456905317672132" />
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8456905317672132" crossorigin="anonymous"></script>
+  <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "Organization", "@id": "https://snaptheory.app/#org", "name": "Snap Theory", "url": "https://snaptheory.app/", "logo": {"@type": "ImageObject", "url": "https://snaptheory.app/icons/icon-512.png", "width": 512, "height": 512}, "email": "snaptheory@myprojectmail.com", "sameAs": ["https://x.com/snaptheoryapp"]}, {"@type": "WebApplication", "name": "Snap Theory Edge Finder", "url": "https://snaptheory.app/edges", "description": "Compares every sportsbook price with the market consensus and shows player-prop projections, injuries, weather, rest and travel for this week's NFL games.", "applicationCategory": "SportsApplication", "operatingSystem": "Any (web browser)", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "featureList": ["Best price vs market consensus", "Key-number aware spread values", "Player prop projections with backtested accuracy", "Injury reports, weather, rest and travel"], "publisher": {"@id": "https://snaptheory.app/#org"}}]}</script>
+</head>
+<body data-loading>
+  <header class="topbar">
+    <a class="logo" href="/"><span class="logo-mark">ST</span>Snap Theory</a>
+    <nav class="nav" id="site-nav" aria-label="Main">
+      <a href="/edges" class="active" aria-current="page">Edge Finder</a>
+      <a href="/">Bet Checker</a>
+      <a href="/week">This Week</a>
+      <a href="/props">Props</a>
+      <a href="/backtester">Backtester</a>
+      <a href="/learn">Learn</a>
+      <a href="/pricing" data-premium>Premium</a>
+    </nav>
+    <button type="button" class="search-trigger" data-search-open aria-label="Search players, teams and betting systems">
+      <svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M20 20l-4-4" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
+      <span class="st-label">Search players, teams, systems…</span><kbd>/</kbd>
+    </button>
+    <button type="button" class="menu-toggle" aria-label="Open menu" aria-expanded="false" aria-controls="site-nav">
+      <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+    </button>
+    <div id="account-slot"></div>
+  </header>
+
+  <section class="intro">
+    <h1>Edge Finder</h1>
+    <p>Where a sportsbook's price is better than the rest of the market thinks it should be. Every price is compared with the consensus of all the other books (their margin removed), and spreads and totals are valued with how often games land on each number. Player projections, injuries, weather, rest and travel sit alongside, so you can see why.</p>
+  </section>
+
+  <main class="page">
+    <div class="ef-status" id="ef-status"></div>
+
+    <section class="card">
+      <div class="card-head">
+        <h3>Best prices vs the market</h3>
+        <div class="seg seg-sm" id="ef-filter"><button data-v="all" class="active">All</button><button data-v="lines">Game lines</button><button data-v="props">Player props</button></div>
+      </div>
+      <div id="ef-edges"></div>
+    </section>
+
+    <div class="ad-slot ad-wide" hidden></div>
+
+    <div class="chips week-chips" id="ef-games" aria-label="Games"></div>
+    <div id="ef-game"></div>
+
+    <section class="card" id="ef-model">
+      <div class="card-head"><h3>How good are the projections?</h3><span class="muted small" id="ef-model-sub"></span></div>
+      <div id="ef-model-body"></div>
+    </section>
+
+    <p class="method muted small">
+      Odds: <span id="ef-odds-src">The Odds API</span>, snapshot <span id="ef-odds-time">—</span>. Lines move; check the price at your book before betting.
+      Injuries, depth charts and stats: <a href="https://github.com/nflverse" rel="noopener">nflverse</a> (CC BY 4.0). Weather: US National Weather Service. Projections are our own statistics, updated <span id="ef-updated"></span>.
+    </p>
+  </main>
+
+  <section class="notes" aria-labelledby="notes-title">
+    <h2 id="notes-title">How the Edge Finder works</h2>
+    <div class="notes-grid">
+      <div class="note"><h3>The market is the benchmark</h3><p>For each game and prop we take every book's price, remove its margin, and average them into a consensus "fair" chance. A book offering better odds than that consensus is an edge: you're getting paid more than the market thinks the bet is worth. This is the same idea professional bettors call line shopping, and it's the most reliable edge there is.</p></div>
+      <div class="note"><h3>Half points are valued properly</h3><p>When one book hangs +3.5 and everyone else has +3, the extra half point is valued using how often NFL games at that spread land exactly on 3. A half point off 3 or 7 is worth far more than one off 5. <a href="/nfl-key-numbers">Key numbers</a>.</p></div>
+      <div class="note"><h3>Our projections, honestly</h3><p>Player projections use recent games, the opponent and the forecast wind. In the backtest they beat a plain recent average by only a little, and sportsbooks set prop lines with far more information, so projections are shown as a second opinion, never as the edge itself. The accuracy table below is updated every day.</p></div>
+      <div class="note"><h3>What it can't see</h3><p>Odds are a once-a-day snapshot, not a live feed: prices can move after the snapshot. Late injury news, weather changes and lineup decisions after the snapshot aren't reflected. An edge is a better price, not a guaranteed win; you'll still lose plenty of good bets.</p></div>
+    </div>
+  </section>
+  <footer class="site-footer">
+    <div class="sf-inner">
+      <div class="sf-brand">
+        <a class="logo" href="/"><span class="logo-mark">ST</span>Snap Theory</a>
+        <p>Free NFL betting research. See what any bet is really worth, from how thousands of games actually finished against the closing line.</p>
+        <a class="sf-social" href="https://x.com/snaptheoryapp" rel="noopener me">Follow @snaptheoryapp on X</a>
+      </div>
+      <nav class="sf-col" aria-label="Tools"><b>Tools</b><a href="/edges">Edge Finder</a><a href="/">Bet Checker</a><a href="/week">This Week</a><a href="/props">Player Props</a><a href="/backtester">Backtester</a></nav>
+      <nav class="sf-col" aria-label="Research"><b>Research</b><a href="/nfl-key-numbers">NFL key numbers</a><a href="/systems">NFL betting systems</a><a href="/nfl-ats-records">ATS records</a><a href="/nfl-teams">Team pages</a><a href="/learn">Learn</a></nav>
+      <nav class="sf-col" aria-label="Company"><b>Company</b><a href="/about">About</a><a href="/pricing">Premium</a><a href="/contact">Contact</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a></nav>
+    </div>
+    <div class="sf-legal">
+      <p><b>21+.</b> Snap Theory is an independent research site. We don't take bets, link to sportsbooks or sell picks. Past results don't guarantee future results. Gambling problem? Call <a href="tel:18004264537">1-800-GAMBLER</a>.</p>
+      <p>Data: <a href="https://github.com/nflverse" rel="noopener">nflverse</a>. © 2026 Snap Theory.</p>
+    </div>
+  </footer>
+
+  <script type="module" src="/js/edges.js"></script>
+  <script type="module" src="/js/search.js"></script>
+  <script type="module" src="/js/site.js"></script>
+</body>
+</html>

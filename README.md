@@ -4,6 +4,7 @@
 
 The question it answers: **what is an NFL bet really worth?** Everything runs in the visitor's browser.
 
+- **Edge Finder** (`edges.html`): every sportsbook price for this week's games compared with the market consensus (all books, margin removed). Spreads and totals are valued with the key-number tables, so a book hanging +3.5 when the market is +3 is priced correctly. It also shows player-prop projections from our own model, with its backtested accuracy published on the page, plus injury reports, depth charts, weather at kickoff, rest and travel. Data: `scripts/build-context.mjs` (nflverse injuries, depth charts and snap counts; NWS weather), `scripts/fetch-odds.mjs` (The Odds API, free plan, only runs once the `ODDS_API_KEY` secret is set; raw snapshots stay in `cache/`, never public), `scripts/build-edges.mjs` (backtest, projections, edges). See [DATA_SOURCES.md](DATA_SOURCES.md).
 - **Bet Checker** (`index.html`, home): enter any spread, total, moneyline or teaser. It shows how often that exact bet has won and pushed at that number (from every game since 2015 that closed there), the fair price, the expected value at your odds with a margin of error, and a ladder of what each half point is worth when buying or selling points. Teasers show each leg's win rate against the break-even rate. Data: `data/lines.json`, built by `scripts/build-lines.mjs`; math in `js/lines.js`.
 - **This Week** (`week.html`): every game's line checked: the fair moneyline the spread implies, what a half point is worth on each side when the line sits on or next to 3 or 7, the teaser legs this week that have historically cleared break-even, and the total.
 - **Player Props** (`props.html`): hit rate for any line, average and median, fair odds, a game-log chart, next-game matchup rank, and **how his numbers change when a regular teammate sits out** (free). Premium adds situation splits.
@@ -124,6 +125,10 @@ public/                 the website (everything here is served)
   js/presets.js         ready-made strategies (backtester)
   js/week.js            This Week page
   js/props.js           Player Props page
+  edges.html            Edge Finder
+  js/edges.js           Edge Finder page
+  js/project.js         projection model + market math (no-vig, EV)
+  js/stadiums.js        stadium locations and roofs, kickoff times, travel distance
   js/propmath.js        prop math: grading, hit rates, fair odds, teammate-out splits
   js/lines.js           line math: win/push chances by spread and total, fair prices, teasers
   js/checker.js         bet checker page
