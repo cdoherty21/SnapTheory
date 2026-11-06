@@ -48,7 +48,7 @@ for (const year of years) {
   }
 }
 const fresh = makeHistoricalInjuryMap(games, perSeason);
-const merged = { ...(old.games || {}), ...fresh.result };
+const merged = { ...fresh.result, ...(old.games || {}) }; // first-seen reconstruction stays fixed; later mutable exports cannot silently revise it
 const complete = Object.values(merged).filter((g) => g.home && g.away).length;
 const out = {
   updated: new Date().toISOString(),
