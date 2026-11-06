@@ -314,10 +314,25 @@ function renderPlayer() {
   } else {
     const rate = sum.rate ?? 0;
     const level = sum.n < 6 ? 'low' : rate >= be + 0.12 && sum.n >= 10 ? 'high' : rate >= be ? 'mid' : 'neg';
-    const head = { low: 'Small sample', high: 'Cleared it often', mid: 'Above break-even', neg: 'Below break-even' }[level];
+    const head = { low: 'Small sample', high: 'Cleared it often historically', mid: 'Historical rate above hurdle', neg: 'Historical rate below hurdle' }[level];
     const moe = sum.w + sum.l ? 2 * Math.sqrt((rate * (1 - rate)) / (sum.w + sum.l)) : 0;
     v.className = `verdict v-${level}`;
     v.innerHTML = `<b>${head}</b> ${S.side === 'over' ? 'Over' : 'Under'} ${esc(S.line)} hit in <b class="mono">${sum.w} of ${sum.w + sum.l}</b> games${sum.p ? ` (${sum.p} push${sum.p > 1 ? 'es' : ''})` : ''}. At ${fmtOdds(price)} you need ${pct(be)} to break even. With this few games, his true rate could be ${Math.round(moe * 100)} points either way.`;
+  }
+
+  // Explain sample results visually instead of presenting an unqualified "good bet".
+  const visual = $('#p-prob-visual');
+  visual.hidden = !sum.n || sum.rate == null;
+  if (!visual.hidden) {
+    const observed = Math.max(0, Math.min(100, sum.rate * 100));
+    const hurdle = Math.max(0, Math.min(100, be * 100));
+    visual.innerHTML = `<div class="ec-visual" role="img" aria-label="Historical hit rate ${pct(sum.rate, 1)} vs break-even rate ${pct(be, 1)}">
+      <div class="ec-meter-row"><span>Historical hit rate (${sum.w + sum.l} decisions)</span><b class="mono">${pct(sum.rate, 1)}</b></div>
+      <div class="ec-track"><i class="ec-fill ec-fill-ref" style="width:${observed.toFixed(1)}%"></i></div>
+      <div class="ec-meter-row"><span>Needed at ${fmtOdds(price)} after vig</span><b class="mono">${pct(be, 1)}</b></div>
+      <div class="ec-track"><i class="ec-fill ec-fill-need" style="width:${hurdle.toFixed(1)}%"></i></div>
+      <span class="ec-gap">The green bar is past results, not an independent forecast. ${S.price == null ? '−110 is an illustrative default; enter your actual offered price for a meaningful comparison.' : 'Your entered price includes the sportsbook margin.'} ${sum.p ? `${sum.p} pushes refunded in this sample.` : ''}</span>
+    </div>`;
   }
 
   // tiles
