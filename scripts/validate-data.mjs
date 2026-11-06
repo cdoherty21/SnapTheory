@@ -73,6 +73,38 @@ if (edges.kalshiUpdated) {
   if (edges.kalshiAgreement) check(edges.kalshiAgreement.avgGap < 0.06, `our ladder prices are ${(edges.kalshiAgreement.avgGap * 100).toFixed(1)} points from Kalshi's on average: something is off`);
 }
 
+// ---------- append-only forward NFL model audit ----------
+const audit = read('data/prospective-report.json');
+const locked = (() => { try { return JSON.parse(fs.readFileSync(new URL('../cache/prospective-locks.json', import.meta.url))); } catch { return null; } })();
+check(audit && audit.dataMode === 'frozen pregame snapshots, no backfilled results', 'prospective report is missing or incorrectly labeled');
+check(locked?.version === 1 && Array.isArray(locked?.observations), 'prospective audit ledger missing or invalid');
+const captures = locked?.observations || [];
+check(audit.lockedGames === captures.length, 'public prospective record count disagrees with immutable lock ledger');
+check(audit.validatedForPicks === false, 'experimental paper audit must not automatically unlock real-money picks');
+check(new Set(captures.map((x) => x.id)).size === captures.length, 'duplicate locked prospective game ids');
+for (const s of captures) {
+  const age = Date.parse(s.capturedAt) - Date.parse(s.quote?.quotedAt);
+  check(Number.isFinite(age) && age >= 0 && age <= 180 * 60 * 1000, `stale or future quote in prospective snapshot ${s.id}`);
+  check(s.leadHours >= 12 && s.leadHours <= 36, `prospective snapshot ${s.id} captured outside published lead time`);
+  check(s.model?.homeProbability > 0 && s.model?.homeProbability < 1, `invalid historical model forecast in snapshot ${s.id}`);
+  check(Date.parse(s.capturedAt) < Date.parse(s.kickoffAt), `postgame prediction recorded as pregame for ${s.id}`);
+  if (s.context?.acquiredAt) check(Date.parse(s.context.acquiredAt) <= Date.parse(s.capturedAt), `future context leaked into ${s.id}`);
+  if (s.settled) check(Date.parse(s.settled.scoredAt) > Date.parse(s.kickoffAt), `pre-kickoff settlement in ${s.id}`);
+}
+
+const injuryHistory = read('data/injury-history.json');
+const injuryStudy = read('data/injury-model-report.json');
+check(!!injuryHistory?.approximateReconstruction, 'injury history must disclose that its weekly reports are mutable');
+check(injuryHistory?.cutoffHoursBeforeKickoff === 24, 'injury history uses unverified or missing cutoff');
+check(injuryStudy?.actionablePicksAllowed === false, 'unverified injury model cannot become a betting pick feed');
+for (const [gameId, v] of Object.entries(injuryHistory?.games || {})) {
+  check(v?.cutoffHoursBeforeKickoff === 24 && v?.approximateReconstruction, `historical injury sample ${gameId} missing as-of guard`);
+  for (const side of ['home', 'away']) if (v[side]) {
+    check(Number.isFinite(Date.parse(v[side].latestModifiedAt)), `injury history ${gameId} has invalid last-published timestamp`);
+    check(v[side].reportPlayers > 0, `injury history ${gameId} treats missing injuries as zero`);
+  }
+}
+
 // ---------- search ----------
 const ix = read('data/search-index.json');
 check(ix.players.length >= 300 && ix.teams.length === 32, 'search-index.json is incomplete');
