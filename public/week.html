@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>This Week&#x27;s NFL Lines, Checked: Fair Odds, Key Numbers, Teasers | Snap Theory</title>
+  <title>NFL Game Hub — Matchups, Spreads, Totals &amp; Key Numbers | SnapTheory</title>
   <meta name="description" content="Every NFL game this week with its line checked against how games at that number actually finished: fair moneylines, what a half point is worth, and teaser legs that have paid." />
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="Snap Theory" />
@@ -52,30 +52,34 @@
     <div id="account-slot"></div>
   </header>
 
-  <section class="intro">
-    <h1 id="week-title">This week</h1>
-    <p>Every game's line, with only what matters: when a half point is worth buying, and which teaser legs have actually paid.</p>
+  <section class="intro st-research-intro">
+    <div class="st-research-hero-inner">
+      <div><span class="st-hero-label">SNAPTHEORY / NFL GAME HUB</span>
+        <h1>EVERY GAME.<br><span class="accent">ONE CLEAN VIEW.</span></h1>
+        <p>Matchups, spreads, moneylines, game totals and key-number research—all organized to find the right game fast. Open a matchup for deeper price context.</p>
+        <div class="st-research-actions"><a class="btn btn-primary" href="#games">Explore matchups ↗</a><a class="btn btn-ghost" href="/odds">Compare best prices →</a></div>
+      </div>
+      <div class="st-research-hero-decoration" aria-hidden="true"><span>GAME</span><strong>HUB</strong><i></i></div>
+    </div>
   </section>
 
-  <main class="page">
-    <div class="chips week-chips" id="weeks" role="tablist" aria-label="Week"></div>
+  <main class="page st-research-main st-gamehub">
+    <div class="st-section-head">
+      <div><span class="st-kicker">NFL / SCHEDULE &amp; MARKETS</span>
+        <h2 id="week-title">THIS <span>WEEK.</span></h2><p>Select a week, compare the matchups and open the numbers that matter.</p></div>
+      <a class="st-section-link" href="/edges">Market Watch ↗</a>
+    </div>
+    <div class="chips week-chips st-week-picker" id="weeks" role="tablist" aria-label="Week"></div>
+    <div class="games st-matchup-cards" id="games"></div>
 
-    <section class="card">
-      <div class="card-head">
-        <h3>Teaser legs that have paid</h3>
-        <span class="muted small" id="teaser-sub"></span>
-      </div>
+    <details class="card st-teaser-fold" aria-labelledby="teaser-title">
+      <summary id="teaser-title"><span><small class="st-kicker">HISTORICAL CONTEXT</small><strong>TEASER LINES &amp; KEY NUMBERS</strong></span><span class="st-teaser-summary">See historical teaser results <span aria-hidden="true">⌄</span></span></summary>
+      <p class="muted small">Historical outcomes can explain why certain numbers matter. A historical hit rate is not a recommendation for this week's specific game.</p>
+      <span class="muted small" id="teaser-sub"></span>
       <div id="teasers"></div>
-    </section>
-
+    </details>
     <div class="ad-slot ad-wide" hidden></div>
-
-    <div class="games" id="games"></div>
-
-    <p class="method muted small">
-      Lines are closing lines for games already played and the latest lines for upcoming games. Every percentage comes from NFL games since <span id="lines-from">2015</span> that closed at the same spread or total; each sample is a few hundred games, so small differences are noise.
-      Data: <a href="https://github.com/nflverse" rel="noopener">nflverse</a>, through <span id="data-updated"></span>.
-    </p>
+    <p class="method muted small">Played games show their closing lines; upcoming games use the published available lines in the scheduled dataset. This view is not a continuously updated sportsbook feed. Historical reference data covers NFL games since <span id="lines-from">2015</span> through <span id="data-updated"></span>. Check <a href="/odds">the Odds Board</a> for our latest sampled sportsbook quotes. Source: <a href="https://github.com/nflverse" rel="noopener">nflverse</a>.</p>
   </main>
 
   <section class="notes" aria-labelledby="notes-title">
