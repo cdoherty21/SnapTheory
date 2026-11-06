@@ -103,6 +103,8 @@ fetch('/data/edges.json').then((r)=>{if(!r.ok)throw new Error('odds snapshot una
   .then((d)=>{
     S.data=d;
     const ts=d.oddsUpdated || d.updated;
+    const health=$('#odds-health');
+    health.dataset.stale=String(old(ts) || !d.oddsConnected);
     const hasBest=(d.games||[]).some((g)=>g.lines?.best?.home || g.lines?.best?.away);
     $('#odds-timestamp').textContent=d.oddsConnected
       ? `Sportsbook quotes ${updated(ts)}${old(ts)?' · may be stale':''}${hasBest?'':' · derived best quotes pending next data refresh'}`
@@ -110,6 +112,7 @@ fetch('/data/edges.json').then((r)=>{if(!r.ok)throw new Error('odds snapshot una
     render();
   })
   .catch(()=>{
+    $('#odds-health').dataset.stale='true';
     $('#odds-timestamp').textContent='Sportsbook feed unavailable';
     $('#odds-cards').innerHTML='<div class="st-empty-state"><h3>Price feed unavailable.</h3><p>Check back after the next snapshot. No quotes will be invented.</p><a href="/week">View NFL games ↗</a></div>';
   });
