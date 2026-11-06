@@ -104,6 +104,12 @@
               <button type="button" class="link-btn tz-add" id="tz-add">+ Add a leg</button></div>
           </div>
 
+          <div id="market-odds-fields" data-for="spread total">
+            <label class="field"><span class="label">Odds on this side</span><input id="ck-odds" type="number" inputmode="numeric" value="-110" />
+              <span class="hint" id="odds-hint">American odds available for the bet you want.</span></label>
+            <label class="field"><span class="label">Odds on the opposite side</span><input id="ck-other-odds" type="number" inputmode="numeric" value="-110" />
+              <span class="hint">Same game and exact same line, ideally from the same sportsbook. Needed to remove the vig.</span></label>
+          </div>
           <label class="field" id="odds-field"><span class="label">Your odds</span><input id="ck-odds" type="number" inputmode="numeric" value="-110" />
             <span class="hint" id="odds-hint">American odds, e.g. −110 or +105.</span></label>
         </form>
