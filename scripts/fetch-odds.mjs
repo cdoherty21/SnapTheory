@@ -28,6 +28,7 @@ try {
   out.credits = credits;
 } catch (e) {
   console.error(`fetch-odds: game lines failed: ${e.message}`);
+  if (/401|INVALID_KEY/.test(e.message)) console.error('fetch-odds: the ODDS_API_KEY secret was rejected. Re-copy the key from The Odds API email and update the secret in GitHub > Settings > Secrets and variables > Actions.');
   out.games = prev.games || [];
   if (e.credits) out.credits = e.credits;
 }

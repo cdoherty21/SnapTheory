@@ -228,7 +228,7 @@ function travel(team, g) {
   return at && from ? Math.round(milesBetween(from, at)) : null;
 }
 
-const out = { updated: new Date().toISOString(), season: SEASON, oddsUpdated: odds?.updated || null, oddsConnected: !!odds, games: [] };
+const out = { updated: new Date().toISOString(), season: SEASON, oddsUpdated: odds?.updated || null, oddsConnected: !!odds?.games?.length, games: [] }; // a snapshot with no games (e.g. a rejected key) doesn't count as connected
 for (const { g, ko } of upcoming) {
   const gameOut = { id: g.id, d: g.d, tm: g.tm, n: g.n, ko: ko.toISOString(), a: g.a, h: g.h, sl: g.sl, tl: g.tl, aml: g.aml, hml: g.hml, weather: ctx.weather[g.id] || null, rest: { a: g.ar, h: g.hr }, travel: { a: travel(g.a, g), h: travel(g.h, g) }, injuries: {}, props: [], lines: null };
   for (const team of [g.a, g.h]) {
@@ -283,7 +283,7 @@ for (const { g, ko } of upcoming) {
 out.pools = Object.fromEntries(Object.entries(pools).map(([k, v]) => [k, v.sort((a, b) => a - b).filter((_, i) => i % Math.max(1, Math.floor(v.length / 400)) === 0).map((x) => +x.toFixed(3))]));
 
 // ---------------------------------------------------------------- 4. odds: market consensus, best prices, our edge
-if (odds) attachOdds(out, odds);
+if (odds?.games?.length) attachOdds(out, odds);
 function attachOdds(out, odds) {
   const byTeams = new Map(out.games.map((g) => [`${g.a}@${g.h}`, g]));
   for (const og of odds.games || []) {
@@ -493,4 +493,4 @@ delete out.pools;
 fs.writeFileSync(new URL('data/edges.json', PUB), JSON.stringify(out));
 console.log(`model: trained ${report.trainSeasons} (${train.length} cases), tested ${report.testSeasons} (${test.length} cases), settings ${JSON.stringify(report.params)}`);
 for (const [mk, r] of Object.entries(report.markets)) console.log(`  ${r.label}: MAE ${r.maeModel} vs ${r.maeBaseline} for a plain average (${r.improvement > 0 ? '+' : ''}${r.improvement}% better), calibration ${r.calibration.map((b) => `${Math.round(b.predicted * 100)}→${Math.round(b.actual * 100)}`).join(' ')}`);
-console.log(`edges.json: ${out.games.length} games, ${out.games.reduce((a, g) => a + g.props.length, 0)} projections, odds ${odds ? 'connected' : 'not connected'}, Kalshi ${kalshi ? 'connected' : 'not connected'} (${(JSON.stringify(out).length / 1024).toFixed(0)} KB)`);
+console.log(`edges.json: ${out.games.length} games, ${out.games.reduce((a, g) => a + g.props.length, 0)} projections, odds ${odds?.games?.length ? 'connected' : 'not connected'}, Kalshi ${kalshi ? 'connected' : 'not connected'} (${(JSON.stringify(out).length / 1024).toFixed(0)} KB)`);
