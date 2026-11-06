@@ -18,7 +18,7 @@
 
 ### 1. Google Search Console (15 min): the most important step
 This is how you tell Google the site exists and see what people search to find it.
-1. Go to **search.google.com/search-console** signed in as **snaptheoryadmin@gmail.com** (private window).
+1. Go to **search.google.com/search-console** signed in with the owner's personal Google account (the only verified owner).
 2. **Add property → Domain** → type `snaptheory.app` → **Continue**.
 3. Google shows a **TXT record** starting with `google-site-verification=`. Copy it.
 4. In a new tab: **dash.cloudflare.com → snaptheory.app → DNS → Records → Add record**: Type **TXT**, Name **@**, Content **(paste)**, TTL **Auto** → **Save**.

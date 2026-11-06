@@ -1,0 +1,384 @@
+// Builds the Edge Finder data:
+//   public/data/model-report.json  how accurate the prop model has been (backtest on games it never saw)
+//   public/data/edges.json         this week's projections, game context and (when odds are connected) edges
+//
+// 1. Every past player-game since 2021 becomes a test case: what we'd have projected with only the
+//    information available before kickoff (his earlier games, the opponent so far that season, the closing
+//    line, teammates who didn't play, the wind), next to what actually happened.
+// 2. The model's few settings are picked on 2021–2023 games, then scored on 2024+ games it never saw.
+// 3. The same model projects this week's players. If sportsbook prop odds were collected (fetch-odds.mjs),
+//    each prop is compared with the market's own consensus and with our projection.
+import fs from 'node:fs';
+import * as P from '../public/js/project.js';
+import * as Lm from '../public/js/lines.js';
+import { STADIUMS, milesBetween, kickoffUtc } from '../public/js/stadiums.js';
+
+const PUB = new URL('../public/', import.meta.url);
+const read = (f, fallback) => { try { return JSON.parse(fs.readFileSync(new URL(f, PUB))); } catch { return fallback; } };
+const unpack = (ds) => ds.rows.map((r) => Object.fromEntries(ds.fields.map((f, i) => [f, r[i]])));
+
+const gamesDs = read('premium-data/nfl-full.json');
+const games = new Map(unpack(gamesDs).map((g) => [g.id, g]));
+const SEASON = gamesDs.to;
+const L = read('data/lines.json');
+const FROM = 2021, TEST_FROM = 2024;
+
+// ---------------------------------------------------------------- players: one list, ids are gsis ids
+const players = new Map(); // id -> { id, name, pos, team, img }
+const rows = [];
+for (const f of ['premium-data/players-history.json', 'data/players-free.json']) {
+  const ds = read(f);
+  const ids = ds.players.map(([id, name, pos, team, img]) => { if (!players.has(id) || f.includes('free')) players.set(id, { id, name, pos, team, img }); return id; });
+  for (const r of unpack(ds)) if (r.s >= FROM - 1) rows.push({ ...r, p: ids[r.p] });
+}
+rows.sort((a, b) => a.s - b.s || a.w - b.w);
+const byPlayer = new Map(), byGameTeam = new Map();
+for (const r of rows) {
+  (byPlayer.get(r.p) || byPlayer.set(r.p, []).get(r.p)).push(r);
+  const k = `${r.g}|${r.tm}`;
+  (byGameTeam.get(k) || byGameTeam.set(k, []).get(k)).push(r);
+}
+
+const STATS = Object.values(P.MARKETS).map((m) => m.stat);
+const VOLUME = { rec: 'tgt', rey: 'tgt', ruy: 'ru' }; // which usage is redistributed when a teammate is out
+const posOf = (id) => players.get(id)?.pos;
+
+// ---------------------------------------------------------------- wind effect, measured (training seasons only)
+function windFactors(maxSeason) {
+  const acc = { calm: { py: [0, 0], rey: [0, 0], rec: [0, 0] }, windy: { py: [0, 0], rey: [0, 0], rec: [0, 0] } };
+  for (const r of rows) {
+    const g = games.get(r.g);
+    if (!g || r.s > maxSeason || g.wind == null || g.roof !== 'outdoors') continue;
+    const k = g.wind >= 15 ? 'windy' : 'calm';
+    if (posOf(r.p) === 'QB') { acc[k].py[0] += r.py; acc[k].py[1]++; }
+    if (['WR', 'TE'].includes(posOf(r.p))) for (const s of ['rey', 'rec']) { acc[k][s][0] += r[s]; acc[k][s][1]++; }
+  }
+  const f = {};
+  for (const s of ['py', 'rey', 'rec']) f[s] = acc.windy[s][1] > 50 ? (acc.windy[s][0] / acc.windy[s][1]) / (acc.calm[s][0] / acc.calm[s][1]) : 1;
+  return f;
+}
+
+// ---------------------------------------------------------------- features for one player-game, from earlier data only
+// defense[season][opp|pos|stat] = { sum, games:Set }, league[season][pos|stat] = { sum, n }
+const defense = {}, league = {};
+function addToDefense(r) {
+  const pos = posOf(r.p);
+  if (!pos) return;
+  const d = (defense[r.s] ||= {}), l = (league[r.s] ||= {});
+  for (const st of STATS) {
+    const k = `${r.op}|${pos}|${st}`;
+    const e = (d[k] ||= { sum: 0, games: new Set() });
+    e.sum += r[st]; e.games.add(r.g);
+    const lk = `${pos}|${st}`;
+    const le = (l[lk] ||= { sum: 0, games: new Set() });
+    le.sum += r[st]; le.games.add(`${r.g}|${r.op}`);
+  }
+}
+function oppInfo(season, opp, pos, st) {
+  const e = defense[season]?.[`${opp}|${pos}|${st}`], le = league[season]?.[`${pos}|${st}`];
+  if (!e || !le || !le.games.size) return { allowed: null, league: null, n: 0 };
+  return { allowed: e.sum / e.games.size, league: le.sum / le.games.size, n: e.games.size };
+}
+
+/** Everything the model needs for player `id` in game `g` (team `tm` vs `opp`), using games before `idx` only. */
+function features(id, prior, g, tm, opp, absent) {
+  const pos = posOf(id);
+  const last = prior.slice(-P.PARAMS.games);
+  if (last.length < P.PARAMS.minGames) return null;
+  const home = g.h === tm;
+  const out = { pos, home, implied: P.impliedPoints(home, g.sl, g.tl), wind: g.roof === 'outdoors' ? g.wind : null, stats: {} };
+  const usual = last.map((r) => { const x = games.get(r.g); return x ? P.impliedPoints(x.h === r.tm, x.sl, x.tl) : null; }).filter((x) => x != null);
+  out.usualImplied = usual.length ? usual.reduce((a, b) => a + b, 0) / usual.length : null;
+  for (const st of STATS) {
+    const values = last.map((r) => r[st]);
+    const vol = VOLUME[st];
+    let boost = 1;
+    if (vol && absent?.length) {
+      const own = last.reduce((a, r) => a + r[vol], 0) / last.length;
+      const present = (absent.presentVolume?.[vol] ?? 0) + own;
+      const missing = absent.reduce((a, m) => a + (m.volume[vol] || 0), 0);
+      boost = P.shareBoost(missing, present);
+      if (boost > 1.6) boost = 1.6; // never more than +60%: role changes are uncertain
+    }
+    out.stats[st] = { values, opp: oppInfo(g.s, opp, pos, st), boost };
+  }
+  return out;
+}
+
+/** Regular teammates (same team, real volume) who didn't play this game, from the team's recent games. */
+function teammateAbsence(id, prior, g, tm) {
+  const recentGames = [...new Set(prior.filter((r) => r.tm === tm && r.s === g.s).slice(-4).map((r) => r.g))];
+  if (!recentGames.length) return [];
+  const playing = new Set((byGameTeam.get(`${g.id}|${tm}`) || []).map((r) => r.p));
+  const vol = {};
+  for (const gid of recentGames) for (const r of byGameTeam.get(`${gid}|${tm}`) || []) {
+    if (r.p === id) continue;
+    const v = (vol[r.p] ||= { tgt: 0, ru: 0, n: 0 });
+    v.tgt += r.tgt; v.ru += r.ru; v.n++;
+  }
+  const absent = [], presentVolume = { tgt: 0, ru: 0 };
+  for (const [pid, v] of Object.entries(vol)) {
+    if (v.n < Math.min(2, recentGames.length)) continue; // must be a regular
+    const volume = { tgt: v.tgt / v.n, ru: v.ru / v.n };
+    if (volume.tgt < 3 && volume.ru < 4) continue;
+    if (playing.has(pid)) { presentVolume.tgt += volume.tgt; presentVolume.ru += volume.ru; } else absent.push({ id: pid, volume });
+  }
+  absent.presentVolume = presentVolume;
+  return absent;
+}
+
+const OFF = new Set((process.env.ABLATE || '').split(',')); // for checking each adjustment's effect
+function project(f, st, params, wind) {
+  const s = f.stats[st];
+  let m = OFF.has('decay') ? s.values.reduce((a, b) => a + b, 0) / s.values.length : P.recentMean(s.values, params.decay);
+  if (m == null) return null;
+  if (!OFF.has('opp')) m *= P.oppFactor(s.opp.allowed, s.opp.league, s.opp.n, params.oppShrink);
+  if (!OFF.has('env')) m *= P.envFactor(f.implied, f.usualImplied, params.envPower);
+  if (!OFF.has('boost')) m *= 1 + params.boostShare * (s.boost - 1); // only part of a missing teammate's volume reaches each player
+  if (!OFF.has('wind') && f.wind != null && f.wind >= 15 && wind[st]) m *= wind[st];
+  return m;
+}
+
+// ---------------------------------------------------------------- 1. backtest cases
+const cases = []; // { s, pos, st, f, actual, base }
+{
+  let i = 0;
+  const grouped = [];
+  while (i < rows.length) { let j = i; while (j < rows.length && rows[j].s === rows[i].s && rows[j].w === rows[i].w) j++; grouped.push(rows.slice(i, j)); i = j; }
+  const seen = new Map(); // id -> prior rows (as we walk forward in time)
+  for (const group of grouped) {
+    const { s } = group[0];
+    if (s >= FROM) for (const r of group) {
+      if (r.t !== 'R') continue;
+      const g = games.get(r.g), pos = posOf(r.p);
+      if (!g || !pos || g.sl == null) continue;
+      const prior = seen.get(r.p) || [];
+      const f = features(r.p, prior, g, r.tm, r.op, teammateAbsence(r.p, prior, g, r.tm));
+      if (!f) continue;
+      for (const [mk, m] of Object.entries(P.MARKETS)) {
+        if (!m.pos.includes(pos)) continue;
+        const vals = f.stats[m.stat].values;
+        if (vals.reduce((a, b) => a + b, 0) / vals.length < (m.stat === 'py' ? 120 : m.stat === 'rec' ? 1.5 : 15)) continue; // regular role only
+        cases.push({ s, pos, mk, st: m.stat, f, actual: r[m.stat] });
+      }
+    }
+    for (const r of group) { addToDefense(r); (seen.get(r.p) || seen.set(r.p, []).get(r.p)).push(r); }
+  }
+}
+
+// ---------------------------------------------------------------- 2. tune on training seasons, score on later ones
+const median = (a) => { const s = [...a].sort((x, y) => x - y), k = s.length >> 1; return s.length % 2 ? s[k] : (s[k - 1] + s[k]) / 2; };
+const windTrain = windFactors(TEST_FROM - 1);
+const train = cases.filter((c) => c.s < TEST_FROM), test = cases.filter((c) => c.s >= TEST_FROM);
+const mae = (set, params, wind) => set.reduce((a, c) => a + Math.abs(project(c.f, c.st, params, wind) - c.actual), 0) / set.length;
+let best = null;
+for (const decay of [0.75, 0.85, 0.95]) for (const oppShrink of [3, 6, 12, 1e9]) for (const envPower of [0, 0.5, 1]) for (const boostShare of [0, 0.25, 0.5, 1]) {
+  const params = { ...P.PARAMS, decay, oppShrink, envPower, boostShare };
+  const score = Object.keys(P.MARKETS).reduce((a, mk) => { const set = train.filter((c) => c.mk === mk); return a + mae(set, params, windTrain) / (set.reduce((x, c) => x + c.actual, 0) / set.length); }, 0);
+  if (!best || score < best.score) best = { params, score };
+}
+const params = best.params;
+
+const OWN_WEIGHT = P.PARAMS.ownWeight;
+// ratio pools (actual / projection) per position and stat, from training seasons
+const pools = {};
+for (const c of train) { const pr = project(c.f, c.st, params, windTrain); if (pr > 0) (pools[`${c.pos}|${c.st}`] ||= []).push(c.actual / pr); }
+
+const report = { updated: new Date().toISOString(), trainSeasons: `${FROM}–${TEST_FROM - 1}`, testSeasons: `${TEST_FROM}–${SEASON}`, params: { decay: params.decay, oppShrink: params.oppShrink === 1e9 ? 'none' : params.oppShrink, envPower: params.envPower, boostShare: params.boostShare, ownWeight: OWN_WEIGHT }, wind: windTrain, markets: {} };
+for (const [mk, m] of Object.entries(P.MARKETS)) {
+  const set = test.filter((c) => c.mk === mk);
+  if (!set.length) continue;
+  let errModel = 0, errBase = 0;
+  const bins = Array.from({ length: 6 }, () => ({ p: 0, hit: 0, n: 0 }));
+  for (const c of set) {
+    const pr = project(c.f, c.st, params, windTrain);
+    const base = c.f.stats[c.st].values.reduce((a, b) => a + b, 0) / c.f.stats[c.st].values.length;
+    errModel += Math.abs(pr - c.actual); errBase += Math.abs(base - c.actual);
+    // calibration at a book-like line: half a point off his recent median
+    const line = Math.floor(median(c.f.stats[c.st].values)) + 0.5;
+    const ch = P.chances(pr, line, P.ratios(c.f.stats[c.st].values), pools[`${c.pos}|${c.st}`] || [], m.stat === 'rec', OWN_WEIGHT);
+    if (!ch) continue;
+    const b = bins[Math.min(5, Math.max(0, Math.floor((ch.over - 0.2) / 0.1)))];
+    b.p += ch.over; b.hit += c.actual > line ? 1 : 0; b.n++;
+  }
+  report.markets[mk] = {
+    label: m.label, cases: set.length,
+    maeModel: +(errModel / set.length).toFixed(2), maeBaseline: +(errBase / set.length).toFixed(2),
+    improvement: +((1 - errModel / errBase) * 100).toFixed(1),
+    calibration: bins.filter((b) => b.n >= 30).map((b) => ({ predicted: +(b.p / b.n).toFixed(3), actual: +(b.hit / b.n).toFixed(3), n: b.n })),
+  };
+}
+fs.writeFileSync(new URL('data/model-report.json', PUB), JSON.stringify(report));
+
+// ---------------------------------------------------------------- 3. this week
+const ctx = read('data/context.json', { injuries: {}, depth: {}, snaps: {}, weather: {} });
+const odds = process.env.ODDS_FILE ? JSON.parse(fs.readFileSync(process.env.ODDS_FILE)) : (() => { try { return JSON.parse(fs.readFileSync(new URL('../cache/odds.json', import.meta.url))); } catch { return null; } })(); // ODDS_FILE: tests only
+const windAll = windFactors(SEASON);
+const now = Date.now();
+const upcoming = [...games.values()].filter((g) => g.hs == null && g.s === SEASON).map((g) => ({ g, ko: kickoffUtc(g.d, g.tm || '13:00') })).filter(({ ko }) => ko > now && ko - now < 8 * 864e5).sort((a, b) => a.ko - b.ko);
+
+const outStatus = new Set(['Out', 'Doubtful']);
+const lastGame = (team) => [...games.values()].filter((x) => x.hs != null && (x.h === team || x.a === team) && x.s === SEASON).sort((a, b) => b.d.localeCompare(a.d))[0];
+
+function travel(team, g) {
+  const prev = lastGame(team);
+  const at = STADIUMS[g.n ? null : g.h];
+  const from = prev && STADIUMS[prev.n ? null : prev.h];
+  return at && from ? Math.round(milesBetween(from, at)) : null;
+}
+
+const out = { updated: new Date().toISOString(), season: SEASON, oddsUpdated: odds?.updated || null, oddsConnected: !!odds, games: [] };
+for (const { g, ko } of upcoming) {
+  const gameOut = { id: g.id, d: g.d, tm: g.tm, n: g.n, ko: ko.toISOString(), a: g.a, h: g.h, sl: g.sl, tl: g.tl, aml: g.aml, hml: g.hml, weather: ctx.weather[g.id] || null, rest: { a: g.ar, h: g.hr }, travel: { a: travel(g.a, g), h: travel(g.h, g) }, injuries: {}, props: [], lines: null };
+  for (const team of [g.a, g.h]) {
+    const inj = (ctx.injuries[team] || []).filter((x) => x.status);
+    gameOut.injuries[team] = inj.map((x) => ({ name: x.name, pos: x.pos, status: x.status, injury: x.injury }));
+    const opp = team === g.h ? g.a : g.h;
+    const outIds = new Set(inj.filter((x) => outStatus.has(x.status)).map((x) => x.id));
+    const depth = ctx.depth[team] || {};
+    const candidates = [...(depth.QB || []).slice(0, 1), ...(depth.RB || []).slice(0, 2), ...(depth.WR || []).slice(0, 3), ...(depth.TE || []).slice(0, 1)];
+    // usage of teammates who are out, to share among those who play
+    const teamRecent = [...new Set(rows.filter((r) => r.tm === team && r.s === SEASON).slice(-200).map((r) => r.g))].slice(-4);
+    const vol = {};
+    for (const gid of teamRecent) for (const r of byGameTeam.get(`${gid}|${team}`) || []) { const v = (vol[r.p] ||= { tgt: 0, ru: 0, n: 0 }); v.tgt += r.tgt; v.ru += r.ru; v.n++; }
+    const absent = [], presentVolume = { tgt: 0, ru: 0 };
+    for (const [pid, v] of Object.entries(vol)) {
+      const volume = { tgt: v.tgt / v.n, ru: v.ru / v.n };
+      if (v.n < 2 || (volume.tgt < 3 && volume.ru < 4)) continue;
+      if (outIds.has(pid)) absent.push({ id: pid, volume }); else presentVolume.tgt += volume.tgt, presentVolume.ru += volume.ru;
+    }
+    for (const id of candidates) {
+      if (outIds.has(id)) continue;
+      const pl = players.get(id);
+      const prior = byPlayer.get(id) || [];
+      if (!pl || !prior.length) continue;
+      const pv = vol[id] ? { tgt: vol[id].tgt / vol[id].n, ru: vol[id].ru / vol[id].n } : { tgt: 0, ru: 0 };
+      const absentHere = Object.assign([...absent], { presentVolume: { tgt: presentVolume.tgt - pv.tgt, ru: presentVolume.ru - pv.ru } });
+      const f = features(id, prior, { ...g, wind: ctx.weather[g.id]?.wind ?? null, roof: ctx.weather[g.id]?.roof === 'outdoors' ? 'outdoors' : 'other' }, team, opp, absentHere);
+      if (!f) continue;
+      const status = inj.find((x) => x.id === id)?.status || '';
+      for (const [mk, m] of Object.entries(P.MARKETS)) {
+        if (!m.pos.includes(pl.pos)) continue;
+        const vals = f.stats[m.stat].values;
+        if (vals.reduce((a, b) => a + b, 0) / vals.length < (m.stat === 'py' ? 120 : m.stat === 'rec' ? 1.5 : 15)) continue;
+        const mean = project(f, m.stat, params, windAll);
+        const own = P.ratios(vals), pool = pools[`${pl.pos}|${m.stat}`] || [];
+        const s = f.stats[m.stat];
+        const why = [];
+        const oppF = P.oppFactor(s.opp.allowed, s.opp.league, s.opp.n, params.oppShrink);
+        if (Math.abs(oppF - 1) >= 0.05) why.push(`${opp} has allowed ${Math.round(Math.abs(oppF - 1) * 100)}% ${oppF > 1 ? 'more' : 'less'} than average to ${pl.pos}s (${s.opp.n} games)`);
+        // only adjustments the backtest kept (weight > 0) are listed as reasons
+        const envF = P.envFactor(f.implied, f.usualImplied, params.envPower);
+        if (params.envPower && Math.abs(envF - 1) >= 0.04 && f.implied) why.push(`${team} implied for ${f.implied.toFixed(1)} points vs ${f.usualImplied.toFixed(1)} in his recent games`);
+        if (params.boostShare && s.boost > 1.02) why.push(`+${Math.round(params.boostShare * (s.boost - 1) * 100)}% volume with ${absent.map((x) => players.get(x.id)?.name).filter(Boolean).join(', ')} out`);
+        if (f.wind != null && f.wind >= 15 && windAll[m.stat] && windAll[m.stat] !== 1) why.push(`${f.wind} mph wind forecast (${Math.round((windAll[m.stat] - 1) * 100)}% in past windy games)`);
+        const prop = { id, name: pl.name, pos: pl.pos, team, opp, market: mk, mean: +mean.toFixed(1), fair: P.fairLine(mean, own, pool, m.stat === 'rec'), last: vals.slice(-5), status, why, own: own.map((x) => +x.toFixed(3)) };
+        gameOut.props.push(prop);
+      }
+    }
+  }
+  out.games.push(gameOut);
+}
+out.pools = Object.fromEntries(Object.entries(pools).map(([k, v]) => [k, v.sort((a, b) => a - b).filter((_, i) => i % Math.max(1, Math.floor(v.length / 400)) === 0).map((x) => +x.toFixed(3))]));
+
+// ---------------------------------------------------------------- 4. odds: market consensus, best prices, our edge
+if (odds) attachOdds(out, odds);
+function attachOdds(out, odds) {
+  const byTeams = new Map(out.games.map((g) => [`${g.a}@${g.h}`, g]));
+  for (const og of odds.games || []) {
+    const g = byTeams.get(`${og.away}@${og.home}`);
+    if (!g) continue;
+    g.lines = gameLineEdges(og);
+    const props = odds.props?.[og.eid];
+    if (props) for (const pr of g.props) {
+      const offers = props[`${P.nameKey(pr.name)}|${pr.market}`];
+      if (offers) Object.assign(pr, propEdge(pr, offers, out.pools[`${pr.pos}|${P.MARKETS[pr.market].stat}`] || []));
+    }
+  }
+}
+
+/** Game lines: consensus fair price from all books (margin removed), and every book price valued against it. */
+function gameLineEdges(og) {
+  const books = Object.entries(og.books);
+  const res = { books: books.length, spread: null, total: null, ml: null, edges: [] };
+  // moneyline consensus
+  const mlFair = books.filter(([, b]) => b.ml).map(([, b]) => P.noVig(b.ml[1], b.ml[0])); // home fair prob
+  if (mlFair.length) {
+    const pHome = mlFair.reduce((a, b) => a + b, 0) / mlFair.length;
+    res.ml = { pHome: +pHome.toFixed(4) };
+    for (const [k, b] of books) if (b.ml) {
+      for (const [i, side, p] of [[1, 'home', pHome], [0, 'away', 1 - pHome]]) {
+        const ev = P.evAt(b.ml[i], p);
+        if (ev > 0.015) res.edges.push({ type: 'moneyline', side, book: b.title, key: k, price: b.ml[i], fairProb: +p.toFixed(4), ev: +ev.toFixed(4) });
+      }
+    }
+  }
+  // spreads: consensus home line = median of books' home points; value every offer with the key-number model
+  const sp = books.filter(([, b]) => b.spread);
+  if (sp.length) {
+    const homePts = median(sp.map(([, b]) => b.spread[1].pt));
+    const fav = Math.abs(homePts);
+    res.spread = { home: homePts };
+    for (const [k, b] of sp) for (const [i, side] of [[1, 'home'], [0, 'away']]) {
+      const pt = b.spread[i].pt, price = b.spread[i].price;
+      const homeFav = homePts < 0;
+      const isFav = (side === 'home') === homeFav;
+      if (!Lm.priceable(L, 'spread', fav)) continue;
+      const c = Lm.betChances(L, { market: 'spread', main: fav, side: isFav ? 'fav' : 'dog', line: pt });
+      // the sample's own bias (underdogs slightly beat closing lines) is removed so a book at the consensus price is ~fair
+      const base = Lm.betChances(L, { market: 'spread', main: fav, side: isFav ? 'fav' : 'dog', line: isFav ? -fav : fav });
+      const adj = 0.5 * (1 - base.p) - base.w; // shift so the consensus line is a coin flip
+      const w = Math.min(1, Math.max(0, c.w + adj));
+      const ev = P.evAt(price, w, c.p);
+      if (ev > 0.015) res.edges.push({ type: 'spread', side, book: b.title, key: k, point: pt, price, consensus: homePts, winProb: +w.toFixed(4), pushProb: +c.p.toFixed(4), ev: +ev.toFixed(4) });
+    }
+  }
+  // totals: same idea with the totals table
+  const tt = books.filter(([, b]) => b.total);
+  if (tt.length) {
+    const cons = median(tt.map(([, b]) => b.total.pt));
+    res.total = { pt: cons };
+    if (Lm.priceable(L, 'total', cons)) for (const [k, b] of tt) for (const side of ['over', 'under']) {
+      const c = Lm.betChances(L, { market: 'total', main: cons, side, line: b.total.pt });
+      const base = Lm.betChances(L, { market: 'total', main: cons, side, line: cons });
+      const w = Math.min(1, Math.max(0, c.w + (0.5 * (1 - base.p) - base.w)));
+      const price = b.total[side];
+      const ev = P.evAt(price, w, c.p);
+      if (ev > 0.015) res.edges.push({ type: 'total', side, book: b.title, key: k, point: b.total.pt, price, consensus: cons, winProb: +w.toFixed(4), pushProb: +c.p.toFixed(4), ev: +ev.toFixed(4) });
+    }
+  }
+  res.edges.sort((a, b) => b.ev - a.ev);
+  return res;
+}
+
+/**
+ * A prop: consensus fair chance from all books at the most common line (margin removed), our model's chance,
+ * and a blend that leans on the market (our model has no history of beating prop markets yet).
+ */
+function propEdge(pr, offers, pool) {
+  const lineCounts = {};
+  for (const o of Object.values(offers)) lineCounts[o.line] = (lineCounts[o.line] || 0) + 1;
+  const line = +Object.entries(lineCounts).sort((a, b) => b[1] - a[1] || a[0] - b[0])[0][0];
+  const at = Object.entries(offers).filter(([, o]) => o.line === line && o.over != null && o.under != null);
+  if (!at.length) return {};
+  const market = at.reduce((a, [, o]) => a + P.noVig(o.over, o.under), 0) / at.length;
+  const ch = P.chances(pr.mean, line, pr.own, pool, P.MARKETS[pr.market].stat === 'rec', OWN_WEIGHT);
+  if (!ch) return {};
+  const model = ch.over / (ch.over + ch.under || 1);
+  // The edge is measured against the market's own consensus. Our model barely beats a plain average in the
+  // backtest, so it doesn't move the fair price; it's shown alongside as a second opinion.
+  const blend = market;
+  const bestOver = at.reduce((a, [k, o]) => (!a || o.over > a.price ? { book: o.title, key: k, price: o.over } : a), null);
+  const bestUnder = at.reduce((a, [k, o]) => (!a || o.under > a.price ? { book: o.title, key: k, price: o.under } : a), null);
+  const evOver = P.evAt(bestOver.price, blend), evUnder = P.evAt(bestUnder.price, 1 - blend);
+  const side = evOver >= evUnder ? 'over' : 'under';
+  if (at.length < 3) return { line, books: at.length, marketOver: +market.toFixed(4), modelOver: +model.toFixed(4) }; // a consensus needs at least 3 books
+  return { line, books: at.length, marketOver: +market.toFixed(4), modelOver: +model.toFixed(4), modelAgrees: side === 'over' ? model > market + 0.03 : model < market - 0.03, best: side === 'over' ? bestOver : bestUnder, side, ev: +Math.max(evOver, evUnder).toFixed(4) };
+}
+
+for (const g of out.games) g.props.forEach((p) => delete p.own);
+delete out.pools;
+fs.writeFileSync(new URL('data/edges.json', PUB), JSON.stringify(out));
+console.log(`model: trained ${report.trainSeasons} (${train.length} cases), tested ${report.testSeasons} (${test.length} cases), settings ${JSON.stringify(report.params)}`);
+for (const [mk, r] of Object.entries(report.markets)) console.log(`  ${r.label}: MAE ${r.maeModel} vs ${r.maeBaseline} for a plain average (${r.improvement > 0 ? '+' : ''}${r.improvement}% better), calibration ${r.calibration.map((b) => `${Math.round(b.predicted * 100)}→${Math.round(b.actual * 100)}`).join(' ')}`);
+console.log(`edges.json: ${out.games.length} games, ${out.games.reduce((a, g) => a + g.props.length, 0)} projections, odds ${odds ? 'connected' : 'not connected'} (${(JSON.stringify(out).length / 1024).toFixed(0)} KB)`);

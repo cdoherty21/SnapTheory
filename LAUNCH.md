@@ -1,6 +1,6 @@
 # Launch checklist
 
-**Site:** https://snaptheory.app · **X:** [@snaptheoryapp](https://x.com/snaptheoryapp) · **Contact:** snaptheory@myprojectmail.com (Cloudflare Email Routing) · **Google login for Search Console and the waitlist sheet:** snaptheoryadmin@gmail.com · **Code:** github.com/cdoherty21/Snap_Theory (private)
+**Site:** https://snaptheory.app · **X:** [@snaptheoryapp](https://x.com/snaptheoryapp) · **Contact:** snaptheory@myprojectmail.com (Cloudflare Email Routing) · **Code:** github.com/cdoherty21/Snap_Theory (private)
 
 ## Done ✅
 
@@ -10,7 +10,7 @@
 | ✅ | Domain **snaptheory.app** + **www.snaptheory.app**, registered through Cloudflare | Cloudflare → Domain Registration; Worker → **Domains** tab |
 | ✅ | Daily data update (games + player stats), no more failure emails | GitHub → Actions → **Update NFL data** |
 | ✅ | Site email (public contact) | snaptheory@myprojectmail.com |
-| ✅ | Google account (Search Console, waitlist Google Sheet) | snaptheoryadmin@gmail.com |
+| ✅ | Google services (AdSense, Search Console, waitlist Google Sheet + Apps Script) | owner's personal Google account. The old snaptheoryadmin Gmail was emptied and is set to auto-delete after 3 months of inactivity. |
 | ✅ | Waitlist + pricing poll saving to a Google Sheet, with confirmation emails | Google Sheet **Snap Theory waitlist** (in the Snap Theory Gmail's Drive) |
 | ✅ | Privacy and Terms pages with real date and contact email | `public/privacy.html`, `public/terms.html` |
 | ✅ | Search engines: sitemap, robots.txt, canonical links; share image for links | `https://snaptheory.app/sitemap.xml`, `public/og.png` |
@@ -31,7 +31,7 @@ Free, no cookies, no consent banner. Because snaptheory.app is on Cloudflare, it
 
 ## Later (tell Claude when you're ready; each is a short walkthrough)
 
-- **Ads (Google AdSense):** applied and under review. The AdSense account (publisher `ca-pub-8456905317672132`) is now run from the owner's personal Google account, which is the one AdSense account for all of the owner's projects; snaptheoryadmin@gmail.com was removed from it. The site's code and `ads.txt` use the publisher ID, so they didn't change. Once approved: **Ads → By site → snaptheory.app → Auto ads on**. New projects get added under **Sites → Add site** in the same account (never a second account). Google restricts ads on gambling-related sites, so approval isn't guaranteed; if refused, alternatives are Ezoic or Mediavine (once you have traffic).
+- **Ads (Google AdSense):** applied and under review. The AdSense account (publisher `ca-pub-8456905317672132`) is now run from the owner's personal Google account, which is the one AdSense account for all of the owner's projects. The site's code and `ads.txt` use the publisher ID, so they didn't change. Once approved: **Ads → By site → snaptheory.app → Auto ads on**. New projects get added under **Sites → Add site** in the same account (never a second account). Google restricts ads on gambling-related sites, so approval isn't guaranteed; if refused, alternatives are Ezoic or Mediavine (once you have traffic).
 - **Accounts** (free Supabase project, about 15 minutes): lets people sign in, save strategies and get email alerts. The Sign in / Save / My strategies buttons are hidden until this is set up, and come back on their own afterwards.
 - **Strategy email alerts** (free Resend account): needs accounts first.
 - **Premium payments (Stripe):** when the waitlist Summary tab shows a clear price, Claude adds checkout. Then download the waitlist (**File → Download → CSV**) and email everyone the founding-member offer.

@@ -1,0 +1,108 @@
+// Edge Finder pieces: projection math (public/js/project.js), the odds adapter's normalizers, kickoff times.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import * as P from '../public/js/project.js';
+import { normalizeGame, normalizeProps } from '../scripts/providers/the-odds-api.mjs';
+import { kickoffUtc, milesBetween, STADIUMS } from '../public/js/stadiums.js';
+import { TEAMS } from '../public/js/teams.js';
+
+const close = (a, b, eps = 1e-9) => assert.ok(Math.abs(a - b) < eps, `${a} != ${b}`);
+
+test('recent games count more', () => {
+  close(P.recentMean([10, 20], 1), 15);
+  assert.ok(P.recentMean([10, 20], 0.5) > 15);
+  assert.equal(P.recentMean([]), null);
+});
+
+test('opponent factor is pulled toward average for small samples', () => {
+  close(P.oppFactor(120, 100, 6, 6), 1.1);
+  close(P.oppFactor(120, 100, 0, 6), 1);
+  close(P.oppFactor(120, 100, 6, 1e9), 1, 1e-6);
+  assert.equal(P.oppFactor(null, 100, 3), 1);
+});
+
+test('implied points and environment', () => {
+  assert.equal(P.impliedPoints(true, 3, 44), 23.5);  // home favored by 3
+  assert.equal(P.impliedPoints(false, 3, 44), 20.5);
+  close(P.envFactor(25, 25), 1);
+  close(P.envFactor(25, 20, 1), 1.25);
+  assert.equal(P.envFactor(null, 20), 1);
+});
+
+test('teammate volume boost', () => {
+  close(P.shareBoost(8, 32), 1.25);
+  assert.equal(P.shareBoost(0, 32), 1);
+});
+
+test('chances of an over: a steady player vs a boom-or-bust one', () => {
+  const steady = [0.9, 1, 1.1, 1, 0.95, 1.05], wild = [0.2, 0.4, 1.8, 0.5, 2.1, 1];
+  const a = P.chances(60, 70.5, steady, steady, false, 0), b = P.chances(60, 70.5, wild, wild, false, 0);
+  assert.equal(a.over, 0); // never 17% above his average
+  assert.ok(b.over > 0.3);
+  close(a.over + a.push + a.under, 1);
+  // discrete stats can push on whole numbers
+  const r = P.chances(5, 5, [1, 1, 1], [1], true, 0);
+  assert.equal(r.push, 1);
+  assert.equal(P.chances(0, 5, [1], [1]), null);
+});
+
+test('fair line is where over is closest to even', () => {
+  const pool = Array.from({ length: 101 }, (_, i) => 0.5 + i / 100); // uniform 0.5..1.5
+  const line = P.fairLine(60, [], pool, false, 0);
+  assert.ok(Math.abs(line - 60) <= 1, `fair line ${line}`);
+});
+
+test('market math: no-vig and expected value', () => {
+  close(P.noVig(-110, -110), 0.5);
+  close(P.noVig(-150, 130), (150 / 250) / (150 / 250 + 100 / 230));
+  close(P.evAt(100, 0.5), 0);
+  close(P.evAt(-110, 0.5), 0.5 * (100 / 110) - 0.5);
+  close(P.evAt(-110, 0.45, 0.1), 0.45 * (100 / 110) - 0.45);
+});
+
+test('player names match across sources', () => {
+  assert.equal(P.nameKey('A.J. Brown'), P.nameKey('AJ Brown'));
+  assert.equal(P.nameKey('Marvin Harrison Jr.'), P.nameKey('Marvin Harrison'));
+  assert.equal(P.nameKey('Amon-Ra St. Brown'), P.nameKey('Amon-Ra St Brown'));
+  assert.notEqual(P.nameKey('Josh Allen'), P.nameKey('Josh Allan'));
+});
+
+test('odds adapter: game lines into our format', () => {
+  const ev = { id: 'e1', home_team: TEAMS.BUF, away_team: TEAMS.KC, commence_time: '2026-11-08T18:00:00Z', bookmakers: [
+    { key: 'dk', title: 'DraftKings', last_update: 'x', markets: [
+      { key: 'h2h', outcomes: [{ name: TEAMS.KC, price: 120 }, { name: TEAMS.BUF, price: -140 }] },
+      { key: 'spreads', outcomes: [{ name: TEAMS.KC, price: -110, point: 2.5 }, { name: TEAMS.BUF, price: -110, point: -2.5 }] },
+      { key: 'totals', outcomes: [{ name: 'Over', price: -105, point: 47.5 }, { name: 'Under', price: -115, point: 47.5 }] },
+    ] },
+    { key: 'empty', title: 'Nothing', markets: [] },
+  ] };
+  const g = normalizeGame(ev);
+  assert.deepEqual([g.away, g.home, g.eid], ['KC', 'BUF', 'e1']);
+  assert.deepEqual(g.books.dk.ml, [120, -140]);
+  assert.deepEqual(g.books.dk.spread, [{ pt: 2.5, price: -110 }, { pt: -2.5, price: -110 }]);
+  assert.deepEqual(g.books.dk.total, { pt: 47.5, over: -105, under: -115 });
+  assert.equal(g.books.empty, undefined);
+  assert.equal(normalizeGame({ ...ev, home_team: 'London Monarchs' }), null);
+});
+
+test('odds adapter: props keyed by player and market, only complete over/under pairs', () => {
+  const p = normalizeProps({ bookmakers: [{ key: 'fd', title: 'FanDuel', markets: [{ key: 'player_receptions', outcomes: [
+    { name: 'Over', description: 'A.J. Brown', price: -120, point: 5.5 },
+    { name: 'Under', description: 'A.J. Brown', price: -105, point: 5.5 },
+    { name: 'Over', description: 'Lonely Over', price: 100, point: 3.5 },
+  ] }] }] });
+  assert.deepEqual(Object.keys(p), [`${P.nameKey('AJ Brown')}|player_receptions`]);
+  assert.deepEqual(p[`${P.nameKey('AJ Brown')}|player_receptions`].fd, { title: 'FanDuel', name: 'A.J. Brown', line: 5.5, over: -120, under: -105 });
+});
+
+test('kickoff times convert Eastern to UTC across daylight saving', () => {
+  assert.equal(kickoffUtc('2026-11-08', '13:00').toISOString(), '2026-11-08T18:00:00.000Z');
+  assert.equal(kickoffUtc('2026-09-13', '20:20').toISOString(), '2026-09-14T00:20:00.000Z');
+});
+
+test('every team has a stadium; distances are sane', () => {
+  for (const t of Object.keys(TEAMS)) assert.ok(STADIUMS[t], t);
+  const d = milesBetween(STADIUMS.SEA, STADIUMS.MIA);
+  assert.ok(d > 2600 && d < 2800, `${d}`);
+  assert.equal(milesBetween(STADIUMS.NYG, STADIUMS.NYJ), 0);
+});

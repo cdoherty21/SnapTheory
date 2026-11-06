@@ -40,6 +40,8 @@ ads, so it counts as **commercial use**. Every claim below was checked against t
   - Game lines for every game, once a day: 3 × 30 = **90**
   - Props for every game, once, about a day before kickoff, 4 markets (pass yds, rush yds, rec yds, receptions): about 15 games × 4 ≈ 60 a week ≈ **260**
   - Total ≈ **350**, leaving room for retries and an anytime-TD market on key games. More frequent updates would need a paid plan.
+- **Storage:** raw snapshots are kept in `cache/odds.json` in the private repo, not in `public/`, so we never offer their data as downloadable files. The site shows only derived values (best price, fair price, edge).
+- **Schedule:** the daily job (11:17 UTC) fetches game lines every day and props for each game on the last run within 40 hours of kickoff.
 - **Limitation:** odds are snapshots, not a live feed. Line-movement history only exists from the day we start saving snapshots.
 
 ### Kalshi (prediction market)
@@ -68,4 +70,4 @@ ads, so it counts as **commercial use**. Every claim below was checked against t
 - **Real-time / in-game odds.** The free budget allows daily snapshots, not a live feed.
 - **Sharp-book consensus (e.g. Pinnacle).** Coverage on the free plan is "most bookmakers", mainly US books.
 
-Plan: each source gets its own small adapter module, so a paid provider can replace one later without touching the rest of the site.
+Each source has its own module (`scripts/providers/the-odds-api.mjs`, `scripts/build-context.mjs`), so a paid provider can replace one later without touching the rest of the site.

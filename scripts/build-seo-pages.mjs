@@ -449,6 +449,7 @@ console.log(`teams: ${Object.keys(TEAM).length} pages + index`);
   });
   const systems = sysRows.map((r) => [r.name, r.link, `${rec(r.s)} since 1999 · ${signed(r.s.units)}u`, r.premium ? 1 : 0]);
   const pages = [
+    ['Edge Finder: best odds vs the market', '/edges', 'Book prices vs consensus, projections, injuries, weather'],
     ['Bet checker: what is my bet worth?', '/', 'Win and push odds, fair price for any spread, total, moneyline or teaser'],
     ['Teaser calculator', '/#m=teaser&pts=6&legs=dog:2.5,dog:1.5&o=-120', 'Leg win rates and expected value for any teaser'],
     ['Buy points / half point value', '/#m=spread&main=3&side=dog&line=3.5&o=-130', 'What a half point is worth at any spread'],
