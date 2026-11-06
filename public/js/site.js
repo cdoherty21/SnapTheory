@@ -8,10 +8,11 @@ const links = [
   ['/edges', 'Market Watch'],
   ['/week', 'Game Hub'],
   ['/props', 'Player Props'],
-  ['/checker', 'Odds Analyzer'],
+  ['/odds', 'Odds Board'],
   ['/model', 'Model Lab'],
 ];
 const extra = [
+  ['/checker', 'Odds Analyzer'],
   ['/daily-report', 'Daily NFL report'],
   ['/backtester', 'Strategy backtester'],
   ['/systems', 'Betting systems'],
@@ -60,7 +61,7 @@ const dockLinks = [
   ['/edges', 'Watch', '<path d="M3 19h18M5 16l4-5 4 3 6-8"/><path d="M16 6h3v3"/>'],
   ['/week', 'Games', '<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M8 2v4m8-4v4M3 9h18"/>'],
   ['/props', 'Props', '<circle cx="12" cy="12" r="9"/><path d="M6 6l12 12M6 18 18 6"/>'],
-  ['/model', 'Model', '<path d="M4 19V5m0 14h17M8 15l4-5 3 2 5-7"/>'],
+  ['/odds', 'Odds', '<path d="M3 6h18M3 12h18M3 18h18"/><circle cx="8" cy="6" r="2" fill="currentColor"/><circle cx="16" cy="12" r="2" fill="currentColor"/>'],
 ];
 chrome.innerHTML = dockLinks.map(([href, label, icon]) => `<a href="${href}"${active(href) ? ' class="active" aria-current="page"' : ''}><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icon}</svg><span>${label}</span></a>`).join('');
 document.body.appendChild(chrome);
