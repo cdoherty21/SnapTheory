@@ -9,19 +9,23 @@ page.on('requestfailed', request => console.log('FAILED REQUEST '+request.url()+
 page.on('response', response => { if (response.status() >= 400) console.log('HTTP '+response.status()+' '+response.url()); });
 const response = await page.goto(base, { waitUntil: 'domcontentloaded', timeout: 30000 }).catch(err => { console.log('NAVIGATION ERROR '+err); return null; });
 console.log('PAGE STATUS',response?.status(),'URL',page.url());
-await page.waitForTimeout(10000);
-console.log('DOM',JSON.stringify(await page.evaluate(() => ({
+await page.waitForTimeout(2300);
+const observed = await page.evaluate(() => ({
  title:document.title, ready:document.readyState, loading:document.body.hasAttribute('data-loading'),
  summary:document.getElementById('vw-summary')?.textContent,
  result:document.getElementById('vw-results')?.innerText.slice(0,500),
  scripts:[...document.querySelectorAll('script[type="module"]')].map(x=>x.src),
  opacity:getComputedStyle(document.querySelector('main')).opacity,
  pointerEvents:getComputedStyle(document.querySelector('main')).pointerEvents
-}))));
+}));
+console.log('DOM', JSON.stringify(observed));
 try {
  const target = page.locator('[data-kind="total"]');
  await target.click({ timeout: 3000 });
- console.log('FILTER CLICKED',JSON.stringify(await target.evaluate(e=>({active:e.classList.contains('active'),pressed:e.getAttribute('aria-pressed')}))));
+ const clicked=await target.evaluate(e=>({active:e.classList.contains('active'),pressed:e.getAttribute('aria-pressed')}));
+ console.log('FILTER CLICKED',JSON.stringify(clicked));
+ if(base.includes('localhost') && (!clicked.active || clicked.pressed !== 'true')) throw Error('Filter does not respond');
 } catch(err){console.log('FILTER CLICK ERROR '+err);}
 await page.screenshot({ path: 'market-watch.png', fullPage: false });
 await browser.close();
+if(base.includes('localhost') && (observed.summary?.includes('Checking') || observed.result?.includes('Comparing history'))) throw Error('Market Watch still stuck loading after module execution');
