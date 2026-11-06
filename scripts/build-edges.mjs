@@ -321,20 +321,25 @@ function gameLineEdges(og) {
   const sp = books.filter(([, b]) => b.spread);
   if (sp.length) {
     const homePts = median(sp.map(([, b]) => b.spread[1].pt));
-    const fav = Math.abs(homePts);
     res.spread = { home: homePts };
-    for (const [k, b] of sp) for (const [i, side] of [[1, 'home'], [0, 'away']]) {
+    for (const [k, b] of sp) {
+      const peers = sp.filter(([key]) => key !== k);
+      if (peers.length < 3) continue;
+      const referencePts = median(peers.map(([, x]) => x.spread[1].pt));
+      const fav = Math.abs(referencePts);
+      for (const [i, side] of [[1, 'home'], [0, 'away']]) {
       const pt = b.spread[i].pt, price = b.spread[i].price;
-      const homeFav = homePts < 0;
+      const homeFav = referencePts < 0;
       const isFav = (side === 'home') === homeFav;
       if (!Lm.priceable(L, 'spread', fav)) continue;
       const c = Lm.betChances(L, { market: 'spread', main: fav, side: isFav ? 'fav' : 'dog', line: pt });
       // the sample's own bias (underdogs slightly beat closing lines) is removed so a book at the consensus price is ~fair
       const base = Lm.betChances(L, { market: 'spread', main: fav, side: isFav ? 'fav' : 'dog', line: isFav ? -fav : fav });
       const adj = 0.5 * (1 - base.p) - base.w; // shift so the consensus line is a coin flip
-      const w = Math.min(1, Math.max(0, c.w + adj));
+      const w = Math.min(1 - c.p, Math.max(0, c.w + adj));
       const ev = P.evAt(price, w, c.p);
-      if (ev > 0.015) res.edges.push({ type: 'spread', side, book: b.title, key: k, point: pt, price, consensus: homePts, winProb: +w.toFixed(4), pushProb: +c.p.toFixed(4), ev: +ev.toFixed(4) });
+      if (ev > 0.015) res.edges.push({ type: 'spread', side, book: b.title, key: k, point: pt, price, consensus: referencePts, winProb: +w.toFixed(4), pushProb: +c.p.toFixed(4), referenceBooks: peers.length, ev: +ev.toFixed(4) });
+      }
     }
   }
   // totals: same idea with the totals table
@@ -342,13 +347,19 @@ function gameLineEdges(og) {
   if (tt.length) {
     const cons = median(tt.map(([, b]) => b.total.pt));
     res.total = { pt: cons };
-    if (Lm.priceable(L, 'total', cons)) for (const [k, b] of tt) for (const side of ['over', 'under']) {
-      const c = Lm.betChances(L, { market: 'total', main: cons, side, line: b.total.pt });
-      const base = Lm.betChances(L, { market: 'total', main: cons, side, line: cons });
-      const w = Math.min(1, Math.max(0, c.w + (0.5 * (1 - base.p) - base.w)));
-      const price = b.total[side];
-      const ev = P.evAt(price, w, c.p);
-      if (ev > 0.015) res.edges.push({ type: 'total', side, book: b.title, key: k, point: b.total.pt, price, consensus: cons, winProb: +w.toFixed(4), pushProb: +c.p.toFixed(4), ev: +ev.toFixed(4) });
+    for (const [k, b] of tt) {
+      const peers = tt.filter(([key]) => key !== k);
+      if (peers.length < 3) continue;
+      const referenceTotal = median(peers.map(([, x]) => x.total.pt));
+      if (!Lm.priceable(L, 'total', referenceTotal)) continue;
+      for (const side of ['over', 'under']) {
+        const c = Lm.betChances(L, { market: 'total', main: referenceTotal, side, line: b.total.pt });
+        const base = Lm.betChances(L, { market: 'total', main: referenceTotal, side, line: referenceTotal });
+        const w = Math.min(1 - c.p, Math.max(0, c.w + (0.5 * (1 - base.p) - base.w)));
+        const price = b.total[side];
+        const ev = P.evAt(price, w, c.p);
+        if (ev > 0.015) res.edges.push({ type: 'total', side, book: b.title, key: k, point: b.total.pt, price, consensus: referenceTotal, winProb: +w.toFixed(4), pushProb: +c.p.toFixed(4), referenceBooks: peers.length, ev: +ev.toFixed(4) });
+      }
     }
   }
   res.edges.sort((a, b) => b.ev - a.ev);
