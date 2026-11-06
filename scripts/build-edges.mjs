@@ -229,7 +229,7 @@ function travel(team, g) {
   return at && from ? Math.round(milesBetween(from, at)) : null;
 }
 
-const out = { updated: new Date().toISOString(), season: SEASON, oddsUpdated: odds?.updated || null, oddsConnected: !!odds?.games?.length, games: [] }; // a snapshot with no games (e.g. a rejected key) doesn't count as connected
+const out = { updated: new Date().toISOString(), benchmarkVersion: 2, season: SEASON, oddsUpdated: odds?.updated || null, oddsConnected: !!odds?.games?.length, games: [] }; // a snapshot with no games (e.g. a rejected key) doesn't count as connected
 for (const { g, ko } of upcoming) {
   const gameOut = { id: g.id, d: g.d, tm: g.tm, n: g.n, ko: ko.toISOString(), a: g.a, h: g.h, sl: g.sl, tl: g.tl, aml: g.aml, hml: g.hml, weather: ctx.weather[g.id] || null, rest: { a: g.ar, h: g.hr }, travel: { a: travel(g.a, g), h: travel(g.h, g) }, injuries: {}, props: [], lines: null };
   for (const team of [g.a, g.h]) {
