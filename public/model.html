@@ -77,6 +77,18 @@
       <p class="muted small">When the model estimates 60–80% home win probability, how often did those teams really win? Very small buckets are noisy.</p>
       <div class="model-calibration" id="model-calibration"></div>
     </section>
+    <section class="card" id="prospective-audit" aria-labelledby="forward-audit-title">
+      <div class="sec-head"><h2 id="forward-audit-title">Real forward test: frozen before kickoff</h2><a href="/data/prospective-report.json" class="sec-link">Audit data</a></div>
+      <p class="muted small">A forward test is stronger than a historical backtest: the model and the market quote are timestamped and locked 36–12 hours before the game, with no later changes. This tracker starts when real future snapshots are collected; previously completed games are never added as if we predicted them live.</p>
+      <div class="model-alert" id="forward-status"><strong>Awaiting forward-test data</strong><p>No prospective evidence yet.</p></div>
+      <div id="forward-stats" class="model-stats"></div>
+      <div id="forward-recent" class="model-forward-recent"></div>
+    </section>
+    <section class="card" id="injury-audit" aria-labelledby="injury-audit-title">
+      <h2 id="injury-audit-title">Injury-adjusted model · separate experiment</h2>
+      <p class="muted small">To reduce hindsight bias, historical injury entries must have a source update timestamp at least 24 hours before kickoff. nflverse injury files can be revised, so this historical reconstruction is not a true archive of frozen daily reports. Weather is stored in prospective snapshots, not retroactively taken from postgame observations.</p>
+      <div id="injury-status"><p class="muted">Loading timestamped injury research…</p></div>
+    </section>
     <section class="model-upcoming">
       <h2>Upcoming games · experimental forecasts</h2>
       <p class="muted">The model uses only past team results, home field and rest. It does not yet have validated historical injury or weather adjustments. These are <b>not betting recommendations</b>.</p>
