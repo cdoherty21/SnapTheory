@@ -25,7 +25,7 @@ test('backtester-first homepage has accessible history and odds sections', () =>
 });
 
 test('single main navigation prioritizes the Backtester; no injury/weather or Model Lab main tabs', () => {
-  const nav=shell.slice(shell.indexOf('const links ='),shell.indexOf('const active ='));
+  const nav=shell.slice(shell.indexOf('const links ='),shell.indexOf('const extra ='));
   for(const route of ['/backtester','/edges','/checker','/odds'])assert.ok(nav.includes(route));
   assert.ok(nav.indexOf('/backtester')<nav.indexOf('/edges'));
   assert.doesNotMatch(nav,/\['\/(?:injuries|weather|model)'/);
