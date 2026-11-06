@@ -1,0 +1,189 @@
+// One-page NFL historical backtester. Core calculations are the existing
+// battle-tested engine, including closing odds, pushes and one-unit ROI.
+import { unpack, runBacktest, DEFAULT_CONFIG, encodeConfig, decodeConfig } from './engine.js';
+import { TEAMS } from './teams.js';
+import { esc, getConfig, initAds } from './core.js';
+import { initSession, renderAccountMenu } from './session.js';
+
+const el = (id) => document.getElementById(id);
+const fmt = (v) => v == null || !Number.isFinite(v) ? '—' : `${(100 * v).toFixed(1)}%`;
+const num = (v) => v == null || !Number.isFinite(v) ? '—' : String(v);
+const signed = (x) => !Number.isFinite(x) ? '—' : `${x >= 0 ? '+' : '−'}${Math.abs(x).toFixed(1)}u`;
+const base = () => structuredClone(DEFAULT_CONFIG);
+let games = [], latestConfig = null, meta = null;
+const query = new URLSearchParams(location.search);
+
+function fillTeams() {
+  const teams = [...new Set(games.flatMap((g) => [g.a, g.h]))].sort();
+  for (const id of ['bt-team', 'bt-opp']) {
+    const select = el(id);
+    select.innerHTML = `<option value="">${id === 'bt-team' ? 'All teams' : 'Any opponent'}</option>` +
+      teams.map((t) => `<option value="${esc(t)}">${esc(TEAMS[t] || t)}</option>`).join('');
+  }
+  for (const id of ['bt-from', 'bt-to']) {
+    el(id).innerHTML = [...Array(meta.to-meta.from+1)].map((_,i) => meta.from+i)
+      .map((y) => `<option value="${y}">${y}</option>`).join('');
+    el(id).value = id === 'bt-from' ? meta.from : meta.to;
+  }
+  el('bt-week').innerHTML += Array.from({length:22},(_,i) => `<option value="${i+1}">Week ${i+1}</option>`).join('');
+  el('bt-data-date').textContent = `NFL ${meta.from}–${meta.to} · historical closing lines`;
+}
+
+function renderSideOptions(preserve) {
+  const market=el('bt-market').value, side=el('bt-side');
+  const options = market === 'total' ? [['over','Over'],['under','Under']] :
+    [['team','Selected team'],['favorite','Favorites'],['underdog','Underdogs'],['home','Home teams'],['away','Away teams']];
+  side.innerHTML = options.map(([v,t]) => `<option value="${v}">${t}</option>`).join('');
+  side.value=options.some(([v])=>v===preserve) ? preserve : market==='total' ? 'under' : 'team';
+  refreshFields();
+}
+function refreshFields() {
+  const total = el('bt-market').value==='total', teamSide=el('bt-side').value==='team';
+  el('bt-team-field').hidden=!total && !teamSide && !el('bt-team').value;
+  el('bt-team-field').querySelector('label').firstChild.textContent=total ? 'Team involved (optional)' : 'Team';
+  el('bt-venue-field').hidden=total;
+  el('bt-opp').disabled=total;
+  el('bt-prev').disabled=total;
+  el('bt-rest').disabled=total;
+}
+
+function preset(type) {
+  for (const id of ['bt-team','bt-opp','bt-week','bt-line-min','bt-line-max','bt-wind']) el(id).value='';
+  for (const id of ['bt-condition','bt-time','bt-div','bt-rest','bt-prev','bt-venue']) el(id).value='any';
+  el('bt-market').value='spread';renderSideOptions('team');
+  if(type==='bills') el('bt-team').value='BUF';
+  if(type==='primetime'){el('bt-market').value='total';renderSideOptions('under');el('bt-time').value='yes';}
+  if(type==='home-dogs'){el('bt-side').value='underdog';el('bt-venue').value='home';}
+  if(type==='wind'){el('bt-market').value='total';renderSideOptions('under');el('bt-wind').value='12';}
+  refreshFields();run();
+}
+
+function toConfig() {
+  const c=base(), market=el('bt-market').value, side=el('bt-side').value;
+  c.market=market;c.side=side;
+  c.teams=el('bt-team').value ? [el('bt-team').value] : [];
+  c.opps=market!=='total'&&el('bt-opp').value ? [el('bt-opp').value] : [];
+  c.venue=market==='total' ? 'any' : el('bt-venue').value;
+  c.line=[el('bt-line-min').value === '' ? null : Number(el('bt-line-min').value),el('bt-line-max').value === '' ? null : Number(el('bt-line-max').value)];
+  c.weeks=el('bt-week').value ? [Number(el('bt-week').value),Number(el('bt-week').value)] : [null,null];
+  c.wind=[el('bt-wind').value==='' ? null : Number(el('bt-wind').value),null];
+  c.seasons=[Number(el('bt-from').value),Number(el('bt-to').value)];
+  c.primetime=el('bt-time').value;
+  c.div=el('bt-div').value;
+  c.bye=el('bt-rest').value==='team' ? 'team' : el('bt-rest').value==='opp' ? 'opp' : 'any';
+  c.shortWeek=el('bt-rest').value==='short' ? 'team' : 'any';
+  c.prevSU=market!=='total' ? el('bt-prev').value : 'any';
+  const condition=el('bt-condition').value;
+  if(condition==='primetime') c.primetime='yes';
+  if(condition==='daytime') c.primetime='no';
+  if(condition==='division') c.div='yes';
+  if(condition==='nondivision') c.div='no';
+  if(condition==='playoffs') c.types='P';
+  if(condition==='regseason') c.types='R';
+  if(condition==='after-win' && market!=='total') c.prevSU='W';
+  if(condition==='after-loss' && market!=='total') c.prevSU='L';
+  if(condition==='bye' && market!=='total') c.bye='team';
+  if(condition==='wind') c.wind=[12,null];
+  return c;
+}
+function describe(c) {
+  let bet=c.market==='total' ? c.side==='over' ? 'Overs' : 'Unders' :
+    c.side==='team' ? `${c.teams[0] || 'Selected team'} ${c.market==='spread'?'ATS':'to win'}` :
+    `${c.side[0].toUpperCase()+c.side.slice(1)} ${c.market==='spread'?'ATS':'moneyline'}`;
+  let tags=[bet, c.venue!=='any' ? c.venue : null, c.primetime==='yes' ? 'primetime' : c.primetime==='no' ? 'daytime' : null,
+    c.teams.length && c.side!=='team' ? c.teams.join(',') : null, c.div==='yes' ? 'division' : null,
+    c.bye==='team' ? 'off a bye' : null, c.prevSU==='W' ? 'after wins' : c.prevSU==='L' ? 'after losses' : null,
+    c.wind[0]!=null ? `wind ≥${c.wind[0]} mph` : null,
+    c.line.some((x)=>x!=null) ? `line ${c.line[0]??'any'}–${c.line[1]??'any'}` : null];
+  return tags.filter(Boolean).join(' · ');
+}
+
+function render(res) {
+  const s=res.summary,c=res.config;
+  el('bt-description').textContent=describe(c);
+  el('bt-results-title').textContent='Historical results';
+  el('bt-rate').textContent=fmt(s.winPct);
+  el('bt-record').textContent=`${s.w} wins · ${s.l} losses · ${s.p} pushes`;
+  el('bt-count').textContent=String(s.bets);
+  el('bt-profit').textContent=s.bets ? signed(s.units) : '—';
+  el('bt-profit').classList.toggle('pos',s.units>0);
+  el('bt-profit').classList.toggle('neg',s.units<0);
+  el('bt-actual').textContent=fmt(s.winPct);
+  el('bt-required').textContent=fmt(s.breakEven);
+  el('bt-hit-bar').style.width=`${Math.max(0,Math.min(100,(s.winPct||0)*100)).toFixed(1)}%`;
+  el('bt-need-bar').style.width=`${Math.max(0,Math.min(100,(s.breakEven||0)*100)).toFixed(1)}%`;
+  const verdict=el('bt-conclusion');
+  const n=s.w+s.l;
+  if(!n){verdict.textContent='No matching completed games. Try removing a filter.';verdict.dataset.tone='neutral';}
+  else if(n<50){verdict.textContent=`Only ${n} decisions. Too few to trust the pattern.`;verdict.dataset.tone='neutral';}
+  else if(s.units<=0){verdict.textContent='This rule lost money after sportsbook vig in the historical sample.';verdict.dataset.tone='negative';}
+  else {verdict.textContent=`Profitable in this sample, but not proven for future bets. ${n} decisions.`;verdict.dataset.tone='neutral';}
+  const groups=res.bySeason.filter((g)=>g.w+g.l+g.p>0);
+  el('bt-years-label').textContent=groups.length ? `${groups[0].key}–${groups[groups.length-1].key}` : '';
+  el('bt-season-chart').innerHTML=groups.length ? groups.map((g)=>{
+    const pctNum=g.winPct==null ? 0 : Math.max(0,Math.min(100,g.winPct*100));
+    return `<div class="bt-year-row"><span>${g.key}</span><div class="bt-year-track"><i style="width:${pctNum.toFixed(1)}%"></i></div><b>${fmt(g.winPct)}</b><small>${g.w+g.l+g.p} bets</small></div>`;
+  }).join('') : '<p class="muted">No matching seasons.</p>';
+  el('bt-games').innerHTML=res.bets.length ? res.bets.slice(-80).reverse().map((b)=>`
+    <div class="bt-game-row"><div><b>${esc(b.g.a)} @ ${esc(b.g.h)}</b><small>${esc(b.g.d)} · ${esc(b.label)} · ${b.odds>0?'+':''}${b.odds}</small></div><strong class="${b.r==='W'?'pos':b.r==='L'?'neg':''}">${b.r==='W'?'WIN':b.r==='L'?'LOSS':'PUSH'}</strong></div>`).join('')
+    + (res.bets.length>80 ? `<p class="muted small">Showing the most recent 80 of ${res.bets.length} games.</p>`:'')
+    : '<p class="muted">No matching games.</p>';
+}
+function loadCfg(c) {
+  el('bt-market').value=c.market||'spread';
+  renderSideOptions(c.side);
+  const set=(id,v)=>{if(v!=null)el(id).value=String(v);};
+  set('bt-side',c.side);set('bt-team',c.teams?.[0]||'');set('bt-opp',c.opps?.[0]||'');
+  set('bt-venue',c.venue||'any');set('bt-time',c.primetime||'any');set('bt-div',c.div||'any');
+  set('bt-prev',c.prevSU||'any');set('bt-rest',c.bye==='team'?'team':c.bye==='opp'?'opp':c.shortWeek==='team'?'short':'any');
+  set('bt-from',c.seasons?.[0]??meta.from);set('bt-to',c.seasons?.[1]??meta.to);
+  set('bt-week',c.weeks?.[0]??'');set('bt-wind',c.wind?.[0]??'');
+  set('bt-line-min',c.line?.[0]??'');set('bt-line-max',c.line?.[1]??'');
+  refreshFields();
+}
+function run() {
+  if(!games.length)return;
+  const cfg=toConfig();
+  if(cfg.market!=='total'&&cfg.side==='team'&&cfg.teams.length!==1){
+    el('bt-conclusion').textContent='Choose one team to test its full home and away record.';
+    el('bt-description').textContent='Choose a team first.';
+    return;
+  }
+  if(cfg.line[0]!=null && cfg.line[1]!=null && cfg.line[0]>cfg.line[1]){
+    el('bt-conclusion').textContent='Minimum line must be at or below the maximum.';
+    return;
+  }
+  if(cfg.seasons[0]>cfg.seasons[1]) {el('bt-conclusion').textContent='The first season must come before the final season.';return;}
+  const result=runBacktest(games,cfg,{premium:true});
+  latestConfig=cfg;
+  render(result);
+  try{history.replaceState(null,'','#s='+encodeConfig(cfg));}catch{}
+}
+el('bt-market').addEventListener('change',()=>{renderSideOptions(null);if(el('bt-market').value==='total')el('bt-team').value='';run();});
+el('bt-side').addEventListener('change',()=>{refreshFields();run();});
+el('bt-reset').addEventListener('click',()=>preset('bills'));
+el('bt-run').addEventListener('click',()=>{run();el('bt-results').scrollIntoView({behavior:'smooth',block:'start'});});
+for(const id of ['bt-team','bt-opp','bt-venue','bt-condition','bt-time','bt-div','bt-rest','bt-prev','bt-week','bt-from','bt-to','bt-wind','bt-line-min','bt-line-max'])el(id).addEventListener('change',()=>{refreshFields();run();});
+el('bt-presets').addEventListener('click',(event)=>{const p=event.target.closest('[data-preset]');if(!p)return;preset(p.dataset.preset);});
+el('bt-share').addEventListener('click',()=>{
+  if(!latestConfig)return;
+  const url=location.origin+'/backtester#s='+encodeConfig(latestConfig);
+  navigator.clipboard?.writeText(url).then(()=>{el('bt-share').textContent='Copied ✓';}).catch(()=>{el('bt-share').textContent='Copy URL in address bar';});
+});
+getConfig().then(async()=>{const s=await initSession();renderAccountMenu(s);initAds({premium:s.premium});}).catch(()=>{});
+(async function boot(){
+  try{
+    const r=await fetch('/data/nfl-free.json');
+    if(!r.ok)throw Error('No NFL history');
+    const ds=await r.json();
+    games=unpack(ds);meta={from:ds.from,to:ds.to};
+    fillTeams();
+    const shared=location.hash.startsWith('#s=') ? decodeConfig(location.hash.slice(3)) : null;
+    if(shared){loadCfg(shared);run();}
+    else preset(query.get('example')||'bills');
+  }catch(error){
+    console.error('backtester load failed',error);
+    el('bt-conclusion').textContent='Historical results unavailable. Try again after the data feed refresh.';
+    el('bt-data-date').textContent='Historical feed unavailable.';
+  }
+})();
