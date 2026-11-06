@@ -35,7 +35,7 @@
     <a class="logo" href="/"><span class="logo-mark">ST</span>Snap Theory</a>
     <nav class="nav" id="site-nav" aria-label="Main">
       <a href="/edges" class="active" aria-current="page">Edge Finder</a>
-      <a href="/checker">Bet Checker</a>
+      <a href="/checker">Odds Analyzer</a>
       <a href="/week">This Week</a>
       <a href="/props">Props</a>
       <a href="/backtester">Backtester</a>
@@ -53,16 +53,18 @@
   </header>
 
   <section class="intro">
-    <h1>Edge Finder</h1>
-    <p>Bets where the price is better than it should be. We compare sportsbook and Kalshi prices with each other and with what NFL history says, and show you only where they disagree.</p>
+    <h1>Compare prices <span class="accent">after the vig</span></h1>
+    <p>Browse market price differences visually. Each card shows the benchmark win chance versus the chance your offered odds must beat to cover sportsbook vig or estimated Kalshi fees. These are candidates to investigate, not guaranteed profitable bets.</p>
   </section>
 
   <main class="page">
     <p class="ef-status" id="ef-status"></p>
+    <div class="ef-summary" id="ef-summary" aria-live="polite"><p class="muted">Loading market summary…</p></div>
+    <p class="ef-legend"><i class="ref"></i>Green = reference estimate &nbsp; <i class="required"></i>Gray = break-even hurdle at the offered price, including the quoted vig or fee. The difference is an estimate, not a confirmed advantage.</p>
 
     <section aria-labelledby="ef-top-title">
       <div class="sec-head">
-        <h2 id="ef-top-title">Top edges</h2>
+        <h2 id="ef-top-title">Price comparisons worth checking</h2>
         <div class="seg seg-sm" id="ef-filter"><button data-v="all" class="active">All</button><button data-v="kalshi">Kalshi</button><button data-v="books">Sportsbooks</button><button data-v="props">Props</button></div>
       </div>
       <div class="edge-grid" id="ef-edges"></div>
@@ -78,7 +80,7 @@
     </section>
 
     <p class="method muted small">
-      Prices change during the day: check your book or Kalshi before betting. "Worth" is what the bet is worth at the market's (or NFL history's) chance of winning; "per $100" is the average profit if you made this bet many times. Data: Kalshi public market data; <span id="ef-odds-src">The Odds API</span>; <a href="https://github.com/nflverse" rel="noopener">nflverse</a> (CC BY 4.0); US National Weather Service. Updated <span id="ef-updated"></span>.
+      Prices change during the day: check the actual book or Kalshi before betting. "Reference fair price" is derived from other books' no-vig prices or historical NFL game distributions. "Estimated per $100" assumes that reference is correct; it is not a validated return forecast. Data: Kalshi public market data; <span id="ef-odds-src">The Odds API</span>; <a href="https://github.com/nflverse" rel="noopener">nflverse</a> (CC BY 4.0); US National Weather Service. Updated <span id="ef-updated"></span>.
     </p>
   </main>
 
@@ -86,9 +88,9 @@
     <details class="notes-fold">
       <summary><h2 id="notes-title">How the Edge Finder works</h2></summary>
       <div class="notes-grid">
-      <div class="note"><h3>What counts as an edge</h3><p>A bet whose price is better than what it's worth. "Worth" comes from the rest of the market (all the other sportsbooks, with their margin removed) or, for Kalshi's ladders, from how NFL games at the same sportsbook line have actually finished. Kalshi's fee is already included.</p></div>
+      <div class="note"><h3>Why the vig matters</h3><p>An offered bet must beat its own break-even probability, not merely look close to 50/50. For sportsbooks, the calculation uses the exact quoted payout and refunds on pushes where modeled. For Kalshi, our all-in cost includes the modeled trading fee.</p></div>
       <div class="note"><h3>How often it updates</h3><p>Kalshi prices refresh every 3 hours, sportsbook prices once a day, and injuries, depth charts and weather every morning. Prices can move between updates, so check the price before you bet.</p></div>
-      <div class="note"><h3>What it can't do</h3><p>It can't see late injury news or lineup changes after the last update, and an edge is a better price, not a sure win: you'll still lose plenty of good bets. Player projections are a second opinion only; their track record is under each game's Players tab.</p></div>
+      <div class="note"><h3>What it can't do</h3><p>Other sportsbooks' prices are benchmarks, not independent predictions. Historical patterns and player projections are not proven betting edges. Quotes may change, and low-liquidity contracts may not fill at the displayed cost. We do not yet have a validated independent model for NFL game-win probabilities.</p></div>
     </div>
     </details>
   </section>
