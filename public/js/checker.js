@@ -264,8 +264,8 @@ function straight() {
     <p class="ck-summary">In this historical sample, excluding pushes, the bet won <b>${P(winNoPush)}</b>. At ${M.fmtPrice(st.odds)} you need <b>${P(need)}</b> to break even. The historical fair price is not a prediction for this game.
       </p>
     ${keyNote}
-    <div class="table-wrap"><table class="tbl ck-ladder"><thead><tr><th>Line</th><th>Won</th><th>Pushed</th><th>Fair price</th><th>Historical fair odds</th></tr></thead><tbody>${rows.join('')}</tbody></table></div>
-    <p class="hint">The table shows how historical results change at nearby half-point lines. It does not tell you whether a current matchup is mispriced. Tap a row to inspect another line.</p>
+    <div class="table-wrap"><table class="tbl ck-ladder"><thead><tr><th>Line</th><th>Won</th><th>Pushed</th><th>Fair price</th><th>Price for same historical EV</th></tr></thead><tbody>${rows.join('')}</tbody></table></div>
+    <p class="hint">The table shows historical fair odds and the price that would preserve the same historical expected return at nearby half-point lines. It does not tell you whether a current matchup is mispriced. Tap a row to inspect another line.</p>
     <p class="hint">Based on ${M.sampleText(c.d, b.market, L.from)}. Margin of error about ±${money(j.se * 2).slice(1)} per $100.</p>`;
 }
 
