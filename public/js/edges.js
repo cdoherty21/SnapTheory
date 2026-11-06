@@ -7,13 +7,18 @@ import { MARKETS } from './project.js';
 import { allEdges, edgeCard, pct, when, fmtOdds } from './edgelist.js';
 import { startLive } from './kalshi-live.js';
 
-const S = { data: null, report: null, filter: 'all', showAll: false, game: null, tab: 'overview' };
+const S = { data: null, report: null, experimental: null, experimentReport: null, filter: 'all', showAll: false, game: null, tab: 'overview' };
 const TOP = 6;
 
 (async function boot() {
   getConfig().then(async () => { const sess = await initSession(); renderAccountMenu(sess); initAds({ premium: sess.premium }); });
   try {
-    [S.data, S.report] = await Promise.all([fetch('/data/edges.json').then((r) => r.json()), fetch('/data/model-report.json').then((r) => r.json()).catch(() => null)]);
+    [S.data, S.report, S.experimental, S.experimentReport] = await Promise.all([
+      fetch('/data/edges.json').then((r) => { if (!r.ok) throw new Error('Edge feed not found'); return r.json(); }),
+      fetch('/data/model-report.json').then((r) => r.ok ? r.json() : null).catch(() => null),
+      fetch('/data/game-model.json').then((r) => r.ok ? r.json() : null).catch(() => null),
+      fetch('/data/game-model-report.json').then((r) => r.ok ? r.json() : null).catch(() => null),
+    ]);
   } catch {
     $('#ef-edges').innerHTML = '<p class="muted">The Edge Finder couldn’t load. Refresh to try again.</p>';
     document.body.removeAttribute('data-loading');
@@ -85,9 +90,10 @@ function renderGames() {
   const g = games.find((x) => x.id === S.game);
   if (!g) { $('#ef-game').innerHTML = '<p class="muted">No games in the next week.</p>'; return; }
   const fav = g.sl == null ? null : g.sl > 0 ? g.h : g.a;
-  const tabs = [['overview', 'Overview'], ...(g.kalshi ? [['kalshi', 'Kalshi']] : []), ['players', 'Players']];
+  const experiment = S.experimental?.games?.find((x) => x.id === g.id);
+  const tabs = [['overview', 'Overview'], ...(g.kalshi ? [['kalshi', 'Kalshi']] : []), ['players', 'Players'], ...(experiment ? [['model', 'Experimental model']] : [])];
   if (!tabs.some(([k]) => k === S.tab)) S.tab = 'overview';
-  const body = S.tab === 'kalshi' ? kalshiTab(g) : S.tab === 'players' ? playersTab(g) : overviewTab(g);
+  const body = S.tab === 'kalshi' ? kalshiTab(g) : S.tab === 'players' ? playersTab(g) : S.tab === 'model' ? experimentalTab(g, experiment) : overviewTab(g);
   $('#ef-game').innerHTML = `
     <section class="card ef-gamecard">
       <div class="ef-gamehead">
@@ -122,6 +128,25 @@ function overviewTab(g) {
     <div class="ef-teams">${team(g.a)}${team(g.h)}</div>
     ${edges.length ? `<p class="ef-gameedges"><b>${edges.length} edge${edges.length === 1 ? '' : 's'} in this game.</b> Best: ${esc(edges[0].label)} at ${esc(edges[0].where)} (${esc(edges[0].price)}).</p>` : ''}
     <p class="ef-links"><a href="/checker#m=spread&main=${Math.abs(g.sl ?? 0)}&side=dog&line=${Math.abs(g.sl ?? 0)}&o=-110">Check a bet on this game →</a></p>`;
+}
+
+function experimentalTab(g, forecast) {
+  if (!forecast) return '<p class="muted">No independent forecast available for this game.</p>';
+  const report = S.experimentReport?.holdout;
+  const frac = (p) => Math.max(0, Math.min(100, p * 100)).toFixed(1);
+  const noVig = g.lines?.ml?.pHome;
+  const reference = noVig != null ? `<div class="ef-model-ref"><p><b>Separate sportsbook reference</b> (no-vig consensus snapshot): ${esc(g.h)} ${pct(noVig, 1)}, ${esc(g.a)} ${pct(1 - noVig, 1)}. This was not used as a model input and is not necessarily a currently executable quote.</p></div>` : '';
+  return `<div class="ef-experimental-banner"><b>Not validated for betting</b><p>Our independent NFL model failed its locked 2024–2025 test against the sportsbook market. These percentages are experimental, not recommended bets.</p></div>
+    <div class="ef-ladder-chart">
+      <div class="ec-visual" role="img" aria-label="Model home win chance ${pct(forecast.homeWin, 1)}, away win chance ${pct(forecast.awayWin, 1)}">
+        <div class="ec-meter-row"><span>${esc(g.h)} experimental win chance</span><b>${pct(forecast.homeWin, 1)}</b></div><div class="ec-track"><i class="ec-fill ec-fill-ref" style="width:${frac(forecast.homeWin)}%"></i></div>
+        <div class="ec-meter-row"><span>${esc(g.a)} experimental win chance</span><b>${pct(forecast.awayWin, 1)}</b></div><div class="ec-track"><i class="ec-fill ec-fill-need" style="width:${frac(forecast.awayWin)}%"></i></div>
+      </div>
+    </div>
+    <p class="hint">Model inputs: previous game results, home-field context and rest. Prior-season ratings fade over the offseason. Same-season history: ${forecast.homeGames} games for ${esc(g.h)}, ${forecast.awayGames} for ${esc(g.a)}. No injury or weather probability adjustment has passed historical testing.</p>
+    ${reference}
+    ${report ? `<p class="hint">Historical holdout Brier (lower is better): model ${report.model.brier}, sportsbook ${report.market.brier}; simulated closing-price betting ROI ${pct(report.bets.roi, 1)} over ${report.bets.count} bets.</p>` : ''}
+    <p><a href="/model">Open the full, transparent model scorecard →</a></p>`;
 }
 
 function kalshiTab(g) {
