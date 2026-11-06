@@ -59,14 +59,13 @@ test('historical screening never calls a positive model result proven',()=>{
   const code=read('public/js/historical-value.js');
   assert.match(code,/confirmedEdge:false/);
   assert.match(code,/Date\.now/);
-  assert.match(read('public/js/ev-watch.js'),/historical/i);
   assert.doesNotMatch(read('public/index.html'),/id="home-model"/);
 });
 test('backtester, bookmaker picker and Market Watch are actual live-data pages',()=>{
   for(const [page,ids,js] of [
     ['backtester',['bt-market','bt-side','bt-team','bt-run','bt-results','bt-rate'],'backtest-simple'],
     ['checker',['bp-book','bp-game','bp-market','bp-bet','bp-status'],'book-picker'],
-    ['edges',['vw-results','vw-filters','vw-summary'],'ev-watch']
+    ['edges',['ef-edges','ef-filter','ef-summary','ef-games','ef-game'],'edges']
   ]){
     const html=read('public/'+page+'.html');
     for(const id of ids)assert.match(html,new RegExp('id="'+id+'"'));

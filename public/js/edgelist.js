@@ -92,7 +92,7 @@ export function allEdges(data) {
         priceType: 'contract', source: e.type === 'kalshi-winner' ? 'Sportsbook no-vig benchmark' : 'NFL history · estimate',
         note: e.type === 'kalshi-winner'
           ? `Other sportsbooks imply ${pct(chance, 1)}. The displayed cost includes the modeled fee.`
-          : `This estimate uses historical NFL outcomes at a similar line, not an independent game forecast.${thin ? ' Thinly traded: fill price may differ.' : ''}` });
+          : `From how NFL games at this line have finished.${thin ? ' Thinly traded: price may differ.' : ''}` });
     }
   }
   // Ranking is estimated market-relative value, not a claim of true positive expected value.
@@ -123,8 +123,8 @@ export function edgeCard(e) {
     <b class="ec-bet">${esc(e.label)}</b>
     <span class="ec-prices"><span>Available price <b class="mono">${esc(e.price)}</b></span><span>Reference fair price <b class="mono">${esc(e.worth)}</b></span></span>
     ${priceMeter(e)}
-    <span class="ec-edge">${money(e.ev)} <small>estimated per $100 risked, after quoted vig/fees</small></span>
-    <span class="ec-note">${esc(e.note)} Verify the live price before betting; this is not a guaranteed or validated edge.</span>
+    <span class="ec-edge">${money(e.ev)} <small>per $100, after vig/fees</small></span>
+    <span class="ec-note">${esc(e.note)}</span>
     <span class="ec-open">Explore game details <span aria-hidden="true">→</span></span>
   </a>`;
 }

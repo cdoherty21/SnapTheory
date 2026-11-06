@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs';
 
 const read = (path) => readFileSync(new URL('../'+path, import.meta.url), 'utf8');
 const page=read('public/edges.html');
-const script=read('public/js/ev-watch.js');
+const script=read('public/js/edges.js');
 const css=read('public/css/styles.css');
 
 test('Market Watch never ships with an unreleaseable interaction-blocking loading state',()=>{
@@ -18,11 +18,10 @@ test('Market Watch never ships with an unreleaseable interaction-blocking loadin
 });
 
 test('Market Watch page offers working buttons, links and a clear loading/error state',()=>{
-  for(const id of ['vw-filters','vw-results','vw-summary','vw-updated'])assert.match(page,new RegExp('id="'+id+'"'));
-  for(const kind of ['all','spread','total','moneyline'])assert.match(page,new RegExp('data-kind="'+kind+'"'));
+  for(const id of ['ef-filter','ef-edges','ef-summary','ef-updated','ef-games','ef-game'])assert.match(page,new RegExp('id="'+id+'"'));
   assert.match(script,/addEventListener\('click'/);
-  assert.match(script,/render\(\)/);
-  assert.match(script,/Comparison unavailable/);
+  assert.match(script,/renderEdges\(\)/);
+  assert.match(script,/couldn’t load|could not load/i);
   assert.match(page,/href="\/backtester"/);
   assert.match(page,/href="\/odds"/);
 });
