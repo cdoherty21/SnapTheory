@@ -11,7 +11,7 @@
 import fs from 'node:fs';
 import * as P from '../public/js/project.js';
 import * as Lm from '../public/js/lines.js';
-import { outsideConsensus } from '../public/js/price-value.js';
+import { outsideConsensus, validAmerican } from '../public/js/price-value.js';
 import { STADIUMS, milesBetween, kickoffUtc } from '../public/js/stadiums.js';
 import { takerFee } from './providers/kalshi.mjs';
 
@@ -313,7 +313,19 @@ function attachOdds(out, odds) {
 /** Game lines: consensus fair price from all books (margin removed), and every book price valued against it. */
 function gameLineEdges(og) {
   const books = Object.entries(og.books);
-  const res = { books: books.length, spread: null, total: null, ml: null, edges: [] };
+  const res = { books: books.length, spread: null, total: null, ml: null, best: {}, edges: [] };
+  // The Odds API does not permit reselling the full raw quote feed.
+  // Publish only one DERIVED best offer per side at the exact specified line.
+  const bestAt = (extract) => {
+    const priced = books.map(([key, book]) => {
+      const o = extract(book);
+      if (!o || !validAmerican(o.price)) return null;
+      return { price: o.price, book: book.title || key, updated: book.updated || null, ...(Number.isFinite(o.point) ? { point: o.point } : {}) };
+    }).filter(Boolean);
+    return priced.length ? priced.reduce((a, b) => b.price > a.price ? b : a) : null;
+  };
+  res.best.home = bestAt((b) => b.ml && { price: b.ml[1] });
+  res.best.away = bestAt((b) => b.ml && { price: b.ml[0] });
   // moneyline consensus
   const mlQuotes = books.filter(([, b]) => b.ml).map(([key, b]) => ({ key, oddsA: b.ml[1], oddsB: b.ml[0] })); // A is home
   if (mlQuotes.length) {
@@ -333,6 +345,8 @@ function gameLineEdges(og) {
   if (sp.length) {
     const homePts = median(sp.map(([, b]) => b.spread[1].pt));
     res.spread = { home: homePts };
+    res.best.spreadHome = bestAt((b) => b.spread?.[1]?.pt === homePts ? { price: b.spread[1].price, point: homePts } : null);
+    res.best.spreadAway = bestAt((b) => b.spread?.[0]?.pt === -homePts ? { price: b.spread[0].price, point: -homePts } : null);
     for (const [k, b] of sp) {
       const peers = sp.filter(([key]) => key !== k);
       if (peers.length < 3) continue;
@@ -358,6 +372,8 @@ function gameLineEdges(og) {
   if (tt.length) {
     const cons = median(tt.map(([, b]) => b.total.pt));
     res.total = { pt: cons };
+    res.best.totalOver = bestAt((b) => b.total?.pt === cons ? { price: b.total.over, point: cons } : null);
+    res.best.totalUnder = bestAt((b) => b.total?.pt === cons ? { price: b.total.under, point: cons } : null);
     for (const [k, b] of tt) {
       const peers = tt.filter(([key]) => key !== k);
       if (peers.length < 3) continue;
