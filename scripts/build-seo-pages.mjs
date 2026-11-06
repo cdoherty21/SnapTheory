@@ -269,13 +269,8 @@ const L = JSON.parse(fs.readFileSync(new URL('data/lines.json', PUB)));
   }));
 }
 
-out('systems.html', page({
-  path: '/systems', wide: true,
-  title: `NFL Betting Systems: ${SYSTEMS.length} Systems Tested Since 1999 | Snap Theory`,
-  desc: `How popular NFL betting systems have done against closing lines since 1999: home underdogs, wind unders, road dogs and more. Records, ROI and luck checks, updated daily.`,
-  main: systemsMain,
-  ld: [{ '@type': 'Article', headline: 'NFL betting systems: records since 1999', url: `${SITE}/systems`, image: `${SITE}/og.png`, dateModified: UPDATED, datePublished: '2026-11-01', author: { '@id': `${SITE}/#org` }, publisher: { '@id': `${SITE}/#org` } }, crumbs(['/systems', 'NFL betting systems'])],
-}));
+// One canonical backtester page. Preserve legacy /systems links and shared strategy hash.
+out('systems.html', `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,follow"><link rel="canonical" href="https://snaptheory.app/backtester"><title>NFL Backtester | SnapTheory</title><meta http-equiv="refresh" content="0;url=/backtester"></head><body><p>NFL betting systems are now in the <a href="/backtester">NFL Backtester</a>.</p><script>location.replace('/backtester'+location.hash)</script></body></html>`);
 out('nfl-ats-records.html', page({
   path: '/nfl-ats-records', wide: true,
   title: `NFL ATS Records ${SEASON}: Every Team vs the Spread | Snap Theory`,
