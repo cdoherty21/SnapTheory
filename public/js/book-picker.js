@@ -3,11 +3,12 @@
 // never request a key from the client or fabricate missing quotes.
 import { esc } from './core.js';
 import { validAmerican } from './price-value.js';
+import * as M from './lines.js';
 const el=(id)=>document.getElementById(id);
 const fmt=(o)=>o>0?'+'+o:String(o);
 const when=(iso)=>iso&&Number.isFinite(Date.parse(iso))?new Date(iso).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'unknown';
 const fresh=(iso)=>iso&&Number.isFinite(Date.parse(iso))&&Date.now()-Date.parse(iso)<12*3600e3;
-let games=[],book='';
+let games=[],book='',historicalLines=null;
 const params=new URLSearchParams(location.search);
 
 function adaptFallback(g){
@@ -112,11 +113,36 @@ export function checkerHash(g,b,o,reference){
   }
   return '#'+q.toString();
 }
+function showQuick(g,b,o){
+  const set=(id,value)=>{el(id).textContent=value;};
+  set('bp-price',fmt(o.odds));
+  set('bp-break-even',(100*M.needed(o.odds)).toFixed(1)+'%');
+  if(!historicalLines){set('bp-historical','—');set('bp-evidence','Loading historical NFL closing-line results…');return;}
+  const spreadHome=b.spread?.home?.point;
+  const homeFav=Number.isFinite(spreadHome)&&spreadHome!==0?spreadHome<0:
+    !!b.moneyline&&b.moneyline.home<b.moneyline.away;
+  let bet;
+  if(o.market==='spread')bet={market:'spread',main:Math.abs(o.point),side:o.point<0?'fav':'dog',line:o.point};
+  else if(o.market==='total')bet={market:'total',main:o.point,side:o.side,line:o.point};
+  else bet={market:'moneyline',main:Math.abs(spreadHome??g.sl??3),
+    side:(o.side==='home')===homeFav?'fav':'dog'};
+  if(!M.priceable(historicalLines,bet.market==='total'?'total':'spread',bet.main)){
+    set('bp-historical','—');set('bp-evidence','Not enough NFL history at this exact number. Not a forecast.');
+    el('bp-past-bar').style.width='0%';return;
+  }
+  const result=M.betChances(historicalLines,bet);
+  const decisions=result.w+result.l;
+  const observed=decisions>0?result.w/decisions:null;
+  set('bp-historical',observed!=null?(observed*100).toFixed(1)+'%':'—');
+  el('bp-past-bar').style.width=observed!=null?(observed*100).toFixed(1)+'%':'0%';
+  set('bp-evidence',`${result.n.toLocaleString()} past games at similar closing lines · Historical comparison only, not a prediction.`);
+}
 function apply(){
   const g=currentGame(),b=g&&actualBook(g);
   const choices=selectionChoices(g,b,el('bp-market').value);
   const o=choices[Number(el('bp-bet').value)];
   if(!g||!b||!o){el('bp-status').textContent='No matching price is available. Change sportsbook or game.';return;}
+  showQuick(g,b,o);
   const ref=otherBookReference(g,b,o);
   const hash=checkerHash(g,b,o,ref);
   const ts=b.updated || null;
@@ -151,3 +177,12 @@ el('bp-bet').addEventListener('change',apply);
     el('bp-status').textContent='Sportsbook data unavailable. You can enter your own bet and odds below.';
   }
 })();
+
+M.loadLines().then((l)=>{
+  historicalLines=l;
+  const g=currentGame(),b=g&&actualBook(g);
+  const o=selectionChoices(g,b,el('bp-market').value)[Number(el('bp-bet').value)];
+  if(g&&b&&o)showQuick(g,b,o);
+}).catch(()=>{
+  el('bp-evidence').textContent='Historical lines unavailable. Quoted sportsbook price is shown above.';
+});
