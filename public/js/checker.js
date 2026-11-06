@@ -11,6 +11,8 @@ const st = {
   ml: { main: 3, fav: -150, dog: 130 },
   tz: { pts: 6, legs: [{ side: 'dog', main: 2.5 }, { side: 'dog', main: 1.5 }] },
   odds: -110,
+  refA: '',
+  refB: '',
 };
 let L = null;
 
@@ -58,6 +60,8 @@ function readHash() {
     if (legs.length >= 2) st.tz.legs = legs.slice(0, 4);
   }
   st.odds = n('o', m === 'teaser' ? M.TEASER_ODDS[st.tz.pts][st.tz.legs.length] : -110);
+  st.refA = q.get('ra') || '';
+  st.refB = q.get('rb') || '';
 }
 
 function writeHash() {
@@ -66,6 +70,7 @@ function writeHash() {
   if (st.market === 'total') Object.entries({ main: st.tt.main, side: st.tt.side, line: st.tt.line, o: st.odds }).forEach(([k, v]) => q.set(k, v));
   if (st.market === 'moneyline') Object.entries({ main: st.ml.main, fav: st.ml.fav, dog: st.ml.dog }).forEach(([k, v]) => q.set(k, v));
   if (st.market === 'teaser') { q.set('pts', st.tz.pts); q.set('legs', st.tz.legs.map((l) => `${l.side}:${l.main}`).join(',')); q.set('o', st.odds); }
+  if (st.market === 'spread' || st.market === 'total') { if (st.refA !== '') q.set('ra', st.refA); if (st.refB !== '') q.set('rb', st.refB); }
   history.replaceState(null, '', `#${q}`);
 }
 
@@ -76,6 +81,11 @@ function syncForm() {
   setSeg($('#ck-market'), st.market);
   $$('[data-for]').forEach((el) => (el.hidden = el.dataset.for !== st.market));
   $('#odds-field').hidden = st.market === 'moneyline';
+  $('#market-ref-field').hidden = st.market !== 'spread' && st.market !== 'total';
+  $('#ref-title').textContent = st.market === 'total' ? 'Reference market odds at this total' : 'Reference market odds at this spread';
+  $('#ref-label-a').textContent = st.market === 'total' ? 'Over odds' : 'Favorite odds';
+  $('#ref-label-b').textContent = st.market === 'total' ? 'Under odds' : 'Underdog odds';
+  $('#ref-a').value = st.refA; $('#ref-b').value = st.refB;
   $('#sp-main').value = st.sp.main; setSeg($('#sp-side'), st.sp.side); $('#sp-line').value = st.sp.line;
   $('#tt-main').value = st.tt.main; setSeg($('#tt-side'), st.tt.side); $('#tt-line').value = st.tt.line;
   $('#ml-main').value = st.ml.main; $('#ml-fav').value = st.ml.fav; $('#ml-dog').value = st.ml.dog;
@@ -159,6 +169,8 @@ function wire() {
   $('#ml-fav').addEventListener('input', (e) => { st.ml.fav = num(e.target, st.ml.fav); render(); });
   $('#ml-dog').addEventListener('input', (e) => { st.ml.dog = num(e.target, st.ml.dog); render(); });
   $('#ck-odds').addEventListener('input', (e) => { st.odds = num(e.target, st.odds); render(); });
+  $('#ref-a').addEventListener('input', (e) => { st.refA = e.target.value; render(); });
+  $('#ref-b').addEventListener('input', (e) => { st.refB = e.target.value; render(); });
   $('#ck-out').addEventListener('click', (e) => {
     const r = e.target.closest('[data-line]'); if (!r) return;
     if (st.market === 'spread') st.sp.line = +r.dataset.line; else st.tt.line = +r.dataset.line;
