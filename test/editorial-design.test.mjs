@@ -9,7 +9,7 @@ const script = (name) => read('public/js/' + name + '.js');
 const css = read('public/css/styles.css');
 
 test('Backtester is the main tab, Odds Analyzer is primary, and no weather/injury tabs exist', () => {
-  const nav=script('site'), main=nav.slice(nav.indexOf('const links ='),nav.indexOf('const active ='));
+  const nav=script('site'), main=nav.slice(nav.indexOf('const links ='),nav.indexOf('const extra ='));
   for(const url of ['/backtester','/edges','/checker','/odds','/week'])assert.ok(main.includes(url));
   assert.ok(main.indexOf('/backtester') < main.indexOf('/edges'));
   assert.doesNotMatch(main,/\['\/(?:injuries|weather|model)'/);
