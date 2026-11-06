@@ -126,7 +126,7 @@ test('/api/kalshi relays only the three live NFL series, cached', async () => {
   assert.deepEqual(kalshiCalls, []);
   const r = await get('/api/kalshi?series=KXNFLGAME');
   assert.equal(r.status, 200);
-  assert.match(r.headers.get('Cache-Control'), /max-age=30/);
+  assert.equal(r.headers.get('Cache-Control'), 'no-store'); // browsers never cache; the edge cache (30s) does
   assert.equal(r.headers.get('Access-Control-Allow-Origin'), null); // our pages only
   assert.equal((await r.json()).markets.length, 1);
   assert.deepEqual(kalshiCalls, ['KXNFLGAME']);
