@@ -3,8 +3,9 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { buildNFLStudy, unpackNFL, pregameRows, fitTeamModel, predictHome, selectClosingBet, evaluateNFL, fairAmerican } from '../public/js/game-model.js';
 import { breakEvenChance } from '../public/js/price-value.js';
+import { loadModelDataset } from '../scripts/model-dataset.mjs';
 
-const ds = JSON.parse(fs.readFileSync(new URL('../public/data/nfl-free.json', import.meta.url)));
+const ds = loadModelDataset();
 const games = unpackNFL(ds);
 const rows = pregameRows(games);
 const fit = fitTeamModel(rows);
