@@ -55,14 +55,24 @@
   <section class="intro st-research-intro">
     <div class="st-research-hero-inner">
       <div><span class="st-hero-label">SNAPTHEORY / ODDS ANALYZER</span>
-        <h1>IS YOUR PRICE<br><span class="accent">WORTH EXPLORING?</span></h1>
-        <p>Input the odds on your bet slip, remove vig from a two-sided comparison market and see how historical NFL outcomes relate to your actual break-even requirement.</p>
-        <div class="st-research-actions"><a class="btn btn-primary" href="#checker">Check a price ↗</a><a class="btn btn-ghost" href="/odds">Browse sampled sportsbook prices →</a></div>
+        <h1>YOUR BOOK.<br><span class="accent">YOUR BET.</span></h1>
+        <p>Select your sportsbook and an available NFL bet. We'll show the odds and the historical numbers—without the complicated math.</p>
+        <div class="st-research-actions"><a class="btn btn-primary" href="#bp-title">Choose a sportsbook ↗</a><a class="btn btn-ghost" href="/odds">Browse sampled sportsbook prices →</a></div>
       </div>
       <div class="st-research-hero-decoration" aria-hidden="true"><span>YOUR</span><strong>ODDS</strong><i></i></div>
     </div>
   </section>
   <main class="page checker-page">
+    <section class="bp-picker" aria-labelledby="bp-title">
+      <div class="bp-head"><span class="st-kicker">PICK A SPORTSBOOK BET</span><h2 id="bp-title">Choose your book. Choose your bet.</h2><p>We'll fill in the available NFL quote. You can still change the numbers below.</p></div>
+      <div class="bp-grid">
+        <label><span>Sportsbook</span><select id="bp-book" aria-label="Sportsbook"><option value="">Loading books…</option></select></label>
+        <label><span>Game</span><select id="bp-game" aria-label="NFL game"><option value="">Choose matchup</option></select></label>
+        <label><span>Bet type</span><select id="bp-market" aria-label="Bet type"><option value="moneyline">Moneyline</option><option value="spread">Spread</option><option value="total">Over / Under</option></select></label>
+        <label><span>Your bet</span><select id="bp-bet" aria-label="Bet selection"><option value="">Choose bet</option></select></label>
+      </div>
+      <div id="bp-status" class="bp-status" role="status">Loading sportsbook quotes…</div>
+    </section>
     <section class="checker card" id="checker" aria-label="Bet checker">
       <div class="ck-tabs seg" id="ck-market" role="tablist" aria-label="Bet type">
         <button data-v="spread" class="active" role="tab">Spread</button><button data-v="total" role="tab">Total</button><button data-v="moneyline" role="tab">Moneyline</button><button data-v="teaser" role="tab">Teaser</button>
@@ -160,6 +170,7 @@
   </footer>
 
   <script type="module" src="/js/checker.js"></script>
+  <script type="module" src="/js/book-picker.js"></script>
   <script type="module" src="/js/search.js"></script>
   <script type="module" src="/js/site.js"></script>
 </body>
