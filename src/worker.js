@@ -5,6 +5,7 @@
 import { onRequestGet as config } from '../functions/api/config.js';
 import { onRequestGet as data } from '../functions/api/data.js';
 import { onRequestPost as waitlist } from '../functions/api/waitlist.js';
+import { onRequestGet as kalshi } from '../functions/api/kalshi.js';
 import { json } from '../lib/auth.js';
 import { robots, sitemap } from './seo.js';
 
@@ -13,6 +14,7 @@ const ROUTES = {
   '/api/config': { GET: config },
   '/api/data': { GET: data },
   '/api/waitlist': { POST: waitlist },
+  '/api/kalshi': { GET: kalshi },
   '/robots.txt': { GET: robots },
   '/sitemap.xml': { GET: sitemap },
 };

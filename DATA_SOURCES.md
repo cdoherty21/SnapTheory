@@ -49,7 +49,7 @@ ads, so it counts as **commercial use**. Every claim below was checked against t
 - **NFL coverage (checked 2026-11-06):** game winners (56 open markets, all traded), spreads, totals, and player-yardage ladders (passing and rushing yards). Prop ladders are thinly traded, with wide bid-ask spreads.
 - **Terms:** use is governed by Kalshi's Developer Agreement (kalshi.com/developer-agreement). Its page blocks automated readers, so the owner read it and confirmed (November 2026) that displaying prices is allowed.
 - **How we use it:** `scripts/providers/kalshi.mjs` collects open NFL markets (winner, spread and total ladders, passing/rushing/receiving yard ladders) every 3 hours. Raw snapshots stay in `cache/kalshi.json`; the site shows prices, our model's prices and edges after Kalshi's taker fee (about 7% × p × (1 − p) per contract).
-- **Browser access:** Kalshi refuses requests from other websites (no CORS), so prices can't update live in the page; the 3-hour job is the refresh rate.
+- **Live prices:** Kalshi refuses browser requests from other websites (no CORS), so the site relays them through its own Worker (`/api/kalshi`, winner/spread/total only). Each answer is cached at Cloudflare for 30 seconds, so Kalshi sees at most a couple of requests a minute however many visitors there are, and the body is passed through unparsed to stay inside the Workers free plan's CPU limit. The Edge Finder and home page refresh every minute while open and re-price edges against our model's fair values; the 3-hour job still rebuilds those fair values and the full snapshot.
 - **Rate limits:** the public API answers 429 when called too fast; the adapter waits and retries.
 
 ### National Weather Service (api.weather.gov)

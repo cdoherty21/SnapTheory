@@ -224,7 +224,7 @@ details.menu > summary::-webkit-details-marker { display: none; }
 .v-neg { border-color: #5a2626; background: #1f1010; }
 .v-neg b { color: var(--neg); }
 .v-low b { color: var(--warn); }
-.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 0.65rem; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 0.65rem; }
 .tile { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 0.8rem 0.9rem; display: flex; flex-direction: column; gap: 0.1rem; min-width: 0; }
 .tile span { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); font-weight: 600; }
 .tile b { font-size: clamp(1.15rem, 1.5vw, 1.4rem); letter-spacing: -0.02em; white-space: nowrap; }
@@ -620,7 +620,7 @@ html.menu-open { overflow: hidden; }
 .tone-good { border-color: #2e6b47; background: #0f2219; } .tone-good b { color: var(--pos); }
 .tone-bad { border-color: #5a2626; background: #1f1010; } .tone-bad b { color: var(--neg); }
 .tone-fair b { color: var(--warn); }
-.ck-tiles { grid-template-columns: repeat(4, 1fr); }
+.ck-tiles { grid-template-columns: repeat(3, 1fr); }
 .ck-summary { margin: 0; color: #c3cad4; line-height: 1.6; }
 .ck-summary b { color: var(--text); }
 .ck-note { margin: 0; padding: 0.6rem 0.8rem; border-left: 3px solid var(--accent); background: #151a0d; border-radius: 0 8px 8px 0; color: #c3cad4; font-size: 0.88rem; line-height: 1.55; }
@@ -759,3 +759,28 @@ html.menu-open { overflow: hidden; }
 .ef-model { border-top: 1px solid var(--line); padding-top: 0.8rem; }
 .ef-model summary { cursor: pointer; font-weight: 600; }
 .ef-model p { color: #d0d7df; }
+.live-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--pos); margin-right: 0.4rem; vertical-align: 1px; box-shadow: 0 0 0 0 rgba(75, 224, 138, 0.6); animation: live-pulse 2s infinite; }
+@keyframes live-pulse { 0% { box-shadow: 0 0 0 0 rgba(75, 224, 138, 0.6); } 70% { box-shadow: 0 0 0 7px rgba(75, 224, 138, 0); } 100% { box-shadow: 0 0 0 0 rgba(75, 224, 138, 0); } }
+@media (prefers-reduced-motion: reduce) { .live-dot { animation: none; } }
+.live-tag { font: 700 0.75rem var(--body); letter-spacing: 0.06em; text-transform: uppercase; color: var(--pos); vertical-align: middle; margin-left: 0.5rem; }
+
+/* ---------- folded "how it works" sections and other collapsibles ---------- */
+.notes-fold > summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 0.6rem; padding: 0.9rem 1.1rem; border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); }
+.notes-fold > summary::-webkit-details-marker { display: none; }
+.notes-fold > summary::after { content: '+'; margin-left: auto; font: 700 1.3rem var(--mono); color: var(--accent); }
+.notes-fold[open] > summary::after { content: '−'; }
+.notes-fold > summary h2 { margin: 0; font-size: 1.05rem; }
+.notes-fold[open] > summary { margin-bottom: 0.8rem; }
+.fold { border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); }
+.fold > summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 0.6rem; padding: 0.85rem 1.1rem; font: 700 1.05rem var(--display); text-transform: uppercase; letter-spacing: 0.03em; }
+.fold > summary::-webkit-details-marker { display: none; }
+.fold > summary::after { content: '+'; margin-left: auto; font: 700 1.2rem var(--mono); color: var(--accent); }
+.fold[open] > summary::after { content: '−'; }
+.fold > summary small { font: 500 0.85rem var(--body); text-transform: none; letter-spacing: 0; color: var(--muted); }
+.fold > .fold-body { padding: 0 1.1rem 1.1rem; }
+.more-line > summary { cursor: pointer; color: var(--accent); font-size: 0.9rem; font-weight: 600; margin-top: 0.5rem; }
+.more-line ul { margin-top: 0.5rem; }
+.line-quiet { margin: 0.7rem 0 0; }
+.games { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+@media (max-width: 900px) { .games { grid-template-columns: 1fr; } }
+.up-more { margin-top: 0.5rem; color: var(--accent); }

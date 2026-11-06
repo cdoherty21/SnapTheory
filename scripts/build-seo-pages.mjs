@@ -187,9 +187,13 @@ const atsMain = `    <p class="crumbs small"><a href="/">Home</a> / NFL ATS reco
     <nav class="team-jump small">${Object.keys(TEAM).map((t) => `<a href="#${t.toLowerCase()}">${t}</a>`).join(' ')}</nav>
     <h2>${SEASON} season ATS records</h2>
 ${atsTable(cur, '')}
-    <h2>ATS records since 1999</h2>
+    <details class="fold">
+      <summary>ATS records since 1999</summary>
+      <div class="fold-body">
     <p>Every regular season and playoff game since 1999. Relocated teams are counted with their current franchise (Oakland with Las Vegas, San Diego with the Chargers, St. Louis with the Rams).</p>
 ${atsTable(allTime, 'all-')}
+      </div>
+    </details>
     <h2>What ATS records mean</h2>
     <ul>
       <li><b>ATS (against the spread):</b> whether a team beat the point spread. A team favored by 6.5 must win by 7 or more to cover; an underdog getting 6.5 covers by winning or losing by 6 or fewer. Pushes (landing exactly on the spread) are the third number.</li>
@@ -393,8 +397,12 @@ ${nextHtml}
 ${logTable}
     <h2>${esc(nick(T))} against the spread by situation</h2>
 ${splitTable}
-    <h2>${esc(name)} ATS record by season since 1999</h2>
+    <details class="fold">
+      <summary>${esc(name)} ATS record by season since 1999</summary>
+      <div class="fold-body">
 ${seasonsTable}
+      </div>
+    </details>
     <h2>Test a ${esc(nick(T))} betting angle</h2>
     <p>Records like these are a starting point, not a prediction: short-term ATS streaks swing a lot by chance. Test an idea over more games in the backtester: <a href="${backtest({ side: 'home' })}">${esc(nick(T))} at home</a>, <a href="${backtest({ side: 'away' })}">${esc(nick(T))} on the road</a>, <a href="${backtest({ side: 'home', line: [0.5, null] })}">${esc(nick(T))} as a home underdog</a>, or compare every team on the <a href="/nfl-ats-records#${T.toLowerCase()}">NFL ATS records</a> page. For player props, see <a href="/props">player prop hit rates</a>.</p>
     <p class="small muted">Graded against closing lines (<a href="https://github.com/nflverse" rel="noopener">nflverse</a> data), games through ${updatedText}, updated daily.${Object.entries({ OAK: 'LV', SD: 'LAC', STL: 'LA' }).filter(([, v]) => v === T).map(([k]) => ` Includes the franchise's seasons as ${k}.`).join('')} Snap Theory is a research site; we don't take bets or sell picks. 21+.</p>`;

@@ -83,12 +83,14 @@
   </main>
 
   <section class="notes" aria-labelledby="notes-title">
-    <h2 id="notes-title">How the Edge Finder works</h2>
-    <div class="notes-grid">
+    <details class="notes-fold">
+      <summary><h2 id="notes-title">How the Edge Finder works</h2></summary>
+      <div class="notes-grid">
       <div class="note"><h3>What counts as an edge</h3><p>A bet whose price is better than what it's worth. "Worth" comes from the rest of the market (all the other sportsbooks, with their margin removed) or, for Kalshi's ladders, from how NFL games at the same sportsbook line have actually finished. Kalshi's fee is already included.</p></div>
       <div class="note"><h3>How often it updates</h3><p>Kalshi prices refresh every 3 hours, sportsbook prices once a day, and injuries, depth charts and weather every morning. Prices can move between updates, so check the price before you bet.</p></div>
       <div class="note"><h3>What it can't do</h3><p>It can't see late injury news or lineup changes after the last update, and an edge is a better price, not a sure win: you'll still lose plenty of good bets. Player projections are a second opinion only; their track record is under each game's Players tab.</p></div>
     </div>
+    </details>
   </section>
   <footer class="site-footer">
     <div class="sf-inner">

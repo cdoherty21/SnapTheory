@@ -5,6 +5,7 @@ import { initSession, renderAccountMenu } from './session.js';
 import { TEAMS, teamUrl } from './teams.js';
 import { MARKETS } from './project.js';
 import { allEdges, edgeCard, pct, when, fmtOdds } from './edgelist.js';
+import { startLive } from './kalshi-live.js';
 
 const S = { data: null, report: null, filter: 'all', showAll: false, game: null, tab: 'overview' };
 const TOP = 6;
@@ -25,6 +26,9 @@ const TOP = 6;
   renderEdges();
   renderGames();
   document.body.removeAttribute('data-loading');
+  // live Kalshi prices: refresh every minute while the page is open
+  if (S.data.games.some((g) => g.kalshi)) startLive(S.data, (data, err) => { S.liveError = err; renderStatus(); renderEdges(); if (S.tab === 'kalshi' || S.tab === 'overview') renderGames(); });
+  setInterval(renderStatus, 15000); // keep "updated Xs ago" honest
   if (fromHash) $('#ef-games-title').scrollIntoView();
 
   $('#ef-filter').addEventListener('click', (e) => { const b = e.target.closest('[data-v]'); if (!b) return; S.filter = b.dataset.v; S.showAll = false; $$('#ef-filter button').forEach((x) => x.classList.toggle('active', x === b)); renderEdges(); });
@@ -40,9 +44,12 @@ const TOP = 6;
   });
 })();
 
+const ago = (iso) => { const s = Math.max(0, Math.round((Date.now() - new Date(iso)) / 1000)); return s < 60 ? `${s}s ago` : s < 3600 ? `${Math.round(s / 60)} min ago` : when(iso); };
 function renderStatus() {
-  const d = S.data, parts = [`Updated ${esc(when(d.kalshiUpdated || d.updated))}`];
-  parts.push(d.kalshiUpdated ? '<span class="ok">Kalshi prices on</span>' : 'Kalshi prices off');
+  const d = S.data, parts = [];
+  if (d.kalshiLive && !S.liveError) parts.push(`<span class="live-dot" aria-hidden="true"></span><span class="ok">Kalshi live</span> · updated ${ago(d.kalshiLive)}`);
+  else if (d.kalshiUpdated) parts.push(`Kalshi prices from ${esc(when(d.kalshiUpdated))}${S.liveError ? ' (live prices unavailable right now)' : ''}`);
+  else parts.push('Kalshi prices off');
   parts.push(d.oddsConnected ? '<span class="ok">Sportsbook prices on</span>' : 'Sportsbook price feed coming soon');
   $('#ef-status').innerHTML = parts.join(' · ');
 }

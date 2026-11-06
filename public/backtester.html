@@ -56,7 +56,7 @@
 
   <section class="intro" id="backtester">
     <h1>Backtester</h1>
-    <p>Have a betting rule you trust, like "home underdogs in the playoffs"? Build it on the left and see how it has done at the real closing line, season by season, and whether the record is better than luck. Most rules aren't, and it's better to find that out here than with your bankroll.</p>
+    <p>Have a betting rule you trust? Build it on the left and see how it really did, and whether the record beats luck. Most rules don't.</p>
   </section>
 
   <div class="workspace">
@@ -248,25 +248,23 @@
 
       <div class="ad-slot ad-wide" hidden></div>
 
-      <div class="two-col">
-        <section class="card">
-          <div class="card-head"><h3>By season</h3></div>
-          <div class="table-wrap"><table class="tbl" id="season-table"></table></div>
-        </section>
-        <section class="card">
-          <div class="card-head"><h3>By team</h3><span class="pro-tag" id="team-pro">Premium</span></div>
-          <div class="table-wrap" id="team-wrap"><table class="tbl" id="team-table"></table></div>
-        </section>
-      </div>
+      <details class="fold">
+        <summary>Season by season <small>did it work every year, or just once?</small></summary>
+        <div class="fold-body"><div class="table-wrap"><table class="tbl" id="season-table"></table></div></div>
+      </details>
+      <details class="fold">
+        <summary>By team <span class="pro-tag" id="team-pro">Premium</span></summary>
+        <div class="fold-body"><div class="table-wrap" id="team-wrap"><table class="tbl" id="team-table"></table></div></div>
+      </details>
 
-      <section class="card">
-        <div class="card-head">
-          <h3>Bet log</h3>
-          <button class="btn btn-ghost btn-sm" id="csv-btn" type="button">Export CSV <span class="pro-tag">Premium</span></button>
+      <details class="fold">
+        <summary>Every bet <small>the full log</small></summary>
+        <div class="fold-body">
+          <p><button class="btn btn-ghost btn-sm" id="csv-btn" type="button">Export CSV <span class="pro-tag">Premium</span></button></p>
+          <div class="table-wrap"><table class="tbl" id="log-table"></table></div>
+          <div id="log-more"></div>
         </div>
-        <div class="table-wrap"><table class="tbl" id="log-table"></table></div>
-        <div id="log-more"></div>
-      </section>
+      </details>
 
       <p class="method muted small">
         Uses closing lines. 1 unit is risked per bet at the listed odds; spread and total bets before 2006 assume −110. Pushes return the stake.
@@ -324,13 +322,15 @@
     <p class="muted small">Turn on <b>🔔 alerts</b> and we'll email you when an upcoming game fits that strategy (checked daily).</p>
   </dialog>
   <section class="notes" aria-labelledby="notes-title">
-    <h2 id="notes-title">How the NFL betting backtester works</h2>
-    <div class="notes-grid">
+    <details class="notes-fold">
+      <summary><h2 id="notes-title">How the NFL betting backtester works</h2></summary>
+      <div class="notes-grid">
       <div class="note"><h3>What it does</h3><p>Pick a bet type (spread, moneyline or total), a side and any filters. We apply that rule to every NFL game in the data and grade each bet against the closing line, the last price before kickoff. <a href="/learn-backtesting">Step-by-step guide</a>.</p></div>
       <div class="note"><h3>Reading the results</h3><p>Compare your win rate with the break-even rate shown under it: at -110 odds you need 52.4% just to break even. Units are profit when risking 1 unit per bet; ROI is profit per unit risked. <a href="/learn-break-even">Why 52.4%?</a></p></div>
       <div class="note"><h3>The luck check</h3><p>The chance a strategy with no real edge would do at least this well. Small samples and heavily filtered rules often look great by luck alone, so treat anything above 5% with suspicion. <a href="/learn-luck-check">Skill or luck?</a></p></div>
       <div class="note"><h3>Where the data comes from</h3><p>Every game and closing line since 1999 from the open-source nflverse project. Moneylines and actual spread and total prices start in 2006; earlier spread and total bets are graded at -110. <a href="/learn-lines">Lines explained</a>.</p></div>
     </div>
+    </details>
   </section>
   <footer class="site-footer">
     <div class="sf-inner">

@@ -54,7 +54,7 @@
 
   <section class="intro">
     <h1>Will he hit the over?</h1>
-    <p>Pick a player, a stat and a line. See how often he's cleared it, how soft his next matchup is, and how his numbers change when a teammate is out. That last one is the thing most prop tools don't show you.</p>
+    <p>Pick a player, a stat and a line. See how often he's cleared it and how his numbers change when a teammate is out.</p>
   </section>
 
   <div class="workspace">
@@ -187,15 +187,15 @@
 
       <div class="ad-slot ad-wide" hidden></div>
 
-      <section class="card">
-        <div class="card-head"><h3>Splits</h3><span class="pro-tag" id="splits-pro">Premium</span></div>
-        <div class="table-wrap" id="splits-wrap"></div>
-      </section>
+      <details class="fold">
+        <summary>Splits <span class="pro-tag" id="splits-pro">Premium</span> <small>home/away, favored/underdog, vs this opponent</small></summary>
+        <div class="fold-body"><div class="table-wrap" id="splits-wrap"></div></div>
+      </details>
 
-      <section class="card">
-        <div class="card-head"><h3>Every game</h3><span class="muted small" id="log-sub"></span></div>
-        <div class="table-wrap"><table class="tbl" id="p-log"></table></div>
-      </section>
+      <details class="fold">
+        <summary>Every game <small id="log-sub"></small></summary>
+        <div class="fold-body"><div class="table-wrap"><table class="tbl" id="p-log"></table></div></div>
+      </details>
 
       <p class="method muted small">
         Hit rate counts overs (or unders) out of games he recorded a stat, pushes excluded. "Fair odds" is the price that hit rate would justify; it is not a projection.
@@ -217,13 +217,15 @@
     <a class="btn btn-primary btn-block" href="/pricing#waitlist">Get early access</a>
   </dialog>
   <section class="notes" aria-labelledby="notes-title">
-    <h2 id="notes-title">How NFL player prop research works</h2>
-    <div class="notes-grid">
+    <details class="notes-fold">
+      <summary><h2 id="notes-title">How NFL player prop research works</h2></summary>
+      <div class="notes-grid">
       <div class="note"><h3>Hit rate</h3><p>How often the player went over (or under) the line in the games you selected, with pushes left out. Last 5 and last 10 show form; the full season is a steadier guide. <a href="/learn-player-props">Prop research guide</a>.</p></div>
       <div class="note"><h3>Fair odds and value</h3><p>We turn the hit rate into the price at which betting it would break even. Enter the odds your book offers to see the value at that price, if the hit rate held. <a href="/learn-break-even">Break-even explained</a>.</p></div>
       <div class="note"><h3>Matchup</h3><p>How many of this stat the next opponent allows per game to the player’s position this season, ranked against the league. A soft matchup is a reason to look closer, not a guarantee.</p></div>
       <div class="note"><h3>Data</h3><p>Weekly player stats from the open-source nflverse project. A game appears in a player’s log when he recorded at least one stat, which can slightly flatter overs for low-usage players.</p></div>
     </div>
+    </details>
   </section>
   <footer class="site-footer">
     <div class="sf-inner">

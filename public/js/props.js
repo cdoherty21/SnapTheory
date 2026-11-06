@@ -321,18 +321,16 @@ function renderPlayer() {
   }
 
   // tiles
-  const l5 = summarize(pool.slice(-5)), szn = summarize(pool.filter((r) => r.s === S.data.to));
   const fo = fairOdds(sum.rate);
   const ev = sum.rate == null ? null : sum.rate * (price > 0 ? price / 100 : 100 / -price) - (1 - sum.rate);
   const cls = (x) => (x > 0 ? 'pos' : x < 0 ? 'neg' : '');
   const tiles = [
-    ['Hit rate', pct(sum.rate, 0), `${sum.w}-${sum.l}${sum.p ? `-${sum.p}` : ''} · ${winLabel}`, sum.rate == null ? '' : cls(sum.rate - be)],
-    ['Last 5', pct(l5.rate, 0), `${l5.w} of ${l5.w + l5.l}`],
-    [`${S.data.to} season`, pct(szn.rate, 0), szn.n ? `${szn.w} of ${szn.w + szn.l}` : 'no games yet'],
+    ['Hit rate', pct(sum.rate, 0), `${sum.w} of ${sum.w + sum.l} · ${winLabel}`, sum.rate == null ? '' : cls(sum.rate - be)],
     ['Average', fmtV(sum.avg), `median ${fmtV(sum.med)} ${st.short}`],
-    ['Fair odds', fo == null ? '—' : fmtOdds(fo), 'what the hit rate implies'],
-    ['Value at your price', ev == null ? '—' : `${ev > 0 ? '+' : ''}${(ev * 100).toFixed(1)}%`, S.price == null ? 'assumes −110. Type your book\u2019s price above for a real number' : `return per $1 at ${fmtOdds(price)}, if the hit rate held`, cls(ev)],
+    ['Fair odds', fo == null ? '—' : fmtOdds(fo), 'what that hit rate is worth'],
   ];
+  // the value tile only makes sense once the user has typed their book's price
+  if (S.price != null) tiles.push(['Value at your price', ev == null ? '—' : `${ev > 0 ? '+' : ''}${(ev * 100).toFixed(1)}%`, `per $1 at ${fmtOdds(price)}, if the hit rate held`, cls(ev)]);
   $('#p-tiles').innerHTML = tiles.map(([k, val, sub, c = '']) => `<div class="tile"><span>${k}</span><b class="mono ${c}">${val}</b><small>${esc(sub)}</small></div>`).join('');
 
   renderNext(p, st);
