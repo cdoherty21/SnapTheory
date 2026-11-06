@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en"><head>
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>NFL Odds Board — Compare Best Moneylines, Spreads & Totals | SnapTheory</title>
+  <meta name="description" content="Scan the best published NFL moneyline, spread and total quotes by matchup and bookmaker. Compare sportsbook no-vig benchmark probabilities and check freshness before betting." />
+  <meta name="theme-color" content="#0b0d10" />
+  <meta property="og:type" content="website" /><meta property="og:site_name" content="Snap Theory" />
+  <meta property="og:title" content="NFL Odds Board | SnapTheory" />
+  <meta property="og:description" content="Compare derived best-price NFL moneyline, spread and total snapshots with clear timestamps and market benchmarks." />
+  <meta property="og:url" content="https://snaptheory.app/odds" />
+  <link rel="canonical" href="https://snaptheory.app/odds" />
+  <meta name="twitter:card" content="summary_large_image" /><meta name="twitter:site" content="@snaptheoryapp" />
+  <meta name="twitter:image" content="https://snaptheory.app/og.png" />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link rel="manifest" href="/site.webmanifest" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" /><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/styles.css" />
+  <meta name="google-adsense-account" content="ca-pub-8456905317672132" />
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8456905317672132" crossorigin="anonymous"></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="logo" href="/"><span class="logo-mark">ST</span>Snap Theory</a>
+    <nav class="nav" id="site-nav" aria-label="Main">
+      <a href="/">Home</a><a href="/edges">Market Watch</a><a href="/week">Game Hub</a>
+      <a href="/props">Player Props</a><a href="/odds" class="active">Odds Board</a><a href="/model">Model Lab</a>
+    </nav>
+    <button type="button" class="search-trigger" data-search-open aria-label="Search players, teams and betting systems">
+      <svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M20 20l-4-4" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
+      <span class="st-label">Search NFL research…</span><kbd>/</kbd></button>
+    <button type="button" class="menu-toggle" aria-label="Open menu" aria-expanded="false" aria-controls="site-nav">
+      <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>
+    <div id="account-slot"></div>
+  </header>
+
+  <section class="intro st-research-intro st-odds-intro">
+    <div class="st-research-hero-inner">
+      <div><span class="st-hero-label">SNAPTHEORY / THE ODDS BOARD</span>
+        <h1>FIND THE PRICE.<br><span class="accent">KNOW THE HURDLE.</span></h1>
+        <p>A clean side-by-side view of the best published price from our sportsbook snapshot for each NFL moneyline, spread and game total. We show the book, exact line and timestamp—never pretend daily quotes are live.</p>
+        <div class="st-research-actions"><a class="btn btn-primary" href="#odds-cards-title">Browse prices ↗</a><a class="btn btn-ghost" href="/checker">Analyze any offered price →</a></div>
+      </div>
+      <div class="st-research-hero-decoration" aria-hidden="true"><span>BEST</span><strong>PRICE</strong><i></i></div>
+    </div>
+  </section>
+
+  <main class="page st-research-main st-odds-page">
+    <div id="odds-health" class="st-report-strip" role="status" aria-live="polite">
+      <span class="st-signal"><i></i> NFL PRICE SNAPSHOT</span><span id="odds-timestamp">Checking quote timestamp…</span>
+    </div>
+    <section class="st-research-section" aria-labelledby="odds-cards-title">
+      <div class="st-section-head">
+        <div><span class="st-kicker">MATCHUPS / PUBLISHED PRICES</span>
+          <h2 id="odds-cards-title">THE BEST <span>AVAILABLE QUOTES.</span></h2>
+          <p>One derived best price per side at the specified line—never a resale of every bookmaker's raw odds feed. The odds may no longer be available.</p>
+        </div>
+      </div>
+      <div class="st-odds-controls">
+        <div class="st-filter-tabs" id="odds-view" aria-label="Choose market">
+          <button type="button" class="active" data-market="moneyline" aria-pressed="true">Moneyline</button>
+          <button type="button" data-market="spread" aria-pressed="false">Spread</button>
+          <button type="button" data-market="total" aria-pressed="false">Total points</button>
+        </div>
+        <label class="st-odds-search"><span class="sr-only">Find a team</span>
+          <input type="search" id="odds-search" placeholder="Search a team…" autocomplete="off" /></label>
+      </div>
+      <div class="st-odds-cards" id="odds-cards"><div class="st-loading-card">Loading published prices…</div></div>
+    </section>
+    <section class="st-odds-guide st-section" aria-labelledby="odds-guide-title">
+      <div><span class="st-kicker">READ THE NUMBER</span><h2 id="odds-guide-title">COMPARE PRICES.<br><span>NOT PROMISES.</span></h2></div>
+      <div><p>Different bookmakers sometimes quote different numbers for the same NFL outcome. A better price means you risk less to win the same amount or receive a larger payout for the same stake, but it does not make the underlying bet profitable by itself.</p>
+      <p>Our market no-vig probability removes each two-sided bookmaker margin before averaging. The win rate you actually need to break even still depends on the full quoted odds and includes the vig. Source quotes are sampled, not continuously streamed.</p>
+      <a class="st-section-link" href="/model">See our actual model performance ↗</a></div>
+    </section>
+    <div class="ad-slot ad-wide" hidden></div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="sf-inner">
+      <div class="sf-brand"><a class="logo" href="/"><span class="logo-mark">ST</span>Snap Theory</a><p>Independent NFL market research with clear pricing and transparent tests.</p></div>
+      <nav class="sf-col" aria-label="Tools"><b>Explore</b><a href="/edges">Market Watch</a><a href="/week">Game Hub</a><a href="/props">Player Props</a><a href="/checker">Odds Analyzer</a><a href="/model">Model Lab</a></nav>
+      <nav class="sf-col" aria-label="Research"><b>Research</b><a href="/daily-report">Daily NFL report</a><a href="/backtester">Backtester</a><a href="/nfl-key-numbers">NFL key numbers</a><a href="/learn">Learn</a></nav>
+      <nav class="sf-col" aria-label="Company"><b>Company</b><a href="/about">About</a><a href="/contact">Contact</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a></nav>
+    </div>
+    <div class="sf-legal"><p><b>21+.</b> Research only. Quotes may change, and comparisons are not validated betting picks. Gambling problem? Call <a href="tel:18004264537">1-800-GAMBLER</a>.</p><p>Data: <a href="https://github.com/nflverse" rel="noopener">nflverse</a>. © 2026 Snap Theory.</p></div>
+  </footer>
+  <script type="module" src="/js/odds-board.js"></script>
+  <script type="module" src="/js/search.js"></script>
+  <script type="module" src="/js/site.js"></script>
+</body></html>
