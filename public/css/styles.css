@@ -1541,3 +1541,8 @@ a:focus-visible,button:focus-visible,summary:focus-visible,[role=button]:focus-v
  .st-prop-flow b {font-size:1.05rem;}
  .st-prop-flow small {font-size:.67rem;}
 }
+
+/* Distinguish an unavailable/stale sportsbook snapshot without falsely
+   implying the page has fresh continuously streamed sportsbook odds. */
+#odds-health[data-stale="true"] {border-color:#765b30;background:#28241c;}
+#odds-health[data-stale="true"] #odds-timestamp {color:#f4c477;}
