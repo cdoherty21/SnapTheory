@@ -15,19 +15,19 @@ const weekJS = read('public/js/week.js');
 const shell = read('public/js/site.js');
 const css = read('public/css/styles.css');
 
-test('backtester-first homepage has accessible history and odds sections', () => {
-  for(const id of ['sh-demo','sh-odds','sh-watch']) {
+test('homepage has accessible live-prices and odds sections', () => {
+  for(const id of ['sh-odds','sh-watch']) {
     assert.match(home,new RegExp(`id="${id}"`));
     assert.ok(homeJS.includes(`'${id}'`));
   }
-  assert.match(homeJS,/runBacktest/);
+  assert.match(homeJS,/allEdges/);
   assert.doesNotMatch(home,/id="home-model"/);
 });
 
-test('single main navigation prioritizes the Backtester; no injury/weather or Model Lab main tabs', () => {
+test('single main navigation leads with Market Watch; no injury/weather or Model Lab main tabs', () => {
   const nav=shell.slice(shell.indexOf('const links ='),shell.indexOf('const extra ='));
-  for(const route of ['/backtester','/edges','/checker','/odds'])assert.ok(nav.includes(route));
-  assert.ok(nav.indexOf('/backtester')<nav.indexOf('/edges'));
+  for(const route of ['/backtester','/edges','/checker','/odds','/props'])assert.ok(nav.includes(route));
+  assert.ok(nav.indexOf('/edges')<nav.indexOf('/backtester'));
   assert.doesNotMatch(nav,/\['\/(?:injuries|weather|model)'/);
   assert.match(shell,/mobile-dock/);
   assert.match(css,/prefers-reduced-motion:reduce/);
@@ -46,11 +46,12 @@ test('actual price comparison has a dedicated accessible UI and a no-fabrication
   assert.match(read('scripts/build-edges.mjs'), /res\.best\.totalUnder = bestAt/);
 });
 
-test('Market Watch is historical EV research and Game Hub keeps matchups',()=>{
-  for(const id of ['vw-results','vw-filters','vw-summary']){
+test('Market Watch shows market and live Kalshi comparisons and Game Hub keeps matchups',()=>{
+  for(const id of ['ef-edges','ef-filter','ef-summary','ef-games']){
     assert.match(edgeHTML,new RegExp(`id="${id}"`));
   }
-  assert.match(read('public/js/ev-watch.js'),/screenHistoricalValue/);
+  assert.match(edgeJS,/startLive/);
+  assert.match(edgeJS,/allEdges/);
   for(const id of ['weeks','week-title','games','teasers','teaser-sub','data-updated','lines-from']){
     assert.match(hub,new RegExp(`id="${id}"`));
     assert.ok(weekJS.includes("'#"+id+"'"));

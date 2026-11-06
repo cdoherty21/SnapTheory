@@ -20,6 +20,9 @@ console.log('Holdout model Brier:', holdout.model.brier, 'market Brier:', holdou
 console.log('Holdout model accuracy:', pct(holdout.model.accuracy), 'market accuracy:', pct(holdout.market.accuracy));
 console.log('Holdout selected bets:', holdout.bets.count, 'profit:', holdout.bets.netUnits, 'ROI:', pct(holdout.bets.roi));
 console.log('Evidence gate:', validation.claim);
+// Passing the gate must never stop the daily data update (odds, injuries, everything else ride on the same
+// job). It only flags the result for a human review; no positive-edge label is enabled automatically.
 if (validation.beatMarketByStrictEvidenceGate) {
-  throw new Error('Automated evidence gate requires independent review before any positive-edge label is enabled');
+  console.warn('::warning::The independent model passed the strict evidence gate. Needs a human review before any positive-edge label is enabled.');
+  fs.writeFileSync(reportPath, JSON.stringify({ ...result.report, needsReview: true }));
 }

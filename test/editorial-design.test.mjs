@@ -8,25 +8,29 @@ const page = (name) => read('public/' + name + '.html');
 const script = (name) => read('public/js/' + name + '.js');
 const css = read('public/css/styles.css');
 
-test('Backtester is the main tab, Odds Analyzer is primary, and no weather/injury tabs exist', () => {
-  const nav=script('site'), main=nav.slice(nav.indexOf('const links ='),nav.indexOf('const extra ='));
-  for(const url of ['/backtester','/edges','/checker','/odds','/week'])assert.ok(main.includes(url));
-  assert.ok(main.indexOf('/backtester') < main.indexOf('/edges'));
+test('Market Watch leads a five-item menu; Games and research live under More; no weather/injury tabs', () => {
+  const nav=script('site'), main=nav.slice(nav.indexOf('const links ='),nav.indexOf('const extra =')), extra=nav.slice(nav.indexOf('const extra ='),nav.indexOf('const active'));
+  for(const url of ['/edges','/odds','/checker','/props','/backtester'])assert.ok(main.includes(url),url);
+  assert.ok(main.indexOf('/edges') < main.indexOf('/backtester'));
+  assert.equal((main.match(/\['\//g)||[]).length,5,'five main tools');
+  for(const url of ['/week','/daily-report','/model','/learn','/pricing'])assert.ok(extra.includes(url),url);
+  assert.doesNotMatch(extra,/\['\/','Home'\]/);
   assert.doesNotMatch(main,/\['\/(?:injuries|weather|model)'/);
   assert.match(nav,/mobile-dock/);
   assert.match(css,/safe-area-inset-bottom/);
 });
 
-test('homepage prioritizes backtesting, sampled odds and historical watchlist', () => {
+test('homepage shows live best prices and sampled odds, not uncontexted historical hit rates', () => {
   const html=page('index'), js=script('home');
-  for(const id of ['sh-demo','sh-odds','sh-watch']){
+  for(const id of ['sh-odds','sh-watch','home-live']){
     assert.match(html,new RegExp(`id="${id}"`));
     assert.ok(js.includes(`'${id}'`));
   }
   assert.match(html,/START BACKTESTING|Start backtesting/i);
-  assert.doesNotMatch(html,/id="home-model"/);
-  assert.match(js,/runBacktest/);
-  assert.match(js,/screenHistoricalValue/);
+  assert.doesNotMatch(html,/id="home-model"|id="sh-demo"/);
+  assert.match(js,/allEdges/);
+  assert.match(js,/startLive/);
+  assert.doesNotMatch(js,/screenHistoricalValue|runBacktest/);
 });
 
 test('Odds Board retains actual bookmaker price comparison and accessible filters', () => {
@@ -41,7 +45,7 @@ test('Odds Board retains actual bookmaker price comparison and accessible filter
 test('New Backtester, Market Watch, Odds Analyzer and Model Lab retain their real data hooks', () => {
   for(const id of ['bt-market','bt-side','bt-team','bt-condition','bt-results','bt-rate','bt-season-chart'])
     assert.ok(page('backtester').includes(`id="${id}"`),id);
-  for(const id of ['vw-results','vw-filters','vw-summary'])
+  for(const id of ['ef-edges','ef-filter','ef-summary','ef-games','ef-game','ef-status'])
     assert.ok(page('edges').includes(`id="${id}"`),id);
   for(const id of ['bp-book','bp-game','bp-market','bp-bet','ck-form','ck-out'])
     assert.ok(page('checker').includes(`id="${id}"`),id);
@@ -80,9 +84,10 @@ test('weather context only appears when game is outdoors, forecast is meaningful
   assert.deepEqual(verifiedPropContext(prop,{...situation(),weather:null}),[]);
 });
 
-test('Market Watch and home use historical data; injury context stays bet-specific', () => {
-  assert.match(script('ev-watch'),/screenHistoricalValue/);
-  assert.match(script('home'),/runBacktest/);
+test('Market Watch and home use live market data; injury context stays bet-specific', () => {
+  assert.match(page('edges'),/\/js\/edges\.js/);
+  assert.match(script('edges'),/startLive/);
+  assert.match(script('home'),/startLive/);
   assert.match(script('edgelist'),/verifiedPropContext/);
   assert.doesNotMatch(page('edges'),/href="\/(?:injuries|weather)"/);
   assert.match(page('model'),/2024–2025|out-of-sample/i);

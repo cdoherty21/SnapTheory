@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>SnapTheory — NFL Backtester &amp; Best Sportsbook Odds</title>
+  <title>Snap Theory — NFL Backtester &amp; Best Sportsbook Odds</title>
   <meta name="description" content="Backtest NFL bets using historical results, compare sportsbook odds and spot historical price gaps in one simple dashboard." />
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="Snap Theory" />
@@ -28,7 +28,7 @@
   <link rel="stylesheet" href="css/styles.css" />
   <meta name="google-adsense-account" content="ca-pub-8456905317672132" />
   <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8456905317672132" crossorigin="anonymous"></script>
-  <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "Organization", "@id": "https://snaptheory.app/#org", "name": "Snap Theory", "url": "https://snaptheory.app/", "logo": {"@type": "ImageObject", "url": "https://snaptheory.app/icons/icon-512.png", "width": 512, "height": 512}, "email": "snaptheory@myprojectmail.com", "sameAs": ["https://x.com/snaptheoryapp"]}, {"@type": "WebSite", "@id": "https://snaptheory.app/#website", "name": "Snap Theory", "alternateName": ["SnapTheory", "snaptheory.app"], "url": "https://snaptheory.app/", "publisher": {"@id": "https://snaptheory.app/#org"}, "inLanguage": "en-US"}]}</script>
+  <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "Organization", "@id": "https://snaptheory.app/#org", "name": "Snap Theory", "url": "https://snaptheory.app/", "logo": {"@type": "ImageObject", "url": "https://snaptheory.app/icons/icon-512.png", "width": 512, "height": 512}, "email": "snaptheory@myprojectmail.com", "sameAs": ["https://x.com/snaptheoryapp"]}, {"@type": "WebSite", "@id": "https://snaptheory.app/#website", "name": "Snap Theory", "alternateName": ["Snap Theory", "snaptheory.app"], "url": "https://snaptheory.app/", "publisher": {"@id": "https://snaptheory.app/#org"}, "inLanguage": "en-US"}]}</script>
   <script>if (/^#(s=|backtester|signin|mine)/.test(location.hash)) location.replace('/backtester' + location.hash); else if (/^#m=/.test(location.hash)) location.replace('/checker' + location.hash);</script>
 </head>
 <body>
@@ -72,18 +72,14 @@
     </section>
     <div class="sh-shell">
       <section class="sh-section">
-        <div class="sh-title"><div><span class="st-kicker">01 / THE BACKTESTER</span><h2>Pick a bet. <span>See the record.</span></h2><p>Combine a team, bet type, home/away and conditions. We handle the math.</p></div><a href="/backtester">Backtester ↗</a></div>
-        <div class="sh-demo" id="sh-demo"><div class="st-loading-card">Loading historical NFL results…</div></div>
-      </section>
-      <section class="sh-section">
-        <div class="sh-title"><div><span class="st-kicker">02 / ODDS BOARD</span><h2>Find the <span>best number.</span></h2><p>Browse sampled NFL odds by sportsbook.</p></div><a href="/odds">Full odds board ↗</a></div>
+        <div class="sh-title"><div><span class="st-kicker">ODDS BOARD</span><h2>Find the <span>best number.</span></h2><p>Browse sampled NFL odds by sportsbook.</p></div><a href="/odds">Full odds board ↗</a></div>
         <div id="sh-odds" class="sh-odds"><div class="st-loading-card">Loading NFL matchups…</div></div>
         <span class="sh-caption" id="sh-odds-time">Odds can change. Verify at the sportsbook.</span>
       </section>
       <section class="sh-section">
-        <div class="sh-title"><div><span class="st-kicker">03 / MARKET WATCH</span><h2>Spot a <span>historical gap.</span></h2><p>Does the past hit rate exceed the break-even rate at the offered price?</p></div><a href="/edges">Open Market Watch ↗</a></div>
-        <div id="sh-watch" class="sh-watch"><div class="st-loading-card">Checking historical price gaps…</div></div>
-        <p class="sh-caption">Historical patterns are not validated future betting edges.</p>
+        <div class="sh-title"><div><span class="st-kicker">MARKET WATCH <span class="live-tag" id="home-live" hidden><span class="live-dot" aria-hidden="true"></span>Live</span></span><h2>Best prices <span>right now.</span></h2><p>Where a sportsbook or Kalshi price beats what the rest of the market says it's worth.</p></div><a href="/edges">All edges ↗</a></div>
+        <div id="sh-watch" class="edge-grid"><div class="st-loading-card">Checking current prices…</div></div>
+        <p class="sh-caption">A better price, not a guaranteed win. Prices move; check before betting.</p>
       </section>
       <section class="sh-steps"><div><b>1</b><strong>Test history</strong><span>Team, bet type and conditions.</span></div><div><b>2</b><strong>Compare the price</strong><span>Sportsbook odds include the vig.</span></div><div><b>3</b><strong>Check the sample</strong><span>Past success ≠ future profit.</span></div></section>
       <div class="ad-slot ad-wide" hidden></div>
@@ -96,8 +92,8 @@
         <p>Free NFL betting research. See what any bet is really worth, from how thousands of games actually finished against the closing line.</p>
         <a class="sf-social" href="https://x.com/snaptheoryapp" rel="noopener me">Follow @snaptheoryapp on X</a>
       </div>
-      <nav class="sf-col" aria-label="Tools"><b>Tools</b><a href="/edges">Edge Finder</a><a href="/checker">Bet Checker</a><a href="/week">This Week</a><a href="/props">Player Props</a><a href="/backtester">Backtester</a></nav>
-      <nav class="sf-col" aria-label="Research"><b>Research</b><a href="/nfl-key-numbers">NFL key numbers</a><a href="/systems">NFL betting systems</a><a href="/nfl-ats-records">ATS records</a><a href="/nfl-teams">Team pages</a><a href="/learn">Learn</a></nav>
+      <nav class="sf-col" aria-label="Tools"><b>Tools</b><a href="/edges">Market Watch</a><a href="/odds">Odds Board</a><a href="/checker">Odds Analyzer</a><a href="/props">Player Props</a><a href="/backtester">Backtester</a><a href="/week">Games</a></nav>
+      <nav class="sf-col" aria-label="Research"><b>Research</b><a href="/daily-report">Daily NFL report</a><a href="/model">Model lab</a><a href="/nfl-key-numbers">NFL key numbers</a><a href="/nfl-ats-records">ATS records</a><a href="/nfl-teams">Team pages</a><a href="/learn">Learn</a></nav>
       <nav class="sf-col" aria-label="Company"><b>Company</b><a href="/about">About</a><a href="/pricing">Premium</a><a href="/contact">Contact</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a></nav>
     </div>
     <div class="sf-legal">

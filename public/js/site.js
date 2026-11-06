@@ -4,18 +4,17 @@ const nav = document.getElementById('site-nav');
 const btn = document.querySelector('.menu-toggle');
 const path = location.pathname.replace(/\/$/, '') || '/';
 const links = [
-  ['/backtester','Backtester'],
   ['/edges','Market Watch'],
-  ['/checker','Odds Analyzer'],
   ['/odds','Odds Board'],
-  ['/week','Games'],
+  ['/checker','Odds Analyzer'],
   ['/props','Player Props'],
+  ['/backtester','Backtester'],
 ];
 const extra = [
-  ['/','Home'],
+  ['/week','Games'],
   ['/daily-report','Daily NFL report'],
+  ['/model','Model lab'],
   ['/learn','Learn'],
-  ['/model','Model testing results'],
   ['/pricing','Premium'],
 ];
 const active = (href) => path === href;
@@ -56,11 +55,11 @@ const chrome = document.createElement('nav');
 chrome.className = 'mobile-dock';
 chrome.setAttribute('aria-label', 'Quick navigation');
 const dockLinks = [
-  ['/backtester', 'Backtest', '<path d="M4 19V5m0 14h17M8 15l4-5 3 2 5-7"/>'],
   ['/edges', 'Watch', '<path d="M3 19h18M5 16l4-5 4 3 6-8"/><path d="M16 6h3v3"/>'],
-  ['/checker', 'Analyze', '<path d="M4 7h16M4 12h16M4 17h16"/><circle cx="16" cy="7" r="2" fill="currentColor"/>'],
   ['/odds', 'Odds', '<path d="M3 6h18M3 12h18M3 18h18"/><circle cx="8" cy="6" r="2" fill="currentColor"/><circle cx="16" cy="12" r="2" fill="currentColor"/>'],
-  ['/week', 'Games', '<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M8 2v4m8-4v4M3 9h18"/>'],
+  ['/checker', 'Analyze', '<path d="M4 7h16M4 12h16M4 17h16"/><circle cx="16" cy="7" r="2" fill="currentColor"/>'],
+  ['/props', 'Props', '<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>'],
+  ['/backtester', 'Backtest', '<path d="M4 19V5m0 14h17M8 15l4-5 3 2 5-7"/>'],
 ];
 chrome.innerHTML = dockLinks.map(([href, label, icon]) => `<a href="${href}"${active(href) ? ' class="active" aria-current="page"' : ''}><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icon}</svg><span>${label}</span></a>`).join('');
 document.body.appendChild(chrome);

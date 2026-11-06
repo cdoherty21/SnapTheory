@@ -54,11 +54,10 @@ function boardCard(g) {
   const home = g.lines?.ml?.pHome;
   const ref = S.market === 'moneyline' && valid(home)
     ? `<div class="st-quote-baseline">
-        <div><span>Home no-vig market benchmark</span><b class="mono">${(home*100).toFixed(1)}%</b></div>
+        <div><span>Market's fair chance (${text(g.h)})</span><b class="mono">${(home*100).toFixed(1)}%</b></div>
         <div class="st-matchup-prob" role="img" aria-label="Sportsbook no-vig chance: ${g.a} ${((1-home)*100).toFixed(1)} percent, ${g.h} ${(home*100).toFixed(1)} percent"><i style="width:${((1-home)*100).toFixed(1)}%"></i><i style="width:${(home*100).toFixed(1)}%"></i></div>
-        <small>Consensus reference only · not our independent model</small>
       </div>`
-    : '<p class="st-quote-baseline-muted">Compare the quoted prices and exact lines; the market reference is not available for this view.</p>';
+    : '';
   return `<article class="st-odds-comparison">
     <div class="st-odds-comparison-head">
       <div><span class="st-kicker">NFL / ${text(date(g.ko))}</span>
@@ -70,7 +69,6 @@ function boardCard(g) {
     <div class="st-book-offers">${offers.map(offerCard).join('')}</div>
     ${ref}
     <div class="st-odds-comparison-foot">
-      <p>Only the best derived offer for each side is shown. A better quote is not proof the bet is profitable.</p>
       <a href="/edges#g=${encodeURIComponent(g.id)}">Full game analysis ↗</a>
     </div>
   </article>`;
