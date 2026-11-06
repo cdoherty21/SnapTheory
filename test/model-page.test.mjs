@@ -23,3 +23,15 @@ test('model is explicitly experimental and exposed with transparent evaluation',
   assert.match(edges, /Not validated for betting/);
   assert.match(edges, /game-model-report\.json/);
 });
+
+test('forward-only audit and timestamped injury experiments are visible and cannot become implicit picks', () => {
+  const forward = fs.readFileSync(new URL('../public/js/forward-ui.js', import.meta.url), 'utf8');
+  for (const id of ['forward-status', 'forward-stats', 'forward-recent', 'injury-status']) {
+    assert.match(html, new RegExp(`id="${id}"`), `missing ${id}`);
+    assert.ok(forward.includes(`#${id}`), `missing data wiring for ${id}`);
+  }
+  assert.match(html, /forward-ui\.js/);
+  assert.match(html, /36–12 hours/);
+  assert.match(forward, /No completed live collection window yet/);
+  assert.match(forward, /not a validated edge/i);
+});

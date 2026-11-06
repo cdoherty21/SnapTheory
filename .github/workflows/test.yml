@@ -16,5 +16,8 @@ jobs:
         with:
           node-version: 22
       - run: npm run model
+      - run: npm run model:injuries
+      - name: Smoke-test the real pre-kickoff audit collector
+        run: npm run track
       - run: npm test
       - run: node scripts/validate-data.mjs
