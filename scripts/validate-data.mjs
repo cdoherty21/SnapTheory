@@ -67,6 +67,12 @@ const report = read('data/model-report.json');
 check(Object.keys(report.markets || {}).length === 4, 'model-report.json is missing markets');
 for (const [k, m] of Object.entries(report.markets || {})) check(m.cases > 1000 && m.maeModel > 0, `model-report ${k} looks wrong`);
 
+if (edges.kalshiUpdated) {
+  const matched = edges.games.filter((g) => g.kalshi).length;
+  check(!edges.games.length || matched >= Math.min(3, edges.games.length), `Kalshi matched only ${matched} games`);
+  if (edges.kalshiAgreement) check(edges.kalshiAgreement.avgGap < 0.06, `our ladder prices are ${(edges.kalshiAgreement.avgGap * 100).toFixed(1)} points from Kalshi's on average: something is off`);
+}
+
 // ---------- search ----------
 const ix = read('data/search-index.json');
 check(ix.players.length >= 300 && ix.teams.length === 32, 'search-index.json is incomplete');
