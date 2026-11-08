@@ -42,7 +42,7 @@ test('validation strictly uses fixed train and held-out seasons, never later out
  assert.equal(x.confirmedEdge,false);
 });
 test('ROI interval and alternate-line sensitivity are transparent scenarios',()=>{
- const rows=[g(2023,'a'),g(2023,'b',{as:21,hs:24})];
+ const rows=[g(2023,'a'),g(2023,'b',{as:20,hs:24})];
  const res=runQuotedBacktest(rows,cfg());
  const ci=returnInterval(res.bets);
  assert.equal(ci.n,2);assert.ok(Number.isFinite(ci.roi));

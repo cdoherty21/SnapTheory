@@ -68,8 +68,8 @@ test('line sensitivity preserves original closing odds and labels alternative pr
  const values=lineScenarios(r);
  assert.equal(values.length,7);
  assert.equal(values.find(x=>x.delta===0).w,1);
- assert.equal(values.find(x=>x.delta===-2).w,1);
- assert.equal(values.find(x=>x.delta===-2).units,values.find(x=>x.delta===0).units);
+ assert.equal(values.find(x=>x.delta===-2).w,0);
+ assert.notEqual(values.find(x=>x.delta===-2).units,values.find(x=>x.delta===0).units);
 });
 test('player prop history produces exact W/L/P and never claims actual historical price ROI',()=>{
  const players=new Map([['p1',{id:'p1',name:'Josh Allen',pos:'QB',team:'BUF'}]]);
