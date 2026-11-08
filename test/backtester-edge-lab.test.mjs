@@ -135,3 +135,9 @@ test('real data smoke: archive contains recorded odds and yields finite tests',(
  const info=evidenceReport(games,{market:'spread',side:'favorite'});
  assert.ok(info.trainBets>=100&&info.checkBets>=100);
 });
+
+test('late-attaching research panels restore the initial shareable Backtester state',()=>{
+ const ui=read('public/js/backtest-lab-ui.js');
+ assert.match(ui,/window\.stBacktestCurrent/);
+ assert.match(ui,/current=first\?\.config\|\|visibleHash\(\)\|\|configDefault\(\)/);
+});

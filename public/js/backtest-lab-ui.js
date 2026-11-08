@@ -258,8 +258,11 @@ wire();
   if(edgeResp?.ok)edges=await edgeResp.json();
   await scan();
   if(!current){
-   const c=visibleHash()||configDefault();
-   current=c;
+   // The legacy strategy builder may finish its first run before this module
+   // attaches its event listener. Recover that exact configuration and result.
+   // Otherwise shared #s= links and query presets could display mismatched panels.
+   const first=window.stBacktestCurrent;
+   current=first?.config||visibleHash()||configDefault();
   }
   renderCurrent();
   await fetchSaved();
