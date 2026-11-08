@@ -44,11 +44,11 @@
         <section id="trk-check-email" class="trk-check-email" hidden tabindex="-1" aria-labelledby="trk-check-title" aria-live="polite">
           <div class="trk-mail-icon" aria-hidden="true"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg></div>
           <span class="st-kicker">ONE LAST STEP</span><h2 id="trk-check-title">Check your inbox</h2>
-          <p>We sent a verification link to:</p>
+          <p>If this address still needs verification, check its inbox:</p>
           <strong id="trk-confirm-email" class="trk-confirm-address"></strong>
-          <p>Open the email from <b>Snap Theory</b> and click <b>Verify my email</b> to activate your account.</p>
-          <div class="trk-confirm-actions"><button type="button" id="trk-resend" class="trk-primary">Resend verification email</button><button type="button" id="trk-change-email" class="trk-secondary">Use a different email</button></div>
-          <p class="trk-mail-help">Not seeing the email? Check your Spam or Promotions folders. Old verification emails might contain an outdated link; request a new one.</p>
+          <p>New account? Open the email from <b>Snap Theory</b> and click <b>Verify my email</b>. Already verified? You won't receive another confirmation; sign in instead.</p>
+          <div class="trk-confirm-actions"><button type="button" id="trk-existing-signin" class="trk-primary">Already verified? Sign in</button><button type="button" id="trk-resend" class="trk-secondary">Resend verification email</button><button type="button" id="trk-change-email" class="trk-secondary">Use a different email</button></div>
+          <p class="trk-mail-help">Supabase may acknowledge a repeated signup or resend without sending a new message to an already verified account. If you haven't verified yet, check Spam or Promotions. If a previous link opened localhost, you may already be verified—try signing in.</p>
         </section>
         <form id="trk-auth-form" class="trk-form">
           <label class="trk-field" id="trk-display-name-wrap" hidden>Display name <input name="display_name" autocomplete="nickname" maxlength="60" placeholder="Optional"/></label>
