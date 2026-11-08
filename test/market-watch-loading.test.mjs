@@ -25,3 +25,11 @@ test('Market Watch page offers working buttons, links and a clear loading/error 
   assert.match(page,/href="\/backtester"/);
   assert.match(page,/href="\/odds"/);
 });
+
+test('Market Watch snapshot gives its live status a full mobile row',()=>{
+  assert.match(page, /class="st-report-strip"/);
+  const mobile=css.slice(css.indexOf('@media(max-width:680px){'));
+  assert.ok(mobile.includes('.st-research-main .st-report-strip {display:grid;grid-template-columns:minmax(0,1fr)'), 'stack snapshot items into one full-width column');
+  assert.ok(mobile.includes('.st-research-main .st-report-strip>.ef-status {min-width:0;width:100%;overflow-wrap:normal'), 'keep live status readable at phone widths');
+  assert.ok(mobile.includes('.st-research-main .st-report-strip>a {justify-self:start;white-space:normal'), 'keep the accuracy link below the live status');
+});
