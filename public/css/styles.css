@@ -2086,3 +2086,8 @@ html,body{max-width:100%;overflow-x:clip}
 .trk-confirm-actions button{flex:1;white-space:normal;min-width:165px;}
 .trk-check-email .trk-mail-help{font-size:.71rem;color:#b2c6b5;margin-top:.5rem;}
 @media(max-width:550px){.trk-confirm-actions{flex-direction:column;}.trk-confirm-actions button{width:100%;}}
+
+.trk-percent-field{position:relative;display:inline-flex;align-items:center;}
+.trk-percent-field input{width:92px;min-width:92px;padding-right:28px;font:700 .9rem "JetBrains Mono",monospace;}
+.trk-percent-field span{position:absolute;right:12px;pointer-events:none;color:#cae4c4;font-weight:800;}
+.trk-grade-status{padding:.7rem .85rem;border:1px solid #467153;background:#183726;border-radius:9px;color:#c2e9bf;font-size:.72rem;line-height:1.5;margin:0 0 1rem;}

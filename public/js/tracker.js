@@ -3,7 +3,7 @@
 import {getSupabase,getConfig,esc,friendlyError} from './core.js';
 import {renderAccountMenu} from './session.js';
 import {TEAMS} from './teams.js';
-import {normalizeTeamChoice} from './tracker-grade.js';
+import {normalizeTeamChoice,parseBet,gradeBet,unpackGames,unpackPlayers} from './tracker-grade.js';
 import {dollarsToCents,centsToDollars,validOdds,expectedPayoutCents,payoutCents,profitCents,rowIsValid,trackerSummary} from './tracker-math.js';
 
 const $=(id)=>document.getElementById(id);
@@ -118,6 +118,7 @@ async function showTracker(){
  renderAccountMenu({sb:state.sb,session:state.session,premium:false,profile:null},$('account-slot'));
  try{
   await refresh();setLoading(false);setApp(true);state.recovery=false;
+  void autoGradePending();
  }catch(e){
   setLoading(false);setAuth(true);setApp(false);
   message('trk-auth-message','Tracker database is not ready: '+friendlyError(e),'err');
@@ -197,6 +198,46 @@ function renderBets(){
  $('trk-bets-shown').textContent=state.filtered.length?'Showing '+visible.length+' of '+state.filtered.length+' bets':'No bets yet';
  $('trk-more-bets').hidden=visible.length>=state.filtered.length;
 }
+let gradingBusy=false;
+async function autoGradePending(){
+ if(gradingBusy||!state.session?.user?.id)return;
+ const pending=state.bets.filter(b=>b.status==='pending'&&b.auto_grade_enabled!==false);
+ if(!pending.length){$('trk-grade-status').textContent='All recorded wagers are settled or marked for manual review.';return;}
+ gradingBusy=true;
+ $('trk-grade-status').textContent='Checking finalized NFL results for '+pending.length+' pending bet(s)…';
+ try{
+  const [g,p]=await Promise.all([
+   fetch('/data/nfl-free.json',{cache:'no-store'}).then(r=>r.ok?r.json():Promise.reject(Error('Game results unavailable'))),
+   fetch('/data/players-free.json',{cache:'no-store'}).then(r=>r.ok?r.json():Promise.reject(Error('Player statistics unavailable')))
+  ]);
+  const games=unpackGames(g),players=unpackPlayers(p),now=new Date();
+  let settled=0,review=0,waiting=0;
+  for(const bet of pending){
+   const grade=gradeBet(bet,games,players,now);
+   if(!grade.status){
+    if(/not supported|manual|ambiguous|needs review|Multi-leg|Both teams|required|No selection/i.test(grade.reason||''))review++;
+    else waiting++;
+    continue;
+   }
+   const {error,data}=await state.sb.from('tracker_bets')
+    .update({status:grade.status,settled_on:grade.settled_on,
+      auto_grade_source:grade.auto_grade_source,auto_grade_explanation:grade.auto_grade_explanation,
+      auto_graded_at:new Date().toISOString(),updated_at:new Date().toISOString()})
+    .eq('id',bet.id).eq('status','pending').eq('updated_at',bet.updated_at)
+    .eq('user_id',state.session.user.id).select('id');
+   if(error){console.warn('Settlement blocked',error.message);waiting++;continue;}
+   if(data?.length)settled++;
+  }
+  $('trk-grade-status').textContent=(settled?settled+' bet(s) automatically settled. ':'')+
+   (waiting?waiting+' await finalized matching data. ':'')+
+   (review?review+' need a clearer selection or manual review. ':'')+
+   'Only sourced NFL finals are used; bets are checked again when you open the tracker.';
+  if(settled)await refresh();
+ }catch(error){
+  $('trk-grade-status').textContent='Automatic results check unavailable: '+friendlyError(error)+'. Your pending bets were not changed.';
+ }finally{gradingBusy=false;}
+}
+
 function barList(items,showSubs=false){
  if(!items.length)return '<p class="trk-empty">No results yet. Add a settled NFL bet to see the breakdown.</p>';
  const max=Math.max(1,...items.map(x=>Math.abs(x.value)));
@@ -278,10 +319,16 @@ function updateBetFields(){
  else if(!f.elements.namedItem('settled_on').value)f.elements.namedItem('settled_on').value=today();
  const stake=dollarsToCents(fval(f,'stake')),odds=Number(fval(f,'american_odds'));
  const note=$('trk-payout-preview');
- if(stake===null||stake<=0||!validOdds(odds)){note.textContent='Enter valid American odds and a stake to preview the return.';return;}
+ if(stake===null||stake<=0||!validOdds(odds)){
+  const parsed=parseBet(fval(f,'selection'),fval(f,'market'));
+  $('trk-auto-preview').textContent=parsed.kind?'Recognized wager: auto-settlement will check final NFL data.':parsed.reason+'. You can still save the bet for manual review.';
+  note.textContent='Enter valid American odds and a stake to preview the return.';return;
+ }
  const expected=expectedPayoutCents(stake,odds,'win');
  const actualCents=returned?dollarsToCents(returned):null;
  const gross=settled?(actualCents!=null?actualCents:expectedPayoutCents(stake,odds,status)):null;
+ const parsed=parseBet(fval(f,'selection'),fval(f,'market'));
+ $('trk-auto-preview').textContent=parsed.kind?'Automatic settlement: eligible once one matching NFL final and stats are published.':'Automatic settlement needs review: '+parsed.reason+'. You can still save and settle manually.';
  note.textContent='Standard winning return: '+money(expected)+' total (including stake). '+
   (settled&&gross!=null?'Selected settlement: '+money(gross)+' returned · '+money(gross-stake,true)+' net.':'Pending: '+money(stake)+' reserved, $0 settled profit.');
 }
@@ -306,7 +353,7 @@ async function mutate(promise,msgId,form){
  try{
   const {error}=await promise;if(error)throw error;
   form.closest('dialog').close();
-  await refresh();return true;
+  await refresh();if(msgId==='trk-bet-message')void autoGradePending();return true;
  }catch(e){message(msgId,friendlyError(e),'err');return false}
  finally{btn.disabled=false;}
 }
@@ -330,6 +377,14 @@ function wire(){
     if(data.session){
       await state.sb.auth.signOut();
       throw Error('Email verification is not enabled in Supabase. Please contact Snap Theory support.');
+    }
+    // Supabase can return an obfuscated, empty-identity user when this email
+    // was already confirmed. We only show the existing-account hint when its
+    // response explicitly indicates that situation.
+    if(data.user && Array.isArray(data.user.identities) && data.user.identities.length===0){
+      f.elements.namedItem('password').value='';
+      message('trk-auth-message','This account already exists. Choose Sign in, or use Forgot password to recover access.','err');
+      return;
     }
     f.reset(); // A completed form should never leave passwords or submitted values visible.
     showEmailConfirmation(email);
@@ -420,7 +475,7 @@ function wire(){
  $('trk-add-cash').addEventListener('click',()=>{const f=$('trk-cash-form');f.reset();f.elements.namedItem('happened_on').value=today();message('trk-cash-message','');openDialog('trk-cash-dialog');});
  for(const btn of document.querySelectorAll('[data-close-dialog]'))btn.addEventListener('click',()=>btn.closest('dialog').close());
  for(const dialog of document.querySelectorAll('.trk-dialog'))dialog.addEventListener('click',event=>{if(event.target===dialog)dialog.close();});
- for(const name of ['status','stake','american_odds','actual_return'])$('trk-bet-form').elements.namedItem(name).addEventListener('input',updateBetFields);
+ for(const name of ['status','market','selection','stake','american_odds','actual_return'])$('trk-bet-form').elements.namedItem(name).addEventListener('input',updateBetFields);
  $('trk-bets-list').addEventListener('click',async e=>{
   const edit=e.target.closest('[data-edit-bet]');
   if(edit){const b=state.bets.find(x=>x.id===edit.dataset.editBet);if(b){resetBet(b);openDialog('trk-bet-dialog');}}
