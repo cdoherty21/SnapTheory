@@ -1974,10 +1974,10 @@ html,body{max-width:100%;overflow-x:clip}
 .trk-page input::placeholder {color:#9daf9f;opacity:1;}
 /* Search OR tap the caret to browse the full native picker (especially on phones). */
 .trk-page .trk-search-picker {display:block;position:relative;width:100%;min-width:0;}
-.trk-page .trk-search-picker > input {width:100%;padding-right:3rem;}
+.trk-page .trk-search-picker > label > input {width:100%;padding-right:3rem;}
 .trk-page .trk-search-picker > .trk-browse-select {
- position:absolute;top:4px;right:4px;width:38px;min-width:38px;
- height:calc(100% - 8px);min-height:34px;appearance:none;
+ position:absolute;bottom:4px;right:4px;width:38px;min-width:38px;
+ height:34px;min-height:34px;appearance:none;
  background:#274334;background-image:none;border:1px solid #63886b;
  border-radius:6px;color:#e5ffd3;text-align:center;
  padding:0;font:700 1.15rem "Inter",sans-serif;cursor:pointer;
