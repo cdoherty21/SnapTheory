@@ -144,11 +144,11 @@
     <form id="trk-bet-form" class="trk-form">
       <div class="trk-modal-head"><h2 id="trk-bet-title">Add NFL bet</h2><button type="button" data-close-dialog aria-label="Close">✕</button></div>
       <input type="hidden" name="id"/>
-      <div class="trk-form-two">
+      <div class="trk-form-two trk-chooser-row">
         <label class="trk-field">Sportsbook <input name="book_search" id="trk-bet-book" required list="trk-bet-books-list" autocomplete="off" placeholder="Search your sportsbooks…" /></label>
         <label class="trk-field">Date placed <input type="date" name="placed_on" required/></label>
       </div>
-      <div class="trk-form-two">
+      <div class="trk-form-two trk-chooser-row">
         <label class="trk-field">Away team (optional) <input name="away_team" id="trk-bet-away" list="trk-teams-list" autocomplete="off" placeholder="Search away team…" /></label>
         <label class="trk-field">Home team (optional) <input name="home_team" id="trk-bet-home" list="trk-teams-list" autocomplete="off" placeholder="Search home team…" /></label>
       </div>
@@ -194,7 +194,7 @@
   <dialog id="trk-cash-dialog" class="trk-dialog">
     <form id="trk-cash-form" class="trk-form">
       <div class="trk-modal-head"><h2>Add cash activity</h2><button type="button" data-close-dialog aria-label="Close">✕</button></div>
-      <div class="trk-form-two">
+      <div class="trk-form-two trk-chooser-row">
         <label class="trk-field">Sportsbook <input name="book_search" id="trk-cash-book" required list="trk-bet-books-list" autocomplete="off" placeholder="Search your sportsbooks…" /></label>
         <label class="trk-field">Date <input type="date" name="happened_on" required/></label>
       </div>

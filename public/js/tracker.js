@@ -152,6 +152,58 @@ function resolveBook(text){
 }
 function bookLabel(id){return state.books.find(b=>b.id===id)?.name||'';}
 function teamLabel(code){return TEAMS[code]||code||'';}
+// Give every searchable sportsbook/team field a real, touch-friendly native
+// dropdown alongside its existing type-to-search datalist. Native selects work
+// reliably on iOS/Android and never get clipped by the modal dialog.
+const browsePickers=[];
+function refreshBrowsePickers(){
+ for(const {listId,picker} of browsePickers){
+  const datalist=$(listId);
+  const placeholder=new Option('▾','',true,true);
+  placeholder.disabled=true;
+  const seen=new Set(),options=[];
+  for(const option of datalist?.options||[]){
+   const value=option.value.trim();
+   if(!value||seen.has(value.toLowerCase()))continue;
+   seen.add(value.toLowerCase());
+   const suffix=option.label&&option.label!==value?' ('+option.label+')':'';
+   options.push(new Option(value+suffix,value));
+  }
+  picker.replaceChildren(placeholder,...options);
+  picker.value='';
+  picker.disabled=options.length===0;
+ }
+}
+function setupBrowsePickers(){
+ const sources=['trk-bet-books-list','trk-teams-list','trk-popular-books'];
+ for(const input of document.querySelectorAll('input[list]')){
+  const listId=input.getAttribute('list');
+  if(!sources.includes(listId))continue;
+  const wrap=document.createElement('span');wrap.className='trk-search-picker';
+  const picker=document.createElement('select');picker.className='trk-browse-select';
+  const what=listId==='trk-teams-list'?'NFL teams':'sportsbooks';
+  picker.setAttribute('aria-label','Browse '+what);
+  picker.title='Browse all '+what;
+  // Keep the select outside the input's <label>: a label can only own one
+  // form control, and wrapping both can break touch selection on phones.
+  const label=input.closest('label');
+  if(!label?.parentNode)continue;
+  label.parentNode.insertBefore(wrap,label);
+  wrap.append(label,picker);
+  browsePickers.push({listId,picker});
+  picker.addEventListener('change',()=>{
+   const chosen=picker.value;
+   if(!chosen)return;
+   input.value=chosen;
+   // Keep existing validation, bet filters and form submissions unchanged.
+   input.dispatchEvent(new Event('input',{bubbles:true}));
+   input.dispatchEvent(new Event('change',{bubbles:true}));
+   picker.value='';
+  });
+  picker.addEventListener('focus',refreshBrowsePickers);
+ }
+ refreshBrowsePickers();
+}
 function updateSelectors(){
  $('trk-bet-books-list').innerHTML=state.books.map(b=>'<option value="'+esc(b.name)+'"></option>').join('');
  $('trk-teams-list').innerHTML=Object.entries(TEAMS).map(([code,name])=>
@@ -159,6 +211,7 @@ function updateSelectors(){
  $('trk-add-bet').disabled=state.books.length===0;
  $('trk-add-cash').disabled=state.books.length===0;
  $('trk-bet-count').textContent=String(state.bets.length);
+ refreshBrowsePickers();
 }
 function selectTab(tab){
  state.tab=tab;
@@ -362,6 +415,7 @@ async function mutate(promise,msgId,form){
  finally{btn.disabled=false;}
 }
 function wire(){
+ setupBrowsePickers();
  for(const button of document.querySelectorAll('[data-auth-tab]'))button.addEventListener('click',()=>{authPanel('account');setAuthMode(button.dataset.authTab);});
  $('trk-forgot-link').addEventListener('click',()=>authPanel('forgot'));
  $('trk-forgot-email').addEventListener('click',()=>{

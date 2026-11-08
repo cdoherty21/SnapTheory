@@ -1972,6 +1972,22 @@ html,body{max-width:100%;overflow-x:clip}
  border-radius:8px;padding:.55rem .62rem;font:500 .79rem "Inter",sans-serif;outline:none;}
 .trk-page input:focus,.trk-page select:focus {border-color:#b9f37e;box-shadow:0 0 0 2px #9fd36f40;}
 .trk-page input::placeholder {color:#9daf9f;opacity:1;}
+/* Search OR tap the caret to browse the full native picker (especially on phones). */
+.trk-page .trk-search-picker {display:block;position:relative;width:100%;min-width:0;}
+.trk-page .trk-search-picker > label > input {width:100%;padding-right:3rem;}
+.trk-page .trk-search-picker > .trk-browse-select {
+ position:absolute;bottom:4px;right:4px;width:38px;min-width:38px;
+ height:34px;min-height:34px;appearance:none;
+ background:#274334;background-image:none;border:1px solid #63886b;
+ border-radius:6px;color:#e5ffd3;text-align:center;
+ padding:0;font:700 1.15rem "Inter",sans-serif;cursor:pointer;
+}
+.trk-page .trk-browse-select option {
+ background:#17251e;color:#eff9ef;font:500 .9rem "Inter",sans-serif;text-align:left;
+}
+.trk-page .trk-browse-select:focus-visible {outline:2px solid #baf786;outline-offset:2px;}
+.trk-page .trk-browse-select:disabled {opacity:.5;cursor:not-allowed;}
+
 .trk-table-scroll {overflow-x:auto;max-width:100%;border:1px solid #30453a;border-radius:10px;}
 .trk-table {border-collapse:collapse;width:100%;min-width:690px;font-size:.76rem;}
 .trk-table th {text-align:left;padding:.76rem .65rem;background:#24352b;color:#c7dbc9;white-space:nowrap;font-size:.65rem;text-transform:uppercase;letter-spacing:.03em;}
@@ -2069,6 +2085,7 @@ html,body{max-width:100%;overflow-x:clip}
  .trk-filters {gap:.5rem;}
  .trk-form-two {gap:.5rem;}
  .trk-form-two .trk-field {font-size:.68rem;}
+ .trk-dialog .trk-chooser-row {grid-template-columns:minmax(0,1fr);}
  .trk-dialog {padding:.85rem;}
  .trk-units {grid-template-columns:repeat(3,minmax(0,1fr));}
  .trk-unit-picker {width:100%;justify-content:space-between;}
