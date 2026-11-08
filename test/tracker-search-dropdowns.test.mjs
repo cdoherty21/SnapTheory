@@ -13,7 +13,7 @@ test('bet-entry sportsbook and away/home inputs remain searchable datalists',()=
   assert.match(tag,/list="trk-(?:bet-books|teams)-list"/,id+' needs searchable options');
  }
  assert.match(markup,/id="trk-popular-books"/);
- assert.match(styles,/\.trk-search-picker > input \{width:100%;padding-right:3rem;/);
+ assert.match(styles,/\.trk-search-picker > label > input \{width:100%;padding-right:3rem;/);
  assert.match(styles,/\.trk-dialog \.trk-chooser-row \{grid-template-columns:minmax\(0,1fr\);\}/);
 });
 
@@ -30,7 +30,7 @@ test('dropdown selection updates original form input and retains search behavior
  const inputEvents=[],created=[];
  const inputFor=(listId)=>({
   value:'',getAttribute:(name)=>name==='list'?listId:null,
-  parentNode:{insertBefore(){}},
+  closest:(tag)=>tag==='label'?{parentNode:{insertBefore(){}}}:null,
   dispatchEvent(event){inputEvents.push({listId,type:event.type});},
  });
  const inputs=[inputFor('trk-bet-books-list'),inputFor('trk-teams-list'),inputFor('trk-popular-books')];
