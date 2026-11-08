@@ -102,7 +102,8 @@ function renderEdges() {
   });
   const list = all.filter((e) => S.filter === 'all' || e.kind === S.filter);
   const timestamp = S.data.oddsUpdated || S.data.updated;
-  const old = !timestamp || Date.now() - new Date(timestamp).getTime() > 12 * 60 * 60 * 1000;
+  const age = timestamp ? Date.now() - Date.parse(timestamp) : Infinity;
+  const old = !Number.isFinite(age) || age < -5 * 60000 || age > 12 * 60 * 60 * 1000;
   const marketQuotes = S.data.games.reduce((n, g) => n + (g.lines?.books || 0), 0);
   $('#ef-summary').innerHTML = [
     ['Games tracked', String(S.data.games.length)],
