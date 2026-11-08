@@ -64,6 +64,13 @@ test('search can recover from a network failure and does not leak keyboard focus
   assert.match(css, /100dvh/);
 });
 
+test('a player-stat feed outage does not block game-result settlement', () => {
+  const tracker = read('public/js/tracker.js');
+  assert.match(tracker, /fetch\('\/data\/players-free\.json'/);
+  assert.match(tracker, /\.catch\(\(\)=>null\)/);
+  assert.match(tracker, /unpackPlayers\(p\)/);
+});
+
 test('alerts require observed, non-stale sportsbook quotes rather than fallback odds', () => {
   const script = read('scripts/send-alerts.mjs');
   assert.match(script, /upcomingMatches\(games, edgeFeed/);
