@@ -7,7 +7,7 @@ import {TEAMS} from './teams.js';
 import {esc,friendlyError} from './core.js';
 import {
  enrichHistory,discoverPatterns,evidenceReport,lineScenarios,
- playerStatStudy,upcomingMatches,DISCOVERY_COUNT
+ playerStatStudy,upcomingMatches,priceScenario,DISCOVERY_COUNT
 } from './backtest-lab.js';
 
 const $=id=>document.getElementById(id);
@@ -65,6 +65,23 @@ function renderValidation(config){
    '<b class="'+tone(x.roi)+'">'+pct(x.roi)+'</b><small>'+x.w+'W/'+x.l+'L/'+x.p+'P</small></div>'
   ).join('');
  }
+ renderPriceSensitivity();
+}
+function renderPriceSensitivity(){
+ const target=$('lab-odds-output');
+ const raw=$('lab-odds-price').value;
+ if(!raw){target.textContent='Enter hypothetical American odds (e.g. -110 or +120).';return;}
+ const price=Number(raw);
+ const bets=window.stBacktestCurrent?.result?.bets||[];
+ const v=priceScenario(bets,price);
+ if(!v){target.textContent='Enter valid American odds at least +100 or at most -100.';return;}
+ target.innerHTML='<div class="lab-price-stats">'+
+  '<div><small>Break-even at that price</small><strong>'+pct(v.required)+'</strong></div>'+
+  '<div><small>Observed win rate</small><strong>'+pct(v.observed)+'</strong></div>'+
+  '<div><small>Hypothetical ROI</small><strong class="'+tone(v.roi)+'">'+pct(v.roi)+'</strong></div></div>'+
+  '<p class="lab-footnote">'+v.w+' wins · '+v.l+' losses · '+v.p+' pushes. Sample-only break-even price: '+
+   (v.sampleFair==null?'Not available':oddsFmt(v.sampleFair))+
+   '. The historical bookmaker did not necessarily offer the entered price.</p>';
 }
 function renderCurrent(){
  if(!current||!games.length)return;
@@ -215,6 +232,7 @@ function wire(){
   if(item)loadStrategy(item.config);
  });
  $('lab-prop-run').addEventListener('click',renderPlayer);
+ $('lab-odds-price').addEventListener('input',renderPriceSensitivity);
  $('lab-player').addEventListener('change',renderPlayer);
  $('lab-save').addEventListener('click',()=>void saveCurrent());
  $('lab-save-from-custom').addEventListener('click',()=>{
@@ -258,8 +276,11 @@ wire();
   if(edgeResp?.ok)edges=await edgeResp.json();
   await scan();
   if(!current){
-   const c=visibleHash()||configDefault();
-   current=c;
+   // The legacy strategy builder may finish its first run before this module
+   // attaches its event listener. Recover that exact configuration and result.
+   // Otherwise shared #s= links and query presets could display mismatched panels.
+   const first=window.stBacktestCurrent;
+   current=first?.config||visibleHash()||configDefault();
   }
   renderCurrent();
   await fetchSaved();

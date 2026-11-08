@@ -135,6 +135,22 @@ export function lineScenarios(result,offsets=[-2,-1,-0.5,0,0.5,1,2]){
   return {delta,w,l,p,bets:eligible,roi:w+l?units/(w+l):null,units};
  });
 }
+
+/** Price sensitivity at a *hypothetical constant* American price for each historical decision.
+ * Historical outcomes are observed; the alternative prices are NOT archived quotes. */
+export function priceScenario(bets,odds){
+ if(!validAmericanOdds(Number(odds)))return null;
+ const w=bets.filter(x=>x.r==='W').length,l=bets.filter(x=>x.r==='L').length,p=bets.filter(x=>x.r==='P').length;
+ const n=w+l,profitPerWin=odds>0?Number(odds)/100:100/Math.abs(Number(odds));
+ const units=w*profitPerWin-l;
+ const required=1/(1+profitPerWin);
+ const ratio=w?l/w:null;
+ // Historical fair odds are a descriptive break-even illustration, not a validated forecast.
+ const sampleFair=ratio==null?null:ratio>=1?Math.round(100*ratio):
+  ratio>0?-Math.round(100/ratio):null;
+ return {w,l,p,n,units,roi:n?units/n:null,required,observed:n?w/n:null,sampleFair};
+}
+
 export function playerStatStudy({rows=[],players=new Map(),games=[],id,stat='py',line,side='over',odds=-110,season='all',venue='any',opponent=''}) {
  const allow=['py','ruy','rey','rec','ptd','rutd','retd','cmp','int'];
  if(!allow.includes(stat)||!Number.isFinite(Number(line))||Number(line)<0||!validAmericanOdds(Number(odds)))
