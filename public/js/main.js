@@ -75,7 +75,7 @@ function buildControls() {
   $$('select[data-k=seasons]').forEach((sel, i) => (sel.innerHTML = `<option value="">${i ? 'Latest' : 'Earliest'}</option>` + opts.join('')));
   $('#season-hint').innerHTML = state.premium
     ? `Premium data: ${state.meta.from}–${state.meta.to}.`
-    : `Free covers ${state.meta.from}–${state.meta.to}. <button type="button" class="link-btn inline" data-upsell>Unlock every season since 1999 →</button>`;
+    : `Free covers ${state.meta.from}–${state.meta.to}. <button type="button" class="link-btn inline" data-upsell>Unlock extended historical seasons →</button>`;
 
   // teams
   const teams = [...new Set(state.games.flatMap((g) => [g.h, g.a]))].sort();
