@@ -16,12 +16,15 @@ const nums=x=>x==null||!Number.isFinite(x)?'—':x.toFixed(2);
 const signed=x=>x==null||!Number.isFinite(x)?'—':(x>0?'+':'')+x.toFixed(2)+'u';
 const tone=x=>x>0?'lab-pos':x<0?'lab-neg':'';
 const fmtDate=iso=>new Date(iso+'T12:00:00Z').toLocaleDateString('en-US',{month:'short',day:'numeric',timeZone:'UTC'});
-const descConfig=c=>[c.market,c.side,c.teams?.[0],c.primetime!=='any'?c.primetime+' primetime':null,
+const descConfig=raw=>{
+ const c={...DEFAULT_CONFIG,...raw};
+ return [c.market,c.side,c.teams?.[0],c.primetime!=='any'?c.primetime+' primetime':null,
  c.div!=='any'?c.div+' divisional':null,c.bye!=='any'?'bye '+c.bye:null,
  c.shortWeek!=='any'?'short rest '+c.shortWeek:null,c.prevSU!=='any'?'after '+c.prevSU:null,
  c.weeks?.some(x=>x!=null)?'weeks '+c.weeks.filter(x=>x!=null).join('–'):null,
  c.line?.some(x=>x!=null)?'line '+c.line.map(x=>x==null?'*':x).join('–'):null]
  .filter(Boolean).join(' · ');
+};
 let games=[],edges=null,playerData=null,user=null,current=null,discovery=null,activeReport=null,loading=false,saved=[];
 const configDefault=()=>({...structuredClone(DEFAULT_CONFIG),market:'spread',side:'team',teams:['BUF']});
 const selectedConfig=()=>current||configDefault();
@@ -105,7 +108,7 @@ async function scan(){
  try{
   if(!discovery)discovery=discoverPatterns(games,{limit:DISCOVERY_COUNT,minTrain:45});
   renderDiscovery($('lab-discovery-market').value);
- }catch(e){note('lab-discovery-status','Couldn't calculate discovery patterns: '+friendlyError(e));}
+ }catch(e){note('lab-discovery-status','Could not calculate discovery patterns: '+friendlyError(e));}
  finally{$('lab-scan').disabled=false;}
 }
 function renderUpcoming(config){

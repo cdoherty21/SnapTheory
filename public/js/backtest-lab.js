@@ -86,7 +86,7 @@ export function hasRealQuote(g,market){
 export function runQuotedBacktest(games,config,period=null) {
  const market=config.market||'spread';
  const rows=games.filter(g=>hasRealQuote(g,market)&&(!period||(g.s>=period[0]&&g.s<=period[1])));
- const c={...config,seasons:period||config.seasons};
+ const c={...config,seasons:period||config.seasons||[null,null]};
  return runBacktest(rows,c,{premium:true});
 }
 /** ROI uncertainty from bet-level net unit returns (approximate, non-iid). */
@@ -140,7 +140,10 @@ export function playerStatStudy({rows=[],players=new Map(),games=[],id,stat='py'
  if(!allow.includes(stat)||!Number.isFinite(Number(line))||Number(line)<0||!validAmericanOdds(Number(odds)))
   return null;
  const matches=new Map(games.map(g=>[g.id,g]));
- const entries=rows.filter(r=>r.p===id&&r[stat]!=null&&(season==='all'||r.s===Number(season)))
+ // Premium history overlaps the free recent feed. Each player-game is a
+ // single wager; deduplicate before computing hit rates or hypothetical ROI.
+ const unique=new Map(rows.filter(r=>r.p===id&&r[stat]!=null).map(r=>[String(r.s)+':'+String(r.g),r]));
+ const entries=[...unique.values()].filter(r=>(season==='all'||r.s===Number(season)))
   .filter(r=>!opponent||r.op===opponent).filter(r=>{
    if(venue==='any')return true;
    const g=matches.get(r.g);
