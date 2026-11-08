@@ -48,3 +48,9 @@ test('tracker backend generated payout and net columns are canonical, not replac
  assert.match(js,/bet\.payout_cents/);
  assert.match(js,/bet\.net_cents/);
 });
+
+test('client parses as valid JavaScript and deep-linked password reset does not open the ledger',async()=>{
+ const {execFileSync}=await import('node:child_process');
+ execFileSync(process.execPath,['--check',new URL('../public/js/tracker.js',import.meta.url).pathname],{stdio:'pipe'});
+ assert.match(read('public/js/tracker.js'),/location\.hash === '#reset'/);
+});

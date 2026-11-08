@@ -72,6 +72,14 @@ async function pageBoot(){
  setLoading(false);
  if(error){setAuth(true);message('trk-auth-message',friendlyError(error),'err');return;}
  state.session=data.session;
+ // Supabase may complete PKCE recovery before our auth-change listener attaches.
+ // The deep link still must open a new-password form, never the account ledger.
+ if (location.hash === '#reset') {
+  state.recovery=true;
+  setAuth(true);setApp(false);authPanel('reset');
+  if (!data.session) message('trk-auth-message','The reset link may have expired. Request another email from the sign-in screen.','err');
+  return;
+ }
  // Do not grant ledger access based solely on localStorage; server checks
  // email_confirmed_at and user_id again through Supabase RLS.
  if(state.session && isVerified(state.session) && !state.recovery){
