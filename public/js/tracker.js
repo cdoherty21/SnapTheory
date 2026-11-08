@@ -208,7 +208,11 @@ async function autoGradePending(){
  try{
   const [g,p]=await Promise.all([
    fetch('/data/nfl-free.json',{cache:'no-store'}).then(r=>r.ok?r.json():Promise.reject(Error('Game results unavailable'))),
-   fetch('/data/players-free.json',{cache:'no-store'}).then(r=>r.ok?r.json():Promise.reject(Error('Player statistics unavailable')))
+   // Player-stat outages should not block game spread, total or moneyline settlement.
+   // Missing props stay pending rather than being guessed.
+   fetch('/data/players-free.json',{cache:'no-store'})
+    .then(r=>r.ok?r.json():Promise.reject(Error('Player statistics unavailable')))
+    .catch(()=>null)
   ]);
   const games=unpackGames(g),players=unpackPlayers(p),now=new Date();
   let settled=0,review=0,waiting=0;
