@@ -60,7 +60,8 @@ export function renderAccountMenu(s, slot = $('#account-slot')) {
 async function premiumSet(s, set) {
   if (!s.premium || !s.session) return null;
   const r = await fetch(`/api/data?set=${encodeURIComponent(set)}`, { headers: { Authorization: `Bearer ${s.session.access_token}` } }).catch(() => null);
-  return r?.ok ? r.json() : null;
+  if (!r?.ok) return null;
+  return r.json().catch(() => null);
 }
 
 /** Games: every season since 1999 for premium, recent seasons (core fields) for everyone else. */
