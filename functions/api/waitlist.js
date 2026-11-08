@@ -4,7 +4,7 @@
 import { getUser, json } from '../../lib/auth.js';
 
 const PRICES = ['$5', '$10', '$15', '$20', '$30+', 'Free only'];
-const FEATURES = ['Every season since 1999', 'Situational filters', 'Strategy finder', 'Player prop splits', 'Email alerts', 'No ads', 'More sports'];
+const FEATURES = ['Every season since 1999', 'Situational filters', 'Strategy finder', 'Player prop splits', 'Email alerts', 'No ads', 'More sports', 'Backtests back to 1999', 'Prop situation splits', 'Saved strategies and alerts', 'Live line-move alerts'];
 const SPORTS = ['NBA', 'MLB', 'NHL', 'College football', 'College basketball', 'Just NFL'];
 const HEARD = ['Search', 'Reddit', 'X / Twitter', 'TikTok', 'YouTube', 'A friend', 'Other'];
 const pick = (v, list) => (list.includes(v) ? v : '');

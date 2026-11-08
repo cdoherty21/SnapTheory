@@ -11,8 +11,6 @@ export const PRESETS = [
   { name: 'Big road favorites (7+)', cfg: { side: 'favorite', venue: 'away', line: [null, -7] } },
   { name: 'Small favorites (1–3)', cfg: { side: 'favorite', line: [-3, -1] } },
   // ---- premium (situational filters)
-  { name: 'Unders in 12+ mph wind', premium: true, cfg: { market: 'total', side: 'under', wind: [12, null] } },
-  { name: 'Windy unders (15+ mph)', premium: true, cfg: { market: 'total', side: 'under', wind: [15, null] } },
   { name: 'Primetime unders', premium: true, cfg: { market: 'total', side: 'under', primetime: 'yes' } },
   { name: 'Late-season home dogs', premium: true, cfg: { side: 'underdog', venue: 'home', weeks: [15, 22] } },
   { name: 'Divisional home dogs', premium: true, cfg: { side: 'underdog', venue: 'home', div: 'yes' } },

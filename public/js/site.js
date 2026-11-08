@@ -14,6 +14,16 @@ const link = (group) =>
   `<a href="${group.href}"${active(group) ? ' class="active" aria-current="page"' : ''}>${group.label}</a>`;
 
 if (nav) nav.innerHTML = groups.map(link).join('');
+// Keep Premium clearly visible on every page, including phones, without another dropdown.
+const topbar = nav?.closest('.topbar');
+if (topbar && !topbar.querySelector('.st-premium-cta')) {
+  const premium = document.createElement('a');
+  premium.href = '/pricing';
+  premium.className = 'st-premium-cta' + (path === '/pricing' ? ' active' : '');
+  premium.textContent = 'Premium';
+  premium.setAttribute('aria-label', 'Premium plans and early access waitlist');
+  topbar.insertBefore(premium, topbar.querySelector('.search-trigger'));
+}
 if (nav && btn) {
   const set = (open) => {
     nav.classList.toggle('open', open);
@@ -39,6 +49,10 @@ if (nav && btn) {
 // Consolidate the old six-link tool footer across legacy and current pages.
 const toolFooter = document.querySelector('.site-footer nav[aria-label="Tools"]');
 if (toolFooter) toolFooter.innerHTML = '<b>Tools</b><a href="/backtester">Backtest</a><a href="/edges">Markets</a><a href="/props">Player Props</a>';
+const companyFooter = document.querySelector('.site-footer nav[aria-label="Company"]');
+if (companyFooter && !companyFooter.querySelector('a[href="/pricing"]')) {
+  companyFooter.insertAdjacentHTML('beforeend', '<a href="/pricing">Premium waitlist</a>');
+}
 const researchFooter = document.querySelector('.site-footer nav[aria-label="Research"]');
 if (researchFooter) researchFooter.innerHTML = '<b>Explore</b><a href="/odds">Compare odds</a><a href="/checker">Analyze a bet</a><a href="/week">NFL games</a><a href="/learn">Learn</a><a href="/model">Model accuracy</a>';
 
