@@ -19,28 +19,24 @@ const stats={
  'passing attempts':'pa','carries':'ru','targets':'tgt',
  'interceptions thrown':'int','field goals made':'fgm'
 };
-function teamsInText(s){
- const found=new Set(),words=' '+clean(s)+' ';
- for(const [alias,abbr] of Object.entries(names)){
-  if(alias.length>2&&words.includes(' '+alias+' '))found.add(abbr);
- }
- return [...found];
-}
 export function parseBet(text,market){
  const s=String(text||'').trim();
  if(!s)return {reason:'No selection description'};
  if(market==='parlay'||/\b(parlay|sgp|teaser|and|same game parlay)\b|&/.test(s.toLowerCase()))
   return {reason:'Multi-leg bets require manual settlement'};
  if(market==='moneyline'||market==='spread'){
-  const teams=teamsInText(s);
-  if(teams.length!==1)return {reason:'Enter one selected team, such as Buffalo Bills ML or Bills -3.5'};
+  // Match the whole description. Periods, live bets and other qualifiers must
+  // never be silently discarded when applying full-game scores.
   if(market==='moneyline'){
-   if(!/\b(ml|moneyline|to win)\b/i.test(s))return {reason:'Include ML or to win'};
-   return {kind:'moneyline',team:teams[0]};
+   const m=s.match(/^(.+?)\s+(ml|moneyline|to win)$/i);
+   const team=m&&normalizeTeamChoice(m[1]);
+   if(!team)return {reason:'Use one full-game team selection such as Bills ML; other formats require manual review'};
+   return {kind:'moneyline',team};
   }
-  const nums=[...s.matchAll(/([+-])\s*(\d+(?:\.\d+)?)/g)];
-  if(nums.length!==1)return {reason:'Enter a single signed spread, such as Bills -3.5'};
-  return {kind:'spread',team:teams[0],line:Number(nums[0][2])*(nums[0][1]==='-'?-1:1)};
+  const m=s.match(/^(.+?)\s*([+-])\s*(\d+(?:\.\d+)?)$/);
+  const team=m&&normalizeTeamChoice(m[1]);
+  if(!team)return {reason:'Use one full-game signed spread such as Bills -3.5; other formats require manual review'};
+  return {kind:'spread',team,line:Number(m[3])*(m[2]==='-'?-1:1)};
  }
  if(market==='total'){
   const m=s.match(/^\s*(over|under)\s+(\d+(?:\.\d+)?)\s*(?:total|points|pts)?\s*$/i);
@@ -76,16 +72,17 @@ function grade(actual,line,side){
 }
 export function gradeBet(bet,games,players=[],now=new Date()){
  if(bet.status!=='pending'||bet.auto_grade_enabled===false)return {reason:'Manual or already settled'};
+ if(!bet.game_id)return {reason:'Select an exact NFL game for automatic settlement; manual review required'};
  const parsed=parseBet(bet.selection,bet.market);
  if(!parsed.kind)return parsed;
  if(parsed.kind==='total'&&(!bet.away_team||!bet.home_team))
   return {reason:'Both teams required for totals'};
  const candidates=games.filter(g=>{
-  if(!g.d||!Number.isFinite(g.hs)||!Number.isFinite(g.as))return false;
+  if(g.id!==bet.game_id||!g.d||!Number.isFinite(g.hs)||!Number.isFinite(g.as))return false;
   if(bet.away_team&&franchise(g.a)!==franchise(bet.away_team))return false;
   if(bet.home_team&&franchise(g.h)!==franchise(bet.home_team))return false;
   const days=(Date.parse(g.d+'T00:00:00Z')-Date.parse(bet.placed_on+'T00:00:00Z'))/864e5;
-  if(days<0||days>10||!Number.isFinite(days))return false;
+  if(days<0||!Number.isFinite(days))return false;
   if(Date.parse(g.d+'T00:00:00Z')+48*3600000>now.getTime())return false;
   if(parsed.team&&!([franchise(g.a),franchise(g.h)].includes(franchise(parsed.team))))return false;
   if(parsed.kind==='player_prop'&&!players.some(p=>p.gameId===g.id&&p.name===parsed.player))return false;
@@ -95,11 +92,11 @@ export function gradeBet(bet,games,players=[],now=new Date()){
  const g=candidates[0];
  let status,explanation,source='nflverse final game scores';
  if(parsed.kind==='moneyline'){
-  const margin=parsed.team===g.h?g.hs-g.as:g.as-g.hs;
+  const margin=franchise(parsed.team)===franchise(g.h)?g.hs-g.as:g.as-g.hs;
   status=margin===0?'push':margin>0?'win':'loss';
   explanation=parsed.team+' ML; '+g.a+' '+g.as+' @ '+g.h+' '+g.hs;
  }else if(parsed.kind==='spread'){
-  const margin=(parsed.team===g.h?g.hs-g.as:g.as-g.hs)+parsed.line;
+  const margin=(franchise(parsed.team)===franchise(g.h)?g.hs-g.as:g.as-g.hs)+parsed.line;
   status=grade(margin,0,'over');
   explanation=parsed.team+' '+parsed.line+'; '+g.a+' '+g.as+' @ '+g.h+' '+g.hs;
  }else if(parsed.kind==='total'){
@@ -108,7 +105,9 @@ export function gradeBet(bet,games,players=[],now=new Date()){
  }else if(parsed.kind==='player_prop'){
   const p=players.filter(p=>p.gameId===g.id&&p.name===parsed.player);
   if(p.length!==1)return {reason:'No unique player-game stats'};
-  const stat=Number(p[0].stats[parsed.stat]);
+  const value=p[0].stats[parsed.stat];
+  if(value==null||value==='')return {reason:'Player stat not available'};
+  const stat=Number(value);
   if(!Number.isFinite(stat))return {reason:'Player stat not available'};
   status=grade(stat,parsed.line,parsed.side);source='nflverse weekly player stats';
   explanation=parsed.player+' '+stat+' '+parsed.statLabel+' vs '+parsed.side+' '+parsed.line;

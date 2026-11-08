@@ -152,6 +152,8 @@
         <label class="trk-field">Away team (optional) <input name="away_team" id="trk-bet-away" list="trk-teams-list" autocomplete="off" placeholder="Search away team…" /></label>
         <label class="trk-field">Home team (optional) <input name="home_team" id="trk-bet-home" list="trk-teams-list" autocomplete="off" placeholder="Search home team…" /></label>
       </div>
+      <label class="trk-field">NFL game (for automatic settlement) <select name="game_id" id="trk-bet-game" aria-describedby="trk-game-help"><option value="">Manual settlement — no game selected</option></select></label>
+      <p class="trk-hint" id="trk-game-help">Select the exact dated matchup from your ticket. Bets without a selected game stay pending until you settle them manually.</p>
       <div class="trk-form-two">
         <label class="trk-field">Bet Type <select name="market" required><option value="spread">Spread</option><option value="moneyline">Moneyline</option><option value="total">Game total</option><option value="player_prop">Player prop</option><option value="parlay">Parlay / same-game parlay</option><option value="other">Other NFL</option></select></label>
         <label class="trk-field">Status <select name="status" required><option value="pending">Pending</option><option value="win">Win</option><option value="loss">Loss</option><option value="push">Push</option><option value="void">Void</option><option value="cashout">Cashed out</option><option value="partial">Partially settled</option></select></label>
