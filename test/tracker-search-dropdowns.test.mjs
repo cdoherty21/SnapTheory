@@ -13,6 +13,7 @@ test('bet-entry sportsbook and away/home inputs remain searchable datalists',()=
   assert.match(tag,/list="trk-(?:bet-books|teams)-list"/,id+' needs searchable options');
  }
  assert.match(markup,/id="trk-popular-books"/);
+ assert.match(script,/function updateSelectors\(\)\{[\s\S]*?refreshBrowsePickers\(\);/,'Newly loaded sportsbooks and teams must enable their dropdowns');
  assert.match(styles,/\.trk-search-picker > label > input \{width:100%;padding-right:3rem;/);
  assert.match(styles,/\.trk-dialog \.trk-chooser-row \{grid-template-columns:minmax\(0,1fr\);\}/);
 });
