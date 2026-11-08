@@ -216,7 +216,8 @@ export function upcomingMatches(games,edgeFeed,config,{now=Date.now(),limit=12}=
    const q=quoteForBet(bet,source);
    if(!q)continue;
    const age=Date.parse(q.updated||'');
-   const stale=!Number.isFinite(age)||now-age>freshness;
+   // A future-dated quote is not proof of a current, executable offer.
+   const stale=!Number.isFinite(age)||age>now+5*60000||now-age>freshness;
    matches.push({game:g,bet,quote:q,stale,oddsUpdated:q.updated,validated:false});
   }
  }
