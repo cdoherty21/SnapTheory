@@ -109,7 +109,7 @@ function email(items) {
       ${SITE ? `<p style="margin:24px 0 0"><a href="${link('week')}">See this week's games →</a></p>` : ''}
       <p style="margin:24px 0 0;color:#8a94a3;font-size:12px">
         Past results don't guarantee future results. 21+. Gambling problem? Call 1-800-GAMBLER.<br>
-        You get this because alerts are on for these strategies.${SITE ? ` <a href="${link('backtester#mine')}" style="color:#8a94a3">Turn alerts off</a>.` : ' Turn them off under My strategies.'}
+        You get this because alerts are on for these strategies.${SITE ? ` <a href="${link('backtester#bt-mine')}" style="color:#8a94a3">Turn alerts off</a>.` : ' Turn them off under My strategies.'}
       </p>
     </div>`;
 }
