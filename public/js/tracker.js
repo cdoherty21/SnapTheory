@@ -184,8 +184,12 @@ function setupBrowsePickers(){
   const what=listId==='trk-teams-list'?'NFL teams':'sportsbooks';
   picker.setAttribute('aria-label','Browse '+what);
   picker.title='Browse all '+what;
-  input.parentNode.insertBefore(wrap,input);
-  wrap.append(input,picker);
+  // Keep the select outside the input's <label>: a label can only own one
+  // form control, and wrapping both can break touch selection on phones.
+  const label=input.closest('label');
+  if(!label?.parentNode)continue;
+  label.parentNode.insertBefore(wrap,label);
+  wrap.append(label,picker);
   browsePickers.push({listId,picker});
   picker.addEventListener('change',()=>{
    const chosen=picker.value;
