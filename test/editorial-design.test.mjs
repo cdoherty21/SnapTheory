@@ -8,14 +8,14 @@ const page = (name) => read('public/' + name + '.html');
 const script = (name) => read('public/js/' + name + '.js');
 const css = read('public/css/styles.css');
 
-test('Market Watch leads a five-item menu; Games and research live under More; no weather/injury tabs', () => {
-  const nav=script('site'), main=nav.slice(nav.indexOf('const links ='),nav.indexOf('const extra =')), extra=nav.slice(nav.indexOf('const extra ='),nav.indexOf('const active'));
-  for(const url of ['/edges','/odds','/checker','/props','/backtester'])assert.ok(main.includes(url),url);
-  assert.ok(main.indexOf('/edges') < main.indexOf('/backtester'));
-  assert.equal((main.match(/\['\//g)||[]).length,5,'five main tools');
-  for(const url of ['/week','/daily-report','/model','/learn','/pricing'])assert.ok(extra.includes(url),url);
-  assert.doesNotMatch(extra,/\['\/','Home'\]/);
-  assert.doesNotMatch(main,/\['\/(?:injuries|weather|model)'/);
+test('global navigation only has three actions and older tools remain discoverable', () => {
+  const nav=script('site');
+  const primary=nav.slice(nav.indexOf('const groups ='),nav.indexOf('const active ='));
+  for(const url of ['/backtester','/edges','/props'])assert.ok(primary.includes(`href: '${url}'`),url);
+  assert.equal((primary.match(/href: '\//g)||[]).length,3,'exactly three primary destinations');
+  assert.ok(primary.indexOf('/backtester') < primary.indexOf('/edges'));
+  assert.doesNotMatch(nav,/nav-more|More <span|const extra =/);
+  for(const url of ['/odds','/checker','/week','/learn','/model'])assert.ok(nav.includes(url),url);
   assert.match(nav,/mobile-dock/);
   assert.match(css,/safe-area-inset-bottom/);
 });
