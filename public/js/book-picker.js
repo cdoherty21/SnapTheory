@@ -116,8 +116,11 @@ export function checkerHash(g,b,o,reference){
 function showQuick(g,b,o){
   const set=(id,value)=>{el(id).textContent=value;};
   set('bp-price',fmt(o.odds));
-  set('bp-break-even',(100*M.needed(o.odds)).toFixed(1)+'%');
-  if(!historicalLines){set('bp-historical','—');set('bp-evidence','Loading historical NFL closing-line results…');return;}
+  const needed=(100*M.needed(o.odds)).toFixed(1)+'%';
+  set('bp-break-even',needed);
+  set('bp-need-label',needed);
+  el('bp-need-bar').style.width=needed;
+  if(!historicalLines){set('bp-historical','—');set('bp-past-label','—');el('bp-past-bar').style.width='0%';set('bp-evidence','Loading historical NFL closing-line results…');return;}
   const spreadHome=b.spread?.home?.point;
   const homeFav=Number.isFinite(spreadHome)&&spreadHome!==0?spreadHome<0:
     !!b.moneyline&&b.moneyline.home<b.moneyline.away;
@@ -127,13 +130,14 @@ function showQuick(g,b,o){
   else bet={market:'moneyline',main:Math.abs(spreadHome??g.sl??3),
     side:(o.side==='home')===homeFav?'fav':'dog'};
   if(!M.priceable(historicalLines,bet.market==='total'?'total':'spread',bet.main)){
-    set('bp-historical','—');set('bp-evidence','Not enough NFL history at this exact number. Not a forecast.');
+    set('bp-historical','—');set('bp-past-label','—');set('bp-evidence','Not enough NFL history at this exact number. Not a forecast.');
     el('bp-past-bar').style.width='0%';return;
   }
   const result=M.betChances(historicalLines,bet);
   const decisions=result.w+result.l;
   const observed=decisions>0?result.w/decisions:null;
   set('bp-historical',observed!=null?(observed*100).toFixed(1)+'%':'—');
+  set('bp-past-label',observed!=null?(observed*100).toFixed(1)+'%':'—');
   el('bp-past-bar').style.width=observed!=null?(observed*100).toFixed(1)+'%':'0%';
   set('bp-evidence',`${result.n.toLocaleString()} past games at similar closing lines · Historical comparison only, not a prediction.`);
 }

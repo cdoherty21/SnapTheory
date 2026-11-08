@@ -9,6 +9,9 @@ const S = { data: null, market: 'moneyline', search: '' };
 const valid = (x) => typeof x === 'number' && Number.isFinite(x);
 const text = (x) => esc(String(x ?? ''));
 const fmt = (o) => valid(o) ? o > 0 ? `+${o}` : `${o}` : '—';
+// Break-even rate at the displayed American odds, conditional on a decided bet.
+// This is a price hurdle, not an estimate of the game's win probability.
+const breakEven = (o) => !valid(o) || o === 0 ? null : o < 0 ? -o / (100-o) : 100 / (100+o);
 const date = (iso) => iso && Number.isFinite(Date.parse(iso))
   ? new Date(iso).toLocaleString(undefined, { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })
   : 'Kickoff time unavailable';
@@ -41,10 +44,13 @@ function offerCard(entry) {
   const o = entry.offer;
   if (!o) return `<div class="st-book-quote missing"><small>${text(entry.label)}</small><b>—</b><span>No timed offer in this snapshot</span></div>`;
   const quoteStale = old(o.updated);
+  const required = breakEven(o.price);
+  const requiredPct = required == null ? null : (required * 100).toFixed(1);
   return `<div class="st-book-quote">
     <small>${text(entry.label)}</small>
     <b class="mono">${S.market === 'moneyline' ? fmt(o.price) : `${text(o.point)} <em>${fmt(o.price)}</em>`}</b>
     <strong>${text(o.book)}</strong>
+    ${requiredPct == null ? '' : `<div class="st-book-hurdle" role="img" aria-label="At ${fmt(o.price)} odds, a ${requiredPct} percent win rate is needed to break even on decided bets."><div class="st-book-hurdle-heading"><span>Win rate to break even</span><b>${requiredPct}%</b></div><div class="st-book-hurdle-track"><i style="width:${requiredPct}%"></i></div></div>`}
     <span>${quoteStale ? 'Older quote · ' : ''}Updated ${text(updated(o.updated))}</span>
   </div>`;
 }
@@ -54,8 +60,9 @@ function boardCard(g) {
   const home = g.lines?.ml?.pHome;
   const ref = S.market === 'moneyline' && valid(home)
     ? `<div class="st-quote-baseline">
-        <div><span>Market's fair chance (${text(g.h)})</span><b class="mono">${(home*100).toFixed(1)}%</b></div>
+        <div><span>Market benchmark · vig removed</span><b class="mono">${text(g.a)} ${((1-home)*100).toFixed(1)}% · ${text(g.h)} ${(home*100).toFixed(1)}%</b></div>
         <div class="st-matchup-prob" role="img" aria-label="Sportsbook no-vig chance: ${g.a} ${((1-home)*100).toFixed(1)} percent, ${g.h} ${(home*100).toFixed(1)} percent"><i style="width:${((1-home)*100).toFixed(1)}%"></i><i style="width:${(home*100).toFixed(1)}%"></i></div>
+        <small>Consensus pricing, not a game prediction.</small>
       </div>`
     : '';
   return `<article class="st-odds-comparison">
