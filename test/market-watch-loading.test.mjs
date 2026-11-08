@@ -33,3 +33,17 @@ test('Market Watch snapshot gives its live status a full mobile row',()=>{
   assert.ok(mobile.includes('.st-research-main .st-report-strip>.ef-status {min-width:0;width:100%;overflow-wrap:normal'), 'keep live status readable at phone widths');
   assert.ok(mobile.includes('.st-research-main .st-report-strip>a {justify-self:start;white-space:normal'), 'keep the accuracy link below the live status');
 });
+
+test('market filter category links are always navigable and initialize before async data',()=>{
+  for(const key of ['all','books','kalshi','props']){
+    assert.ok(page.includes('href="/edges?market='+key+'#ef-top-title"'),key);
+    assert.ok(page.includes('data-v="'+key+'"'),key);
+  }
+  const listener=script.indexOf("filterNav?.addEventListener('click'");
+  const boot=script.indexOf('(async function boot()');
+  assert.ok(listener>0 && listener<boot,'filter listener must attach before data loading');
+  assert.ok(script.includes("new URLSearchParams(location.search).get('market')"));
+  assert.ok(script.includes("history.replaceState(null, '', url.pathname + url.search + url.hash)"));
+  assert.ok(script.includes("Market Watch matchup renderer failed"));
+  assert.match(css,/#ef-filter a\[data-v\]:focus-visible/);
+});
