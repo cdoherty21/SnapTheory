@@ -90,7 +90,7 @@ test('future-dated sportsbook quotes cannot be presented as fresh matches', () =
   const future = upcomingMatches([game], feed, c, {now});
   assert.equal(future.length, 1);
   assert.equal(future[0].stale, true);
-  feed.games[0].lines.best.totalUnder.updated = '2026-11-13T12:00:00Z';
+  feed.games[0].lines.best.totalUnder.updated = '2026-11-14T06:00:00Z';
   assert.equal(upcomingMatches([game], feed, c, {now})[0].stale, false);
   feed.games[0].lines.best.totalUnder.point = 43;
   assert.equal(upcomingMatches([game], feed, c, {now}).length, 0);
