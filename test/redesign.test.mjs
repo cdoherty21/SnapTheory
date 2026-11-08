@@ -24,10 +24,10 @@ test('homepage has accessible live-prices and odds sections', () => {
   assert.doesNotMatch(home,/id="home-model"/);
 });
 
-test('main navigation has just Backtest, Markets and Player Props', () => {
+test('main navigation has Backtest, Markets, Player Props and Bet Tracker', () => {
   const nav=shell.slice(shell.indexOf('const groups ='),shell.indexOf('const active ='));
-  for(const route of ['/backtester','/edges','/props'])assert.ok(nav.includes(`href: '${route}'`));
-  assert.equal((nav.match(/href: '\//g)||[]).length,3);
+  for(const route of ['/backtester','/edges','/props','/tracker'])assert.ok(nav.includes(`href: '${route}'`));
+  assert.equal((nav.match(/href: '\//g)||[]).length,4);
   assert.ok(nav.indexOf('/backtester')<nav.indexOf('/edges'));
   assert.doesNotMatch(nav,/href: '\/(?:injuries|weather|model|checker|odds)'/);
   assert.match(shell,/mobile-dock/);
