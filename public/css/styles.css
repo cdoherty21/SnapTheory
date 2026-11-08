@@ -2075,3 +2075,14 @@ html,body{max-width:100%;overflow-x:clip}
  .trk-panel-head .trk-secondary {max-width:100%;}
 }
 @media(prefers-reduced-motion:reduce){.trk-page *, .trk-page *::before,.trk-page *::after {scroll-behavior:auto!important;animation-duration:.01ms!important;}}
+
+/* Account-created completion state, prominent and keyboard accessible. */
+.trk-check-email{display:flex;flex-direction:column;align-items:flex-start;gap:.55rem;padding:.2rem .1rem .5rem;outline:none;}
+.trk-check-email h2{font:800 clamp(1.75rem,3.8vw,2.4rem)/1.08 "Barlow Condensed",sans-serif;text-transform:uppercase;color:#f5fff0;margin:.25rem 0 .5rem;}
+.trk-check-email p{font-size:.82rem;line-height:1.65;color:#c7d9c9;max-width:46ch;margin:.2rem 0;}
+.trk-mail-icon{display:grid;place-items:center;width:66px;height:66px;border-radius:16px;border:1px solid #6fa15f;color:#c3f48c;background:#253d2d;margin:0 0 .6rem;}
+.trk-confirm-address{font-size:1.07rem;color:#c2f785;overflow-wrap:anywhere;}
+.trk-confirm-actions{display:flex;gap:.65rem;flex-wrap:wrap;width:100%;margin:.85rem 0 .2rem;}
+.trk-confirm-actions button{flex:1;white-space:normal;min-width:165px;}
+.trk-check-email .trk-mail-help{font-size:.71rem;color:#b2c6b5;margin-top:.5rem;}
+@media(max-width:550px){.trk-confirm-actions{flex-direction:column;}.trk-confirm-actions button{width:100%;}}
