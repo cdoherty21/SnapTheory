@@ -1,0 +1,27 @@
+name: Auto settle NFL bets
+on:
+  schedule:
+    - cron: '27 */4 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  settle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Update NFL game results
+        run: node scripts/build-data.mjs
+      - name: Update NFL player stats
+        run: node scripts/build-players.mjs
+      - name: Verify NFL datasets
+        run: node scripts/validate-data.mjs
+      - name: Settle only unambiguous, finalized bets
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: node scripts/settle-tracker.mjs
