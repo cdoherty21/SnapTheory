@@ -3,11 +3,53 @@
 import {getSupabase,getConfig,esc,friendlyError} from './core.js';
 import {renderAccountMenu} from './session.js';
 import {TEAMS} from './teams.js';
+import {readDraft,validateDraft} from './research-links.js';
 import {normalizeTeamChoice,parseBet,gradeBet,unpackGames,unpackPlayers} from './tracker-grade.js';
 import {dollarsToCents,centsToDollars,validOdds,expectedPayoutCents,payoutCents,profitCents,rowIsValid,trackerSummary} from './tracker-math.js';
 
 const $=(id)=>document.getElementById(id);
 const state={sb:null,session:null,books:[],bets:[],flows:[],tab:'bets',authTab:'signin',shown:75,filtered:[],recovery:false,unitPct:3,pendingEmail:'',games:[]};
+const DRAFT_KEY='st-research-bet-draft';
+let pendingDraft=readDraft(location.hash),draftOpened=false,reviewingDraft=false;
+try{
+ if(pendingDraft)sessionStorage.setItem(DRAFT_KEY,JSON.stringify(pendingDraft));
+ else if(!location.hash.startsWith('#bet='))pendingDraft=validateDraft(JSON.parse(sessionStorage.getItem(DRAFT_KEY)));
+}catch{}
+function showDraftBanner(){
+ $('trk-draft-banner').hidden=!pendingDraft;
+ if(pendingDraft)$('trk-draft-summary').textContent=pendingDraft.selection+' · '+pendingDraft.away_team+' @ '+pendingDraft.home_team+
+  (pendingDraft.american_odds!=null?' · '+oddsLabel(pendingDraft.american_odds):' · Enter your actual offered odds');
+}
+function discardDraft(){
+ pendingDraft=null;draftOpened=false;reviewingDraft=false;showDraftBanner();
+ try{sessionStorage.removeItem(DRAFT_KEY);}catch{}
+ if(location.hash.startsWith('#bet='))history.replaceState(null,'','/tracker');
+}
+function reviewDraft(){
+ if(!pendingDraft)return;
+ if(!state.session||!isVerified(state.session)){
+  $('trk-auth').scrollIntoView({behavior:'smooth'});return;
+ }
+ if(!state.books.length){
+  $('trk-draft-summary').textContent='Add your sportsbook first, then review '+pendingDraft.selection+'. Your draft is kept in this tab.';
+  $('trk-add-book').focus();return;
+ }
+ resetBet(null);
+ const f=$('trk-bet-form'),d=pendingDraft;
+ const book=state.books.find(b=>b.name.toLowerCase()===d.book.toLowerCase());
+ f.elements.namedItem('book_search').value=book?.name||'';
+ f.elements.namedItem('selection').value=d.selection;
+ f.elements.namedItem('market').value=d.market;
+ f.elements.namedItem('american_odds').value=d.american_odds==null?'':oddsLabel(d.american_odds);
+ f.elements.namedItem('away_team').value=teamLabel(d.away_team);
+ f.elements.namedItem('home_team').value=teamLabel(d.home_team);
+ const picker=$('trk-bet-game');
+ if(![...picker.options].some(o=>o.value===d.game_id))picker.add(new Option('Selected game: '+d.game_id,d.game_id));
+ picker.value=d.game_id;
+ f.elements.namedItem('note').value='Research snapshot'+(d.book?' from '+d.book:'')+(d.quote_updated?' · '+d.quote_updated:'')+'. Verify the price before recording your wager.';
+ updateBetFields();openDialog('trk-bet-dialog');draftOpened=true;reviewingDraft=true;
+ message('trk-bet-message','Review the game and actual odds, choose your sportsbook and enter your stake. Nothing has been saved.');
+}
 const TRACKER_URL='https://snaptheory.app/tracker'; // Absolute production callback, never localhost.
 const money=(v,sign=false)=>{
  const amount=Number(v||0)/100;
@@ -119,6 +161,7 @@ async function showTracker(){
  try{
   await refresh();setLoading(false);setApp(true);state.recovery=false;
   void autoGradePending();
+  if(pendingDraft&&!draftOpened)reviewDraft();
  }catch(e){
   setLoading(false);setAuth(true);setApp(false);
   message('trk-auth-message','Tracker database is not ready: '+friendlyError(e),'err');
@@ -369,6 +412,7 @@ async function loadGamePicker(){
  }
 }
 function resetBet(b){
+ reviewingDraft=false;
  const f=$('trk-bet-form');f.reset();
  const record=b||{};
  for(const name of ['id','placed_on','market','status','selection','ticket_ref','note','override_reason','settled_on']){
@@ -435,12 +479,18 @@ async function mutate(promise,msgId,form){
  try{
   const {error}=await promise;if(error)throw error;
   form.closest('dialog').close();
-  await refresh();if(msgId==='trk-bet-message')void autoGradePending();return true;
+  await refresh();
+  if(msgId==='trk-bet-message'){if(reviewingDraft)discardDraft();void autoGradePending();}
+  if(msgId==='trk-book-message'&&pendingDraft&&!draftOpened)reviewDraft();
+  return true;
  }catch(e){message(msgId,friendlyError(e),'err');return false}
  finally{btn.disabled=false;}
 }
 function wire(){
  setupBrowsePickers();
+ showDraftBanner();
+ $('trk-review-draft').addEventListener('click',reviewDraft);
+ $('trk-dismiss-draft').addEventListener('click',discardDraft);
  for(const button of document.querySelectorAll('[data-auth-tab]'))button.addEventListener('click',()=>{authPanel('account');setAuthMode(button.dataset.authTab);});
  $('trk-forgot-link').addEventListener('click',()=>authPanel('forgot'));
  $('trk-forgot-email').addEventListener('click',()=>{

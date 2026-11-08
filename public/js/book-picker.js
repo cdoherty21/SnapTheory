@@ -3,6 +3,7 @@
 // never request a key from the client or fabricate missing quotes.
 import { esc } from './core.js';
 import { validAmerican } from './price-value.js';
+import {offerActions} from './research-actions.js';
 import * as M from './lines.js';
 const el=(id)=>document.getElementById(id);
 const fmt=(o)=>o>0?'+'+o:String(o);
@@ -149,12 +150,19 @@ function apply(){
   const choices=selectionChoices(g,b,el('bp-market').value);
   const o=choices[Number(el('bp-bet').value)];
   if(!g||!b||!o){el('bp-status').textContent='No matching price is available. Change sportsbook or game.';return;}
+  const quote={price:o.odds,point:o.point,book:b.name,updated:b.updated};
+  el('bp-next').innerHTML=offerActions(g,o.market,o.side,quote,{analyze:false});
   showQuick(g,b,o);
   const ref=otherBookReference(g,b,o);
   const hash=checkerHash(g,b,o,ref);
   const ts=b.updated || null;
   const outdated=!fresh(ts);
-  el('bp-status').innerHTML=`<strong>${esc(o.label)}</strong> from ${esc(b.name)} · ${outdated?'Older snapshot':'Quote'} ${when(ts)}. ${ref?'Other-book reference used.':'No separate book reference at this exact line.'} Verify the price at the sportsbook.`;
+  const sameSelection=params.get('game')===g.id&&params.get('book')===b.name&&params.get('market')===o.market&&params.get('side')===o.side;
+  const linkedNotice=params.has('game')&&!sameSelection
+    ?'You are viewing a different selection from the linked quote. '
+    :sameSelection&&params.has('odds')&&(Number(params.get('odds'))!==o.odds||(params.has('line')&&Number(params.get('line'))!==o.point))
+      ?'This quote has changed since the linked snapshot; the current snapshot is shown. ':'';
+  el('bp-status').innerHTML=`<strong>${esc(o.label)}</strong> from ${esc(b.name)} · ${outdated?'Older snapshot':'Quote'} ${when(ts)}. ${ref?'Other-book reference used.':'No separate book reference at this exact line.'} ${linkedNotice}Verify the price at the sportsbook.`;
   el('bp-status').dataset.stale=String(outdated);
   if(!hash)return;
   history.replaceState(null,'',location.pathname+location.search+hash);

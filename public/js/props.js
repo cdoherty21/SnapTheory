@@ -1,6 +1,11 @@
 // Player prop research: hit rates, game logs, matchup ranks, teammate-absence splits, and situation splits (premium).
 import { getConfig, initAds, $, $$, esc, toast } from './core.js';
 import { initSession, renderAccountMenu, loadGames, loadPlayers, localToday, fmtDate, fmtDay, pct, fmtOdds } from './session.js';
+import {propCard} from './share-summary.js';
+import {validAmerican} from './price-value.js';
+import {openShareResult} from './share-result.js';
+import {propHash,parsePropHash} from './prop-link-state.js';
+import {trackerLink,validateDraft} from './research-links.js';
 import { fairOdds, breakEven, gradeProp, summarizeValues, teammateSplits, median } from './propmath.js';
 
 // ---------- Stats people bet ----------
@@ -30,8 +35,11 @@ const FILTERS0 = { venue: 'any', role: 'any', opp: '', mate: '', mateIn: 'with',
 const S = {
   sess: null, data: null, games: new Map(), upcoming: [], byPlayer: new Map(), byGame: new Map(),
   pid: null, stat: 'py', line: null, side: 'over', price: null, window: '10',
+  gameId:null,
   seasons: [null, null], f: structuredClone(FILTERS0),
 };
+
+let currentShare=null;
 
 // ======================= Boot =======================
 (async function boot() {
@@ -57,7 +65,7 @@ const S = {
   buildControls();
   readHash();
   if (!S.pid) S.pid = topPlayer();
-  pickPlayer(S.pid, { keepStat: new URLSearchParams(location.hash.slice(1)).has('st'), keepLine: S.line != null });
+  pickPlayer(S.pid, { keepStat: new URLSearchParams(location.hash.slice(1)).has('st'), keepLine: S.line != null,keepFilters:true });
   wire();
   document.body.removeAttribute('data-loading');
 })();
@@ -159,7 +167,7 @@ function wire() {
     update();
   });
   $('#share-btn').addEventListener('click', async () => {
-    try { await navigator.clipboard.writeText(location.href); toast('Link copied'); } catch {}
+    if(currentShare)await openShareResult(currentShare,location.href);
   });
   wireSearch();
 }
@@ -204,13 +212,12 @@ function wireSearch() {
   }
 }
 
-function pickPlayer(id, { keepStat = false, keepLine = false } = {}) {
+function pickPlayer(id, { keepStat = false, keepLine = false, keepFilters = false } = {}) {
   if (!S.byPlayer.has(id)) id = topPlayer();
   S.pid = id;
   const p = S.data.players.get(id);
   if (!keepStat || !STAT[S.stat]) S.stat = STAT[S.stat]?.pos.includes(p.pos) ? S.stat : DEFAULT_STAT[p.pos] || 'fp';
-  S.f.mate = '';
-  S.f.opp = '';
+  if(!keepFilters){S.f.mate='';S.f.opp='';S.gameId=null;}
   if (!keepLine || S.line == null) S.line = defaultLine();
   buildMates();
   update();
@@ -296,6 +303,8 @@ function renderPlayer() {
   const pool = (S.byPlayer.get(S.pid) || []).filter((r) => seasonOk(r) && situationOk(r));
   const sample = applyWindow(pool);
   const sum = summarize(sample);
+  currentShare=sample.length&&Number.isFinite(S.line)&&(S.price==null||validAmerican(S.price))?propCard({player:p.name,stat:st.name,line:S.line,side:S.side,price:S.price,summary:sum,rows:sample,dateFor:r=>S.games.get(r.g)?.d,filters:activeFilters()}):null;
+  $('#share-btn').disabled=!currentShare;
   const fmtV = (x) => (x == null ? '—' : Number.isInteger(x) ? String(x) : x.toFixed(1));
 
   $('#p-img').hidden = !p.img;
@@ -401,12 +410,15 @@ function activeFilters() {
 
 /** Next game for his team, plus how much the opponent allows to his position this season. */
 function renderNext(p, st) {
-  const g = S.upcoming.find((x) => x.h === p.team || x.a === p.team);
+  const g = S.upcoming.find(x=>(x.h===p.team||x.a===p.team)&&(!S.gameId||x.id===S.gameId));
   $('#next-card').hidden = !g;
   if (!g) return;
   const home = g.h === p.team, opp = home ? g.a : g.h;
   const spread = g.sl == null ? null : home ? -g.sl : g.sl;
   const implied = g.tl != null && spread != null ? (g.tl - spread) / 2 : null;
+  const canonical={py:'passing yards',pa:'passing attempts',cmp:'completions',ptd:'passing touchdowns',int:'interceptions thrown',ruy:'rushing yards',ru:'carries',rey:'receiving yards',rec:'receptions',tgt:'targets',fgm:'field goals made'};
+  const draft=S.line!=null?validateDraft({v:1,game_id:g.id,away_team:g.a,home_team:g.h,market:'player_prop',selection:p.name+' '+S.side+' '+S.line+' '+(canonical[S.stat]||st.name),american_odds:S.price}):null;
+  const track=draft?trackerLink(draft):null;
   $('#next-when').textContent = `${fmtDay(g.d)}${g.tm ? ` · ${fmtTime(g.tm)} ET` : ''}`;
   const d = defenseRank(opp, p.pos, st);
   $('#next-body').innerHTML = `
@@ -416,6 +428,7 @@ function renderNext(p, st) {
       <div><span class="label">Game total</span><b class="mono">${g.tl ?? '—'}</b></div>
       <div><span class="label">${esc(p.team)} implied pts</span><b class="mono">${implied == null ? '—' : implied.toFixed(1)}</b></div>
     </div>
+    <div class="research-actions"><a href="/edges#g=${encodeURIComponent(g.id)}">Explore this matchup ↗</a>${track?`<a href="${esc(track)}">Track this prop ↗</a>`:''}</div>
     ${d ? `<p class="matchup ${d.rank <= 8 ? 'pos' : d.rank >= 25 ? 'neg' : ''}"><b>${esc(opp)}</b> allows <b class="mono">${d.avg.toFixed(1)}</b> ${esc(st.short)} per game to ${esc(p.pos)}s in ${d.season}: <b>${ordinal(d.rank)} most</b> of ${d.of}. <span class="muted">(${d.rank <= 8 ? 'soft matchup' : d.rank >= 25 ? 'tough matchup' : 'middle of the pack'})</span></p>` : ''}`;
 }
 
@@ -514,16 +527,16 @@ function niceTicks(max) {
 
 // ---------- URL state (shareable) ----------
 function writeHash() {
-  const q = new URLSearchParams({ p: S.pid, st: S.stat, l: S.line ?? '', sd: S.side, w: S.window });
-  try { history.replaceState(null, '', `#${q}`); } catch {}
+  try { history.replaceState(null, '', propHash(S)); } catch {}
 }
 function readHash() {
-  const q = new URLSearchParams(location.hash.slice(1));
-  if (q.get('p')) S.pid = q.get('p');
-  if (STAT[q.get('st')]) S.stat = q.get('st');
-  if (q.get('l')) S.line = Number(q.get('l'));
-  if (['over', 'under'].includes(q.get('sd'))) S.side = q.get('sd');
-  if (['5', '10', 'season', 'all'].includes(q.get('w'))) S.window = q.get('w');
+  const incoming=parsePropHash(location.hash,Object.keys(STAT),FILTERS0);
+  if(!S.sess.premium&&JSON.stringify(incoming.f)!==JSON.stringify(FILTERS0)){
+    incoming.f=structuredClone(FILTERS0);
+    const hint=document.createElement('p');hint.className='hint';hint.textContent='This shared study uses Premium situation filters. The results below use your available sample without those filters.';
+    $('#player-view').prepend(hint);
+  }
+  Object.assign(S,incoming);
 }
 
 // ---------- helpers ----------

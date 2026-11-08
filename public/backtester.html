@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>NFL Edge Lab — Discover, Validate & Backtest Strategies | Snap Theory</title>
+  <title>Free NFL Backtester — Test Your Betting Strategy | Snap Theory</title>
   <meta name="description" content="Discover historical NFL systems, independently check patterns, compare current lines and player props, and monitor saved strategies in Snap Theory’s all-in-one Backtester." />
   <meta name="theme-color" content="#0b0d10" />
   <link rel="canonical" href="https://snaptheory.app/backtester" />
@@ -20,29 +20,27 @@
     <button type="button" class="menu-toggle" aria-label="Open menu" aria-expanded="false" aria-controls="site-nav"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button><div id="account-slot"></div>
   </header>
   <main class="bt-shell" id="backtester">
-    <div class="bt-intro lab-hero"><span class="st-kicker">SNAP THEORY / NFL EDGE LAB</span>
-      <h1>DISCOVER THE PATTERN. <span>TEST THE EVIDENCE.</span></h1>
-      <p>Research betting ideas, test them against unseen seasons, compare real sportsbook prices, and monitor your own strategies — all on one page. A historical pattern is not a guaranteed edge.</p>
+    <div class="bt-intro lab-hero"><span class="st-kicker">FREE NFL BACKTESTER · NO SIGN-UP</span>
+      <h1>YOUR BETTING IDEA.<br><span>THE HISTORICAL RESULTS.</span></h1>
+      <p>Try an example or choose your team. See the record, sample size and returns at recorded odds—no account needed.</p>
+      <details class="lab-section-menu"><summary>Explore the research tools <span aria-hidden="true">＋</span></summary>
       <nav class="lab-jump" aria-label="Backtester sections">
-        <a href="#bt-discover"><span>01</span> Find patterns</a>
-        <a href="#bt-custom"><span>02</span> Test a strategy</a>
+        <a href="#bt-custom"><span>01</span> Test a strategy</a>
+        <a href="#bt-discover"><span>02</span> Find patterns</a>
         <a href="#bt-next-games"><span>03</span> Upcoming games</a>
         <a href="#bt-props"><span>04</span> Player props</a>
         <a href="#bt-mine"><span>05</span> Saved &amp; monitored</a>
-      </nav>
+      </nav></details>
       <div class="lab-method"><span><b>Discovery</b> 2021–2023</span><span><b>Unseen check</b> 2024–2025</span><span><b>Upcoming</b> Current NFL quotes</span></div>
     </div>
-    <section id="bt-discover" class="lab-section" aria-labelledby="lab-discover-title">
-      <div class="lab-head"><div><span class="st-kicker">01 / AUTOMATED RESEARCH</span><h2 id="lab-discover-title">Pattern discovery</h2><p>Run a fixed, transparent library of rules. Rank using discovery years only; validate on different years.</p></div>
-        <div class="lab-head-actions"><label class="lab-compact-label" for="lab-discovery-market">Market <select id="lab-discovery-market"><option value="all">All markets</option><option value="spread">Spreads</option><option value="total">Totals</option><option value="moneyline">Moneylines</option></select></label><button type="button" id="lab-scan" class="btn btn-primary">Scan historical patterns</button></div>
-      </div>
-      <div id="lab-discovery-status" class="lab-status" role="status" aria-live="polite">Loading historical NFL data…</div>
-      <div id="lab-discovery-cards" class="lab-discovery-grid"></div>
-      <p class="lab-footnote">Discovery examines a predefined set of rules — not every possible combination. Several candidate patterns will appear profitable by chance. There is no verified +EV claim here; out-of-sample checks and current price are required.</p>
-    </section>
-
     <section class="lab-section lab-custom" id="bt-custom" aria-labelledby="lab-custom-title">
-      <div class="lab-head"><div><span class="st-kicker">02 / CREATE YOUR OWN SYSTEM</span><h2 id="lab-custom-title">Test my strategy</h2><p>Enter NFL conditions and see real historical results, statistical uncertainty and held-out seasons.</p></div>
+    <div class="bt-first-result" id="bt-quick-result" aria-live="polite">
+      <div><span class="st-kicker">YOUR RESULT AT A GLANCE</span><h3 id="bt-quick-name">Loading the first example…</h3><p id="bt-quick-sample">Recorded closing odds · missing quotes excluded</p></div>
+      <div class="bt-first-metrics"><div><small>Historical hit rate</small><strong id="bt-quick-rate">—</strong></div><div><small>Wins–losses–pushes</small><strong id="bt-quick-record">—</strong></div><div><small>Net units</small><strong id="bt-quick-units">—</strong></div></div>
+      <div class="research-actions"><a href="#bt-builder-title">Adjust this example ↓</a><button type="button" id="bt-quick-share" disabled>Share result ↗</button></div>
+      <small>Past results are not a prediction. Inspect the sample and independent check below.</small>
+    </div>
+      <div class="lab-head"><div><span class="st-kicker">01 / START WITH A REAL EXAMPLE</span><h2 id="lab-custom-title">Try your first backtest</h2><p>Your first example loads automatically. Change a team or condition to see a different result.</p></div>
       <button type="button" class="lab-save-btn" id="lab-save-from-custom">Save this strategy</button></div>
     <p id="lab-active-conditions" class="lab-active-conditions">Active strategy: loading…</p>
     <div class="bt-templates" id="bt-presets" aria-label="Example backtests">
@@ -104,7 +102,7 @@
       </section>
 
       <section class="bt-results" id="bt-results" aria-labelledby="bt-results-title" aria-live="polite">
-        <div class="bt-panel-heading"><div><span class="st-kicker">RESULTS / WHAT HAPPENED</span><h2 id="bt-results-title">Historical results</h2></div><button type="button" id="bt-share" class="bt-reset">Share ↗</button></div>
+        <div class="bt-panel-heading"><div><span class="st-kicker">RESULTS / WHAT HAPPENED</span><h2 id="bt-results-title">Historical results</h2></div><button type="button" id="bt-share" class="bt-reset">Share result ↗</button></div>
         <p id="bt-description" class="bt-description">Choose a strategy to see how often it hit.</p>
         <div class="bt-metrics">
           <div class="bt-metric bt-primary-metric"><small>Historical hit rate</small><strong id="bt-rate">—</strong><span id="bt-record">Wins / losses</span></div>
@@ -118,6 +116,7 @@
           <div class="bt-bar"><i class="bt-hurdle" id="bt-need-bar"></i></div>
         </div>
         <div id="bt-conclusion" class="bt-conclusion">Real results, not predictions.</div>
+        <div class="research-actions"><a href="#bt-next-games">See matching upcoming games ↗</a><a href="#bt-mine">Save this strategy ↗</a></div>
         <div class="lab-validation" id="lab-validation" aria-live="polite">Validation against a separate two-season period will appear here.</div>
         <div class="lab-line-panel" id="lab-line-panel"><h3>Line sensitivity</h3><p class="lab-footnote">Hypothetical alternate spread/total numbers, with the same historical price. These are not archived executable odds.</p><div id="lab-line-bars"></div></div>
         <div class="lab-line-panel" id="lab-odds-panel"><h3>Odds sensitivity</h3>
@@ -137,6 +136,15 @@
       </section>
     </div>
     </section>
+    <section id="bt-discover" class="lab-section" aria-labelledby="lab-discover-title">
+      <div class="lab-head"><div><span class="st-kicker">02 / AUTOMATED RESEARCH</span><h2 id="lab-discover-title">Pattern discovery</h2><p>Run a fixed, transparent library of rules. Rank using discovery years only; validate on different years.</p></div>
+        <div class="lab-head-actions"><label class="lab-compact-label" for="lab-discovery-market">Market <select id="lab-discovery-market"><option value="all">All markets</option><option value="spread">Spreads</option><option value="total">Totals</option><option value="moneyline">Moneylines</option></select></label><button type="button" id="lab-scan" class="btn btn-primary">Scan historical patterns</button></div>
+      </div>
+      <div id="lab-discovery-status" class="lab-status" role="status" aria-live="polite">Loading historical NFL data…</div>
+      <div id="lab-discovery-cards" class="lab-discovery-grid"></div>
+      <p class="lab-footnote">Discovery examines a predefined set of rules — not every possible combination. Several candidate patterns will appear profitable by chance. There is no verified +EV claim here; out-of-sample checks and current price are required.</p>
+    </section>
+
     <section id="bt-next-games" class="lab-section" aria-labelledby="lab-upcoming-title">
       <div class="lab-head"><div><span class="st-kicker">03 / FORTHCOMING MATCHUPS</span><h2 id="lab-upcoming-title">Upcoming game matches</h2><p>When the currently selected strategy matches a listed game, see the exact posted odds and how old that quote is.</p></div>
       <span class="lab-status-pill">Not a betting recommendation</span></div>

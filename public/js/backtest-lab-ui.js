@@ -4,6 +4,7 @@
 import {unpack, DEFAULT_CONFIG, decodeConfig} from './engine.js';
 import {initSession,loadPlayers} from './session.js';
 import {TEAMS} from './teams.js';
+import {offerActions} from './research-actions.js';
 import {esc,friendlyError} from './core.js';
 import {
  enrichHistory,discoverPatterns,evidenceReport,lineScenarios,
@@ -146,6 +147,7 @@ function renderUpcoming(config){
    '<p>'+esc(line)+' · <b>'+esc(oddsFmt(q.price))+'</b> at '+esc(q.book)+'</p>'+
    '<p class="lab-note">'+(stale?'Older price snapshot — verify again before use.':'Quote snapshot, not a live sportsbook guarantee.')+'</p>'+
    '<small>Snapshot: '+esc(q.updated?String(q.updated).replace('T',' ').replace('Z',' UTC'):'unknown')+'</small>'+
+   offerActions(g,b.kind,b.kind==='total'?b.side:b.home?'home':'away',{...q,point:b.kind==='total'?b.line:b.spread})+
    '</article>';
  }).join('');
 }
@@ -274,7 +276,7 @@ wire();
   games=enrichHistory(unpack(ds));
   user=sess;
   if(edgeResp?.ok)edges=await edgeResp.json();
-  await scan();
+  note('lab-discovery-status','Optional: scan the fixed pattern library after exploring your first result.');
   if(!current){
    // The legacy strategy builder may finish its first run before this module
    // attaches its event listener. Recover that exact configuration and result.
