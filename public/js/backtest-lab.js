@@ -14,6 +14,7 @@ const divisionByTeam=new Map(DIVISION_GROUPS.flatMap((group,i)=>group.map(t=>[t,
 const dateMs=s=>Date.parse(String(s)+'T12:00:00Z');
 const mean=xs=>xs.length?xs.reduce((a,b)=>a+b,0)/xs.length:null;
 const finite=v=>typeof v==='number'&&Number.isFinite(v);
+const validAmericanOdds=o=>finite(o)&&(o<=-100||o>=100);
 const round=(v,n=3)=>v==null?null:Number(v.toFixed(n));
 
 /** Only use facts available before a matchup. No weather/injury reconstruction. */
@@ -77,9 +78,9 @@ export const DISCOVERY_COUNT=DISCOVERY_RULES.length;
 
 /** Historical prices must be present: don't silently invent -110 outcomes. */
 export function hasRealQuote(g,market){
- if(market==='spread')return finite(g.hso)&&finite(g.aso)&&finite(g.sl);
- if(market==='total')return finite(g.oo)&&finite(g.uo)&&finite(g.tl);
- if(market==='moneyline')return finite(g.hml)&&finite(g.aml);
+ if(market==='spread')return validAmericanOdds(g.hso)&&validAmericanOdds(g.aso)&&finite(g.sl);
+ if(market==='total')return validAmericanOdds(g.oo)&&validAmericanOdds(g.uo)&&finite(g.tl);
+ if(market==='moneyline')return validAmericanOdds(g.hml)&&validAmericanOdds(g.aml);
  return false;
 }
 export function runQuotedBacktest(games,config,period=null) {
@@ -136,7 +137,7 @@ export function lineScenarios(result,offsets=[-2,-1,-0.5,0,0.5,1,2]){
 }
 export function playerStatStudy({rows=[],players=new Map(),games=[],id,stat='py',line,side='over',odds=-110,season='all',venue='any',opponent=''}) {
  const allow=['py','ruy','rey','rec','ptd','rutd','retd','cmp','int'];
- if(!allow.includes(stat)||!Number.isFinite(Number(line))||!Number.isFinite(Number(odds))||Number(odds)===0)
+ if(!allow.includes(stat)||!Number.isFinite(Number(line))||Number(line)<0||!validAmericanOdds(Number(odds)))
   return null;
  const matches=new Map(games.map(g=>[g.id,g]));
  const entries=rows.filter(r=>r.p===id&&r[stat]!=null&&(season==='all'||r.s===Number(season)))
@@ -166,7 +167,7 @@ function quoteForBet(b,game){
  const item=b.kind==='moneyline'?(b.home?best.home:best.away):
   b.kind==='spread'?(b.home?best.spreadHome:best.spreadAway):
   b.kind==='total'?(b.side==='over'?best.totalOver:best.totalUnder):null;
- if(!item||!finite(item.price))return null;
+ if(!item||!validAmericanOdds(item.price))return null;
  if(b.kind!=='moneyline' && (!finite(item.point)||Math.abs(item.point-(b.kind==='total'?b.line:b.spread))>.01))return null;
  return {price:item.price,book:item.book,updated:item.updated,point:item.point};
 }
@@ -174,7 +175,7 @@ function quoteForBet(b,game){
 export function upcomingMatches(games,edgeFeed,config,{now=Date.now(),limit=12}={}){
  const baseMap=new Map(games.map(g=>[g.id,g]));
  const market=config.market||'spread',freshness=72*3600000;
- const list=(edgeFeed?.games||[]).filter(x=>x.ko&&Date.parse(x.ko)>now).map(x=>{
+ const list=(edgeFeed?.games||[]).filter(x=>x.ko&&Date.parse(x.ko)>now&&Date.parse(x.ko)<=now+15*86400000).map(x=>{
   const original=baseMap.get(x.id)||{};
   const best=x.lines?.best||{};
   const homePoint=best.spreadHome?.point,awayPoint=best.spreadAway?.point;
