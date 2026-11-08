@@ -1896,3 +1896,19 @@ html,body{max-width:100%;overflow-x:clip}
  .st-ml-side-picker button {min-height:44px;font-size:.74rem;}
  .st-ml-table .st-ml-quote strong {font-size:.87rem;}
 }
+
+/* Resilient, clickable Market Watch category navigation. */
+#ef-filter {position:relative;isolation:isolate;z-index:1;}
+#ef-filter a[data-v] {display:inline-flex;align-items:center;justify-content:center;gap:.42rem;min-height:43px;
+  text-decoration:none!important;cursor:pointer;touch-action:manipulation;border:0;background:transparent;
+  color:#a5b1bd;border-radius:7px;font:750 .77rem var(--body);padding:.54rem .8rem;}
+#ef-filter a[data-v]:hover,#ef-filter a[data-v]:focus-visible {color:var(--text);background:#2c3732;}
+#ef-filter a[data-v].active,#ef-filter a[data-v][aria-current="true"] {background:var(--accent);color:#13170c;}
+#ef-filter a[data-v].active:hover {color:#13170c;}
+#ef-filter a[data-v] small {font:800 .64rem var(--mono);border-radius:99px;padding:.12rem .3rem;
+  background:#2a353e;color:#e6f1e8;}
+#ef-filter a[data-v].active small {background:rgba(15,23,12,.16);color:#17200c;}
+@media(max-width:680px) {
+  #ef-filter a[data-v] {padding:.6rem .3rem;font-size:.67rem;gap:.2rem;min-width:0;}
+  #ef-filter a[data-v] small {font-size:.59rem;padding:.1rem .2rem;}
+}

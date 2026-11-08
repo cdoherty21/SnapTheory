@@ -87,12 +87,12 @@
           <p>Prices that differ from a reference. Select a market to see the actual offered price, implied reference probability and break-even requirement.</p></div>
       </div>
       <div class="st-research-toolbar">
-        <div class="st-filter-tabs" id="ef-filter" aria-label="Filter market comparisons">
-          <button type="button" data-v="all" class="active" aria-pressed="true">All markets</button>
-          <button type="button" data-v="books" aria-pressed="false">Sportsbooks</button>
-          <button type="button" data-v="kalshi" aria-pressed="false">Kalshi</button>
-          <button type="button" data-v="props" aria-pressed="false">Player props</button>
-        </div>
+        <nav class="st-filter-tabs" id="ef-filter" aria-label="Filter market comparisons">
+          <a href="/edges?market=all#ef-top-title" data-v="all" class="active" aria-current="true">All markets <small data-count="all"></small></a>
+          <a href="/edges?market=books#ef-top-title" data-v="books">Sportsbooks <small data-count="books"></small></a>
+          <a href="/edges?market=kalshi#ef-top-title" data-v="kalshi">Kalshi <small data-count="kalshi"></small></a>
+          <a href="/edges?market=props#ef-top-title" data-v="props">Player props <small data-count="props"></small></a>
+        </nav>
         <span class="st-legend"><i class="ref"></i>Reference estimate <i class="required"></i>Break-even</span>
       </div>
       <div class="edge-grid" id="ef-edges"></div>

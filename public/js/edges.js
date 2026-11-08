@@ -8,8 +8,37 @@ import { allEdges, edgeCard, pct, when, fmtOdds } from './edgelist.js';
 import { startLive } from './kalshi-live.js';
 import { propReason, verifiedPropContext } from './context-reason.js';
 
-const S = { data: null, report: null, experimental: null, experimentReport: null, filter: 'all', showAll: false, game: null, tab: 'overview' };
+const FILTERS = new Set(['all', 'books', 'kalshi', 'props']);
+const requestedFilter = new URLSearchParams(location.search).get('market');
+const S = { data: null, report: null, experimental: null, experimentReport: null,
+  filter: FILTERS.has(requestedFilter) ? requestedFilter : 'all',
+  showAll: false, game: null, tab: 'overview' };
 const TOP = 6;
+
+// Initialize category navigation before loading games or the matchup renderer.
+// Normal anchor navigation is the fallback, even if any JavaScript fails.
+const filterNav = $('#ef-filter');
+function syncFilterLinks() {
+  filterNav?.querySelectorAll('a[data-v]').forEach((link) => {
+    const selected = link.dataset.v === S.filter;
+    link.classList.toggle('active', selected);
+    if (selected) link.setAttribute('aria-current', 'true');
+    else link.removeAttribute('aria-current');
+  });
+}
+syncFilterLinks();
+filterNav?.addEventListener('click', (event) => {
+  const link = event.target.closest('a[data-v]');
+  if (!link || !filterNav.contains(link) || !FILTERS.has(link.dataset.v)) return;
+  if (!S.data) return; // Let the browser follow the link if data has not loaded.
+  event.preventDefault();
+  S.filter = link.dataset.v;
+  S.showAll = false;
+  syncFilterLinks();
+  const url = new URL(link.href);
+  history.replaceState(null, '', url.pathname + url.search + url.hash);
+  renderEdges();
+});
 
 (async function boot() {
   getConfig().then(async () => { const sess = await initSession(); renderAccountMenu(sess); initAds({ premium: sess.premium }); });
@@ -30,14 +59,18 @@ const TOP = 6;
   $('#ef-updated').textContent = when(S.data.kalshiUpdated || S.data.updated);
   renderStatus();
   renderEdges();
-  renderGames();
+  // A broken matchup renderer must never disable the price comparison filters.
+  try { renderGames(); }
+  catch (err) {
+    console.error('Market Watch matchup renderer failed', err);
+    $('#ef-game').innerHTML = '<p class="muted">Matchup details are unavailable. Price filters are still usable.</p>';
+  }
   document.body.removeAttribute('data-loading');
   // live Kalshi prices: refresh every minute while the page is open
   if (S.data.games.some((g) => g.kalshi)) startLive(S.data, (data, err) => { S.liveError = err; renderStatus(); renderEdges(); if (S.tab === 'kalshi' || S.tab === 'overview') renderGames(); });
   setInterval(renderStatus, 15000); // keep "updated Xs ago" honest
   if (fromHash) $('#ef-games-title').scrollIntoView();
 
-  $('#ef-filter').addEventListener('click', (e) => { const b = e.target.closest('[data-v]'); if (!b) return; S.filter = b.dataset.v; S.showAll = false; $('#ef-filter button').forEach((x) => { x.classList.toggle('active', x === b); x.setAttribute('aria-pressed', String(x === b)); }); renderEdges(); });
   $('#ef-more').addEventListener('click', () => { S.showAll = !S.showAll; renderEdges(); });
   $('#ef-games').addEventListener('click', (e) => { const b = e.target.closest('[data-g]'); if (!b) return; S.game = b.dataset.g; history.replaceState(null, '', `#g=${S.game}`); renderGames(); });
   $('#ef-game').addEventListener('click', (e) => { const b = e.target.closest('[data-tab]'); if (!b) return; S.tab = b.dataset.tab; renderGames(); });
@@ -62,6 +95,11 @@ function renderStatus() {
 
 function renderEdges() {
   const all = allEdges(S.data);
+  const counts = { all: all.length, books: 0, kalshi: 0, props: 0 };
+  for (const edge of all) if (Object.hasOwn(counts, edge.kind)) counts[edge.kind]++;
+  filterNav?.querySelectorAll('[data-count]').forEach((slot) => {
+    slot.textContent = String(counts[slot.dataset.count] ?? 0);
+  });
   const list = all.filter((e) => S.filter === 'all' || e.kind === S.filter);
   const timestamp = S.data.oddsUpdated || S.data.updated;
   const old = !timestamp || Date.now() - new Date(timestamp).getTime() > 12 * 60 * 60 * 1000;
@@ -75,7 +113,7 @@ function renderEdges() {
   const show = S.showAll ? list : list.slice(0, TOP);
   $('#ef-edges').innerHTML = show.length
     ? show.map(edgeCard).join('')
-    : `<p class="muted ef-empty">${S.filter === 'books' && !S.data.oddsConnected ? 'Sportsbook comparisons require the price feed.' : 'No qualifying price comparisons right now. Not every market offers value.'}</p>`;
+    : `<div class="st-empty-state ef-filter-empty"><h3>No matching price differences</h3><p>${S.filter === 'books' && !S.data.oddsConnected ? 'Sportsbook comparisons require the price feed.' : 'No qualifying price differences were found for this category in the current snapshot.'}</p><a href="${S.filter === 'props' ? '/props' : S.filter === 'books' ? '/odds' : '#ef-games-title'}">${S.filter === 'props' ? 'Browse player stats' : S.filter === 'books' ? 'Compare sportsbook prices' : 'Explore game markets'} →</a></div>`;
   const freshness = old ? ' • Sportsbook quotes may be stale; verify current prices' : '';
   const stamp = $('#ef-updated');
   stamp.textContent = `${when(timestamp)}${freshness}`;
