@@ -2,6 +2,7 @@
 // battle-tested engine, including closing odds, pushes and one-unit ROI.
 import { unpack, runBacktest, DEFAULT_CONFIG, encodeConfig, decodeConfig } from './engine.js';
 import { TEAMS } from './teams.js';
+import {enrichHistory,runQuotedBacktest} from './backtest-lab.js';
 import { esc, getConfig, initAds } from './core.js';
 import { initSession, renderAccountMenu } from './session.js';
 
@@ -10,7 +11,7 @@ const fmt = (v) => v == null || !Number.isFinite(v) ? '—' : `${(100 * v).toFix
 const num = (v) => v == null || !Number.isFinite(v) ? '—' : String(v);
 const signed = (x) => !Number.isFinite(x) ? '—' : `${x >= 0 ? '+' : '−'}${Math.abs(x).toFixed(1)}u`;
 const base = () => structuredClone(DEFAULT_CONFIG);
-let games = [], latestConfig = null, meta = null;
+let games = [], latestConfig = null, meta = null, loadedRuleOverride = null;
 const query = new URLSearchParams(location.search);
 
 function fillTeams() {
@@ -55,6 +56,7 @@ function refreshFields() {
 }
 
 function preset(type) {
+  loadedRuleOverride=null;
   for (const id of ['bt-team','bt-opp','bt-matchup-away','bt-matchup-home','bt-week','bt-line-min','bt-line-max']) el(id).value='';
   for (const id of ['bt-condition','bt-time','bt-div','bt-rest','bt-prev','bt-venue']) el(id).value='any';
   el('bt-market').value='spread';renderSideOptions('team');
@@ -141,6 +143,7 @@ function render(res) {
     : '<p class="muted">No matching games.</p>';
 }
 function loadCfg(c) {
+  loadedRuleOverride=structuredClone(c);
   el('bt-market').value=c.market||'spread';
   renderSideOptions(c.side);
   const set=(id,v)=>{if(v!=null)el(id).value=String(v);};
@@ -155,7 +158,8 @@ function loadCfg(c) {
 }
 function run() {
   if(!games.length)return;
-  const cfg=toConfig();
+  const cfg=loadedRuleOverride||toConfig();
+  loadedRuleOverride=null;
   if(cfg.market!=='total'&&cfg.side==='team'&&cfg.teams.length!==1){
     el('bt-conclusion').textContent='Choose one team to test its full home and away record.';
     el('bt-description').textContent='Choose a team first.';
@@ -166,16 +170,19 @@ function run() {
     return;
   }
   if(cfg.seasons[0]>cfg.seasons[1]) {el('bt-conclusion').textContent='The first season must come before the final season.';return;}
-  const result=runBacktest(games,cfg,{premium:true});
+  const result=runQuotedBacktest(games,cfg);
   latestConfig=cfg;
   render(result);
+  window.stBacktestCurrent={config:cfg,result};
+  window.dispatchEvent(new CustomEvent('st-backtest-result',{detail:{config:cfg,result}}));
   try{history.replaceState(null,'','#s='+encodeConfig(cfg));}catch{}
 }
-el('bt-market').addEventListener('change',()=>{renderSideOptions(null);if(el('bt-market').value==='total')el('bt-team').value='';run();});
-el('bt-side').addEventListener('change',()=>{refreshFields();run();});
+el('bt-market').addEventListener('change',()=>{loadedRuleOverride=null;renderSideOptions(null);if(el('bt-market').value==='total')el('bt-team').value='';run();});
+el('bt-side').addEventListener('change',()=>{loadedRuleOverride=null;refreshFields();run();});
 el('bt-reset').addEventListener('click',()=>preset('bills'));
 el('bt-run').addEventListener('click',()=>{run();el('bt-results').scrollIntoView({behavior:'smooth',block:'start'});});
-for(const id of ['bt-team','bt-opp','bt-matchup-away','bt-matchup-home','bt-venue','bt-condition','bt-time','bt-div','bt-rest','bt-prev','bt-week','bt-from','bt-to','bt-line-min','bt-line-max'])el(id).addEventListener('change',()=>{refreshFields();run();});
+for(const id of ['bt-team','bt-opp','bt-matchup-away','bt-matchup-home','bt-venue','bt-condition','bt-time','bt-div','bt-rest','bt-prev','bt-week','bt-from','bt-to','bt-line-min','bt-line-max'])el(id).addEventListener('change',()=>{loadedRuleOverride=null;refreshFields();run();});
+window.addEventListener('st-load-config',e=>{if(!e.detail?.config)return;loadCfg(e.detail.config);run();});
 el('bt-presets').addEventListener('click',(event)=>{const p=event.target.closest('[data-preset]');if(!p)return;preset(p.dataset.preset);});
 el('bt-share').addEventListener('click',()=>{
   if(!latestConfig)return;
@@ -188,7 +195,7 @@ getConfig().then(async()=>{const s=await initSession();renderAccountMenu(s);init
     const r=await fetch('/data/nfl-free.json');
     if(!r.ok)throw Error('No NFL history');
     const ds=await r.json();
-    games=unpack(ds);meta={from:ds.from,to:ds.to};
+    games=enrichHistory(unpack(ds));meta={from:ds.from,to:ds.to};
     fillTeams();
     const shared=location.hash.startsWith('#s=') ? decodeConfig(location.hash.slice(3)) : null;
     if(shared){loadCfg(shared);run();}
