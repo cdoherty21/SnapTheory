@@ -193,7 +193,7 @@ function quoteForBet(b,game){
 /** Current sportsbook snapshot, not a forecast. Match strategy filters to live fixture. */
 export function upcomingMatches(games,edgeFeed,config,{now=Date.now(),limit=12}={}){
  const baseMap=new Map(games.map(g=>[g.id,g]));
- const market=config.market||'spread',freshness=72*3600000;
+ const market=config.market||'spread',freshness=12*3600000;
  const list=(edgeFeed?.games||[]).filter(x=>x.ko&&Date.parse(x.ko)>now&&Date.parse(x.ko)<=now+15*86400000).map(x=>{
   const original=baseMap.get(x.id)||{};
   const best=x.lines?.best||{};
@@ -216,7 +216,8 @@ export function upcomingMatches(games,edgeFeed,config,{now=Date.now(),limit=12}=
    const q=quoteForBet(bet,source);
    if(!q)continue;
    const age=Date.parse(q.updated||'');
-   const stale=!Number.isFinite(age)||now-age>freshness;
+   // A future-dated quote is not proof of a current, executable offer.
+   const stale=!Number.isFinite(age)||age>now+5*60000||now-age>freshness;
    matches.push({game:g,bet,quote:q,stale,oddsUpdated:q.updated,validated:false});
   }
  }

@@ -22,7 +22,7 @@ let _config, _sb;
 export async function getConfig() {
   if (_config) return _config;
   try {
-    const r = await fetch('api/config');
+    const r = await fetch('/api/config');
     _config = r.ok ? await r.json() : {};
   } catch {
     _config = {};

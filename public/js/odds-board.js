@@ -18,7 +18,10 @@ const date = (iso) => iso && Number.isFinite(Date.parse(iso))
 const updated = (iso) => iso && Number.isFinite(Date.parse(iso))
   ? new Date(iso).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })
   : 'Not timestamped';
-const old = (iso) => !iso || !Number.isFinite(Date.parse(iso)) || Date.now() - Date.parse(iso) > 12 * 60 * 60e3;
+const old = (iso) => {
+  const ts = Date.parse(iso || '');
+  return !Number.isFinite(ts) || ts > Date.now() + 5 * 60000 || Date.now() - ts > 12 * 60 * 60e3;
+};
 
 function availableOffers(g) {
   const best = g.lines?.best || {};
@@ -42,7 +45,7 @@ function availableOffers(g) {
 }
 function offerCard(entry) {
   const o = entry.offer;
-  if (!o) return `<div class="st-book-quote missing"><small>${text(entry.label)}</small><b>—</b><span>No timed offer in this snapshot</span></div>`;
+  if (!o || !valid(o.price) || o.price === 0 || (S.market !== 'moneyline' && !valid(o.point))) return `<div class="st-book-quote missing"><small>${text(entry.label)}</small><b>—</b><span>No timed offer in this snapshot</span></div>`;
   const quoteStale = old(o.updated);
   const required = breakEven(o.price);
   const requiredPct = required == null ? null : (required * 100).toFixed(1);
@@ -104,7 +107,7 @@ function moneylineComparison(g) {
 function boardCard(g) {
   const offers = availableOffers(g);
   const home = g.lines?.ml?.pHome;
-  const ref = S.market === 'moneyline' && valid(home)
+  const ref = S.market === 'moneyline' && valid(home) && home >= 0 && home <= 1
     ? `<div class="st-quote-baseline">
         <div><span>Market benchmark · vig removed</span><b class="mono">${text(g.a)} ${((1-home)*100).toFixed(1)}% · ${text(g.h)} ${(home*100).toFixed(1)}%</b></div>
         <div class="st-matchup-prob" role="img" aria-label="Sportsbook no-vig chance: ${g.a} ${((1-home)*100).toFixed(1)} percent, ${g.h} ${(home*100).toFixed(1)} percent"><i style="width:${((1-home)*100).toFixed(1)}%"></i><i style="width:${(home*100).toFixed(1)}%"></i></div>

@@ -7,7 +7,10 @@ import * as M from './lines.js';
 const el=(id)=>document.getElementById(id);
 const fmt=(o)=>o>0?'+'+o:String(o);
 const when=(iso)=>iso&&Number.isFinite(Date.parse(iso))?new Date(iso).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'unknown';
-const fresh=(iso)=>iso&&Number.isFinite(Date.parse(iso))&&Date.now()-Date.parse(iso)<12*3600e3;
+const fresh=(iso)=>{
+  const ts=Date.parse(iso||'');
+  return Number.isFinite(ts)&&ts<=Date.now()+5*60000&&Date.now()-ts<12*3600e3;
+};
 let games=[],book='',historicalLines=null;
 const params=new URLSearchParams(location.search);
 
