@@ -150,7 +150,7 @@ function render(){
   ['Open stakes',money(s.atRisk),'Currently at risk'],
   ['Settled P/L',money(s.pnl,true),'Excludes pending wagers',s.pnl],
   ['ROI',s.roi===null?'—':(s.roi*100).toFixed(1)+'%','Profit ÷ settled stakes',s.pnl],
-  ['Record',s.wins+'–'+s.losses+'–'+s.pushes,'Win · loss · push/void']
+  ['Record',s.wins+'–'+s.losses+'–'+s.pushes,(s.winRate===null?'—':(s.winRate*100).toFixed(1)+'% win rate')+' · push/void excluded']
  ];
  $('trk-kpis').innerHTML=kpis.map(([name,value,note,delta])=>'<article class="trk-kpi"><span>'+name+'</span><strong class="'+(delta>0?'pos':delta<0?'neg':'')+'">'+value+'</strong><small>'+note+'</small></article>').join('');
  renderBets();if(state.tab==='balances')renderBalances();
@@ -266,7 +266,8 @@ function csvExport(){
    b.actual_return_cents!=null?centsToDollars(b.actual_return_cents):'',centsToDollars(profitCents(b)),b.ticket_ref||'',b.note||'']);
  }
  const safeCell=v=>{
-  const s=String(v??'');return '"'+(/^[=+\-@\t\r]/.test(s)?"'":'')+s.replace(/"/g,'""')+'"';
+  const s=String(v??''),safeNumber=/^[+-]?\d+(?:\.\d+)?$/.test(s);
+  return '"'+(!safeNumber&&/^[=+\-@\t\r]/.test(s)?"'":'')+s.replace(/"/g,'""')+'"';
  };
  const csv=rows.map(r=>r.map(safeCell).join(',')).join('\r\n');
  const blob=new Blob([csv],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');
@@ -284,6 +285,9 @@ async function mutate(promise,msgId,form){
 function wire(){
  for(const button of document.querySelectorAll('[data-auth-tab]'))button.addEventListener('click',()=>{authPanel('account');setAuthMode(button.dataset.authTab);});
  $('trk-forgot-link').addEventListener('click',()=>authPanel('forgot'));
+ $('trk-forgot-email').addEventListener('click',()=>{
+  message('trk-auth-message',"Your username is the email you registered with. Search your inbox for the Snap Theory confirmation email. If you no longer have access, contact snaptheory@myprojectmail.com. For privacy, we cannot reveal account emails without identity verification.",'ok');
+ });
  for(const button of document.querySelectorAll('[data-back-signin]'))button.addEventListener('click',()=>{setAuthMode('signin');authPanel('account');});
  $('trk-auth-form').addEventListener('submit',async e=>{
   e.preventDefault();const f=e.currentTarget,btn=$('trk-auth-submit');btn.disabled=true;
