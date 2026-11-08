@@ -27,3 +27,9 @@ Supabase email links that go to localhost indicate the project's default **Site 
 5. Request a **new** verification email. Previously delivered messages may contain the old localhost callback. Test a fresh signup and reset link in a private browser. Disable provider click tracking if it rewrites signed auth URLs.
 
 The templates in GitHub are ready to paste; **they are not automatically active in the Supabase hosted email service** until steps 1–4 are saved in the dashboard. Never insert a Supabase service-role key into client code.
+
+## Why repeated signups sometimes produce no new email
+
+On November 8, 2026, Supabase Auth showed that a new SnapTheory account was **already confirmed** even though the browser was previously redirected to localhost. A subsequent signup was logged as `user_repeated_signup`, and a resend request returned HTTP 200 **without a corresponding `mail.send` event**. A success response to signup/resend is not proof that an email was delivered: Supabase avoids revealing whether an account exists or is confirmed. The tracker now uses a neutral confirmation message and a prominent **Already verified? Sign in** action. No other users' account details should be displayed or disclosed.
+
+For similar problems, inspect Supabase Authentication logs for `user_confirmation_requested`, `user_repeated_signup`, `mail.send`, and email delivery failures before changing SMTP. If email has already been confirmed, **sign in**; if forgotten, use the password reset flow instead. Fix the Supabase Site URL from localhost to `https://snaptheory.app` even when a user is already confirmed, because future reset links also depend on it.

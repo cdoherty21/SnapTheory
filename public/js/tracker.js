@@ -344,6 +344,15 @@ function wire(){
   }catch(err){message('trk-auth-message',friendlyError(err),'err');}
   finally{btn.disabled=false;}
  });
+ $('trk-existing-signin').addEventListener('click',()=>{
+  const email=state.pendingEmail;
+  state.pendingEmail='';
+  authPanel('account');setAuthMode('signin');
+  const f=$('trk-auth-form');
+  f.reset();
+  f.elements.namedItem('email').value=email;
+  f.elements.namedItem('password').focus();
+ });
  $('trk-change-email').addEventListener('click',()=>{
   state.pendingEmail='';
   $('trk-auth-form').reset();
@@ -357,7 +366,7 @@ function wire(){
   try{
    const {error}=await state.sb.auth.resend({type:'signup',email,options:{emailRedirectTo:TRACKER_URL}});
    if(error)throw error;
-   message('trk-auth-message','If verification is still pending, we sent a fresh email. Check your inbox.','ok');
+   message('trk-auth-message','Request received. If your address still needs verification, check your inbox. Already verified? Use Sign in — another email will not be sent.','ok');
   }catch(error){message('trk-auth-message',friendlyError(error),'err');}
   finally{btn.disabled=false;btn.textContent='Resend verification email';}
  });

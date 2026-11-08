@@ -40,3 +40,15 @@ test('new scripts parse and existing auth account form is not duplicated',async(
   execFileSync(process.execPath,['--check',new URL('../'+file,import.meta.url).pathname]);
  assert.equal((read('public/tracker.html').match(/id="trk-resend"/g)||[]).length,1);
 });
+
+test('already-verified users can exit confirmation view and sign in, without another email',()=>{
+ const html=read('public/tracker.html'),js=read('public/js/tracker.js');
+ assert.match(html,/id="trk-existing-signin"/);
+ assert.match(html,/Already verified\? Sign in/);
+ assert.match(html,/You won't receive another confirmation/);
+ assert.match(js,/\$\('trk-existing-signin'\)\.addEventListener\('click'/);
+ assert.match(js,/setAuthMode\('signin'\)/);
+ assert.match(js,/f\.elements\.namedItem\('email'\)\.value=email/);
+ assert.match(js,/Request received\. If your address still needs verification/);
+ assert.doesNotMatch(js,/If verification is still pending, we sent a fresh email/);
+});
