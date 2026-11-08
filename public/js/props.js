@@ -79,8 +79,8 @@ function buildControls() {
   $('#season-from').innerHTML = `<option value="">Earliest</option>` + opts.join('');
   $('#season-to').innerHTML = `<option value="">Latest</option>` + opts.join('');
   $('#season-hint').innerHTML = S.sess.premium
-    ? `Premium data: ${S.data.from}–${S.data.to}.`
-    : `Free covers ${S.data.from}–${S.data.to}. <button type="button" class="link-btn inline" data-upsell>Unlock extended historical seasons →</button>`;
+    ? `Extended historical data available.`
+    : `Free historical coverage available. <button type="button" class="link-btn inline" data-upsell>Unlock extended historical seasons →</button>`;
   const teams = [...new Set([...S.games.values()].filter((g) => g.s >= S.data.to - 1).flatMap((g) => [g.h, g.a]))].sort();
   $('[data-f=opp]').innerHTML = `<option value="">Any opponent</option>` + teams.map((t) => `<option>${t}</option>`).join('');
 
