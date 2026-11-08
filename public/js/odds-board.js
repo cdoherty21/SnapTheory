@@ -4,6 +4,7 @@
 import { getConfig, initAds, $, esc } from './core.js';
 import { initSession, renderAccountMenu } from './session.js';
 import { TEAMS } from './teams.js';
+import {offerActions} from './research-actions.js';
 
 const S = { data: null, market: 'moneyline', search: '', selectedSide: new Map() };
 const valid = (x) => typeof x === 'number' && Number.isFinite(x);
@@ -28,22 +29,22 @@ function availableOffers(g) {
   switch (S.market) {
     case 'spread':
       return [
-        { label: `${g.a} spread`, offer: best.spreadAway },
-        { label: `${g.h} spread`, offer: best.spreadHome },
+        { side:'away', label: `${g.a} spread`, offer: best.spreadAway },
+        { side:'home', label: `${g.h} spread`, offer: best.spreadHome },
       ];
     case 'total':
       return [
-        { label: 'Over total', offer: best.totalOver },
-        { label: 'Under total', offer: best.totalUnder },
+        { side:'over', label: 'Over total', offer: best.totalOver },
+        { side:'under', label: 'Under total', offer: best.totalUnder },
       ];
     default:
       return [
-        { label: `${g.a} moneyline`, offer: best.away },
-        { label: `${g.h} moneyline`, offer: best.home },
+        { side:'away', label: `${g.a} moneyline`, offer: best.away },
+        { side:'home', label: `${g.h} moneyline`, offer: best.home },
       ];
   }
 }
-function offerCard(entry) {
+function offerCard(entry,g) {
   const o = entry.offer;
   if (!o || !valid(o.price) || o.price === 0 || (S.market !== 'moneyline' && !valid(o.point))) return `<div class="st-book-quote missing"><small>${text(entry.label)}</small><b>—</b><span>No timed offer in this snapshot</span></div>`;
   const quoteStale = old(o.updated);
@@ -54,6 +55,7 @@ function offerCard(entry) {
     <b class="mono">${S.market === 'moneyline' ? fmt(o.price) : `${text(o.point)} <em>${fmt(o.price)}</em>`}</b>
     <strong>${text(o.book)}</strong>
     ${requiredPct == null ? '' : `<div class="st-book-hurdle" role="img" aria-label="At ${fmt(o.price)} odds, a ${requiredPct} percent win rate is needed to break even on decided bets."><div class="st-book-hurdle-heading"><span>Win rate to break even</span><b>${requiredPct}%</b></div><div class="st-book-hurdle-track"><i style="width:${requiredPct}%"></i></div></div>`}
+    ${offerActions(g,S.market,entry.side,o)}
     <span>${quoteStale ? 'Older quote · ' : ''}Updated ${text(updated(o.updated))}</span>
   </div>`;
 }
@@ -122,7 +124,7 @@ function boardCard(g) {
       </div>
       <span class="st-comparison-books">${g.lines?.books || 0} sampled books</span>
     </div>
-    <div class="st-book-offers">${offers.map(offerCard).join('')}</div>
+    <div class="st-book-offers">${offers.map(entry=>offerCard(entry,g)).join('')}</div>
     ${moneylineComparison(g)}
     ${ref}
     <div class="st-odds-comparison-foot">

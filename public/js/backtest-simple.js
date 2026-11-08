@@ -2,6 +2,8 @@
 // battle-tested engine, including closing odds, pushes and one-unit ROI.
 import { unpack, runBacktest, DEFAULT_CONFIG, encodeConfig, decodeConfig } from './engine.js';
 import { TEAMS } from './teams.js';
+import {backtestCard} from './share-summary.js';
+import {openShareResult} from './share-result.js';
 import {enrichHistory,runQuotedBacktest} from './backtest-lab.js';
 import { esc, getConfig, initAds } from './core.js';
 import { initSession, renderAccountMenu } from './session.js';
@@ -11,7 +13,7 @@ const fmt = (v) => v == null || !Number.isFinite(v) ? '—' : `${(100 * v).toFix
 const num = (v) => v == null || !Number.isFinite(v) ? '—' : String(v);
 const signed = (x) => !Number.isFinite(x) ? '—' : `${x >= 0 ? '+' : '−'}${Math.abs(x).toFixed(1)}u`;
 const base = () => structuredClone(DEFAULT_CONFIG);
-let games = [], latestConfig = null, meta = null, loadedRuleOverride = null;
+let games = [], latestConfig = null, latestResult = null, meta = null, loadedRuleOverride = null;
 const query = new URLSearchParams(location.search);
 
 function fillTeams() {
@@ -110,6 +112,11 @@ function describe(c) {
 function render(res) {
   const s=res.summary,c=res.config;
   el('bt-description').textContent=describe(c);
+  el('bt-quick-name').textContent=describe(c);
+  el('bt-quick-rate').textContent=fmt(s.winPct);
+  el('bt-quick-record').textContent=s.w+'–'+s.l+'–'+s.p;
+  el('bt-quick-units').textContent=s.bets?signed(s.units):'—';
+  el('bt-quick-sample').textContent=s.bets+' bets · '+(c.seasons[0]??meta.from)+'–'+(c.seasons[1]??meta.to)+' · recorded closing odds';
   el('bt-results-title').textContent='Historical results';
   el('bt-rate').textContent=fmt(s.winPct);
   el('bt-record').textContent=`${s.w} wins · ${s.l} losses · ${s.p} pushes`;
@@ -143,6 +150,7 @@ function render(res) {
     : '<p class="muted">No matching games.</p>';
 }
 function loadCfg(c) {
+  c={...base(),...structuredClone(c)};
   loadedRuleOverride=structuredClone(c);
   el('bt-market').value=c.market||'spread';
   renderSideOptions(c.side);
@@ -158,6 +166,7 @@ function loadCfg(c) {
 }
 function run() {
   if(!games.length)return;
+  el('bt-share').disabled=el('bt-quick-share').disabled=true;
   const cfg=loadedRuleOverride||toConfig();
   loadedRuleOverride=null;
   if(cfg.market!=='total'&&cfg.side==='team'&&cfg.teams.length!==1){
@@ -171,7 +180,8 @@ function run() {
   }
   if(cfg.seasons[0]>cfg.seasons[1]) {el('bt-conclusion').textContent='The first season must come before the final season.';return;}
   const result=runQuotedBacktest(games,cfg);
-  latestConfig=cfg;
+  latestConfig=cfg;latestResult=result;
+  el('bt-share').disabled=el('bt-quick-share').disabled=result.summary.bets===0;
   render(result);
   window.stBacktestCurrent={config:cfg,result};
   window.dispatchEvent(new CustomEvent('st-backtest-result',{detail:{config:cfg,result}}));
@@ -184,11 +194,14 @@ el('bt-run').addEventListener('click',()=>{run();el('bt-results').scrollIntoView
 for(const id of ['bt-team','bt-opp','bt-matchup-away','bt-matchup-home','bt-venue','bt-condition','bt-time','bt-div','bt-rest','bt-prev','bt-week','bt-from','bt-to','bt-line-min','bt-line-max'])el(id).addEventListener('change',()=>{loadedRuleOverride=null;refreshFields();run();});
 window.addEventListener('st-load-config',e=>{if(!e.detail?.config)return;loadCfg(e.detail.config);run();});
 el('bt-presets').addEventListener('click',(event)=>{const p=event.target.closest('[data-preset]');if(!p)return;preset(p.dataset.preset);});
-el('bt-share').addEventListener('click',()=>{
-  if(!latestConfig)return;
+el('bt-share').disabled=true;
+function shareCurrentResult(){
+  if(!latestConfig||!latestResult?.summary.bets)return;
   const url=location.origin+'/backtester#s='+encodeConfig(latestConfig);
-  navigator.clipboard?.writeText(url).then(()=>{el('bt-share').textContent='Copied ✓';}).catch(()=>{el('bt-share').textContent='Copy URL in address bar';});
-});
+  void openShareResult(backtestCard(latestResult,describe(latestConfig)),url);
+}
+el('bt-share').addEventListener('click',shareCurrentResult);
+el('bt-quick-share').addEventListener('click',shareCurrentResult);
 getConfig().then(async()=>{const s=await initSession();renderAccountMenu(s);initAds({premium:s.premium});}).catch(()=>{});
 (async function boot(){
   try{

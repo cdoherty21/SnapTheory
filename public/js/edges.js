@@ -3,6 +3,7 @@
 import { getConfig, initAds, $, $$, esc } from './core.js';
 import { initSession, renderAccountMenu } from './session.js';
 import { TEAMS, teamUrl } from './teams.js';
+import {offerActions} from './research-actions.js';
 import { MARKETS } from './project.js';
 import { allEdges, edgeCard, pct, when, fmtOdds } from './edgelist.js';
 import { startLive } from './kalshi-live.js';
@@ -170,6 +171,15 @@ function overviewTab(g) {
     <div class="st-context-reason-list">${affected.slice(0,3).map((r) => `<p><strong>${esc(r.player)} · ${esc(r.market)}</strong><span>${esc(r.note)}</span></p>`).join('')}</div>
     <small>Only reported adjustments for these projections are shown; the independent win model has not been validated for injuries or weather.</small></div>` : '';
   return `<div class="st-game-overview">
+    <div class="st-game-quotes">${[
+      ['moneyline','away',g.lines?.best?.away],['moneyline','home',g.lines?.best?.home],
+      ['spread','away',g.lines?.best?.spreadAway],['spread','home',g.lines?.best?.spreadHome],
+      ['total','over',g.lines?.best?.totalOver],['total','under',g.lines?.best?.totalUnder]
+    ].filter(([, ,q])=>q).map(([market,side,q])=>{
+      const label=market==='total'?(side==='over'?'Over ':'Under ')+q.point
+        :(side==='home'?g.h:g.a)+(market==='moneyline'?' ML':' '+(q.point>=0?'+':'')+q.point);
+      return `<div class="st-game-quote"><strong>${esc(label)} · ${esc(fmtOdds(q.price))}</strong><small>${esc(q.book)} · ${esc(when(q.updated))}</small>${offerActions(g,market,side,q)}</div>`;
+    }).join('')}</div>
     <div class="st-game-metric-grid">${priceItems.map(([label, value]) => `<div class="st-game-metric"><small>${esc(label)}</small><b>${esc(value)}</b></div>`).join('')}</div>
     <div class="st-game-insight-head"><h4>What stands out in this game?</h4><span>${edges.length} price comparison${edges.length === 1 ? '' : 's'}</span></div>
     ${edges.length
@@ -232,8 +242,11 @@ function playersTab(g) {
   const row = (p) => {
     const market = p.line != null ? `${p.line}${p.best ? ` <span class="muted">${fmtOdds(p.best.price)}</span>` : ''}` : p.kalshi?.line != null ? `${p.kalshi.line} <span class="muted">Kalshi</span>` : '<span class="muted">—</span>';
     const affecting = verifiedPropContext(p, g).map((x) => x.description);
+    const propQuery=new URLSearchParams({p:p.id,st:MARKETS[p.market]?.stat||'py',sd:p.side||'over',g:g.id,w:'10'});
+    if(Number.isFinite(p.line))propQuery.set('l',p.line);
+    if(p.best&&Number.isFinite(p.best.price))propQuery.set('o',p.best.price);
     const note = [p.ev > 0.015 && p.best ? 'Market price difference' : '', ...affecting, propReason(p, g)].filter((x, i, arr) => x && arr.indexOf(x) === i).slice(0, 2).map(esc).join(' · ');
-    return `<tr><td><b>${esc(p.name)}</b> <span class="muted">${esc(p.team)}</span></td><td data-label="Stat">${esc(MARKETS[p.market].short)}</td><td class="mono" data-label="Our projection"><b>${p.mean}</b></td><td class="mono" data-label="Market line">${market}</td><td class="ef-why muted">${note}</td></tr>`;
+    return `<tr><td><b>${esc(p.name)}</b> <span class="muted">${esc(p.team)}</span></td><td data-label="Stat">${esc(MARKETS[p.market].short)}</td><td class="mono" data-label="Our projection"><b>${p.mean}</b></td><td class="mono" data-label="Market line">${market}</td><td class="ef-why muted">${note}<br><a href="/props#${esc(propQuery.toString())}">Research this prop ↗</a></td></tr>`;
   };
   return `<div class="table-wrap"><table class="tbl ef-tbl"><thead><tr><th>Player</th><th>Stat</th><th>Our projection</th><th>Market line</th><th></th></tr></thead><tbody>${props.map(row).join('')}</tbody></table></div>
     ${modelDetails()}`;
