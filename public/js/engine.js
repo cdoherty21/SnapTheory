@@ -19,6 +19,8 @@ export const DEFAULT_CONFIG = {
   line: [null, null], // bet team's spread (neg = favored) or the total, for total bets
   teams: [], // team abbreviations (bet team; either team for totals)
   opps: [], // opponent abbreviations (the team bet against; ignored for totals)
+  matchupAway: null, // optional team code: must be the historical AWAY team
+  matchupHome: null, // optional team code: must be the historical HOME team
   // ---- premium ----
   weeks: [null, null],
   restAdv: [null, null], // team rest days minus opponent rest days
@@ -94,6 +96,10 @@ export function pickBet(g, c) {
 function matches(g, b, c) {
   if (!inRange(g.s, c.seasons)) return false;
   if (c.types !== 'all' && g.t !== c.types) return false;
+  // Exact venue-aware matchups apply to spreads, moneylines and totals alike.
+  // Setting only one team limits that position; both unset means all games.
+  if (c.matchupAway && g.a !== c.matchupAway) return false;
+  if (c.matchupHome && g.h !== c.matchupHome) return false;
   const isTotal = b.kind === 'total';
 
   if (c.venue !== 'any' && !isTotal) {

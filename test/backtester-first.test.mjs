@@ -87,9 +87,12 @@ test('Odds Analyzer shows three glanceable values and keeps detailed form collap
   assert.match(read('public/css/styles.css'),/\.bp-preview-grid/);
 });
 
-test('Backtester combined team filter stays available for favorite and underdog scenarios',()=>{
+test('Backtester preserves team-specific spread and moneyline testing while totals use matchup',()=>{
   const script=read('public/js/backtest-simple.js');
-  assert.match(script,/bt-team-field'\)\.hidden=false/);
+  assert.match(script,/bt-team-field'\)\.hidden=total/);
+  assert.match(script,/teamSide \? 'Team to back' : 'Team filter \(optional\)'/);
+  assert.match(script,/bt-matchup-away/);
+  assert.match(script,/bt-matchup-home/);
   const rules=read('public/js/engine.js');
   assert.match(rules,/c\.side === 'team'/);
 });

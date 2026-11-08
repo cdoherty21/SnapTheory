@@ -1912,3 +1912,19 @@ html,body{max-width:100%;overflow-x:clip}
   #ef-filter a[data-v] {padding:.6rem .3rem;font-size:.67rem;gap:.2rem;min-width:0;}
   #ef-filter a[data-v] small {font-size:.59rem;padding:.1rem .2rem;}
 }
+
+/* Optional exact matchup: AWAY always left, HOME right, including phones. */
+.bt-matchup {min-width:0;margin:0 0 1rem;padding:.83rem .83rem .7rem;border:1px solid #415748;
+  border-radius:12px;background:linear-gradient(145deg,#1b2a24,#121b1b);}
+.bt-matchup legend {font-size:.78rem;font-weight:800;color:#ebf3ee;padding:0 .35rem;}
+.bt-matchup-optional {font-weight:650;color:#b3c6b9;font-size:.72rem;}
+.bt-matchup-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.7rem;align-items:start;}
+.bt-matchup-grid .bt-field {margin-bottom:.35rem;}
+.bt-matchup-grid select {width:100%;min-width:0;text-overflow:ellipsis;font-size:.8rem;padding-left:.55rem;padding-right:1.45rem;}
+.bt-matchup-help {color:#aabfb1;font-size:.71rem;line-height:1.5;margin:.3rem 0 0;}
+.bt-field[hidden] {display:none!important;}
+@media(max-width:420px){
+ .bt-matchup {padding:.72rem .55rem .65rem;}
+ .bt-matchup-grid {gap:.45rem;}
+ .bt-matchup-grid select {font-size:.74rem;padding-left:.4rem;padding-right:1.35rem;}
+}
