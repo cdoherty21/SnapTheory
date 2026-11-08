@@ -2385,3 +2385,15 @@ html,body{max-width:100%;overflow-x:clip}
  .st-backtest-page .lab-sensitivity-row{grid-template-columns:57px minmax(0,1fr) 55px 65px;gap:.27rem;}
 }
 @media(max-width:395px){.st-backtest-page .lab-jump{grid-template-columns:1fr 1fr}.st-backtest-page .lab-prop-metrics{grid-template-columns:1fr 1fr}}
+
+
+.st-backtest-page .lab-price-label{display:flex;flex-direction:column;align-items:start;gap:.35rem;color:#d3e6d0;
+ font-size:.76rem;font-weight:750;margin:.95rem 0;}
+.st-backtest-page .lab-price-label input{width:140px;max-width:100%;border:1px solid #68946c;background:#102018;
+ color:#ecf9e8;border-radius:9px;padding:.58rem .75rem;min-height:44px;font:750 1rem "JetBrains Mono",monospace;}
+.st-backtest-page .lab-price-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.65rem;}
+.st-backtest-page .lab-price-stats>div{display:flex;flex-direction:column;gap:.32rem;padding:.75rem;background:#11221a;
+ border:1px solid #3b5e44;border-radius:8px;}
+.st-backtest-page .lab-price-stats small{font-size:.65rem;color:#c0d7c3;line-height:1.45;}
+.st-backtest-page .lab-price-stats strong{font:800 clamp(1rem,2.2vw,1.42rem) "JetBrains Mono",monospace;color:#effaec;}
+@media(max-width:550px){.st-backtest-page .lab-price-stats{grid-template-columns:1fr 1fr;}}
