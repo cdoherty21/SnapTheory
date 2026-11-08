@@ -189,7 +189,7 @@ function renderBets(){
  const visible=state.filtered.slice(0,state.shown);
  $('trk-bets-list').innerHTML=visible.length?visible.map(b=>{
   const gain=profitCents(b),combo=b.away_team&&b.home_team?b.away_team+' @ '+b.home_team:b.away_team||b.home_team||'NFL bet';
-  return '<tr><td class="mono">'+esc(b.placed_on)+'</td><td><b>'+esc(b.selection)+'</b><small>'+esc(combo)+' · '+esc(typeLabel[b.market]||b.market)+'</small></td>'+
+  return '<tr><td class="mono">'+esc(b.placed_on)+'</td><td><b>'+esc(b.selection)+'</b><small>'+esc(combo)+' · '+esc(typeLabel[b.market]||b.market)+'</small>'+((b.auto_grade_source&&b.auto_grade_explanation)?'<small title="'+esc(b.auto_grade_explanation)+'">Auto-graded: '+esc(b.auto_grade_explanation)+'</small>':'')+'</td>'+
    '<td>'+esc(names.get(b.book_id)||'Unknown')+'</td><td class="mono">'+esc(oddsLabel(b.american_odds))+'</td>'+
    '<td class="mono">'+money(b.stake_cents)+'</td><td><span class="trk-status '+statusClass(b.status)+'">'+esc(statusLabel[b.status])+'</span></td>'+
    '<td class="mono '+(gain>0?'pos':gain<0?'neg':'')+'">'+(b.status==='pending'?'—':money(gain,true))+'</td>'+
@@ -460,6 +460,7 @@ function wire(){
  $('trk-filter-search').addEventListener('input',()=>{state.shown=75;renderBets();});
  $('trk-more-bets').addEventListener('click',()=>{state.shown+=75;renderBets();});
  $('trk-export').addEventListener('click',csvExport);
+ $('trk-check-results').addEventListener('click',()=>void autoGradePending());
  $('trk-unit-pct').addEventListener('change',async(e)=>{
   const value=Number(e.currentTarget.value);
   if(!Number.isFinite(value)||value<0.25||value>10||Math.abs(Math.round(value*100)-value*100)>0.00001){
