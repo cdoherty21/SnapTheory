@@ -120,6 +120,13 @@
         <div id="bt-conclusion" class="bt-conclusion">Real results, not predictions.</div>
         <div class="lab-validation" id="lab-validation" aria-live="polite">Validation against a separate two-season period will appear here.</div>
         <div class="lab-line-panel" id="lab-line-panel"><h3>Line sensitivity</h3><p class="lab-footnote">Hypothetical alternate spread/total numbers, with the same historical price. These are not archived executable odds.</p><div id="lab-line-bars"></div></div>
+        <div class="lab-line-panel" id="lab-odds-panel"><h3>Odds sensitivity</h3>
+          <p class="lab-footnote">What if every historical outcome had been available at a different price? This is a hypothetical scenario, not verified historical sportsbook odds.</p>
+          <label class="lab-price-label" for="lab-odds-price">Hypothetical American odds
+            <input type="number" id="lab-odds-price" value="-110" min="-10000" max="10000" step="1" inputmode="numeric" />
+          </label>
+          <div class="lab-price-output" id="lab-odds-output" role="status" aria-live="polite">Adjust the odds to compare a hypothetical return.</div>
+        </div>
         <div class="bt-result-chart">
           <div class="bt-panel-heading"><h3>Season by season</h3><span id="bt-years-label" class="bt-soft"></span></div>
           <div id="bt-season-chart" class="bt-year-grid"></div>

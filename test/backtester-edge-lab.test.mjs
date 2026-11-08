@@ -141,3 +141,13 @@ test('late-attaching research panels restore the initial shareable Backtester st
  assert.match(ui,/window\.stBacktestCurrent/);
  assert.match(ui,/current=first\?\.config\|\|visibleHash\(\)\|\|configDefault\(\)/);
 });
+
+test('hypothetical odds sensitivities show vig break-even with actual historical outcomes',async()=>{
+ const {priceScenario}=await import('../public/js/backtest-lab.js');
+ const sample=[{r:'W'},{r:'L'},{r:'P'}];
+ const p=priceScenario(sample,-110);
+ assert.equal(p.w,1);assert.equal(p.l,1);assert.equal(p.p,1);
+ assert.ok(Math.abs(p.required-110/210)<1e-6);
+ assert.ok(p.roi<0);
+ assert.equal(priceScenario(sample,0),null);
+});
