@@ -6,7 +6,7 @@ import {TEAMS} from './teams.js';
 import {dollarsToCents,centsToDollars,validOdds,expectedPayoutCents,payoutCents,profitCents,rowIsValid,trackerSummary} from './tracker-math.js';
 
 const $=(id)=>document.getElementById(id);
-const state={sb:null,session:null,books:[],bets:[],flows:[],tab:'bets',authTab:'signin',shown:75,filtered:[],recovery:false};
+const state={sb:null,session:null,books:[],bets:[],flows:[],tab:'bets',authTab:'signin',shown:75,filtered:[],recovery:false,unitPct:3};
 const money=(v,sign=false)=>{
  const amount=Number(v||0)/100;
  return new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',signDisplay:sign?'exceptZero':'auto'}).format(amount);
@@ -112,10 +112,14 @@ async function fetchAll(table,sort='created_at'){
  return result;
 }
 async function refresh(){
- const [books,bets,flows]=await Promise.all([
-  fetchAll('tracker_books'),fetchAll('tracker_bets','placed_on'),fetchAll('tracker_cashflows','happened_on')
+ const [books,bets,flows,settings]=await Promise.all([
+  fetchAll('tracker_books'),fetchAll('tracker_bets','placed_on'),fetchAll('tracker_cashflows','happened_on'),
+  state.sb.from('tracker_settings').select('unit_percent').maybeSingle()
  ]);
+ if(settings.error)throw settings.error;
+ state.unitPct=Number(settings.data?.unit_percent??3);
  state.books=books;state.bets=bets;state.flows=flows;
+ $('trk-unit-pct').value=String([1,2,3,5].includes(state.unitPct)?state.unitPct:3);
  updateSelectors();
  render();
 }
@@ -189,6 +193,9 @@ function renderBalances(){
  }).join(''):'<p class="trk-empty">Add a sportsbook to see its balance.</p>';
  $('trk-month-bars').innerHTML=barList(summary.months.slice(-12).map(x=>({name:x.month,value:x.value})));
  $('trk-type-bars').innerHTML=barList(summary.types.map(x=>({name:typeLabel[x.type]||x.type,value:x.pnl,sub:x.count+' bets'})),true);
+ const unit=Math.round(summary.equity*state.unitPct/100);
+ $('trk-unit-values').innerHTML=[[0.25,'¼ unit'],[0.5,'½ unit'],[1,'1 unit'],[2,'2 units'],[3,'3 units']]
+  .map(([multiple,name])=>'<div class="trk-unit-tile"><span>'+name+'</span><strong class="mono">'+money(Math.round(unit*multiple))+'</strong></div>').join('');
  renderEquity(summary);
  const names=new Map(state.books.map(b=>[b.id,b.name]));
  $('trk-cash-list').innerHTML=state.flows.length?'<div class="trk-table-scroll"><table class="trk-table"><thead><tr><th>Date</th><th>Sportsbook</th><th>Activity</th><th>Amount</th><th>Action</th></tr></thead><tbody>'+state.flows.slice(0,150).map(f=>
@@ -335,6 +342,12 @@ function wire(){
  $('trk-filter-search').addEventListener('input',()=>{state.shown=75;renderBets();});
  $('trk-more-bets').addEventListener('click',()=>{state.shown+=75;renderBets();});
  $('trk-export').addEventListener('click',csvExport);
+ $('trk-unit-pct').addEventListener('change',async(e)=>{
+  const value=Number(e.currentTarget.value);if(![1,2,3,5].includes(value))return;
+  const {error}=await state.sb.from('tracker_settings').upsert({user_id:state.session.user.id,unit_percent:value},{onConflict:'user_id'});
+  if(error){alert(friendlyError(error));$('trk-unit-pct').value=String(state.unitPct);return;}
+  state.unitPct=value;renderBalances();
+ });
  $('trk-add-bet').addEventListener('click',()=>{if(!state.books.length)return;resetBet(null);openDialog('trk-bet-dialog');});
  $('trk-add-book').addEventListener('click',()=>{const f=$('trk-book-form');f.reset();f.elements.namedItem('id').value='';$('trk-book-title').textContent='Add sportsbook';message('trk-book-message','');openDialog('trk-book-dialog');});
  $('trk-add-cash').addEventListener('click',()=>{const f=$('trk-cash-form');f.reset();f.elements.namedItem('happened_on').value=today();message('trk-cash-message','');openDialog('trk-cash-dialog');});

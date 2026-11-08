@@ -4,16 +4,17 @@ import { readFileSync } from 'node:fs';
 
 const read = (path) => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
 
-test('desktop and mobile navigation share only three primary destinations, with no More menu', () => {
+test('desktop and mobile navigation share four clear primary destinations, with no More menu', () => {
   const site = read('public/js/site.js');
   assert.match(site, /href: '\/backtester'/);
   assert.match(site, /href: '\/edges'/);
   assert.match(site, /href: '\/props'/);
+  assert.match(site, /href: '\/tracker'/);
   assert.doesNotMatch(site, /nav-more|Odds Board'\],|Odds Analyzer'\],/);
   assert.match(site, /groups\.map\(link\)/);
   assert.match(site, /dock\.innerHTML = groups\.map/);
   const css=read('public/css/styles.css');
-  assert.match(css, /\.mobile-dock \{grid-template-columns:repeat\(3,minmax\(0,1fr\)\)/);
+  assert.match(css, /\.mobile-dock \{grid-template-columns:repeat\(4,minmax\(0,1fr\)\)/);
 });
 
 test('Markets links to original odds tools without putting them in global tabs', () => {

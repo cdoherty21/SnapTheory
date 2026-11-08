@@ -113,6 +113,11 @@
             <div id="trk-type-bars"></div>
           </div>
         </div>
+        <div class="trk-panel trk-unit-panel">
+          <div class="trk-panel-head"><div><h2>Betting units</h2><p>Use your bankroll to size bets consistently</p></div><label class="trk-unit-picker">One unit <select id="trk-unit-pct" aria-label="Unit size as a percentage of bankroll"><option value="1">1% of bankroll</option><option value="2">2% of bankroll</option><option value="3" selected>3% of bankroll</option><option value="5">5% of bankroll</option></select></label></div>
+          <div id="trk-unit-values" class="trk-units"></div>
+          <p class="trk-hint">Based on total bankroll, including open stakes. These are sizing references, not betting recommendations.</p>
+        </div>
         <div class="trk-panel">
           <div class="trk-panel-head"><div><h2>Cash activity</h2><p>Deposits, withdrawals and bonus credits. Your balances update automatically.</p></div><button type="button" class="trk-primary" id="trk-add-cash">+ Cash activity</button></div>
           <div id="trk-cash-list"></div>

@@ -114,12 +114,21 @@ create index if not exists tracker_cashflows_user_date
   on public.tracker_cashflows(user_id,happened_on desc);
 alter table public.tracker_cashflows enable row level security;
 
+
+-- The same one-unit percentage from the Balances spreadsheet, per account.
+create table if not exists public.tracker_settings (
+  user_id uuid primary key default auth.uid() references auth.users(id) on delete cascade,
+  unit_percent numeric(4,2) not null default 3.00
+    check (unit_percent between 0.25 and 10.00)
+);
+alter table public.tracker_settings enable row level security;
+
 -- Nonpublic tables: a visitor's bearer token can access ONLY their own records.
 -- The verified-email guard also applies if Supabase email confirmation is ever disabled.
 do $policies$
 declare t text;
 begin
-  foreach t in array array['tracker_books','tracker_bets','tracker_cashflows'] loop
+  foreach t in array array['tracker_books','tracker_bets','tracker_cashflows','tracker_settings'] loop
     execute format('drop policy if exists "tracker_select" on public.%I',t);
     execute format('drop policy if exists "tracker_insert" on public.%I',t);
     execute format('drop policy if exists "tracker_update" on public.%I',t);
@@ -132,5 +141,5 @@ begin
 end $policies$;
 
 -- Prevent account-specific ledger reads by anonymous users.
-revoke all on public.tracker_books,public.tracker_bets,public.tracker_cashflows from anon;
-grant select,insert,update,delete on public.tracker_books,public.tracker_bets,public.tracker_cashflows to authenticated;
+revoke all on public.tracker_books,public.tracker_bets,public.tracker_cashflows,public.tracker_settings from anon;
+grant select,insert,update,delete on public.tracker_books,public.tracker_bets,public.tracker_cashflows,public.tracker_settings to authenticated;

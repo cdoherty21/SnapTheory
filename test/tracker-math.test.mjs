@@ -44,7 +44,7 @@ test('bankroll by book keeps pending stake out of cash but not equity; no fake t
  ];
  const s=trackerSummary(bets,books,cashflows);
  assert.equal(s.pnl,-1500); // +1000 -2000 -500
- assert.equal(s.cash,10000+5000+1000-5000-700); // initial 15000, cashflows +4100, P/L -1500, -700 = 16900
+ assert.equal(s.cash,16900); // initial 15000, cashflows +4100, P/L -1500, -700
  assert.equal(s.equity,s.cash+700);
  assert.equal(s.atRisk,700);
  assert.equal(s.closed,4);
@@ -57,6 +57,6 @@ test('bankroll by book keeps pending stake out of cash but not equity; no fake t
 });
 test('private ledger protected by user-owned composite foreign keys and verified-email policies',()=>{
  const sql=fs.readFileSync(new URL('../supabase/bet-tracker.sql',import.meta.url),'utf8');
- for(const key of ['tracker_bets','tracker_books','tracker_cashflows','tracker_email_verified','email_confirmed_at','enable row level security','auth.uid()','foreign key (book_id,user_id)','tracker_payout_cents','override_reason']) assert.ok(sql.includes(key),key);
+ for(const key of ['tracker_bets','tracker_books','tracker_cashflows','tracker_settings','tracker_email_verified','email_confirmed_at','enable row level security','auth.uid()','foreign key (book_id,user_id)','tracker_payout_cents','override_reason']) assert.ok(sql.includes(key),key);
  assert.ok(!sql.includes('service_role'));
 });

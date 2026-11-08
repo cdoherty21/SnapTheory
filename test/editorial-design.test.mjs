@@ -8,11 +8,11 @@ const page = (name) => read('public/' + name + '.html');
 const script = (name) => read('public/js/' + name + '.js');
 const css = read('public/css/styles.css');
 
-test('global navigation only has three actions and older tools remain discoverable', () => {
+test('global navigation has four core tools and older tools remain discoverable', () => {
   const nav=script('site');
   const primary=nav.slice(nav.indexOf('const groups ='),nav.indexOf('const active ='));
-  for(const url of ['/backtester','/edges','/props'])assert.ok(primary.includes(`href: '${url}'`),url);
-  assert.equal((primary.match(/href: '\//g)||[]).length,3,'exactly three primary destinations');
+  for(const url of ['/backtester','/edges','/props','/tracker'])assert.ok(primary.includes(`href: '${url}'`),url);
+  assert.equal((primary.match(/href: '\//g)||[]).length,4,'exactly four primary destinations');
   assert.ok(primary.indexOf('/backtester') < primary.indexOf('/edges'));
   assert.doesNotMatch(nav,/nav-more|More <span|const extra =/);
   for(const url of ['/odds','/checker','/week','/learn','/model'])assert.ok(nav.includes(url),url);
