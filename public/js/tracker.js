@@ -3,6 +3,7 @@
 import {getSupabase,getConfig,esc,friendlyError} from './core.js';
 import {renderAccountMenu} from './session.js';
 import {TEAMS} from './teams.js';
+import {normalizeTeamChoice} from './tracker-grade.js';
 import {dollarsToCents,centsToDollars,validOdds,expectedPayoutCents,payoutCents,profitCents,rowIsValid,trackerSummary} from './tracker-math.js';
 
 const $=(id)=>document.getElementById(id);
@@ -140,17 +141,20 @@ async function refresh(){
  if(settings.error)throw settings.error;
  state.unitPct=Number(settings.data?.unit_percent??3);
  state.books=books;state.bets=bets;state.flows=flows;
- $('trk-unit-pct').value=String([1,2,3,5].includes(state.unitPct)?state.unitPct:3);
+ $('trk-unit-pct').value=String(state.unitPct);
  updateSelectors();
  render();
 }
+function resolveBook(text){
+ const key=String(text||'').trim().toLowerCase();
+ return state.books.find(b=>b.id===text||b.name.toLowerCase()===key)?.id||null;
+}
+function bookLabel(id){return state.books.find(b=>b.id===id)?.name||'';}
+function teamLabel(code){return TEAMS[code]||code||'';}
 function updateSelectors(){
- const options=state.books.map(b=>'<option value="'+esc(b.id)+'">'+esc(b.name)+'</option>').join('');
- const ids=['trk-bet-book','trk-cash-book'];
- ids.forEach(id=>{const el=$(id),prev=el.value;el.innerHTML='<option value="">Choose sportsbook</option>'+options;el.value=state.books.some(b=>b.id===prev)?prev:'';});
- const filter=$('trk-filter-book'),prev=filter.value;filter.innerHTML='<option value="">All books</option>'+options;filter.value=prev;
- const t=Object.entries(TEAMS).map(([abbr,name])=>'<option value="'+esc(abbr)+'">'+esc(name)+'</option>').join('');
- for(const id of ['trk-bet-away','trk-bet-home'])$(id).innerHTML='<option value="">Any / multiple games</option>'+t;
+ $('trk-bet-books-list').innerHTML=state.books.map(b=>'<option value="'+esc(b.name)+'"></option>').join('');
+ $('trk-teams-list').innerHTML=Object.entries(TEAMS).map(([code,name])=>
+  '<option value="'+esc(name)+'" label="'+esc(code)+'"></option>').join('');
  $('trk-add-bet').disabled=state.books.length===0;
  $('trk-add-cash').disabled=state.books.length===0;
  $('trk-bet-count').textContent=String(state.bets.length);
@@ -177,7 +181,7 @@ function render(){
  renderBets();if(state.tab==='balances')renderBalances();
 }
 function renderBets(){
- const book=$('trk-filter-book').value,status=$('trk-filter-status').value,market=$('trk-filter-market').value,query=$('trk-filter-search').value.toLowerCase();
+ const book=resolveBook($('trk-filter-book').value)||($('trk-filter-book').value?'__invalid__':''),status=$('trk-filter-status').value,market=$('trk-filter-market').value,query=$('trk-filter-search').value.toLowerCase();
  const names=new Map(state.books.map(b=>[b.id,b.name]));
  state.filtered=state.bets.filter(b=>(!book||b.book_id===book)&&(!status||b.status===status)&&(!market||b.market===market)&&
   (!query||[b.selection,b.note,b.ticket_ref,b.away_team,b.home_team,names.get(b.book_id)].some(s=>String(s||'').toLowerCase().includes(query))));
@@ -251,9 +255,12 @@ function closeDialog(id){$(id).close();}
 function resetBet(b){
  const f=$('trk-bet-form');f.reset();
  const record=b||{};
- for(const name of ['id','book_id','placed_on','away_team','home_team','market','status','selection','ticket_ref','note','override_reason','settled_on']){
+ for(const name of ['id','placed_on','market','status','selection','ticket_ref','note','override_reason','settled_on']){
   if(record[name]!=null && f.elements.namedItem(name))f.elements.namedItem(name).value=record[name];
  }
+ f.elements.namedItem('book_search').value=bookLabel(record.book_id);
+ f.elements.namedItem('away_team').value=teamLabel(record.away_team);
+ f.elements.namedItem('home_team').value=teamLabel(record.home_team);
  f.elements.namedItem('placed_on').value=record.placed_on||today();
  f.elements.namedItem('stake').value=b?centsToDollars(b.stake_cents):'';
  f.elements.namedItem('american_odds').value=b?oddsLabel(b.american_odds):'';
@@ -399,7 +406,11 @@ function wire(){
  $('trk-more-bets').addEventListener('click',()=>{state.shown+=75;renderBets();});
  $('trk-export').addEventListener('click',csvExport);
  $('trk-unit-pct').addEventListener('change',async(e)=>{
-  const value=Number(e.currentTarget.value);if(![1,2,3,5].includes(value))return;
+  const value=Number(e.currentTarget.value);
+  if(!Number.isFinite(value)||value<0.25||value>10||Math.abs(Math.round(value*100)-value*100)>0.00001){
+   alert('Enter a percentage from 0.25% to 10%, with at most two decimals.');
+   e.currentTarget.value=String(state.unitPct);return;
+  }
   const {error}=await state.sb.from('tracker_settings').upsert({user_id:state.session.user.id,unit_percent:value},{onConflict:'user_id'});
   if(error){alert(friendlyError(error));$('trk-unit-pct').value=String(state.unitPct);return;}
   state.unitPct=value;renderBalances();
@@ -437,8 +448,12 @@ function wire(){
   e.preventDefault();const f=e.currentTarget,id=fval(f,'id'),status=fval(f,'status'),
    stake=dollarsToCents(fval(f,'stake')),odds=Number(fval(f,'american_odds')),
    actualText=fval(f,'actual_return'),actual=actualText===''?null:dollarsToCents(actualText);
-  const input={book_id:fval(f,'book_id'),placed_on:fval(f,'placed_on'),settled_on:status==='pending'?null:fval(f,'settled_on'),
-    away_team:fval(f,'away_team')||null,home_team:fval(f,'home_team')||null,
+  const awayChoice=fval(f,'away_team'),homeChoice=fval(f,'home_team');
+  const awayTeam=awayChoice?normalizeTeamChoice(awayChoice):null,
+        homeTeam=homeChoice?normalizeTeamChoice(homeChoice):null;
+  if((awayChoice&&!awayTeam)||(homeChoice&&!homeTeam))return message('trk-bet-message','Choose a valid NFL team from the Search team suggestions.','err');
+  const input={book_id:resolveBook(fval(f,'book_search')),placed_on:fval(f,'placed_on'),settled_on:status==='pending'?null:fval(f,'settled_on'),
+    away_team:awayTeam,home_team:homeTeam,
     market:fval(f,'market'),selection:fval(f,'selection'),american_odds:odds,stake_cents:stake,status,
     actual_return_cents:status==='pending'?null:actual,
     override_reason:status==='pending'||actual===null?null:fval(f,'override_reason'),
@@ -459,7 +474,9 @@ function wire(){
  $('trk-cash-form').addEventListener('submit',async e=>{
   e.preventDefault();const f=e.currentTarget,amount=dollarsToCents(fval(f,'amount'));
   if(amount===null||amount<=0)return message('trk-cash-message','Enter a positive amount, to two decimals.','err');
-  await mutate(state.sb.from('tracker_cashflows').insert({book_id:fval(f,'book_id'),type:fval(f,'type'),happened_on:fval(f,'happened_on'),amount_cents:amount,note:fval(f,'note')||null}),'trk-cash-message',f);
+  const bookId=resolveBook(fval(f,'book_search'));
+  if(!bookId)return message('trk-cash-message','Choose a valid sportsbook from your saved books.','err');
+  await mutate(state.sb.from('tracker_cashflows').insert({book_id:bookId,type:fval(f,'type'),happened_on:fval(f,'happened_on'),amount_cents:amount,note:fval(f,'note')||null}),'trk-cash-message',f);
  });
 }
 wire();

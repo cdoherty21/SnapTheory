@@ -93,7 +93,7 @@
         <div class="trk-panel">
           <div class="trk-panel-head"><div><h2>My NFL bets</h2><p>Records and automatic payout calculations</p></div><button type="button" class="trk-secondary" id="trk-export">Export CSV</button></div>
           <div class="trk-filters">
-            <label>Sportsbook <select id="trk-filter-book"><option value="">All books</option></select></label>
+            <label>Sportsbook <input type="search" id="trk-filter-book" list="trk-bet-books-list" placeholder="Search sportsbook…" autocomplete="off" /></label>
             <label>Result <select id="trk-filter-status"><option value="">All results</option><option value="pending">Pending</option><option value="win">Won</option><option value="loss">Lost</option><option value="push">Push</option><option value="void">Void</option><option value="cashout">Cash out</option><option value="partial">Partial</option></select></label>
             <label>Market <select id="trk-filter-market"><option value="">All markets</option><option value="spread">Spread</option><option value="moneyline">Moneyline</option><option value="total">Total</option><option value="player_prop">Player prop</option><option value="parlay">Parlay</option><option value="other">Other NFL</option></select></label>
             <label>Find bet <input type="search" id="trk-filter-search" placeholder="Bills, TD, ticket…"/></label>
@@ -124,7 +124,7 @@
           </div>
         </div>
         <div class="trk-panel trk-unit-panel">
-          <div class="trk-panel-head"><div><h2>Betting units</h2><p>Use your bankroll to size bets consistently</p></div><label class="trk-unit-picker">One unit <select id="trk-unit-pct" aria-label="Unit size as a percentage of bankroll"><option value="1">1% of bankroll</option><option value="2">2% of bankroll</option><option value="3" selected>3% of bankroll</option><option value="5">5% of bankroll</option></select></label></div>
+          <div class="trk-panel-head"><div><h2>Betting units</h2><p>Use your bankroll to size bets consistently</p></div><label class="trk-unit-picker">One unit <span class="trk-percent-field"><input id="trk-unit-pct" type="number" min="0.25" max="10" step="0.01" inputmode="decimal" value="3" aria-label="Unit percentage of total bankroll" /><span aria-hidden="true">%</span></span></label></div>
           <div id="trk-unit-values" class="trk-units"></div>
           <p class="trk-hint">Based on total bankroll, including open stakes. These are sizing references, not betting recommendations.</p>
         </div>
@@ -143,15 +143,15 @@
       <div class="trk-modal-head"><h2 id="trk-bet-title">Add NFL bet</h2><button type="button" data-close-dialog aria-label="Close">✕</button></div>
       <input type="hidden" name="id"/>
       <div class="trk-form-two">
-        <label class="trk-field">Sportsbook <select name="book_id" required id="trk-bet-book"></select></label>
+        <label class="trk-field">Sportsbook <input name="book_search" id="trk-bet-book" required list="trk-bet-books-list" autocomplete="off" placeholder="Search your sportsbooks…" /><datalist id="trk-bet-books-list"></datalist></label>
         <label class="trk-field">Date placed <input type="date" name="placed_on" required/></label>
       </div>
       <div class="trk-form-two">
-        <label class="trk-field">Away team (optional) <select name="away_team" id="trk-bet-away"><option value="">Any / multiple games</option></select></label>
-        <label class="trk-field">Home team (optional) <select name="home_team" id="trk-bet-home"><option value="">Any / multiple games</option></select></label>
+        <label class="trk-field">Away team (optional) <input name="away_team" id="trk-bet-away" list="trk-teams-list" autocomplete="off" placeholder="Search away team…" /><datalist id="trk-teams-list"></datalist></label>
+        <label class="trk-field">Home team (optional) <input name="home_team" id="trk-bet-home" list="trk-teams-list" autocomplete="off" placeholder="Search home team…" /></label>
       </div>
       <div class="trk-form-two">
-        <label class="trk-field">NFL market <select name="market" required><option value="spread">Spread</option><option value="moneyline">Moneyline</option><option value="total">Game total</option><option value="player_prop">Player prop</option><option value="parlay">Parlay / same-game parlay</option><option value="other">Other NFL</option></select></label>
+        <label class="trk-field">Bet Type <select name="market" required><option value="spread">Spread</option><option value="moneyline">Moneyline</option><option value="total">Game total</option><option value="player_prop">Player prop</option><option value="parlay">Parlay / same-game parlay</option><option value="other">Other NFL</option></select></label>
         <label class="trk-field">Status <select name="status" required><option value="pending">Pending</option><option value="win">Win</option><option value="loss">Loss</option><option value="push">Push</option><option value="void">Void</option><option value="cashout">Cashed out</option><option value="partial">Partially settled</option></select></label>
       </div>
       <label class="trk-field">Your bet <input name="selection" maxlength="220" required placeholder="BUF -3, Josh Allen over 245.5 yds…"/></label>
@@ -179,7 +179,7 @@
     <form id="trk-book-form" class="trk-form">
       <div class="trk-modal-head"><h2 id="trk-book-title">Add sportsbook</h2><button type="button" data-close-dialog aria-label="Close">✕</button></div>
       <input type="hidden" name="id"/>
-      <label class="trk-field">Sportsbook name <input name="name" list="trk-popular-books" required maxlength="50" placeholder="DraftKings, FanDuel…"/></label>
+      <label class="trk-field">Sportsbook name <input name="name" list="trk-popular-books" required maxlength="50" autocomplete="off" placeholder="Search sportsbooks or add new…" /></label>
       <datalist id="trk-popular-books"><option value="DraftKings"/><option value="FanDuel"/><option value="BetMGM"/><option value="Caesars"/><option value="BetRivers"/><option value="Kutt"/><option value="ESPN BET"/></datalist>
       <label class="trk-field">Starting cash balance ($) <input name="opening" inputmode="decimal" required value="0.00"/></label>
       <p class="trk-hint">Enter the balance before the first bet you record. For future deposits, use Cash activity under Balances. Do not enter your sportsbook login credentials.</p>
@@ -192,7 +192,7 @@
     <form id="trk-cash-form" class="trk-form">
       <div class="trk-modal-head"><h2>Add cash activity</h2><button type="button" data-close-dialog aria-label="Close">✕</button></div>
       <div class="trk-form-two">
-        <label class="trk-field">Sportsbook <select name="book_id" id="trk-cash-book" required></select></label>
+        <label class="trk-field">Sportsbook <input name="book_search" id="trk-cash-book" required list="trk-bet-books-list" autocomplete="off" placeholder="Search your sportsbooks…" /></label>
         <label class="trk-field">Date <input type="date" name="happened_on" required/></label>
       </div>
       <div class="trk-form-two">
