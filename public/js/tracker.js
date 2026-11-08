@@ -211,6 +211,7 @@ function updateSelectors(){
  $('trk-add-bet').disabled=state.books.length===0;
  $('trk-add-cash').disabled=state.books.length===0;
  $('trk-bet-count').textContent=String(state.bets.length);
+ refreshBrowsePickers();
 }
 function selectTab(tab){
  state.tab=tab;
