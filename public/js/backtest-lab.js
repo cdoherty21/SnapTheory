@@ -193,7 +193,7 @@ function quoteForBet(b,game){
 /** Current sportsbook snapshot, not a forecast. Match strategy filters to live fixture. */
 export function upcomingMatches(games,edgeFeed,config,{now=Date.now(),limit=12}={}){
  const baseMap=new Map(games.map(g=>[g.id,g]));
- const market=config.market||'spread',freshness=72*3600000;
+ const market=config.market||'spread',freshness=12*3600000;
  const list=(edgeFeed?.games||[]).filter(x=>x.ko&&Date.parse(x.ko)>now&&Date.parse(x.ko)<=now+15*86400000).map(x=>{
   const original=baseMap.get(x.id)||{};
   const best=x.lines?.best||{};
