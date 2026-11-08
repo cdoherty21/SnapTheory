@@ -512,7 +512,8 @@ function wire(){
     market:fval(f,'market'),selection:fval(f,'selection'),american_odds:odds,stake_cents:stake,status,
     actual_return_cents:status==='pending'?null:actual,
     override_reason:status==='pending'||actual===null?null:fval(f,'override_reason'),
-    ticket_ref:fval(f,'ticket_ref')||null,note:fval(f,'note')||null};
+    ticket_ref:fval(f,'ticket_ref')||null,note:fval(f,'note')||null,
+    auto_grade_source:null,auto_grade_explanation:null,auto_graded_at:null};
   if(actualText!==''&&actual===null)return message('trk-bet-message','Enter an actual return with no more than two decimals.','err');
   if(input.away_team&&input.away_team===input.home_team)return message('trk-bet-message','Away and home teams must differ.','err');
   if(!input.book_id||!rowIsValid(input))return message('trk-bet-message','Check odds, stake, dates and actual payout. Cash-outs/partial settlements need a returned amount and reason.','err');

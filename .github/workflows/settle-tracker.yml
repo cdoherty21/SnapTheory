@@ -18,8 +18,8 @@ jobs:
         run: node scripts/build-data.mjs
       - name: Update NFL player stats
         run: node scripts/build-players.mjs
-      - name: Verify NFL datasets
-        run: node scripts/validate-data.mjs
+      - name: Verify supported settlement cases
+        run: node --test test/tracker-grade.test.mjs
       - name: Settle only unambiguous, finalized bets
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}

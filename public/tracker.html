@@ -20,6 +20,7 @@
     <button type="button" class="menu-toggle" aria-label="Open menu" aria-expanded="false" aria-controls="site-nav"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>
     <div id="account-slot"></div>
   </header>
+  <datalist id="trk-bet-books-list"></datalist><datalist id="trk-teams-list"></datalist>
   <main class="trk-shell">
     <div class="trk-intro"><span class="st-kicker">YOUR PRIVATE NFL LEDGER</span>
       <h1>BET TRACKER. <span>BETTER VISIBILITY.</span></h1>
@@ -144,11 +145,11 @@
       <div class="trk-modal-head"><h2 id="trk-bet-title">Add NFL bet</h2><button type="button" data-close-dialog aria-label="Close">✕</button></div>
       <input type="hidden" name="id"/>
       <div class="trk-form-two">
-        <label class="trk-field">Sportsbook <input name="book_search" id="trk-bet-book" required list="trk-bet-books-list" autocomplete="off" placeholder="Search your sportsbooks…" /><datalist id="trk-bet-books-list"></datalist></label>
+        <label class="trk-field">Sportsbook <input name="book_search" id="trk-bet-book" required list="trk-bet-books-list" autocomplete="off" placeholder="Search your sportsbooks…" /></label>
         <label class="trk-field">Date placed <input type="date" name="placed_on" required/></label>
       </div>
       <div class="trk-form-two">
-        <label class="trk-field">Away team (optional) <input name="away_team" id="trk-bet-away" list="trk-teams-list" autocomplete="off" placeholder="Search away team…" /><datalist id="trk-teams-list"></datalist></label>
+        <label class="trk-field">Away team (optional) <input name="away_team" id="trk-bet-away" list="trk-teams-list" autocomplete="off" placeholder="Search away team…" /></label>
         <label class="trk-field">Home team (optional) <input name="home_team" id="trk-bet-home" list="trk-teams-list" autocomplete="off" placeholder="Search home team…" /></label>
       </div>
       <div class="trk-form-two">
