@@ -6,7 +6,8 @@ import {TEAMS} from './teams.js';
 import {dollarsToCents,centsToDollars,validOdds,expectedPayoutCents,payoutCents,profitCents,rowIsValid,trackerSummary} from './tracker-math.js';
 
 const $=(id)=>document.getElementById(id);
-const state={sb:null,session:null,books:[],bets:[],flows:[],tab:'bets',authTab:'signin',shown:75,filtered:[],recovery:false,unitPct:3};
+const state={sb:null,session:null,books:[],bets:[],flows:[],tab:'bets',authTab:'signin',shown:75,filtered:[],recovery:false,unitPct:3,pendingEmail:''};
+const TRACKER_URL='https://snaptheory.app/tracker'; // Absolute production callback, never localhost.
 const money=(v,sign=false)=>{
  const amount=Number(v||0)/100;
  return new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',signDisplay:sign?'exceptZero':'auto'}).format(amount);
@@ -23,6 +24,18 @@ function setLoading(show){$('trk-loading').hidden=!show;}
 function setAuth(show){$('trk-auth').hidden=!show;}
 function setApp(show){$('trk-app').hidden=!show;}
 function isVerified(session){return Boolean(session?.user?.email_confirmed_at);}
+function showEmailConfirmation(email){
+ state.pendingEmail=String(email||'').trim().toLowerCase();
+ $('trk-confirm-email').textContent=state.pendingEmail;
+ $('trk-auth-form').hidden=true;
+ $('trk-recovery-form').hidden=true;
+ $('trk-new-password-form').hidden=true;
+ $('trk-check-email').hidden=false;
+ document.querySelector('.trk-auth-tabs').hidden=true;
+ setLoading(false);setApp(false);setAuth(true);
+ message('trk-auth-message','');
+ $('trk-check-email').focus();
+}
 function setAuthMode(mode){
  state.authTab=mode;
  for(const btn of document.querySelectorAll('[data-auth-tab]')){
@@ -37,9 +50,12 @@ function setAuthMode(mode){
  $('trk-recovery-form').hidden=true;
  $('trk-new-password-form').hidden=true;
  $('trk-auth-form').hidden=false;
+ $('trk-check-email').hidden=true;
+ document.querySelector('.trk-auth-tabs').hidden=false;
  message('trk-auth-message','');
 }
 function authPanel(variant){
+ $('trk-check-email').hidden=true;
  $('trk-auth-form').hidden=variant!=='account';
  $('trk-recovery-form').hidden=variant!=='forgot';
  $('trk-new-password-form').hidden=variant!=='reset';
@@ -86,10 +102,7 @@ async function pageBoot(){
   await showTracker();
  } else {
   setAuth(true);setApp(false);
-  if(state.session&&!isVerified(state.session)){
-   message('trk-auth-message','Verify your email address before using the tracker.','err');
-   $('trk-resend').hidden=false;
-  }
+  if(state.session&&!isVerified(state.session)) showEmailConfirmation(state.session.user?.email);
  }
 }
 async function showTracker(){
@@ -97,7 +110,7 @@ async function showTracker(){
  const {data:identity,error:identityErr}=await state.sb.auth.getUser();
  if(identityErr||!identity?.user?.email_confirmed_at){
   setLoading(false);setAuth(true);setApp(false);
-  message('trk-auth-message','Please verify your email address before signing in.','err');return;
+  showEmailConfirmation(identity?.user?.email||state.session?.user?.email);return;
  }
  $('trk-user').textContent=identity.user.email||'Your account';
  state.session={...state.session,user:identity.user};
@@ -302,34 +315,56 @@ function wire(){
   const email=fval(f,'email').toLowerCase(),password=f.elements.namedItem('password').value;
   try{
    if(state.authTab==='signup'){
-    if(password.length<10||!/[\d]/.test(password)||!/[A-Za-z]/.test(password))throw Error('Use at least 10 characters with a letter and number.');
+    if(password.length<10||!/\d/.test(password)||!/[A-Za-z]/.test(password))throw Error('Use at least 10 characters with a letter and number.');
     if(!f.elements.namedItem('age').checked)throw Error('You must be at least 21.');
     const {data,error}=await state.sb.auth.signUp({email,password,
-      options:{emailRedirectTo:location.origin+'/tracker',data:{display_name:fval(f,'display_name')}}});
+      options:{emailRedirectTo:TRACKER_URL,data:{display_name:fval(f,'display_name')}}});
     if(error)throw error;
-    // Confirmation must be enabled in Supabase. Never silently accept new
-    // unverified accounts as authenticated tracker users.
-    if(data.session) await state.sb.auth.signOut();
-    message('trk-auth-message','Check your email for a verification link, then come back to sign in.','ok');
-    $('trk-resend').hidden=false;
+    if(data.session){
+      await state.sb.auth.signOut();
+      throw Error('Email verification is not enabled in Supabase. Please contact Snap Theory support.');
+    }
+    f.reset(); // A completed form should never leave passwords or submitted values visible.
+    showEmailConfirmation(email);
    }else{
     const {data,error}=await state.sb.auth.signInWithPassword({email,password});
-    if(error)throw error;
-    if(!data.user?.email_confirmed_at)throw Error('Please verify your email before accessing the tracker.');
+    if(error){
+      if(/email not confirmed/i.test(error.message||'')){
+        f.elements.namedItem('password').value='';
+        showEmailConfirmation(email);return;
+      }
+      throw error;
+    }
+    if(!data.user?.email_confirmed_at){
+      f.elements.namedItem('password').value='';
+      showEmailConfirmation(email);return;
+    }
     state.session=data.session;await showTracker();
    }
   }catch(err){message('trk-auth-message',friendlyError(err),'err');}
   finally{btn.disabled=false;}
  });
+ $('trk-change-email').addEventListener('click',()=>{
+  state.pendingEmail='';
+  $('trk-auth-form').reset();
+  authPanel('account');setAuthMode('signup');
+  $('trk-auth-form').elements.namedItem('email').focus();
+ });
  $('trk-resend').addEventListener('click',async()=>{
-  const email=fval($('trk-auth-form'),'email');if(!email)return message('trk-auth-message','Enter your email first.','err');
-  const {error}=await state.sb.auth.resend({type:'signup',email,options:{emailRedirectTo:location.origin+'/tracker'}});
-  message('trk-auth-message',error?friendlyError(error):'If confirmation is pending, an email has been sent.',error?'err':'ok');
+  const email=state.pendingEmail;
+  if(!email)return message('trk-auth-message','Enter your email first.','err');
+  const btn=$('trk-resend');btn.disabled=true;btn.textContent='Sending…';
+  try{
+   const {error}=await state.sb.auth.resend({type:'signup',email,options:{emailRedirectTo:TRACKER_URL}});
+   if(error)throw error;
+   message('trk-auth-message','If verification is still pending, we sent a fresh email. Check your inbox.','ok');
+  }catch(error){message('trk-auth-message',friendlyError(error),'err');}
+  finally{btn.disabled=false;btn.textContent='Resend verification email';}
  });
  $('trk-recovery-form').addEventListener('submit',async e=>{
   e.preventDefault();const email=fval(e.currentTarget,'email'),btn=e.currentTarget.querySelector('button[type=submit]');btn.disabled=true;
   try{
-   const {error}=await state.sb.auth.resetPasswordForEmail(email,{redirectTo:location.origin+'/tracker#reset'});
+   const {error}=await state.sb.auth.resetPasswordForEmail(email,{redirectTo:TRACKER_URL+'#reset'});
    if(error)throw error;
    message('trk-auth-message','If that email has an account, a password reset link is on its way.','ok');
   }catch(err){message('trk-auth-message',friendlyError(err),'err');}

@@ -14,3 +14,16 @@
 5. **Live test:** create two verified test accounts, enter different bets/books, confirm cross-account isolation, and test password reset end-to-end. Do not claim registration or email delivery works before these tests.
 
 **Bet accounting:** No hidden balance adjustments. Standard odds payouts are calculated to cents; cashouts and partial settlements require actual returns. Real deposits, withdrawals, and bonus credits must be recorded in the Balances view because they cannot be inferred from betting outcomes. No personal Google Sheets were modified.
+
+## Fix verification localhost redirect and brand emails
+
+Supabase email links that go to localhost indicate the project's default **Site URL** is not the production site, the requested redirect is not allowlisted, or the email template uses `{{ .SiteURL }}` instead of `{{ .ConfirmationURL }}`. The website now always requests `https://snaptheory.app/tracker` for new verification emails, and `https://snaptheory.app/tracker#reset` for password recovery. It also clears the signup form and shows a dedicated **Check your inbox** screen with the email address, resend, and change email buttons.
+
+**Dashboard settings (not editable through the available Supabase database tools):**
+1. In the Supabase project `wcnstjtsldnomyuwgvof`, go to **Authentication → URL Configuration**. Set **Site URL** to `https://snaptheory.app` (replace `http://localhost:3000`), add `https://snaptheory.app/tracker` and `https://snaptheory.app/tracker#reset` to **Redirect URLs**, and save.
+2. Under **Authentication → Email Templates → Confirm sign up**, set the subject to **Verify your email | Snap Theory**. Replace the HTML body with the source of `supabase/email-templates/confirm-signup.html` from this repository, then save. Retain the signed `{{ .ConfirmationURL }}` variable: it is NOT the plain website URL.
+3. Optionally under **Email Templates → Reset password**, set the subject to **Reset your Snap Theory password** and paste `supabase/email-templates/reset-password.html` to match the brand.
+4. Under **Authentication → SMTP Settings**, use a verified-domain email provider and **Sender name: Snap Theory**. Sender email can be `no-reply@snaptheory.app` only after verifying this sender/domain with the provider. The HTML design alone does not change the sender identity.
+5. Request a **new** verification email. Previously delivered messages may contain the old localhost callback. Test a fresh signup and reset link in a private browser. Disable provider click tracking if it rewrites signed auth URLs.
+
+The templates in GitHub are ready to paste; **they are not automatically active in the Supabase hosted email service** until steps 1–4 are saved in the dashboard. Never insert a Supabase service-role key into client code.
