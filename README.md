@@ -8,7 +8,7 @@ The question it answers: **what is an NFL bet really worth?** Everything runs in
 - **Bet Checker** (`index.html`, home): enter any spread, total, moneyline or teaser. It shows how often that exact bet has won and pushed at that number (from every game since 2015 that closed there), the fair price, the expected value at your odds with a margin of error, and a ladder of what each half point is worth when buying or selling points. Teasers show each leg's win rate against the break-even rate. Data: `data/lines.json`, built by `scripts/build-lines.mjs`; math in `js/lines.js`.
 - **This Week** (`week.html`): every game's line checked: the fair moneyline the spread implies, what a half point is worth on each side when the line sits on or next to 3 or 7, the teaser legs this week that have historically cleared break-even, and the total.
 - **Player Props** (`props.html`): hit rate for any line, average and median, fair odds, a game-log chart, next-game matchup rank, and **how his numbers change when a regular teammate sits out** (free). Premium adds situation splits.
-- **Backtester** (`backtester.html`): test a betting rule against real closing lines since 1999, with a luck check, season and team breakdowns, the bet log and upcoming games that fit. Old `/#s=` links redirect here.
+- **Backtester** (`backtester.html`): test a betting rule against real closing lines across historical seasons, with a luck check, season and team breakdowns, the bet log and upcoming games that fit. Old `/#s=` links redirect here.
 - **NFL key numbers** (`nfl-key-numbers.html`, generated daily): margin frequencies, push chart for every spread, half-point values.
 - **Email alerts:** switch on alerts for a saved strategy and get an email when an upcoming game fits it.
 
@@ -17,7 +17,7 @@ The strategy finder and the props trend finder were removed in November 2026: bo
 Plans:
 - **Free, no sign-up:** backtester on the last 5 completed seasons plus the current one with the core filters (including team and opponent); This Week; player props for the current and previous season; the bet checker and key numbers. Monetized with ads.
 - **Free account:** save up to 3 strategies, with email alerts.
-- **Premium:** every season since 1999 (7,400+ games, 155,000 player games), situational filters, player-prop situation filters and splits (home/away, favored/underdog, vs an opponent, game total, divisional, indoors/outdoors, wind), bankroll simulation, by-team breakdowns, CSV export, unlimited saved strategies and alerts, no ads.
+- **Premium:** extended historical seasons (7,400+ games, 155,000 player games), situational filters, player-prop situation filters and splits (home/away, favored/underdog, vs an opponent, game total, divisional, indoors/outdoors, wind), bankroll simulation, by-team breakdowns, CSV export, unlimited saved strategies and alerts, no ads.
 
 Player props use real player stats, but **not** sportsbook prop lines (there's no free source for historical prop odds). Users type the book's line and price; the site shows the hit rate, the fair odds it implies and the value at their price. Adding a paid odds feed later would allow true prop ROI backtests.
 
@@ -82,8 +82,8 @@ Open the **Snap Theory waitlist** Google Sheet (set up in [LAUNCH.md](LAUNCH.md)
 ---
 
 ## About the data (read before charging money)
-- Player stats: nflverse weekly player stats (`stats_player_week_<season>.csv` from [nflverse-data](https://github.com/nflverse/nflverse-data) releases), 1999 onward. Players only appear in games where they recorded a stat, so a player who played but was never targeted is missing from that game; this slightly flatters overs on catch and yardage props for low-usage players.
-- Source: the [nflverse](https://github.com/nflverse/nfldata) `games.csv` dataset. It has closing spreads and totals from 1999, plus moneylines and actual juice from 2006. Before 2006, spread and total bets assume −110, and moneyline strategies skip those seasons.
+- Player stats: nflverse weekly player stats (`stats_player_week_<season>.csv` from [nflverse-data](https://github.com/nflverse/nflverse-data) releases), across historical seasons. Players only appear in games where they recorded a stat, so a player who played but was never targeted is missing from that game; this slightly flatters overs on catch and yardage props for low-usage players.
+- Source: the [nflverse](https://github.com/nflverse/nfldata) `games.csv` dataset. It has closing spreads and totals across historical seasons, plus moneylines and actual juice from 2006. Before 2006, spread and total bets assume −110, and moneyline strategies skip those seasons.
 - **The repository has no license file.** It's widely used and free, but before you charge for premium access to it, contact the nflverse maintainers to confirm commercial use is fine, or plan to license data. The site already credits nflverse in the footer of the results.
 - Adding NBA, MLB or NHL later probably means a paid historical-odds feed, which would make a good premium upsell.
 
@@ -136,7 +136,7 @@ public/                 the website (everything here is served)
   js/chart.js           profit chart with hover readout
   data/nfl-free.json    public games (recent seasons, core fields)
   data/players-free.json  public player stats (current + previous season)
-  premium-data/         full 1999+ games and older player stats (blocked from direct access)
+  premium-data/         full historical games and older player stats (blocked from direct access)
 wrangler.jsonc          Cloudflare Workers config (static assets from public/, script for /api and /premium-data)
 src/worker.js           Worker entry: routes /api/config, /api/data, /api/waitlist, robots.txt and sitemap.xml; blocks /premium-data
 src/seo.js              robots.txt + sitemap.xml for whatever address the site is on
