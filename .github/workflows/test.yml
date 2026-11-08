@@ -21,5 +21,7 @@ jobs:
         run: npm run track
       - name: Rebuild odds summaries and visually featured market data
         run: node scripts/build-edges.mjs
+      - name: Rebuild generated team and SEO pages before regression tests
+        run: node scripts/build-seo-pages.mjs
       - run: npm test
       - run: node scripts/validate-data.mjs
