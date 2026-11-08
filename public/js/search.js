@@ -90,6 +90,14 @@ function build() {
   list.addEventListener('mousemove', (e) => { const b = e.target.closest('[data-i]'); if (b) setActive(+b.dataset.i, false); });
   list.addEventListener('click', (e) => { const b = e.target.closest('[data-i]'); if (b) go(results[+b.dataset.i].url); });
   el.addEventListener('click', (e) => { if (e.target === el) close(); });
+  el.addEventListener('keydown', (e) => {
+    if (e.key !== 'Tab') return;
+    // Do not allow focus to disappear behind the blocking search overlay.
+    const focusable = [input, ...list.querySelectorAll('button'), el.querySelector('.search-close')];
+    const first = focusable[0], last = focusable.at(-1);
+    if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+  });
   el.querySelector('.search-close').addEventListener('click', close);
   return { el, input, list };
 }
@@ -103,6 +111,7 @@ function render(q) {
   const found = search(q);
   results = GROUPS.flatMap(([g]) => found.filter((r) => r.group === g));
   if (!results.length) {
+    ui.input.removeAttribute('aria-activedescendant');
     ui.list.innerHTML = `<p class="search-empty">No matches for “${esc(q)}”. Try a player's last name, a team, or words like “underdogs” or “unders”.</p>`;
     return;
   }
