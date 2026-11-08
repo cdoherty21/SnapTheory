@@ -27,11 +27,15 @@ export function expectedPayoutCents(stake, odds, status='win') {
 }
 export function payoutCents(bet) {
   if(bet.status==='pending')return null;
+  // Persisted canonical amounts are generated in PostgreSQL. Trust them
+  // instead of recalculating previously settled account records in JavaScript.
+  if(bet.payout_cents!==null&&bet.payout_cents!==undefined)return Number(bet.payout_cents);
   if(bet.actual_return_cents!==null&&bet.actual_return_cents!==undefined)return Number(bet.actual_return_cents);
   return expectedPayoutCents(Number(bet.stake_cents),Number(bet.american_odds),bet.status);
 }
 export function profitCents(bet) {
   if(bet.status==='pending') return 0;
+  if(bet.net_cents!==null&&bet.net_cents!==undefined)return Number(bet.net_cents);
   const gross=payoutCents(bet);return gross===null?null:gross-Number(bet.stake_cents);
 }
 export function rowIsValid(bet){

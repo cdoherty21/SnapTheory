@@ -169,7 +169,8 @@
     <form id="trk-book-form" class="trk-form">
       <div class="trk-modal-head"><h2 id="trk-book-title">Add sportsbook</h2><button type="button" data-close-dialog aria-label="Close">✕</button></div>
       <input type="hidden" name="id"/>
-      <label class="trk-field">Sportsbook name <input name="name" required maxlength="50" placeholder="DraftKings, FanDuel…"/></label>
+      <label class="trk-field">Sportsbook name <input name="name" list="trk-popular-books" required maxlength="50" placeholder="DraftKings, FanDuel…"/></label>
+      <datalist id="trk-popular-books"><option value="DraftKings"/><option value="FanDuel"/><option value="BetMGM"/><option value="Caesars"/><option value="BetRivers"/><option value="Kutt"/><option value="ESPN BET"/></datalist>
       <label class="trk-field">Starting cash balance ($) <input name="opening" inputmode="decimal" required value="0.00"/></label>
       <p class="trk-hint">Enter the balance before the first bet you record. For future deposits, use Cash activity under Balances. Do not enter your sportsbook login credentials.</p>
       <p class="trk-form-message" id="trk-book-message" role="status"></p>

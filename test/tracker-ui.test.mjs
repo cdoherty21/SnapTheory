@@ -36,3 +36,15 @@ test('account data separated and no import from private user Google sheets',()=>
  assert.match(sql,/status = 'pending' and actual_return_cents is null/);
  assert.doesNotMatch(sql,/Sports Betting Portfolio|spreadsheet_id/);
 });
+
+test('every static tracker DOM ID referenced by the controller exists in the page',()=>{
+ const html=read('public/tracker.html'),js=read('public/js/tracker.js');
+ const missing=[...js.matchAll(/\$\('([A-Za-z0-9-]+)'\)/g)]
+  .map(m=>m[1]).filter(id=>!html.includes('id="'+id+'"'));
+ assert.deepEqual([...new Set(missing)],[]);
+});
+test('tracker backend generated payout and net columns are canonical, not replaced by locally recomputed values',()=>{
+ const js=read('public/js/tracker-math.js');
+ assert.match(js,/bet\.payout_cents/);
+ assert.match(js,/bet\.net_cents/);
+});

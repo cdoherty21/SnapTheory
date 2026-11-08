@@ -60,3 +60,9 @@ test('private ledger protected by user-owned composite foreign keys and verified
  for(const key of ['tracker_bets','tracker_books','tracker_cashflows','tracker_settings','tracker_email_verified','email_confirmed_at','enable row level security','auth.uid()','foreign key (book_id,user_id)','tracker_payout_cents','override_reason']) assert.ok(sql.includes(key),key);
  assert.ok(!sql.includes('service_role'));
 });
+
+test('DB generated payout and net amounts remain authoritative for settled account bets',()=>{
+ const record={stake_cents:2000,american_odds:200,status:'win',payout_cents:6200,net_cents:4200};
+ assert.equal(payoutCents(record),6200);
+ assert.equal(profitCents(record),4200);
+});
