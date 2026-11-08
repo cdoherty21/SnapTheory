@@ -11,12 +11,20 @@ export async function initSession() {
   }
   s.sb = await getSupabase().catch(() => null);
   if (!s.sb) return s;
-  const { data } = await s.sb.auth.getSession();
-  s.session = data.session;
-  if (s.session) {
-    const { data: p } = await s.sb.from('profiles').select('*').eq('id', s.session.user.id).maybeSingle();
-    s.profile = p;
-    s.premium = p?.plan === 'premium';
+  // Authentication/network errors must not prevent public research tools from loading.
+  try {
+    const { data, error } = await s.sb.auth.getSession();
+    if (error) return s;
+    s.session = data?.session ?? null;
+    if (s.session) {
+      const { data: p, error: profileError } = await s.sb.from('profiles').select('*').eq('id', s.session.user.id).maybeSingle();
+      if (!profileError) {
+        s.profile = p;
+        s.premium = p?.plan === 'premium';
+      }
+    }
+  } catch {
+    s.session = null;
   }
   return s;
 }
@@ -31,7 +39,7 @@ export function renderAccountMenu(s, slot = $('#account-slot')) {
     slot.innerHTML = s.sb ? `<a class="btn btn-ghost btn-sm" href="/tracker">Sign in</a>` : '';
     return;
   }
-  const email = s.session.user.email;
+  const email = s.session.user?.email || 'Your account';
   slot.innerHTML = `
     <details class="menu">
       <summary aria-label="Account"><span class="avatar">${esc(email[0].toUpperCase())}</span></summary>
@@ -51,7 +59,7 @@ export function renderAccountMenu(s, slot = $('#account-slot')) {
 /** Premium-only dataset via the gated API. Returns null (and the caller falls back) if refused. */
 async function premiumSet(s, set) {
   if (!s.premium || !s.session) return null;
-  const r = await fetch(`api/data?set=${set}`, { headers: { Authorization: `Bearer ${s.session.access_token}` } }).catch(() => null);
+  const r = await fetch(`/api/data?set=${encodeURIComponent(set)}`, { headers: { Authorization: `Bearer ${s.session.access_token}` } }).catch(() => null);
   return r?.ok ? r.json() : null;
 }
 
@@ -60,7 +68,9 @@ export async function loadGames(s) {
   let ds = await premiumSet(s, 'games');
   if (!ds) {
     if (s.premium) s.premium = false; // token expired or plan changed: fall back to free
-    ds = await (await fetch('data/nfl-free.json')).json();
+    const response = await fetch('/data/nfl-free.json');
+    if (!response.ok) throw new Error('Historical NFL games are unavailable.');
+    ds = await response.json();
   }
   return { meta: { from: ds.from, to: ds.to, updated: ds.updated, tier: ds.tier }, games: unpack(ds) };
 }
@@ -70,7 +80,7 @@ export async function loadGames(s) {
  * Returns { players: Map(id -> {id, name, pos, team, img}), rows: [{p, s, w, t, g, tm, op, ...stats}], from, to, updated }.
  */
 export async function loadPlayers(s) {
-  const [recent, history] = await Promise.all([fetch('data/players-free.json').then((r) => r.json()), premiumSet(s, 'players')]);
+  const [recent, history] = await Promise.all([fetch('/data/players-free.json').then((r) => { if (!r.ok) throw new Error('Player statistics are unavailable.'); return r.json(); }), premiumSet(s, 'players')]);
   const players = new Map();
   const rows = [];
   for (const ds of [history, recent]) {
@@ -93,7 +103,10 @@ export async function loadPlayers(s) {
 // ---------- Small shared formatters ----------
 /** Today's date (YYYY-MM-DD) in the visitor's time zone. Games dated before this are over,
  *  even when the data source hasn't posted the final score yet. */
-export const localToday = () => new Date().toLocaleDateString('en-CA');
+export const localToday = () => {
+  const d = new Date();
+  return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+};
 export const fmtOdds = (o) => (o == null ? '—' : o > 0 ? `+${o}` : `${o}`);
 export const fmtDate = (d) => new Date(d + 'T12:00:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: '2-digit' });
 export const fmtDay = (d) => new Date(d + 'T12:00:00').toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
