@@ -114,3 +114,38 @@ test('helpers', () => {
   close(winMultiple(250), 2.5);
   assert.deepEqual(unpack({ fields: ['a', 'b'], rows: [[1, 2]] }), [{ a: 1, b: 2 }]);
 });
+
+test('optional matchup matches exact historical away and home teams for totals',()=>{
+  const games=[
+    game({id:'a',a:'BUF',h:'MIA',hs:20,as:17,tl:35}), // BUF @ MIA: over
+    game({id:'b',a:'MIA',h:'BUF',hs:20,as:17,tl:35}), // reverse venue: exclude
+    game({id:'c',a:'BUF',h:'NYJ',hs:21,as:17,tl:35}), // same away, other home: exclude
+    game({id:'d',a:'NYJ',h:'MIA',hs:21,as:17,tl:35}), // same home, other away: exclude
+  ];
+  const all=runBacktest(games,{market:'total',side:'over'},{premium:true});
+  assert.equal(all.summary.bets,4,'no matchup selections should not filter');
+  const exact=runBacktest(games,{market:'total',side:'over',matchupAway:'BUF',matchupHome:'MIA'},{premium:true});
+  assert.deepEqual(exact.bets.map(b=>b.g.id),['a'],'venue-specific BUF @ MIA only');
+  assert.deepEqual(runBacktest(games,{market:'total',side:'over',matchupAway:'BUF'},{premium:true}).bets.map(b=>b.g.id),['a','c']);
+  assert.deepEqual(runBacktest(games,{market:'total',side:'over',matchupHome:'MIA'},{premium:true}).bets.map(b=>b.g.id),['a','d']);
+  assert.equal(runBacktest(games,{market:'total',side:'over',matchupAway:'BUF',matchupHome:'BUF'},{premium:true}).summary.bets,0);
+});
+
+test('matchup filter applies to spread and moneyline without changing bet-selection semantics',()=>{
+  const games=[
+    game({id:'a',a:'BUF',h:'MIA',hs:20,as:17,sl:3,aml:110,hml:-130}),
+    game({id:'b',a:'MIA',h:'BUF',hs:22,as:14,sl:3,aml:120,hml:-140}),
+    game({id:'c',a:'BUF',h:'MIA',hs:18,as:21,sl:3,aml:110,hml:-130}),
+  ];
+  const filters={matchupAway:'BUF',matchupHome:'MIA'};
+  const spread=runBacktest(games,{market:'spread',side:'away',...filters},{premium:true});
+  assert.deepEqual(spread.bets.map(b=>b.g.id),['a','c']);
+  assert.ok(spread.bets.every(b=>b.team==='BUF'));
+  const moneyline=runBacktest(games,{market:'moneyline',side:'home',...filters},{premium:true});
+  assert.deepEqual(moneyline.bets.map(b=>b.g.id),['a','c']);
+  assert.ok(moneyline.bets.every(b=>b.team==='MIA'));
+  const follow=runBacktest(games,{market:'spread',side:'team',teams:['BUF'],...filters},{premium:true});
+  assert.deepEqual(follow.bets.map(b=>b.g.id),['a','c']);
+  assert.deepEqual(normalizeConfig(decodeConfig(encodeConfig(normalizeConfig({market:'total',side:'under',...filters},true))),true).matchupAway,'BUF');
+  assert.deepEqual(normalizeConfig(decodeConfig(encodeConfig(normalizeConfig({market:'total',side:'under',...filters},true))),true).matchupHome,'MIA');
+});

@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>NFL Backtester — See How Your Bet Would Have Performed | Snap Theory</title>
-  <meta name="description" content="Choose an NFL bet, team, venue and conditions. Test combinations against actual historical closing spreads, totals and moneylines. See win rate, sample size, and returns after vig." />
+  <meta name="description" content="Backtest any NFL bet by team, specific away-vs-home matchup, venue and conditions using historical closing spreads, totals and moneylines." />
   <meta name="theme-color" content="#0b0d10" />
   <link rel="canonical" href="https://snaptheory.app/backtester" />
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
@@ -40,6 +40,14 @@
           <select id="bt-side"><option value="team">Selected team</option><option value="favorite">Favorites</option><option value="underdog">Underdogs</option><option value="home">Home teams</option><option value="away">Away teams</option></select>
         </div>
         <div class="bt-field" id="bt-team-field"><label for="bt-team">Team</label><select id="bt-team"><option value="">Choose a team</option></select></div>
+        <fieldset class="bt-matchup" id="bt-matchup-field">
+          <legend>Matchup <span class="bt-matchup-optional">(optional)</span></legend>
+          <div class="bt-matchup-grid">
+            <div class="bt-field"><label for="bt-matchup-away">Away team</label><select id="bt-matchup-away"><option value="">Any away team</option></select></div>
+            <div class="bt-field"><label for="bt-matchup-home">Home team</label><select id="bt-matchup-home"><option value="">Any home team</option></select></div>
+          </div>
+          <p class="bt-matchup-help">Leave either side as Any for no restriction on that position. Choose both for exact historical matchups.</p>
+        </fieldset>
         <div class="bt-field" id="bt-venue-field"><label for="bt-venue">Playing</label>
           <select id="bt-venue"><option value="any">Home or away</option><option value="home">Home only</option><option value="away">Away only</option></select>
         </div>

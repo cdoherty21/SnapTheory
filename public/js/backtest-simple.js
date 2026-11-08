@@ -15,9 +15,13 @@ const query = new URLSearchParams(location.search);
 
 function fillTeams() {
   const teams = [...new Set(games.flatMap((g) => [g.a, g.h]))].sort();
-  for (const id of ['bt-team', 'bt-opp']) {
+  for (const id of ['bt-team', 'bt-opp', 'bt-matchup-away', 'bt-matchup-home']) {
     const select = el(id);
-    select.innerHTML = `<option value="">${id === 'bt-team' ? 'All teams' : 'Any opponent'}</option>` +
+    const emptyLabel = {
+      'bt-team': 'All teams', 'bt-opp': 'Any opponent',
+      'bt-matchup-away': 'Any away team', 'bt-matchup-home': 'Any home team',
+    }[id];
+    select.innerHTML = `<option value="">${emptyLabel}</option>` +
       teams.map((t) => `<option value="${esc(t)}">${esc(TEAMS[t] || t)}</option>`).join('');
   }
   for (const id of ['bt-from', 'bt-to']) {
@@ -39,8 +43,11 @@ function renderSideOptions(preserve) {
 }
 function refreshFields() {
   const total = el('bt-market').value==='total', teamSide=el('bt-side').value==='team';
-  el('bt-team-field').hidden=false; // Optional team filter also works with favorite/underdog and totals.
-  el('bt-team-field').querySelector('label').firstChild.textContent=total ? 'Team involved (optional)' : teamSide ? 'Team to back' : 'Team filter (optional)';
+  // Totals use the dedicated Away/Home Matchup field instead of "Team involved".
+  // The original team-to-back option remains for spreads and moneylines.
+  el('bt-team-field').hidden=total;
+  el('bt-team').disabled=total;
+  el('bt-team-field').querySelector('label').firstChild.textContent=teamSide ? 'Team to back' : 'Team filter (optional)';
   el('bt-venue-field').hidden=total;
   el('bt-opp').disabled=total;
   el('bt-prev').disabled=total;
@@ -48,7 +55,7 @@ function refreshFields() {
 }
 
 function preset(type) {
-  for (const id of ['bt-team','bt-opp','bt-week','bt-line-min','bt-line-max']) el(id).value='';
+  for (const id of ['bt-team','bt-opp','bt-matchup-away','bt-matchup-home','bt-week','bt-line-min','bt-line-max']) el(id).value='';
   for (const id of ['bt-condition','bt-time','bt-div','bt-rest','bt-prev','bt-venue']) el(id).value='any';
   el('bt-market').value='spread';renderSideOptions('team');
   if(type==='bills') el('bt-team').value='BUF';
@@ -60,8 +67,10 @@ function preset(type) {
 function toConfig() {
   const c=base(), market=el('bt-market').value, side=el('bt-side').value;
   c.market=market;c.side=side;
-  c.teams=el('bt-team').value ? [el('bt-team').value] : [];
+  c.teams=market!=='total' && el('bt-team').value ? [el('bt-team').value] : [];
   c.opps=market!=='total'&&el('bt-opp').value ? [el('bt-opp').value] : [];
+  c.matchupAway=el('bt-matchup-away').value || null;
+  c.matchupHome=el('bt-matchup-home').value || null;
   c.venue=market==='total' ? 'any' : el('bt-venue').value;
   c.line=[el('bt-line-min').value === '' ? null : Number(el('bt-line-min').value),el('bt-line-max').value === '' ? null : Number(el('bt-line-max').value)];
   c.weeks=el('bt-week').value ? [Number(el('bt-week').value),Number(el('bt-week').value)] : [null,null];
@@ -88,7 +97,9 @@ function describe(c) {
     c.side==='team' ? `${c.teams[0] || 'Selected team'} ${c.market==='spread'?'ATS':'to win'}` :
     `${c.side[0].toUpperCase()+c.side.slice(1)} ${c.market==='spread'?'ATS':'moneyline'}`;
   let tags=[bet, c.venue!=='any' ? c.venue : null, c.primetime==='yes' ? 'primetime' : c.primetime==='no' ? 'daytime' : null,
-    c.teams.length && c.side!=='team' ? c.teams.join(',') : null, c.div==='yes' ? 'division' : null,
+    c.teams.length && c.side!=='team' ? c.teams.join(',') : null,
+    c.matchupAway || c.matchupHome ? `matchup ${c.matchupAway || 'any away'} @ ${c.matchupHome || 'any home'}` : null,
+    c.div==='yes' ? 'division' : null,
     c.bye==='team' ? 'off a bye' : null, c.prevSU==='W' ? 'after wins' : c.prevSU==='L' ? 'after losses' : null,
     c.line.some((x)=>x!=null) ? `line ${c.line[0]??'any'}–${c.line[1]??'any'}` : null];
   return tags.filter(Boolean).join(' · ');
@@ -110,7 +121,11 @@ function render(res) {
   el('bt-need-bar').style.width=`${Math.max(0,Math.min(100,(s.breakEven||0)*100)).toFixed(1)}%`;
   const verdict=el('bt-conclusion');
   const n=s.w+s.l;
-  if(!n){verdict.textContent='No matching completed games. Try removing a filter.';verdict.dataset.tone='neutral';}
+  if(!n){verdict.textContent=c.matchupAway && c.matchupAway===c.matchupHome
+    ? 'Choose different teams for away and home. A team cannot play itself.'
+    : (c.matchupAway || c.matchupHome)
+      ? 'No completed games match this exact away/home selection and your other filters. Try changing a team or broadening your filters.'
+      : 'No matching completed games. Try removing a filter.';verdict.dataset.tone='neutral';}
   else if(n<50){verdict.textContent=`Only ${n} decisions. Too few to trust the pattern.`;verdict.dataset.tone='neutral';}
   else if(s.units<=0){verdict.textContent='This rule lost money after sportsbook vig in the historical sample.';verdict.dataset.tone='negative';}
   else {verdict.textContent=`Profitable in this sample, but not proven for future bets. ${n} decisions.`;verdict.dataset.tone='neutral';}
@@ -130,6 +145,7 @@ function loadCfg(c) {
   renderSideOptions(c.side);
   const set=(id,v)=>{if(v!=null)el(id).value=String(v);};
   set('bt-side',c.side);set('bt-team',c.teams?.[0]||'');set('bt-opp',c.opps?.[0]||'');
+  set('bt-matchup-away',c.matchupAway||'');set('bt-matchup-home',c.matchupHome||'');
   set('bt-venue',c.venue||'any');set('bt-time',c.primetime||'any');set('bt-div',c.div||'any');
   set('bt-prev',c.prevSU||'any');set('bt-rest',c.bye==='team'?'team':c.bye==='opp'?'opp':c.shortWeek==='team'?'short':'any');
   set('bt-from',c.seasons?.[0]??meta.from);set('bt-to',c.seasons?.[1]??meta.to);
@@ -159,7 +175,7 @@ el('bt-market').addEventListener('change',()=>{renderSideOptions(null);if(el('bt
 el('bt-side').addEventListener('change',()=>{refreshFields();run();});
 el('bt-reset').addEventListener('click',()=>preset('bills'));
 el('bt-run').addEventListener('click',()=>{run();el('bt-results').scrollIntoView({behavior:'smooth',block:'start'});});
-for(const id of ['bt-team','bt-opp','bt-venue','bt-condition','bt-time','bt-div','bt-rest','bt-prev','bt-week','bt-from','bt-to','bt-line-min','bt-line-max'])el(id).addEventListener('change',()=>{refreshFields();run();});
+for(const id of ['bt-team','bt-opp','bt-matchup-away','bt-matchup-home','bt-venue','bt-condition','bt-time','bt-div','bt-rest','bt-prev','bt-week','bt-from','bt-to','bt-line-min','bt-line-max'])el(id).addEventListener('change',()=>{refreshFields();run();});
 el('bt-presets').addEventListener('click',(event)=>{const p=event.target.closest('[data-preset]');if(!p)return;preset(p.dataset.preset);});
 el('bt-share').addEventListener('click',()=>{
   if(!latestConfig)return;
