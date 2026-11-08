@@ -5,7 +5,7 @@ import { getConfig, initAds, $, esc } from './core.js';
 import { initSession, renderAccountMenu } from './session.js';
 import { TEAMS } from './teams.js';
 
-const S = { data: null, market: 'moneyline', search: '' };
+const S = { data: null, market: 'moneyline', search: '', selectedSide: new Map() };
 const valid = (x) => typeof x === 'number' && Number.isFinite(x);
 const text = (x) => esc(String(x ?? ''));
 const fmt = (o) => valid(o) ? o > 0 ? `+${o}` : `${o}` : '—';
@@ -55,6 +55,52 @@ function offerCard(entry) {
   </div>`;
 }
 
+
+function moneylineComparison(g) {
+  if (S.market !== 'moneyline') return '';
+  const books = (g.lines?.bookChoices || []).filter((book) =>
+    book && book.name && (valid(book.moneyline?.away) || valid(book.moneyline?.home))
+  );
+  if (!books.length) return '<p class="st-ml-empty">Individual sportsbook quotes are unavailable in this snapshot.</p>';
+  const side = S.selectedSide.get(g.id) || 'away';
+  const price = (book, teamSide) => {
+    const offered = book.moneyline?.[teamSide];
+    return valid(offered) && offered !== 0 ? offered : -Infinity;
+  };
+  const best = {
+    away: Math.max(...books.map((book) => price(book, 'away'))),
+    home: Math.max(...books.map((book) => price(book, 'home'))),
+  };
+  const ranked = [...books].sort((a, b) =>
+    price(b, side) - price(a, side) || String(a.name).localeCompare(String(b.name))
+  );
+  const oddsCell = (book, teamSide) => {
+    const offered = price(book, teamSide);
+    const selected = side === teamSide;
+    const strongest = offered > -Infinity && offered === best[teamSide];
+    return `<td class="st-ml-quote${selected ? ' selected' : ''}${strongest ? ' best' : ''}">
+      <strong class="mono">${offered === -Infinity ? '—' : fmt(offered)}</strong>
+      ${strongest ? '<span class="st-ml-best">BEST</span>' : ''}
+    </td>`;
+  };
+  return `<section class="st-ml-comparison" aria-label="Compare sportsbook moneyline prices for ${text(g.a)} and ${text(g.h)}">
+    <div class="st-ml-head"><strong>Compare every sportsbook</strong><small>Choose your team to sort by the highest available payout.</small></div>
+    <div class="st-ml-side-picker" role="group" aria-label="Choose moneyline side to compare">
+      ${[['away',g.a],['home',g.h]].map(([teamSide,label]) =>
+        `<button type="button" data-ml-side="${teamSide}" data-game="${text(g.id)}" aria-pressed="${side === teamSide}" class="${side === teamSide ? 'active' : ''}">${text(label)} to win</button>`
+      ).join('')}
+    </div>
+    <div class="st-ml-table-scroll"><table class="st-ml-table">
+      <thead><tr><th scope="col">Sportsbook</th><th scope="col" class="${side === 'away' ? 'selected' : ''}">${text(g.a)} ML</th><th scope="col" class="${side === 'home' ? 'selected' : ''}">${text(g.h)} ML</th></tr></thead>
+      <tbody>${ranked.map((book) => `<tr>
+        <th scope="row"><span>${text(book.name)}</span><small>${old(book.updated) ? 'Older quote · ' : ''}${text(updated(book.updated))}</small></th>
+        ${oddsCell(book, 'away')}${oddsCell(book, 'home')}
+      </tr>`).join('')}</tbody>
+    </table></div>
+    <p class="st-ml-footnote">Best = highest quoted American odds for that team among sampled books. Snapshots can be stale; confirm the price at the sportsbook.</p>
+  </section>`;
+}
+
 function boardCard(g) {
   const offers = availableOffers(g);
   const home = g.lines?.ml?.pHome;
@@ -65,7 +111,7 @@ function boardCard(g) {
         <small>Consensus pricing, not a game prediction.</small>
       </div>`
     : '';
-  return `<article class="st-odds-comparison">
+  return `<article class="st-odds-comparison" data-game="${text(g.id)}">
     <div class="st-odds-comparison-head">
       <div><span class="st-kicker">NFL / ${text(date(g.ko))}</span>
         <h3><span>${text(g.a)}</span> <i>AT</i> <span>${text(g.h)}</span></h3>
@@ -74,6 +120,7 @@ function boardCard(g) {
       <span class="st-comparison-books">${g.lines?.books || 0} sampled books</span>
     </div>
     <div class="st-book-offers">${offers.map(offerCard).join('')}</div>
+    ${moneylineComparison(g)}
     ${ref}
     <div class="st-odds-comparison-foot">
       <a href="/edges#g=${encodeURIComponent(g.id)}">Full game analysis ↗</a>
@@ -89,6 +136,20 @@ function render() {
     ? games.map(boardCard).join('')
     : '<div class="st-empty-state"><h3>No matching upcoming games.</h3><p>Clear your team search, or check the full schedule in Game Hub.</p><a href="/week">Open Game Hub ↗</a></div>';
 }
+
+// Redraw just this game when someone chooses which team's best price to rank.
+$('#odds-cards')?.addEventListener('click', (event) => {
+  const button = event.target.closest('button[data-ml-side]');
+  if (!button || !['away','home'].includes(button.dataset.mlSide)) return;
+  const game = S.data?.games?.find((g) => g.id === button.dataset.game);
+  const card = button.closest('.st-odds-comparison');
+  if (!game || !card) return;
+  S.selectedSide.set(game.id, button.dataset.mlSide);
+  const container = card.parentElement;
+  card.outerHTML = boardCard(game);
+  const updatedCard = [...container.querySelectorAll('.st-odds-comparison')].find((node) => node.dataset.game === game.id);
+  updatedCard?.querySelector(`button[data-ml-side="${button.dataset.mlSide}"]`)?.focus();
+});
 
 $('#odds-view')?.addEventListener('click',(event)=>{
   const b=event.target.closest('button[data-market]');if(!b)return;

@@ -48,13 +48,12 @@ function refreshFields() {
 }
 
 function preset(type) {
-  for (const id of ['bt-team','bt-opp','bt-week','bt-line-min','bt-line-max','bt-wind']) el(id).value='';
+  for (const id of ['bt-team','bt-opp','bt-week','bt-line-min','bt-line-max']) el(id).value='';
   for (const id of ['bt-condition','bt-time','bt-div','bt-rest','bt-prev','bt-venue']) el(id).value='any';
   el('bt-market').value='spread';renderSideOptions('team');
   if(type==='bills') el('bt-team').value='BUF';
   if(type==='primetime'){el('bt-market').value='total';renderSideOptions('under');el('bt-time').value='yes';}
   if(type==='home-dogs'){el('bt-side').value='underdog';el('bt-venue').value='home';}
-  if(type==='wind'){el('bt-market').value='total';renderSideOptions('under');el('bt-wind').value='12';}
   refreshFields();run();
 }
 
@@ -66,7 +65,6 @@ function toConfig() {
   c.venue=market==='total' ? 'any' : el('bt-venue').value;
   c.line=[el('bt-line-min').value === '' ? null : Number(el('bt-line-min').value),el('bt-line-max').value === '' ? null : Number(el('bt-line-max').value)];
   c.weeks=el('bt-week').value ? [Number(el('bt-week').value),Number(el('bt-week').value)] : [null,null];
-  c.wind=[el('bt-wind').value==='' ? null : Number(el('bt-wind').value),null];
   c.seasons=[Number(el('bt-from').value),Number(el('bt-to').value)];
   c.primetime=el('bt-time').value;
   c.div=el('bt-div').value;
@@ -83,7 +81,6 @@ function toConfig() {
   if(condition==='after-win' && market!=='total') c.prevSU='W';
   if(condition==='after-loss' && market!=='total') c.prevSU='L';
   if(condition==='bye' && market!=='total') c.bye='team';
-  if(condition==='wind') c.wind=[12,null];
   return c;
 }
 function describe(c) {
@@ -93,7 +90,6 @@ function describe(c) {
   let tags=[bet, c.venue!=='any' ? c.venue : null, c.primetime==='yes' ? 'primetime' : c.primetime==='no' ? 'daytime' : null,
     c.teams.length && c.side!=='team' ? c.teams.join(',') : null, c.div==='yes' ? 'division' : null,
     c.bye==='team' ? 'off a bye' : null, c.prevSU==='W' ? 'after wins' : c.prevSU==='L' ? 'after losses' : null,
-    c.wind[0]!=null ? `wind ≥${c.wind[0]} mph` : null,
     c.line.some((x)=>x!=null) ? `line ${c.line[0]??'any'}–${c.line[1]??'any'}` : null];
   return tags.filter(Boolean).join(' · ');
 }
@@ -137,7 +133,7 @@ function loadCfg(c) {
   set('bt-venue',c.venue||'any');set('bt-time',c.primetime||'any');set('bt-div',c.div||'any');
   set('bt-prev',c.prevSU||'any');set('bt-rest',c.bye==='team'?'team':c.bye==='opp'?'opp':c.shortWeek==='team'?'short':'any');
   set('bt-from',c.seasons?.[0]??meta.from);set('bt-to',c.seasons?.[1]??meta.to);
-  set('bt-week',c.weeks?.[0]??'');set('bt-wind',c.wind?.[0]??'');
+  set('bt-week',c.weeks?.[0]??'');
   set('bt-line-min',c.line?.[0]??'');set('bt-line-max',c.line?.[1]??'');
   refreshFields();
 }
@@ -163,7 +159,7 @@ el('bt-market').addEventListener('change',()=>{renderSideOptions(null);if(el('bt
 el('bt-side').addEventListener('change',()=>{refreshFields();run();});
 el('bt-reset').addEventListener('click',()=>preset('bills'));
 el('bt-run').addEventListener('click',()=>{run();el('bt-results').scrollIntoView({behavior:'smooth',block:'start'});});
-for(const id of ['bt-team','bt-opp','bt-venue','bt-condition','bt-time','bt-div','bt-rest','bt-prev','bt-week','bt-from','bt-to','bt-wind','bt-line-min','bt-line-max'])el(id).addEventListener('change',()=>{refreshFields();run();});
+for(const id of ['bt-team','bt-opp','bt-venue','bt-condition','bt-time','bt-div','bt-rest','bt-prev','bt-week','bt-from','bt-to','bt-line-min','bt-line-max'])el(id).addEventListener('change',()=>{refreshFields();run();});
 el('bt-presets').addEventListener('click',(event)=>{const p=event.target.closest('[data-preset]');if(!p)return;preset(p.dataset.preset);});
 el('bt-share').addEventListener('click',()=>{
   if(!latestConfig)return;

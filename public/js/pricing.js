@@ -27,11 +27,12 @@ $('#waitlist-form').addEventListener('submit', async (e) => {
   const f = e.currentTarget;
   const msg = $('#wl-msg');
   const btn = f.querySelector('button[type=submit]');
-  const email = f.email.value.trim();
+  const emailField = f.elements.namedItem('email');
+  const email = emailField.value.trim();
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
     msg.className = 'form-msg err';
     msg.textContent = 'Please enter a valid email.';
-    return f.email.focus();
+    return emailField.focus();
   }
   btn.disabled = true;
   msg.className = 'form-msg';
@@ -42,7 +43,7 @@ $('#waitlist-form').addEventListener('submit', async (e) => {
     const r = await fetch('api/waitlist', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', ...(session ? { Authorization: `Bearer ${session.access_token}` } : {}) },
-      body: JSON.stringify({ email, ...answers, heard: f.heard.value, website: f.website.value, source: visitSource() }),
+      body: JSON.stringify({ email, ...answers, heard: f.elements.namedItem('heard').value, website: f.elements.namedItem('website').value, source: visitSource() }),
     });
     const out = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(out.error || 'Something went wrong. Please try again.');
