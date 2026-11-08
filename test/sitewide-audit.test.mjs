@@ -78,7 +78,7 @@ test('future-dated sportsbook quotes cannot be presented as fresh matches', () =
   const feed = { games:[{...game, ko:'2026-11-15T18:00:00Z',
     lines:{best:{totalUnder:{point:42.5,price:-110,book:'Example',
       updated:'2026-11-16T12:00:00Z'}}}}] };
-  const c = {market:'total',side:'under'};
+  const c = {market:'total',side:'under',line:[42.5,42.5]};
   const now = Date.parse('2026-11-14T12:00:00Z');
   const future = upcomingMatches([game], feed, c, {now});
   assert.equal(future.length, 1);
