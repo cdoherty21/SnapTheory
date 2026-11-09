@@ -17,7 +17,14 @@ export async function onRequestGet({ request, env }) {
   // env.ASSETS reads the static file directly (bypassing the 404 guard on /premium-data).
   const file = await env.ASSETS.fetch(new URL(FILES[set], request.url).toString());
   if (!file.ok) return json({ error: 'Data unavailable' }, 500);
+  // Revocation must take effect at the next request; never let a browser or
+  // shared proxy replay an earlier premium response after a plan downgrade.
   return new Response(file.body, {
-    headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'private, max-age=3600' },
+    headers: {
+      'Content-Type': 'application/json; charset=utf-8',
+      'Cache-Control': 'private, no-store, max-age=0',
+      'Vary': 'Authorization',
+      'X-Content-Type-Options': 'nosniff',
+    },
   });
 }
