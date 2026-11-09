@@ -21,6 +21,9 @@ export const DEFAULT_CONFIG = {
   opps: [], // opponent abbreviations (the team bet against; ignored for totals)
   matchupAway: null, // optional team code: must be the historical AWAY team
   matchupHome: null, // optional team code: must be the historical HOME team
+  headRef: '', // named, recorded head referee; unavailable referees are excluded
+  weatherSource: 'airport', // airport ASOS observation | historical stadium report
+  weatherCondition: 'any', // any | rain | snow | dry (airport observations only)
   // ---- premium ----
   weeks: [null, null],
   restAdv: [null, null], // team rest days minus opponent rest days
@@ -111,6 +114,26 @@ function matches(g, b, c) {
     if (isTotal ? !(c.teams.includes(g.h) || c.teams.includes(g.a)) : !c.teams.includes(b.team)) return false;
   }
   if (c.opps.length && !isTotal && !c.opps.includes(b.opp)) return false;
+  if (c.headRef && String(g.ref || '').trim().toLowerCase() !== String(c.headRef).trim().toLowerCase()) return false;
+  // Weather filters must operate on actual recorded evidence, not an inferred zero.
+  // Airport ASOS is retrospective and geographically approximate; stadium records
+  // are a separate source. Neither is an archived pregame forecast.
+  const weatherRequested = rangeSet(c.temp) || rangeSet(c.wind) || c.weatherCondition !== 'any';
+  if (weatherRequested) {
+    if (g.n || !['outdoors','open'].includes(g.roof)) return false;
+    const wx = c.weatherSource === 'stadium' ?
+      { tempF: g.temp, windMph: g.wind } : g.observed;
+    if (!wx) return false;
+    if (rangeSet(c.temp) && !inRange(wx.tempF, c.temp)) return false;
+    if (rangeSet(c.wind) && !inRange(wx.windMph, c.wind)) return false;
+    if (c.weatherCondition !== 'any') {
+      if (c.weatherSource !== 'airport' || typeof wx.rain !== 'boolean' || typeof wx.snow !== 'boolean') return false;
+      if (c.weatherCondition === 'rain' && !wx.rain) return false;
+      if (c.weatherCondition === 'snow' && !wx.snow) return false;
+      if (c.weatherCondition === 'dry' && (wx.rain || wx.snow)) return false;
+      if (!['rain','snow','dry'].includes(c.weatherCondition)) return false;
+    }
+  }
 
   // ---- premium ----
   if (!inRange(g.w, c.weeks)) return false;
@@ -122,8 +145,6 @@ function matches(g, b, c) {
   }
   if (c.roof.length && !c.roof.includes(g.roof)) return false;
   if (c.surface !== 'any' && g.surf !== c.surface) return false;
-  if (rangeSet(c.temp) && !inRange(g.temp, c.temp)) return false;
-  if (rangeSet(c.wind) && !inRange(g.wind, c.wind)) return false;
   if (rangeSet(c.total) && !inRange(g.tl, c.total)) return false;
 
   if (!isTotal) {
