@@ -39,7 +39,7 @@ test('parse observed station reports and convert knots into mph',()=>{
 });
 test('injury summaries, head referees and crews remain sourced and nullable',()=>{
   const injury={home:{out:2,latestModifiedAt:'2024-11-30T15:00:00Z'},away:{out:3,latestModifiedAt:'2024-11-30T15:00:00Z'}};
-  const crews={'2024120109':[{name:'Test Official',role:'Referee'}]};
+  const crews={[game.id]:[{name:'Test Official',role:'Referee'}]};
   const idx=buildContext([game,{...game,id:'2024_13_ANOTHER_BUF',ref:'',og:'',hs:10,as:7}],{[game.id]:injury},{},crews);
   assert.equal(idx.coverage.games,2);
   assert.equal(idx.coverage.injuries,1);
