@@ -54,6 +54,7 @@ create table if not exists public.tracker_bets (
   foreign key (book_id,user_id) references public.tracker_books(id,user_id) on delete restrict,
   sport text not null default 'NFL' check (sport = 'NFL'),
   placed_on date not null,
+  game_id text, -- Explicit nflverse event ID; null means manual settlement.
   settled_on date,
   away_team text check (away_team is null or away_team ~ '^[A-Z]{2,3}$'),
   home_team text check (home_team is null or home_team ~ '^[A-Z]{2,3}$'),

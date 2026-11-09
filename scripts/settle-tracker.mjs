@@ -3,14 +3,14 @@
 // Refresh public nflverse game/player datasets first, then settle exact matches.
 import fs from 'node:fs';
 import {unpackGames,unpackPlayers,gradeBet} from '../public/js/tracker-grade.js';
-const {SUPABASE_URL:URL,SUPABASE_SERVICE_ROLE_KEY:KEY}=process.env;
-if(!URL||!KEY){
+const {SUPABASE_URL:DB_URL,SUPABASE_SERVICE_ROLE_KEY:KEY}=process.env;
+if(!DB_URL||!KEY){
  console.log('NFL auto settlement skipped: SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY missing.');
  process.exit(0);
 }
 const games=unpackGames(JSON.parse(fs.readFileSync(new URL('../public/data/nfl-free.json',import.meta.url),'utf8')));
 const players=unpackPlayers(JSON.parse(fs.readFileSync(new URL('../public/data/players-free.json',import.meta.url),'utf8')));
-const origin=URL.replace(/\/+$/,'');
+const origin=DB_URL.replace(/\/+$/,'');
 async function request(path,method='GET',body){
  const r=await fetch(origin+'/rest/v1/'+path,{
   method,headers:{apikey:KEY,Authorization:'Bearer '+KEY,'Content-Type':'application/json',Prefer:'return=representation'},
@@ -21,7 +21,7 @@ async function request(path,method='GET',body){
 }
 let records=[],offset=0;
 for(;;){
- const part=await request('tracker_bets?select=id,user_id,market,selection,placed_on,away_team,home_team,status,auto_grade_enabled,updated_at&status=eq.pending&auto_grade_enabled=eq.true&order=created_at.asc&limit=1000&offset='+offset);
+ const part=await request('tracker_bets?select=id,user_id,market,selection,game_id,placed_on,away_team,home_team,status,auto_grade_enabled,updated_at&status=eq.pending&auto_grade_enabled=eq.true&order=created_at.asc&limit=1000&offset='+offset);
  records.push(...part);
  if(part.length<1000)break;
  offset+=part.length;

@@ -7,7 +7,7 @@ import {normalizeTeamChoice,parseBet,gradeBet,unpackGames,unpackPlayers} from '.
 import {dollarsToCents,centsToDollars,validOdds,expectedPayoutCents,payoutCents,profitCents,rowIsValid,trackerSummary} from './tracker-math.js';
 
 const $=(id)=>document.getElementById(id);
-const state={sb:null,session:null,books:[],bets:[],flows:[],tab:'bets',authTab:'signin',shown:75,filtered:[],recovery:false,unitPct:3,pendingEmail:''};
+const state={sb:null,session:null,books:[],bets:[],flows:[],tab:'bets',authTab:'signin',shown:75,filtered:[],recovery:false,unitPct:3,pendingEmail:'',games:[]};
 const TRACKER_URL='https://snaptheory.app/tracker'; // Absolute production callback, never localhost.
 const money=(v,sign=false)=>{
  const amount=Number(v||0)/100;
@@ -350,6 +350,24 @@ function renderEquity(summary){
 }
 function openDialog(id){$(id).showModal();}
 function closeDialog(id){$(id).close();}
+let gameLoad=null;
+async function loadGamePicker(){
+ if(!gameLoad)gameLoad=fetch('/data/nfl-free.json',{cache:'no-store'})
+  .then(r=>{if(!r.ok)throw Error('Game schedule unavailable');return r.json();})
+  .then(data=>{state.games=unpackGames(data).sort((a,b)=>b.d.localeCompare(a.d)||a.id.localeCompare(b.id));})
+  .catch(error=>{gameLoad=null;throw error;});
+ try{
+  await gameLoad;
+  const picker=$('trk-bet-game'),selected=picker.value;
+  picker.replaceChildren(new Option('Manual settlement — no game selected',''));
+  for(const g of state.games)picker.add(new Option(g.d+' · '+g.a+' @ '+g.h,g.id));
+  if(selected&&!state.games.some(g=>g.id===selected))picker.add(new Option('Saved game: '+selected,selected));
+  picker.value=selected;
+  $('trk-game-help').textContent='Select the exact dated matchup from your ticket. Bets without a selected game stay pending for manual settlement.';
+ }catch{
+  $('trk-game-help').textContent='Game schedule unavailable. You can save this bet and settle it manually, or reopen the form to retry.';
+ }
+}
 function resetBet(b){
  const f=$('trk-bet-form');f.reset();
  const record=b||{};
@@ -363,6 +381,11 @@ function resetBet(b){
  f.elements.namedItem('stake').value=b?centsToDollars(b.stake_cents):'';
  f.elements.namedItem('american_odds').value=b?oddsLabel(b.american_odds):'';
  f.elements.namedItem('actual_return').value=b&&b.actual_return_cents!=null?centsToDollars(b.actual_return_cents):'';
+ const picker=$('trk-bet-game');
+ picker.replaceChildren(new Option('Manual settlement — no game selected',''));
+ if(record.game_id)picker.add(new Option('Saved game: '+record.game_id,record.game_id));
+ picker.value=record.game_id||'';
+ void loadGamePicker();
  $('trk-bet-title').textContent=b?'Edit NFL bet':'Add NFL bet';
  message('trk-bet-message','');updateBetFields();
 }
@@ -376,24 +399,26 @@ function updateBetFields(){
  else if(!f.elements.namedItem('settled_on').value)f.elements.namedItem('settled_on').value=today();
  const stake=dollarsToCents(fval(f,'stake')),odds=Number(fval(f,'american_odds'));
  const note=$('trk-payout-preview');
+ const parsed=parseBet(fval(f,'selection'),fval(f,'market'));
+ let eligibility='Automatic settlement needs review: '+parsed.reason+'. You can still save and settle manually.';
+ if(parsed.kind)eligibility=fval(f,'game_id')
+  ?'Automatic settlement: eligible once the selected game final and stats are published.'
+  :'Select the exact NFL game to enable automatic settlement.';
+ $('trk-auto-preview').textContent=eligibility;
  if(stake===null||stake<=0||!validOdds(odds)){
-  const parsed=parseBet(fval(f,'selection'),fval(f,'market'));
-  $('trk-auto-preview').textContent=parsed.kind?'Recognized wager: auto-settlement will check final NFL data.':parsed.reason+'. You can still save the bet for manual review.';
   note.textContent='Enter valid American odds and a stake to preview the return.';return;
  }
  const expected=expectedPayoutCents(stake,odds,'win');
  const actualCents=returned?dollarsToCents(returned):null;
  const gross=settled?(actualCents!=null?actualCents:expectedPayoutCents(stake,odds,status)):null;
- const parsed=parseBet(fval(f,'selection'),fval(f,'market'));
- $('trk-auto-preview').textContent=parsed.kind?'Automatic settlement: eligible once one matching NFL final and stats are published.':'Automatic settlement needs review: '+parsed.reason+'. You can still save and settle manually.';
  note.textContent='Standard winning return: '+money(expected)+' total (including stake). '+
   (settled&&gross!=null?'Selected settlement: '+money(gross)+' returned · '+money(gross-stake,true)+' net.':'Pending: '+money(stake)+' reserved, $0 settled profit.');
 }
 function csvExport(){
  const names=new Map(state.books.map(b=>[b.id,b.name]));
- const rows=[['Placed','Settled','Away','Home','Market','Selection','Odds','Sportsbook','Stake','Status','Expected win return','Actual return','Net profit','Reference','Note']];
+ const rows=[['Placed','Settled','Game ID','Away','Home','Market','Selection','Odds','Sportsbook','Stake','Status','Expected win return','Actual return','Net profit','Reference','Note']];
  for(const b of state.filtered){
-  rows.push([b.placed_on,b.settled_on||'',b.away_team||'',b.home_team||'',typeLabel[b.market],b.selection,oddsLabel(b.american_odds),names.get(b.book_id)||'',
+  rows.push([b.placed_on,b.settled_on||'',b.game_id||'',b.away_team||'',b.home_team||'',typeLabel[b.market],b.selection,oddsLabel(b.american_odds),names.get(b.book_id)||'',
    centsToDollars(b.stake_cents),statusLabel[b.status],centsToDollars(expectedPayoutCents(b.stake_cents,b.american_odds,'win')),
    b.actual_return_cents!=null?centsToDollars(b.actual_return_cents):'',centsToDollars(profitCents(b)),b.ticket_ref||'',b.note||'']);
  }
@@ -534,6 +559,18 @@ function wire(){
  $('trk-add-cash').addEventListener('click',()=>{const f=$('trk-cash-form');f.reset();f.elements.namedItem('happened_on').value=today();message('trk-cash-message','');openDialog('trk-cash-dialog');});
  for(const btn of document.querySelectorAll('[data-close-dialog]'))btn.addEventListener('click',()=>btn.closest('dialog').close());
  for(const dialog of document.querySelectorAll('.trk-dialog'))dialog.addEventListener('click',event=>{if(event.target===dialog)dialog.close();});
+ $('trk-bet-game').addEventListener('change',()=>{
+  const game=state.games.find(g=>g.id===$('trk-bet-game').value);
+  if(game){
+   const f=$('trk-bet-form');
+   f.elements.namedItem('away_team').value=teamLabel(game.a);
+   f.elements.namedItem('home_team').value=teamLabel(game.h);
+  }
+  updateBetFields();
+ });
+ for(const name of ['away_team','home_team'])$('trk-bet-form').elements.namedItem(name).addEventListener('input',()=>{
+  $('trk-bet-game').value='';updateBetFields();
+ });
  for(const name of ['status','market','selection','stake','american_odds','actual_return'])$('trk-bet-form').elements.namedItem(name).addEventListener('input',updateBetFields);
  $('trk-bets-list').addEventListener('click',async e=>{
   const edit=e.target.closest('[data-edit-bet]');
@@ -567,7 +604,7 @@ function wire(){
         homeTeam=homeChoice?normalizeTeamChoice(homeChoice):null;
   if((awayChoice&&!awayTeam)||(homeChoice&&!homeTeam))return message('trk-bet-message','Choose a valid NFL team from the Search team suggestions.','err');
   const input={book_id:resolveBook(fval(f,'book_search')),placed_on:fval(f,'placed_on'),settled_on:status==='pending'?null:fval(f,'settled_on'),
-    away_team:awayTeam,home_team:homeTeam,
+    away_team:awayTeam,home_team:homeTeam,game_id:fval(f,'game_id')||null,
     market:fval(f,'market'),selection:fval(f,'selection'),american_odds:odds,stake_cents:stake,status,
     actual_return_cents:status==='pending'?null:actual,
     override_reason:status==='pending'||actual===null?null:fval(f,'override_reason'),
