@@ -76,7 +76,7 @@ export function createRefereeCombobox({root,input,toggle,list,onSelect}){
   input.addEventListener('input',()=>{if(!open)setExpanded(true);refresh(input.value);});
   toggle.addEventListener('click',()=>{
     if(open){close();return;}
-    input.focus();
+    // Browse without forcing the iOS keyboard open; typing is available by tapping the input.
     openList(true);
   });
   input.addEventListener('keydown',e=>{
