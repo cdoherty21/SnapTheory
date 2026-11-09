@@ -43,7 +43,7 @@ const get = (path, { token, method = 'GET', e = env() } = {}) =>
   worker.fetch(new Request(`https://snaptheory.app${path}`, { method, headers: token ? { Authorization: `Bearer ${token}` } : {} }), e);
 
 test('premium files are never served directly, even to premium users', async () => {
-  for (const path of ['/premium-data/nfl-full.json', '/premium-data/players-history.json', '/premium-data/parallel-context.json', '/premium-data/', '/premium-data/../premium-data/nfl-full.json']) {
+  for (const path of ['/premium-data/nfl-full.json', '/premium-data/players-history.json', '/premium-data/parallel-context.json', '/premium-data/parallel-market-movement.json', '/premium-data/', '/premium-data/../premium-data/nfl-full.json']) {
     const r = await get(path, { token: 'token-premium' });
     assert.equal(r.status, 404, path);
   }
@@ -60,6 +60,7 @@ test('/api/data refuses free accounts and accounts without a profile', async () 
   assert.equal((await get('/api/data', { token: 'token-free' })).status, 403);
   assert.equal((await get('/api/data?set=players', { token: 'token-free' })).status, 403);
   assert.equal((await get('/api/data?set=parallel', { token: 'token-free' })).status, 403);
+  assert.equal((await get('/api/data?set=movement', { token: 'token-free' })).status, 403);
   assert.equal((await get('/api/data', { token: 'token-noprofile' })).status, 403);
   assert.deepEqual(assetCalls, []);
 });
@@ -74,6 +75,9 @@ test('/api/data serves premium accounts, privately cached', async () => {
   const parallel = await get('/api/data?set=parallel', { token: 'token-premium' });
   assert.equal(parallel.status, 200);
   assert.deepEqual(await parallel.json(), { file: '/premium-data/parallel-context.json' });
+  const movement = await get('/api/data?set=movement', { token: 'token-premium' });
+  assert.equal(movement.status, 200);
+  assert.deepEqual(await movement.json(), { file: '/premium-data/parallel-market-movement.json' });
 });
 
 test('/api/data serves only the three allowlisted datasets', async () => {

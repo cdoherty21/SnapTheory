@@ -93,6 +93,7 @@ export function matchObservation(rows, g) {
 export function buildContext(games,injuries={},observations={},crews={}) {
   const records = games.filter(g=>g.s >= 2021 && g.hs != null && g.as != null).map(g=>({
     id:g.id,season:g.s,week:g.w,date:g.d,kickoff:g.tm,
+    division:g.div===1,homeRest:g.hr??null,awayRest:g.ar??null,
     away:g.a,home:g.h,venue:g.stad||null,roof:g.roof||null,neutral:Boolean(g.n),
     headRef:g.ref||null,crew:crews[g.id] || [],
     homeScore:g.hs,awayScore:g.as,spread:g.sl,total:g.tl,

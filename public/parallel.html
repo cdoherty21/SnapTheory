@@ -30,6 +30,12 @@
 .pa .pos{color:#64dbb0}.pa .neg{color:#ff9d9d}
 .pa .pill{font-size:12px;background:#263540;color:#c3d4df;padding:5px 8px;border-radius:99px}
 .pa .foot{margin-top:24px;font-size:12px}
+.pa .rulecard{background:#17232c;border:1px solid #2a3d4b;border-radius:12px;padding:14px;min-width:0}
+.pa .rulecard h3{font-size:16px;margin:6px 0 8px}
+.pa .rulecard .figs{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.pa .rulecard .figs b{display:block;font-size:23px}
+.pa .rulecard .figs small{color:#91a7b4}
+.pa .rulecard .caution{font-size:12px;color:#e1b96f}
 @media(max-width:760px){.pa{padding:18px 12px 60px}.pa .cols{grid-template-columns:1fr 1fr}.pa .stats{grid-template-columns:1fr 1fr}.pa .panel{padding:13px}.pa .small-span{grid-column:1/-1}}
 </style></head>
 <body>
@@ -56,6 +62,36 @@
 <div style="margin-top:14px"><button type="button" id="pa-reset">Clear filters</button></div>
 </section>
 <section aria-label="Data coverage"><div class="stats" id="pa-coverage"></div></section>
+
+<section class="panel" aria-labelledby="pa-lab-heading">
+  <div class="eyebrow">PARALLEL / FALSIFICATION LAB</div>
+  <h2 id="pa-lab-heading">Find a strategy. Then try to break it.</h2>
+  <p>Predeclared rules are ranked using 2021–2023 alone. SnapTheory independently checks 2024–2025 and monitors 2026 separately. Referees, postgame weather and revised injuries are NEVER used as pregame selection signals.</p>
+  <div class="cols">
+    <label>Research market<select id="pa-lab-market">
+      <option value="all">All predeclared strategies</option>
+      <option value="spread">Spreads</option><option value="total">Totals</option><option value="moneyline">Moneylines</option>
+    </select></label>
+    <label>Minimum discovery bets<select id="pa-lab-min">
+      <option value="55">55 minimum</option><option value="100">100 minimum</option>
+      <option value="150">150 minimum</option>
+    </select></label>
+    <div class="small-span"><button id="pa-lab-run" type="button">Run strategy tournament</button></div>
+  </div>
+  <p id="pa-lab-status" class="muted" role="status">Historical strategy engine loading…</p>
+  <div id="pa-lab-results" class="cols" aria-live="polite"></div>
+  <p class="muted">Only discovery years determine rankings. Positive holdout performance is descriptive, not a validated betting advantage. Conservative multiple-testing intervals are reported; selection bias and game correlations remain possible.</p>
+</section>
+<section class="panel" aria-labelledby="pa-archive-heading">
+  <h2 id="pa-archive-heading">Real market time machine — data collection</h2>
+  <p>We are saving sportsbook quotes only when their provider timestamps prove they existed before kickoff. They will become replayable evidence as the archive grows. No historical intraday prices are manufactured from closing lines.</p>
+  <div class="stats" id="pa-archive" role="status"></div>
+  <p class="muted" id="pa-archive-status"></p>
+  <div class="tablewrap"><table aria-label="Actual captured NFL consensus movements"><thead>
+    <tr><th>Game</th><th>Snapshots</th><th>Home win probability shift</th><th>Home spread move</th><th>Total move</th></tr>
+  </thead><tbody id="pa-movement"><tr><td colspan="5">Sign in with Premium to see captured movement evidence.</td></tr></tbody></table></div>
+  <p class="muted">Changes are measured from the first to last captured market consensus; unavailable values stay blank. Neither a rising nor falling price proves value or predicts a winner.</p>
+</section>
 <section class="panel">
 <h2>Historical market simulation</h2><p>Uses the actual closing prices present in the game dataset. It does not invent intraday odds or assume a sportsbook offered a better price earlier in the week.</p>
 <div class="cols"><label>Bet side<select id="pa-market"><option value="home-spread">Home spread</option><option value="home-moneyline">Home moneyline</option><option value="away-moneyline">Away moneyline</option><option value="away-spread">Away spread</option><option value="over">Over total</option><option value="under">Under total</option></select></label>

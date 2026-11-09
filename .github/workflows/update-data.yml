@@ -44,6 +44,8 @@ jobs:
         env:
           ODDS_API_KEY: ${{ secrets.ODDS_API_KEY }}
         run: node scripts/fetch-odds.mjs
+      - name: Archive licensed provider quotes privately with real capture timestamps
+        run: npm run parallel:archive
       - name: Kalshi prediction-market prices (free, no key)
         run: node scripts/fetch-kalshi.mjs
       - run: node scripts/build-players.mjs
