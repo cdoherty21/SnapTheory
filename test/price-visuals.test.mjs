@@ -68,3 +68,31 @@ test('historical Kalshi comparisons clearly label their less reliable evidence s
   assert.match(edgeCard(e), /Limited liquidity/);
   assert.match(edgeCard(e), /all-in/);
 });
+
+
+test('Kalshi opportunity cards explain contracts and translate confusing threshold labels', () => {
+  const base={
+    g:{id:'2026_09_BUF_MIN',ko:'2026-11-10T01:15:00Z'},
+    kind:'kalshi',game:'BUF @ MIN',where:'Kalshi',thin:true,
+    source:'NFL history · estimate',chance:.62,required:.53,price:'53.0¢ all-in'
+  };
+  for(const [original,expected] of [
+    ['BUF wins by over 3.5','BUF wins by 4 or more points'],
+    ['BUF does not win by over 3.5','BUF does not win by 4 or more points'],
+    ['Over 44.5 points','Both teams combine for 45 or more points'],
+    ['Under 44.5 points','Both teams combine for 44 or fewer points']
+  ]) {
+    const html=edgeCard({...base,label:original});
+    assert.ok(html.includes(expected),original);
+    assert.match(html,/Contract pays \$1 if this happens/);
+    assert.match(html,/Est\. cost to buy this outcome/);
+    assert.match(html,/Reference chance \(not a forecast\)/);
+    assert.match(html,/History-based/);
+    assert.match(html,/Limited liquidity/);
+    assert.match(html,/53\.0¢ all-in/);
+    assert.match(html,/st-kalshi-simple-meter/);
+    assert.match(html,/See this game’s Kalshi YES\/NO contracts/);
+    assert.match(html,/\/edges\?market=kalshi#g=2026_09_BUF_MIN/);
+    assert.doesNotMatch(html,/Available price.+Reference fair price/);
+  }
+});
