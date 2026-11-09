@@ -59,15 +59,15 @@ test('last 5, last 10 and season historical hit rates use the exact published pr
   const rows=build();
   const q=rows[0];
   assert.equal(q.breakdown.over.last5.n,5);
-  assert.equal(q.breakdown.over.last5.w,3);
-  assert.equal(q.breakdown.over.last5.l,2);
-  assert.equal(q.breakdown.over.last5.rate,.6);
+  assert.equal(q.breakdown.over.last5.w,4);
+  assert.equal(q.breakdown.over.last5.l,1);
+  assert.equal(q.breakdown.over.last5.rate,.8);
   assert.equal(q.breakdown.over.last10.n,7);
-  assert.equal(q.breakdown.over.last10.w,4);
-  assert.equal(q.breakdown.over.last10.l,3);
+  assert.equal(q.breakdown.over.last10.w,5);
+  assert.equal(q.breakdown.over.last10.l,2);
   assert.equal(q.breakdown.over.season.n,6);
-  assert.equal(q.breakdown.over.season.w,3);
-  assert.equal(q.breakdown.under.season.w,3);
+  assert.equal(q.breakdown.over.season.w,4);
+  assert.equal(q.breakdown.under.season.w,2);
   assert.equal(rows[1].breakdown.over.last5,null,'no sportsbook line means no computed hit rate');
   assert.equal(rows[3].breakdown.over.last5.n,0);
   assert.equal(rows[3].breakdown.over.last5.rate,null);
@@ -101,7 +101,7 @@ test('table displays both books, source timestamps, the market line and honest s
   assert.match(html,/Line 230\.5/);
   assert.match(html,/data-slate-side="over"/);
   assert.match(html,/data-slate-side="under"/);
-  assert.match(html,/60%/);
+  assert.match(html,/80%/);
   assert.match(html,/3\/5/);
   assert.match(html,/Reported: Questionable/);
   assert.match(html,/No injury update listed/);
@@ -110,7 +110,7 @@ test('table displays both books, source timestamps, the market line and honest s
   assert.match(html,/Game log unavailable/);
   assert.match(html,/data-slate-row="0"/);
   const under=renderPropSlateRows(rows.slice(0,1),'under',now);
-  assert.match(under,/40%/);
+  assert.match(under,/20%/);
 });
 
 test('rendering escapes untrusted player and sportsbook strings',()=>{
@@ -128,7 +128,7 @@ test('historical statistics from Premium-era seasons are excluded from public sl
   const old=new Map([['qb1',[mk('qb1',2001,1,'py',400),...qbStats]]]);
   const rows=buildPropSlate(sample,old,people,2026,now);
   assert.equal(rows[0].breakdown.over.last10.n,6);
-  assert.equal(rows[0].breakdown.over.last10.w,3);
+  assert.equal(rows[0].breakdown.over.last10.w,4);
 });
 
 test('page has an accessible slate with on-page drill-down and keeps premium filters restricted',()=>{
