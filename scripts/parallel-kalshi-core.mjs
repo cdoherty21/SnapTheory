@@ -54,7 +54,7 @@ export function parseKalshiCandles(candles,candidate,nowISO){
   const ticks=new Map();
   for(const bar of candles||[]){
     const t=Number(bar.end_period_ts)*1000;
-    if(!finite(t)||t>deadline||t<deadline-8*86400e3)continue;
+    if(!finite(t)||t>=Date.parse(candidate.kickoff)||t>deadline||t<deadline-8*86400e3)continue;
     const bid=close(bar.yes_bid),ask=close(bar.yes_ask);
     if(bid==null||ask==null||bid<0||ask>1||bid>ask)continue;
     // The bid/ask midpoint is an analytical measure, never an available bet quote.
