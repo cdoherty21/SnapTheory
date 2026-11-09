@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import {DEFAULT_CONFIG,selectHistoricalWeather} from '../public/js/engine.js';
 import {runQuotedBacktest} from '../public/js/backtest-lab.js';
 import {mergeGameEvidence} from '../public/js/backtest-data.js';
-import {refereeResearch,refereeOutcomes} from '../public/js/backtest-referees.js';
+import {refereeResearch,refereeOutcomes,refereeWalkForward} from '../public/js/backtest-referees.js';
 
 const mk=(id,patch={})=>({id,s:2024,t:'R',w:8,d:'2024-10-27',tm:'13:00',a:'BUF',h:'MIA',
  hs:28,as:20,sl:6,tl:45,hso:-110,aso:-110,oo:-110,uo:-110,hml:-260,aml:210,n:0,
@@ -74,6 +74,29 @@ test('best-available weather fills archival gaps without switching sources to pa
     cfg('total','under',{weatherSource:'auto',temp:[null,40]})).bets.length,1);
 });
 
+test('referee walk-forward scoring never learns from the season it is evaluating',()=>{
+ const play=(id,season,homeWon)=>mk(id,{s:season,ref:'Alex Official',
+   hs:homeWon?24:10,as:homeWon?10:24,hml:-110,aml:-110});
+ const earlier=[play('s22a',2022,true),play('s22b',2022,true)];
+ const eval23=[play('s23a',2023,false),play('s23b',2023,true)];
+ const options={minPrior:2,priorWeight:0,maxShift:.20};
+ const first=refereeWalkForward([...earlier,...eval23],options);
+ const held=first.forecasts.filter(r=>r.season===2023);
+ assert.equal(held.length,2);
+ assert.ok(held.every(r=>r.priorGames===2));
+ assert.ok(held.every(r=>Math.abs(r.adjusted-.7)<1e-9));
+ const extended=refereeWalkForward([...eval23,play('s24',2024,false),...earlier],options);
+ const still=extended.forecasts.filter(r=>r.season===2023);
+ assert.deepEqual(still,held);
+ const r=extended.byRef['alex official'];
+ assert.equal(r.n,3);
+ assert.ok(Number.isFinite(r.marketBrier));
+ assert.ok(Number.isFinite(r.adjustedBrier));
+ assert.equal(extended.causalEvidence,false);
+ assert.equal(extended.tradableEdgeProven,false);
+ assert.equal(refereeWalkForward([play('untrained',2022,true)]).overall.n,0);
+});
+
 test('historical referee profile grades win, home ATS, over/under and pushes correctly',()=>{
  const r=refereeResearch(games,{from:2024,to:2024});
  assert.equal(r.knownRefGames,4);
@@ -121,6 +144,8 @@ test('Backtester visibly wires the filters and the two research panels share the
  assert.match(simple,/loadResearchGames\(session\)/);
  assert.match(lab,/loadResearchGames\(sess\)/);
  assert.match(simple,/renderRefereePanel\(cfg\)/);
+ assert.match(simple,/refereeWalkForward\(filtered\)/);
+ assert.match(simple,/Probability adjustment vs market/);
  assert.match(html,/<option value="auto">Best available verified source<\/option>/);
  assert.match(simple,/selectHistoricalWeather/);
  assert.match(simple,/c\.headRef=el\('bt-ref'\)/);
