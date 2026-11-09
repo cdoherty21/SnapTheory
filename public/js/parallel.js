@@ -311,6 +311,8 @@ void renderForwardAudit();
     count(weatherCoverage.outdoorEligible)+' eligible outdoor games. '+
     'Missing observations stay missing. Each match comes from a nearby airport, not the stadium.':
     'Historical airport weather is populated incrementally; unknown conditions remain unknown.';
+  $('pa-weather-seasons').innerHTML=Array.isArray(weatherCoverage.weatherBySeason) ?
+    weatherCoverage.weatherBySeason.map(x=>metric(x.season+' season',count(x.observed)+' / '+count(x.eligible)+' airport matches')).join('') : '';
   void renderForecastEvidence(session);
   void renderMarketMovement(session);
   void renderKalshiReplay(session);
