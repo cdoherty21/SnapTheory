@@ -27,7 +27,7 @@ export function loadResearchGames(session){
   if(loadCache.has(key))return loadCache.get(key);
   const requestJson=async(url,auth=false)=>{
     const headers=auth?{Authorization:'Bearer '+session.session.access_token}:{};
-    const response=await fetch(url,{headers});
+    const response=await fetch(url,{headers,cache:auth?'no-store':'default'});
     if(!response.ok)throw Error('Dataset unavailable: '+response.status);
     return response.json();
   };
@@ -43,7 +43,12 @@ export function loadResearchGames(session){
           requestJson('/api/data?set=parallel',true)
         ]);
         isPremium=true;
-      } catch { source=free;parallel=null; }
+      } catch {
+        // A profile can go stale after an administrator revokes Premium.
+        // Never leave the rest of the Backtester believing access succeeded.
+        session.premium=false;
+        source=free;parallel=null;
+      }
     }
     const records=enrichHistory(mergeGameEvidence(unpack(source),evidence,parallel));
     return {games:records,meta:{from:source.from,to:source.to,updated:source.updated,
