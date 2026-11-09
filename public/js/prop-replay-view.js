@@ -41,7 +41,8 @@ export function renderReplayRows(rows){
     <div class="pr-row-data">
       <div><small>Captured before kickoff</small><b>${E(date(r.capturedAt))}</b></div>
       <div><small>Experimental projection</small><b>${E(money(r.projection?.mean))}</b></div>
-      <div><small>Published Over / Under</small><b class="mono">${E(fmtOdds(r.quote?.over?.odds))} / ${E(fmtOdds(r.quote?.under?.odds))}</b></div>
+      <div><small>Published Over / Under</small><b class="mono">${E(fmtOdds(r.quote?.over?.odds))} / ${E(fmtOdds(r.quote?.under?.odds))}</b>
+        <small>Over: ${E(r.quote?.over?.book||'Unknown book')} · Under: ${E(r.quote?.under?.book||'Unknown book')}</small></div>
       <div><small>Actual player result</small><b>${r.settlement?.status==='graded'?E(money(r.settlement.actual)):'Not graded'}</b></div>
     </div>
     <div class="pr-row-footer"><span>${r.firstCapture?'Primary evaluation record':'Additional real price capture · excluded from primary accuracy scorecard'}</span>
