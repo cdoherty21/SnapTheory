@@ -46,6 +46,35 @@ export function asosUrl(g) {
   p.append('report_type','4');
   return 'https://mesonet.agron.iastate.edu/cgi-bin/request/asos.py?' + p.toString();
 }
+/**
+ * Distribute archive downloads across missing seasons instead of exhausting
+ * current-year batches first. Round-robin means even a provider 429 partway
+ * through a run cannot leave every older year entirely untouched.
+ * Deterministic ordering also makes CI coverage changes reproducible.
+ */
+export function prioritizeArchiveBatches(batches) {
+  const byYear=new Map();
+  for(const batch of batches) {
+    if(!batch?.length)continue;
+    const year=batch[0].s;
+    if(!byYear.has(year))byYear.set(year,[]);
+    byYear.get(year).push(batch);
+  }
+  const years=[...byYear.keys()].sort((a,b)=>a-b);
+  for(const entries of byYear.values())
+    entries.sort((a,b)=>a[0].d.localeCompare(b[0].d) ||
+      String(a[0].h).localeCompare(String(b[0].h)));
+  const ordered=[];
+  let next=true;
+  while(next) {
+    next=false;
+    for(const year of years) {
+      const batch=byYear.get(year).shift();
+      if(batch){ordered.push(batch);next=true;}
+    }
+  }
+  return ordered;
+}
 export function parseAsos(text) {
   if (typeof text !== 'string' || !text.trim()) return [];
   // IEM returns prose comment headers before the CSV and sometimes 'No data' responses.
