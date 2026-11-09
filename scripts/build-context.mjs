@@ -101,7 +101,7 @@ async function weather() {
       const p = hourly[key].find((x) => new Date(x.startTime) <= ko && new Date(x.endTime) > ko);
       if (!p) continue; // beyond the forecast range
       const wind = (p.windSpeed || '').match(/\d+/g)?.map(Number) || [0];
-      out[g.id] = { roof: st.roof, temp: p.temperature, wind: Math.max(...wind), dir: p.windDirection, rain: p.probabilityOfPrecipitation?.value ?? null, sky: p.shortForecast, at: p.startTime };
+      out[g.id] = { roof: st.roof, temp: p.temperature, wind: Math.max(...wind), dir: p.windDirection, rain: p.probabilityOfPrecipitation?.value ?? null, sky: p.shortForecast, at: p.startTime, validUntil: p.endTime };
       await new Promise((r) => setTimeout(r, 300)); // be gentle with a free public service
     } catch (e) {
       notes.push(`weather ${g.id}: ${e.message}`);
