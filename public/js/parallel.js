@@ -90,6 +90,28 @@ function renderTournament(){
 $('pa-lab-run').addEventListener('click',()=>renderTournament());
 $('pa-lab-market').addEventListener('change',()=>{if(tournament)renderTournament();});
 $('pa-lab-min').addEventListener('change',()=>{if(tournament)renderTournament();});
+async function renderMarketMovement(session){
+ const target=$('pa-movement');
+ if(!session?.premium||!session?.session?.access_token){
+   target.innerHTML='<tr><td colspan="5">Movement research requires Premium. The public archive totals are available above.</td></tr>';
+   return;
+ }
+ try{
+   const r=await fetch('/api/data?set=movement',{headers:{Authorization:'Bearer '+session.session.access_token},cache:'no-store'});
+   if(!r.ok)throw Error('Protected movement feed unavailable');
+   const data=await r.json();
+   if(!data.rawOddsExcluded||!Array.isArray(data.games))throw Error('Unexpected movement schema');
+   const movement=data.games.slice(0,35);
+   const fmt=v=>v==null?'—':(v>0?'+':'')+v.toFixed(2);
+   target.innerHTML=movement.length?movement.map(x=>
+     '<tr><td><strong>'+e(x.away)+' @ '+e(x.home)+'</strong><small>Kickoff: '+e(x.kickoff?.slice(0,16)||'')+' UTC</small></td>'+
+     '<td>'+e(x.captures)+' captures<small>'+e(x.observations)+' book quotes</small></td>'+
+     '<td>'+e(x.homeWinShiftPp==null?'—':fmt(x.homeWinShiftPp)+' pp')+'</td>'+
+     '<td>'+e(fmt(x.homeSpreadShift))+'</td>'+
+     '<td>'+e(fmt(x.totalShift))+'</td></tr>'
+   ).join(''):'<tr><td colspan="5">No genuine pregame sportsbook snapshots have been captured yet. No historical prices will be manufactured.</td></tr>';
+ }catch(err){target.innerHTML='<tr><td colspan="5">Movement evidence could not be loaded: '+e(err.message)+'</td></tr>';}
+}
 async function renderArchive(){
  try{
    const r=await fetch('/data/parallel-market-evidence.json',{cache:'no-store'});
@@ -140,6 +162,7 @@ void renderForwardAudit();
     ds={preview:true,records:fallbackRecords(await free.json())};
   }
   source=ds;
+  void renderMarketMovement(session);
   renderTournament();
   const years=[...new Set(source.records.map(g=>g.season))].sort((a,b)=>b-a);
   $('pa-year').innerHTML='<option value="">All seasons</option>'+years.map(y=>'<option value="'+e(y)+'">'+e(y)+'</option>').join('');
