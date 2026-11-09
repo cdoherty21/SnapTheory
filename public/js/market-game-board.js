@@ -104,6 +104,7 @@ function winnerCard(team,w) {
       <i style="width:${mid==null?'0':(mid*100).toFixed(1)}%"></i></div>
     <span class="st-kc-mid-note">Kalshi market midpoint</span>
     <div class="st-kc-win-cost"><span>Est. buy YES incl. fee</span><b>${cost}</b></div>
+    <small class="st-kc-ask-detail">${buyText(w?.ask)}</small>
     ${valid(w?.fair)?`<small>Sportsbook no-vig benchmark: ${pct(w.fair)}</small>`:''}
   </div>`;
 }
