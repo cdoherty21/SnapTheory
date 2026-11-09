@@ -94,9 +94,9 @@ test('Point-in-time Kalshi replay hides all later candles and never uses hindsig
  assert.equal(replaySnapshot(g,999).index,2);
  const picture=drawKalshiReplay(g,{throughIndex:0});
  assert.equal(picture.points,1);
- assert.match(picture.status,/40\\.0%/);
- assert.doesNotMatch(picture.status,/47\\.0%|80\\.0%|99\\.0%/);
- assert.doesNotMatch(picture.svg,/47\\.0%|80\\.0%|99\\.0%|2026-11-10 00:00/);
+ assert.match(picture.status,/40\.0%/);
+ assert.doesNotMatch(picture.status,/47\.0%|80\.0%|99\.0%/);
+ assert.doesNotMatch(picture.svg,/47\.0%|80\.0%|99\.0%|2026-11-10 00:00/);
  assert.equal(drawKalshiReplay(g,{throughIndex:1}).points,2);
  assert.equal(drawKalshiReplay(g).points,3);
  assert.equal(replaySnapshot({...g,points:[]},0),null);
@@ -107,7 +107,7 @@ test('Premium replay includes searchable game selector and accessible as-of navi
  for(const id of ['pa-kalshi-search','pa-kalshi-select','pa-kalshi-hour','pa-kalshi-prev','pa-kalshi-next','pa-kalshi-slice']){
    assert.match(html,new RegExp('id="'+id+'"'));
  }
- assert.match(script,/drawKalshiReplay\\(game,\\{throughIndex:snapshot\\.index\\}\\)/);
- assert.match(script,/replaySnapshot\\(game,Number\\(range\\.value\\)\\)/);
+ assert.match(script,/drawKalshiReplay\(game,\{throughIndex:snapshot\.index\}\)/);
+ assert.match(script,/replaySnapshot\(game,Number\(range\.value\)\)/);
  assert.match(script,/pa-kalshi-search/);
 });
