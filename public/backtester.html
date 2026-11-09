@@ -92,6 +92,7 @@
               <datalist id="bt-ref-options"></datalist>
             </div>
             <div class="bt-field"><label for="bt-weather-source">Weather source</label><select id="bt-weather-source">
+              <option value="auto">Best available verified source</option>
               <option value="airport">Observed airport weather (recent seasons)</option>
               <option value="stadium">Recorded stadium conditions</option>
             </select></div>
@@ -110,7 +111,8 @@
             <div class="bt-field"><label for="bt-temp-max">Maximum temperature (°F)</label><input type="number" id="bt-temp-max" min="-100" max="150" placeholder="Any" inputmode="decimal" /></div>
           </div>
           <p id="bt-evidence-coverage" class="bt-matchup-help" role="status">Weather and officials records are loading.</p>
-          <p class="bt-matchup-help">These are historical observations, not saved pregame forecasts. Airport weather can differ from conditions on the field. The named referee's past results do not establish bias.</p>
+          <details class="bt-log-fold"><summary>Weather coverage by season <span aria-hidden="true">⌄</span></summary><p id="bt-weather-coverage-seasons" class="bt-matchup-help">Waiting for records.</p></details>
+          <p class="bt-matchup-help">Best available uses an airport observation if its requested measurements exist, otherwise stadium-recorded conditions; it never switches sources just to match your thresholds. Rain/snow requires an actual airport observation. These observations are retrospective, not pregame forecasts. Airport weather can differ from conditions on the field. The named referee's past results do not establish bias.</p>
         </fieldset>
         <details class="bt-extra" id="bt-more">
           <summary>Add more filters <span aria-hidden="true">＋</span></summary>
