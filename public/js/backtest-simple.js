@@ -4,7 +4,7 @@ import { unpack, runBacktest, DEFAULT_CONFIG, encodeConfig, decodeConfig, select
 import { TEAMS } from './teams.js';
 import {runQuotedBacktest} from './backtest-lab.js';
 import {loadResearchGames} from './backtest-data.js';
-import {refereeResearch} from './backtest-referees.js';
+import {refereeResearch,refereeWalkForward} from './backtest-referees.js';
 import { esc, getConfig, initAds } from './core.js';
 import { initSession, renderAccountMenu } from './session.js';
 
@@ -188,6 +188,10 @@ function render(res) {
 function renderRefereePanel(cfg){
   const study=refereeResearch(games,{from:cfg.seasons?.[0]??null,to:cfg.seasons?.[1]??null,type:cfg.types||'all'});
   const chosen=study.profiles.find(x=>x.name.toLowerCase()===String(cfg.headRef||'').trim().toLowerCase());
+  const filtered=games.filter(g=>(cfg.seasons?.[0]==null||g.s>=cfg.seasons[0])&&
+    (cfg.seasons?.[1]==null||g.s<=cfg.seasons[1])&&(!cfg.types||cfg.types==='all'||g.t===cfg.types));
+  const forward=refereeWalkForward(filtered);
+  const validation=chosen?forward.byRef[chosen.name.toLocaleLowerCase('en-US')]:forward.overall;
   const baseline=study.baseline,rate=x=>fmt(x);
   const diff=(value,comparison)=>value==null||comparison==null?'—':
     (100*(value-comparison)>=0?'+':'')+(100*(value-comparison)).toFixed(1)+' percentage points';
@@ -206,12 +210,19 @@ function renderRefereePanel(cfg){
     metric('Over hit rate',rate(ref.overRate),chosen?'Same-period league: '+rate(baseline.overRate)+' · '+diff(ref.overRate,baseline.overRate):'Total pushes excluded')+
     metric('Average combined score',ref.avgPoints==null?'—':ref.avgPoints.toFixed(1),'Historical points per game')+
     metric('Away win record',ref.awayWins+' / '+(ref.homeWins+ref.awayWins),'Home/away ties excluded')+
-    metric('Home spread record',ref.homeCovers+'–'+ref.awayCovers+'–'+ref.spreadPushes,'Covers – misses – pushes');
+    metric('Home spread record',ref.homeCovers+'–'+ref.awayCovers+'–'+ref.spreadPushes,'Covers – misses – pushes')+
+    metric('Season-forward test size',String(validation?.n||0),'Games scored using that referee’s earlier seasons only')+
+    metric('Probability adjustment vs market',
+      validation?.n>=30?(validation.deltaBrier>=0?'Lower':'Higher')+' Brier error '+Math.abs(validation.deltaBrier).toFixed(4):'Insufficient history',
+      validation?.n>=30?'Market '+validation.marketBrier.toFixed(4)+' / adjusted '+validation.adjustedBrier.toFixed(4)+' (lower is better)':'Needs at least 30 separately evaluated games');
   const ci=ref.homeWinCI;
   el('bt-ref-confidence').textContent=(ci?
     'Approx. 95% Wilson interval for historical home-win frequency: '+rate(ci[0])+' to '+rate(ci[1])+'. ':'')+
     (chosen&&chosen.games<30?'Small sample: particularly unreliable. ':'')+
-    'No-vig expectation is derived from recorded closing moneylines, not a pregame prediction made by SnapTheory. Differences from league rates are descriptive, not proof a referee caused an outcome or changed future win probability. Opponent strength, venues and multiple comparisons remain important confounders.';
+    'No-vig expectation is derived from recorded closing moneylines. The season-forward adjustment is a shrunk prior-season referee residual compared with market-implied probability, tested without current-season outcomes; it is not a verified pregame model. '+
+    (validation?.n>=30&&validation.deltaCI?
+      'Approximate 95% interval for Brier improvement: '+validation.deltaCI[0].toFixed(4)+' to '+validation.deltaCI[1].toFixed(4)+' (positive means lower error). ':'')+
+    'Associations do not prove bias or a causal change in future win probability. Crew availability before a wager is unverified; repeated testing, teams and venues confound comparisons.';
   el('bt-ref-rows').innerHTML=study.profiles.length?study.profiles.map(x=>
     '<tr><td><button type="button" data-bt-ref="'+esc(x.name)+'">'+esc(x.name)+'</button></td>'+
     '<td>'+x.games+'</td><td>'+rate(x.homeWinRate)+'</td><td>'+rate(x.homeCoverRate)+'</td><td>'+rate(x.overRate)+'</td></tr>'
