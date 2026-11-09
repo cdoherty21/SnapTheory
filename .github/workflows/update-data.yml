@@ -23,6 +23,9 @@ on:
       - "scripts/build-prop-stress-index.mjs"
       - "public/js/prop-stress-core.js"
       - "functions/api/prop-stress.js"
+      - "scripts/build-prop-replay.mjs"
+      - "scripts/prop-replay-core.mjs"
+      - "functions/api/prop-replay.js"
       - ".github/workflows/update-data.yml"
 permissions:
   contents: write
@@ -76,6 +79,8 @@ jobs:
         run: npm run track
       - name: Edge Finder (projections, backtest, edges)
         run: node scripts/build-edges.mjs
+      - name: Freeze actual prop sportsbook quotes and experimental forecasts; grade completed games
+        run: npm run props:replay
       # Nothing is committed unless the new data passes its sanity checks and every test passes.
       # If nflverse sends something broken, the job stops here and the site keeps yesterday's data.
       - name: Check the new data
