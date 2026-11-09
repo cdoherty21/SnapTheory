@@ -136,9 +136,9 @@
             <span class="label">Teammate</span>
             <div class="grid2">
               <select data-f="mate"><option value="">Any</option></select>
-              <div class="seg seg-sm" data-f="mateIn"><button data-v="with" class="active">With</button><button data-v="without">Without</button></div>
+              <div class="seg seg-sm" data-f="mateIn"><button data-v="with" class="active">Has stats</button><button data-v="without">No stat row</button></div>
             </div>
-            <p class="hint">"Without" = games where the teammate recorded no stats (usually out).</p>
+            <p class="hint">“No stat row” means there is no retained weekly stat record for the teammate; this does NOT confirm he was inactive or injured. Participation is unverified.</p>
           </div>
           <div class="field">
             <span class="label">Game total</span>
@@ -177,6 +177,13 @@
         </div>
       </div>
 
+      <section class="card prop-quote-card" id="prop-quote-card" aria-labelledby="prop-quote-heading">
+        <div class="card-head"><h3 id="prop-quote-heading">Best sampled sportsbook prices</h3><span class="muted small" id="prop-quote-time">Checking available quotes…</span></div>
+        <div id="prop-quote-body"><p class="muted small">Loading published prop prices…</p></div>
+        <p class="hint">Click a quoted Over or Under to apply its actual line and odds to the analysis. These are snapshots, not guaranteed offers or proven edges. Confirm the number at the sportsbook.</p>
+      </section>
+
+      <p class="prop-sample-disclosure" id="prop-sample-disclosure">Historical hit rates use retained NFL player-stat records—not verified game appearances. Games with no retained stat row may be excluded, potentially overstating an over hit rate. No-stats rows are not proof of an injury.</p>
       <div id="p-verdict" class="verdict"></div>
       <div id="p-prob-visual" class="ck-visual-guide" aria-live="polite" hidden></div>
       <div class="tiles" id="p-tiles"></div>
@@ -187,9 +194,9 @@
       </section>
 
       <section class="card" id="mates-card" hidden>
-        <div class="card-head"><h3>When a teammate sits out</h3><span class="muted small" id="mates-sub"></span></div>
+        <div class="card-head"><h3>Teammate stat-recording comparison</h3><span class="muted small" id="mates-sub"></span></div>
         <div class="table-wrap" id="mates-wrap"></div>
-        <p class="hint">"Out" means the teammate didn't record a stat that game, usually because he was injured or inactive. Only teammates who play a real role are listed. Two or three games is a small sample, so treat big swings as a lead, not a fact.</p>
+        <p class="hint">“No stat row” does not prove a teammate was out. These are exploratory records-based comparisons, not verified injury or participation effects. Small samples and missing zero-stat games can substantially bias differences.</p>
       </section>
 
       <section class="card chart-card">
@@ -210,7 +217,7 @@
       </details>
 
       <p class="method muted small">
-        Hit rate counts overs (or unders) out of games he recorded a stat, pushes excluded. "Fair odds" is the price that hit rate would justify; it is not a projection.
+        Hit rates count published nonempty weekly player-stat rows, with pushes excluded; games without a retained player row may be missing from the denominator. “Historical rate odds” only converts that observed frequency to American odds and is not a future win-probability prediction.
         Small samples swing a lot: 7 of 10 is a hint, not proof. Data: <a href="https://github.com/nflverse" rel="noopener">nflverse</a> weekly player stats, through <span id="p-updated"></span>.
       </p>
     </main>
@@ -234,8 +241,8 @@
       <div class="notes-grid">
       <div class="note"><h3>Hit rate</h3><p>How often the player went over (or under) the line in the games you selected, with pushes left out. Last 5 and last 10 show form; the full season is a steadier guide. <a href="/learn-player-props">Prop research guide</a>.</p></div>
       <div class="note"><h3>Fair odds and value</h3><p>We turn the hit rate into the price at which betting it would break even. Enter the odds your book offers to see the value at that price, if the hit rate held. <a href="/learn-break-even">Break-even explained</a>.</p></div>
-      <div class="note"><h3>Matchup</h3><p>How many of this stat the next opponent allows per game to the player’s position this season, ranked against the league. A soft matchup is a reason to look closer, not a guarantee.</p></div>
-      <div class="note"><h3>Data</h3><p>Weekly player stats from the open-source nflverse project. A game appears in a player’s log when he recorded at least one stat, which can slightly flatter overs for low-usage players.</p></div>
+      <div class="note"><h3>Matchup</h3><p>How many of this stat the next opponent allows per game to the player’s position this season, ranked against the league. A soft matchup is a reason to look closer, not a guarantee. Missing teammate stat rows do not establish actual injury absences.</p></div>
+      <div class="note"><h3>Data &amp; sportsbook prices</h3><p>Weekly stats come from nflverse. Player-games with no retained stat row are missing, which can materially bias hit rates for low-usage players. Sportsbook prices are sampled close to kickoff when the monthly quota allows; each displayed quote has its own timestamp or an explicit unknown-age warning.</p></div>
     </div>
     </details>
   </section>

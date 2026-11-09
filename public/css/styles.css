@@ -2035,6 +2035,31 @@ html,body{max-width:100%;overflow-x:clip}
 .st-kalshi-simple-foot {font-size:.78rem;color:#bccbc3;line-height:1.6;}
 @media(max-width:420px){.st-kalshi-simple-prices {grid-template-columns:minmax(0,1fr);}}
 
+/* Player Props phase 1: trustworthy quote selection and sample disclosure. */
+.prop-quote-card {padding:clamp(.9rem,2vw,1.3rem);background:linear-gradient(150deg,#1a2924,#141d22);border-color:#3b5843;}
+.prop-quote-card .card-head {gap:.5rem;flex-wrap:wrap;align-items:baseline;}
+.prop-quote-card .card-head h3 {margin:0;}
+.prop-quote-card .card-head span {font-size:.72rem;color:#b0c8b9;}
+.prop-quote-options {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.7rem;}
+.prop-quote-option {border:1px solid #41614c;border-radius:11px;background:#1e3029;color:var(--text);
+  display:grid;grid-template-columns:1fr auto;gap:.15rem .7rem;min-width:0;align-items:center;
+  text-align:left;padding:.82rem .9rem;min-height:92px;cursor:pointer;touch-action:manipulation;}
+.prop-quote-option:hover,.prop-quote-option:focus-visible {border-color:var(--accent);background:#293e30;outline-color:var(--accent);}
+.prop-quote-option.active {border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);}
+.prop-quote-side {font-size:.86rem;font-weight:800;letter-spacing:.025em;}
+.prop-quote-option strong {font-size:clamp(1.05rem,2vw,1.4rem);color:#e9fbcf;}
+.prop-quote-book {font-size:.8rem;font-weight:750;color:#c5e4cd;}
+.prop-quote-option small {font-size:.69rem;color:#b3c6b9;text-align:right;}
+.prop-quote-status {margin:.75rem 0 0;color:#adbfba;line-height:1.58;font-size:.76rem;}
+.prop-quote-card>.hint {font-size:.77rem;line-height:1.6;margin:.7rem 0 0;}
+.prop-sample-disclosure {border-left:3px solid #718a76;padding:.65rem .85rem;margin:0;
+  background:#202a27;border-radius:0 8px 8px 0;color:#c5d3cb;font-size:.78rem;line-height:1.6;}
+@media(max-width:640px) {
+  .prop-quote-options {grid-template-columns:minmax(0,1fr);}
+  .prop-quote-option {min-height:82px;}
+  .prop-quote-option small {text-align:right;}
+}
+
 /* Resilient, clickable Market Watch category navigation. */
 #ef-filter {position:relative;isolation:isolate;z-index:1;}
 #ef-filter a[data-v] {display:inline-flex;align-items:center;justify-content:center;gap:.42rem;min-height:43px;

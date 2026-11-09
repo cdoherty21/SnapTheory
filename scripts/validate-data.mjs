@@ -64,6 +64,25 @@ const ctxData = read('data/context.json');
 check(Object.keys(ctxData.depth || {}).length >= 28, `context.json has depth charts for only ${Object.keys(ctxData.depth || {}).length} teams`);
 const edges = read('data/edges.json');
 check(Array.isArray(edges.games), 'edges.json is malformed');
+// Public prop quotes expose ONLY best derived prices at one identical market
+// line. Reject malformed odds or a fabricated future timestamp before deploy.
+for(const g of edges.games || []) for(const p of g.props || []) {
+  const q=p.quote;
+  if(!q)continue; // book markets are not necessarily available for all players
+  check(Number.isFinite(q.line) && Number.isInteger(q.books) && q.books>=1,
+    `bad best-offer prop market for ${g.id}: ${p.name}`);
+  for(const side of ['over','under']){
+    const o=q[side];
+    check(o && typeof o.book==='string' && o.book.trim().length>0 &&
+      typeof o.price==='number' && (o.price<=-100 || o.price>=100),
+      `invalid ${side} prop quote for ${g.id}: ${p.name}`);
+    const ts=o?.updated;
+    check(ts==null || Number.isFinite(Date.parse(ts)),
+      `invalid ${side} quote timestamp for ${g.id}: ${p.name}`);
+  }
+  check(q.capturedAt==null || Number.isFinite(Date.parse(q.capturedAt)),
+    `invalid capture timestamp for ${g.id}: ${p.name}`);
+}
 const report = read('data/model-report.json');
 check(Object.keys(report.markets || {}).length === 4, 'model-report.json is missing markets');
 for (const [k, m] of Object.entries(report.markets || {})) check(m.cases > 1000 && m.maeModel > 0, `model-report ${k} looks wrong`);

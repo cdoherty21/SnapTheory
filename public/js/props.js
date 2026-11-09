@@ -2,6 +2,7 @@
 import { getConfig, initAds, $, $$, esc, toast } from './core.js';
 import { initSession, renderAccountMenu, loadGames, loadPlayers, localToday, fmtDate, fmtDay, pct, fmtOdds } from './session.js';
 import { fairOdds, breakEven, gradeProp, summarizeValues, teammateSplits, median } from './propmath.js';
+import { quoteFreshness } from './prop-quotes.js';
 
 // ---------- Stats people bet ----------
 const STATS = [
@@ -25,12 +26,18 @@ const STATS = [
 const STAT = Object.fromEntries(STATS.map((s) => [s.k, { ...s, f: s.f || ((r) => r[s.k]) }]));
 const DEFAULT_STAT = { QB: 'py', RB: 'ruy', FB: 'ruy', WR: 'rey', TE: 'rey', K: 'kp' };
 const BE110 = breakEven(-110);
+const PROP_MARKET_BY_STAT = { py:'player_pass_yds', ruy:'player_rush_yds',
+  rey:'player_reception_yds', rec:'player_receptions' };
+const fmtQuoteTime = iso => iso && Number.isFinite(Date.parse(iso))
+  ? new Date(iso).toLocaleString(undefined, {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})
+  : 'Unverified';
 const FILTERS0 = { venue: 'any', role: 'any', opp: '', mate: '', mateIn: 'with', total: [null, null], div: 'any', roof: 'any', wind: [null, null] };
 
 const S = {
   sess: null, data: null, games: new Map(), upcoming: [], byPlayer: new Map(), byGame: new Map(),
   pid: null, stat: 'py', line: null, side: 'over', price: null, window: '10',
   seasons: [null, null], f: structuredClone(FILTERS0),
+  marketFeed: null, propQuote: null,
 };
 
 // ======================= Boot =======================
@@ -60,6 +67,11 @@ const S = {
   pickPlayer(S.pid, { keepStat: new URLSearchParams(location.hash.slice(1)).has('st'), keepLine: S.line != null });
   wire();
   document.body.removeAttribute('data-loading');
+  // Best-offer research must never block stats if the optional sportsbook feed fails.
+  fetch('/data/edges.json').then(r=>r.ok?r.json():null).catch(()=>null).then(feed=>{
+    S.marketFeed=feed||{games:[],oddsConnected:false};
+    if(S.pid)renderPropQuotes();
+  });
 })();
 
 function topPlayer() {
@@ -156,6 +168,18 @@ function wire() {
   $('#reset-btn').addEventListener('click', () => {
     Object.assign(S, { f: structuredClone(FILTERS0), window: '10', seasons: [null, null], price: null });
     S.line = defaultLine();
+    update();
+  });
+  $('#prop-quote-card').addEventListener('click', (e) => {
+    const button=e.target.closest('button[data-prop-quote]');
+    if(!button || !S.propQuote)return;
+    const side=button.dataset.propQuote;
+    if(!['over','under'].includes(side))return;
+    const selected=S.propQuote[side];
+    if(!selected || !Number.isFinite(selected.price))return;
+    S.side=side;
+    S.line=S.propQuote.line;
+    S.price=selected.price;
     update();
   });
   $('#share-btn').addEventListener('click', async () => {
@@ -303,6 +327,7 @@ function renderPlayer() {
   $('#p-title').textContent = p.name;
   const winLabel = { 5: 'last 5 games', 10: 'last 10 games', season: `${S.data.to} season`, all: 'all games' }[S.window];
   $('#p-desc').textContent = `${p.pos} · ${p.team} · ${S.side === 'over' ? 'Over' : 'Under'} ${S.line ?? '—'} ${st.short} · ${winLabel}${activeFilters()}`;
+  renderPropQuotes();
 
   // verdict
   const price = S.price ?? -110;
@@ -342,10 +367,10 @@ function renderPlayer() {
   const tiles = [
     ['Hit rate', pct(sum.rate, 0), `${sum.w} of ${sum.w + sum.l} · ${winLabel}`, sum.rate == null ? '' : cls(sum.rate - be)],
     ['Average', fmtV(sum.avg), `median ${fmtV(sum.med)} ${st.short}`],
-    ['Fair odds', fo == null ? '—' : fmtOdds(fo), 'what that hit rate is worth'],
+    ['Historical rate odds', fo == null ? '—' : fmtOdds(fo), 'naive conversion · not a projected fair price'],
   ];
   // the value tile only makes sense once the user has typed their book's price
-  if (S.price != null) tiles.push(['Value at your price', ev == null ? '—' : `${ev > 0 ? '+' : ''}${(ev * 100).toFixed(1)}%`, `per $1 at ${fmtOdds(price)}, if the hit rate held`, cls(ev)]);
+  if (S.price != null) tiles.push(['Past-rate scenario', ev == null ? '—' : `${ev > 0 ? '+' : ''}${(ev * 100).toFixed(1)}%`, `hypothetical return at ${fmtOdds(price)} only if the historic hit rate repeated`, cls(ev)]);
   $('#p-tiles').innerHTML = tiles.map(([k, val, sub, c = '']) => `<div class="tile"><span>${k}</span><b class="mono ${c}">${val}</b><small>${esc(sub)}</small></div>`).join('');
 
   renderNext(p, st);
@@ -359,9 +384,55 @@ function renderPlayer() {
   renderLog(p, st, pool);
 }
 
+/** Free player-prop odds panel: derived best published book per side, no implied EV. */
+function renderPropQuotes() {
+  const card=$('#prop-quote-card'), body=$('#prop-quote-body'), clock=$('#prop-quote-time');
+  const market=PROP_MARKET_BY_STAT[S.stat];
+  S.propQuote=null;
+  if(!market) {
+    clock.textContent='Other stats require manual odds entry';
+    body.innerHTML='<p class="muted small">The current sportsbook feed covers passing yards, rushing yards, receiving yards and receptions. For this stat, enter the exact line and odds from your own book.</p>';
+    return;
+  }
+  if(!S.marketFeed) {
+    clock.textContent='Checking sportsbook feed…';
+    body.innerHTML='<p class="muted small">Checking for an actual quoted price…</p>';
+    return;
+  }
+  const candidates=(S.marketFeed.games||[])
+    .filter(g=>!g.ko||!Number.isFinite(Date.parse(g.ko))||Date.parse(g.ko)>Date.now()-30*60000)
+    .flatMap(g=>(g.props||[]).filter(pr=>pr.id===S.pid&&pr.market===market)
+      .map(pr=>({game:g,prop:pr})));
+  const picked=candidates.find(c=>c.prop.quote?.over&&c.prop.quote?.under);
+  if(!picked) {
+    clock.textContent='No timed book offers for this selection';
+    body.innerHTML='<p class="muted small">No verified sportsbook price was captured for this player and stat. The historical chart still works with a line you enter manually; no sportsbook odds have been invented. Prop markets may appear closer to kickoff.</p>';
+    return;
+  }
+  const {game,prop}=picked, quote=prop.quote;
+  S.propQuote=quote;
+  const renderSide=side=>{
+    const o=quote[side];
+    if(!o||!Number.isFinite(o.price))return '';
+    const freshness=quoteFreshness(o,quote.capturedAt);
+    const dated=freshness.quotedAt?fmtQuoteTime(freshness.quotedAt):'Quote time unknown';
+    const age=freshness.status==='older'?'Older quote · ':freshness.status==='unknown'?'Unverified age · ':'';
+    const selected=side===S.side&&S.line===quote.line&&S.price===o.price;
+    return `<button type="button" class="prop-quote-option${selected?' active':''}" data-prop-quote="${side}" aria-pressed="${selected}">
+      <span class="prop-quote-side">${side==='over'?'OVER':'UNDER'} ${esc(quote.line)}</span>
+      <strong class="mono">${esc(fmtOdds(o.price))}</strong>
+      <span class="prop-quote-book">${esc(o.book)}</span>
+      <small>${esc(age+dated)}</small>
+    </button>`;
+  };
+  clock.textContent=`${quote.books} book${quote.books===1?'':'s'} at this line · ${esc(game.a)} @ ${esc(game.h)}`;
+  body.innerHTML=`<div class="prop-quote-options">${renderSide('over')}${renderSide('under')}</div>
+    <p class="prop-quote-status">Highest quoted price per side among the ${quote.books} sampled book${quote.books===1?'':'s'} at this exact line. Offers may have different timestamps and can change. This is <b>price comparison only</b>, not a predicted winning bet.</p>`;
+}
+
 /**
- * How his numbers change when a regular teammate doesn't play. A teammate counts as "out" for a game when he
- * was on the team that season (for that stretch, if he changed teams) but recorded no stats in it.
+ * Exploratory comparison of retained teammate stat rows vs no retained row.
+ * No row does NOT establish that the teammate was inactive, injured or absent.
  */
 function teammateImpact(st) {
   const mine = (S.byPlayer.get(S.pid) || []).filter(seasonOk);
@@ -377,7 +448,7 @@ function renderMates(st) {
   if (!list.length) return;
   const f = (x) => (x == null ? '—' : x.toFixed(1));
   $('#mates-sub').textContent = `${st.short} per game, ${S.seasons[0] ?? S.data.from}–${S.seasons[1] ?? S.data.to}`;
-  $('#mates-wrap').innerHTML = `<table class="tbl"><thead><tr><th>Teammate</th><th>Games he was out</th><th>Avg without him</th><th>Avg with him</th><th>Change</th><th>${S.side === 'over' ? 'Over' : 'Under'} ${esc(S.line ?? '')} without / with</th></tr></thead><tbody>${list
+  $('#mates-wrap').innerHTML = `<table class="tbl"><thead><tr><th>Teammate</th><th>Games with no teammate stat row</th><th>Avg when no row</th><th>Avg when row present</th><th>Change</th><th>${S.side === 'over' ? 'Over' : 'Under'} ${esc(S.line ?? '')} no row / row present</th></tr></thead><tbody>${list
     .map(({ mate, w, wo }) => {
       const d = wo.avg - w.avg;
       return `<tr><td><b>${esc(mate.name)}</b> <span class="muted small">${esc(mate.pos)}</span></td><td class="mono">${wo.n}</td><td class="mono"><b>${f(wo.avg)}</b></td><td class="mono">${f(w.avg)}</td><td class="mono ${d > 0 ? 'pos' : d < 0 ? 'neg' : ''}">${d > 0 ? '+' : ''}${f(d)}</td><td class="mono">${S.line == null ? '—' : `${pct(wo.rate, 0)} / ${pct(w.rate, 0)}`}</td></tr>`;
@@ -391,7 +462,7 @@ function activeFilters() {
   if (f.venue !== 'any') out.push(f.venue);
   if (f.role !== 'any') out.push(f.role === 'fav' ? 'favored' : 'underdog');
   if (f.opp) out.push(`vs ${f.opp}`);
-  if (f.mate) out.push(`${f.mateIn} ${S.data.players.get(f.mate)?.name}`);
+  if (f.mate) out.push(`${f.mateIn==='with'?'with stat row for':'no stat row for'} ${S.data.players.get(f.mate)?.name}`);
   if (f.total[0] != null || f.total[1] != null) out.push(`total ${f.total[0] ?? ''}–${f.total[1] ?? ''}`);
   if (f.div !== 'any') out.push(f.div === 'yes' ? 'divisional' : 'non-divisional');
   if (f.roof !== 'any') out.push(f.roof === 'indoor' ? 'indoors' : 'outdoors');
