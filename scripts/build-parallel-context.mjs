@@ -5,7 +5,7 @@
 import fs from 'node:fs';
 import { parseCsv } from './csv.mjs';
 import { unpack } from '../public/js/engine.js';
-import { AIRPORT, buildContext, eligibleAirport, kickoffMillis, asosUrl, parseAsos, matchObservation } from './parallel-context.mjs';
+import { AIRPORT, buildContext, eligibleAirport, kickoffMillis, asosUrl, parseAsos, matchObservation, prioritizeArchiveBatches } from './parallel-context.mjs';
 
 const read = (path,fallback) => { try { return JSON.parse(fs.readFileSync(path,'utf8')); } catch { return fallback; } };
 const write = (path,data) => { fs.mkdirSync(path.substring(0,path.lastIndexOf('/')),{recursive:true}); fs.writeFileSync(path,JSON.stringify(data)); };
@@ -57,7 +57,7 @@ for(const g of candidates) {
   if(!groups.has(key))groups.set(key,[]);
   groups.get(key).push(g);
 }
-const selection=[...groups.values()].sort((a,b)=>b[0].d.localeCompare(a[0].d))
+const selection=prioritizeArchiveBatches([...groups.values()])
   .slice(0,offline?0:(smoke?1:limit));
 let fetched=0,matched=0,errors=0;
 console.log('Parallel backfill: '+candidates.length+' candidate games, '+groups.size+' station-season batches pending; up to '+selection.length+' batches this run.');
@@ -115,6 +115,9 @@ if(smoke && (!observations['2024_13_SF_BUF'] || records.coverage.crew<700)) {
   console.error('Parallel smoke test failed: missing known Buffalo weather report or officiating crews.');
   process.exitCode=1;
 }
+for(const item of [...records.coverage.weatherBySeason].sort((a,b)=>a.season-b.season))
+  console.log('Airport weather coverage '+item.season+': '+item.observed+'/'+item.eligible+
+    ' eligible outdoor games ('+(item.eligible?Math.round(100*item.observed/item.eligible):0)+'%).');
 console.log('Parallel: '+records.coverage.games+' games, '+records.coverage.officiated+' referees, '+
  records.coverage.crew+' full crews, '+records.coverage.injuries+' injury summaries, '+
  records.coverage.observed+' matched airport observations; this run '+fetched+' fetches, '+matched+' matched, '+errors+' errors.');

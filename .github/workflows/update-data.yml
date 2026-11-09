@@ -38,8 +38,11 @@ jobs:
         run: npm run history:injuries
       - name: Experimental injury model evaluation
         run: npm run model:injuries
-      - name: Incremental historical observed-weather and officiating research
-        run: npm run parallel:build -- --limit=12
+      # Backfill all ~96 pending station-season batches on the next main-branch run.
+      # Requests remain sequential with 2s pacing; 429/503 stops and retries next run.
+      # Once the archive is complete, only newly missing games are requested.
+      - name: Complete historical observed-weather backfill and officiating research
+        run: npm run parallel:build -- --limit=120
       - name: Publish free-era Backtester head-referee and retrospective weather evidence
         run: npm run backtester:evidence
       - name: Game context (injuries, depth charts, snap counts, weather)
