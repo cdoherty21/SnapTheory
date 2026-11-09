@@ -1,7 +1,8 @@
 // Unified NFL Edge Lab interactions: no AI-generated picks or invented prices.
 // Historical price-backed backtests, predefined discovery rules, held-out
 // validation, and distinct player-prop fixed-price scenarios live on one page.
-import {unpack, DEFAULT_CONFIG, decodeConfig} from './engine.js';
+import {DEFAULT_CONFIG, decodeConfig} from './engine.js';
+import {loadResearchGames} from './backtest-data.js';
 import {initSession,loadPlayers} from './session.js';
 import {TEAMS} from './teams.js';
 import {esc,friendlyError} from './core.js';
@@ -22,7 +23,11 @@ const descConfig=raw=>{
  c.div!=='any'?c.div+' divisional':null,c.bye!=='any'?'bye '+c.bye:null,
  c.shortWeek!=='any'?'short rest '+c.shortWeek:null,c.prevSU!=='any'?'after '+c.prevSU:null,
  c.weeks?.some(x=>x!=null)?'weeks '+c.weeks.filter(x=>x!=null).join('–'):null,
- c.line?.some(x=>x!=null)?'line '+c.line.map(x=>x==null?'*':x).join('–'):null]
+ c.line?.some(x=>x!=null)?'line '+c.line.map(x=>x==null?'*':x).join('–'):null,
+ c.headRef?'head ref '+c.headRef:null,
+ c.weatherCondition!=='any'?'weather '+c.weatherCondition:null,
+ c.temp?.some(x=>x!=null)?'temperature '+c.temp.map(x=>x??'*').join('–')+'°F':null,
+ c.wind?.some(x=>x!=null)?'wind '+c.wind.map(x=>x??'*').join('–')+' mph':null]
  .filter(Boolean).join(' · ');
 };
 let games=[],edges=null,playerData=null,user=null,current=null,discovery=null,activeReport=null,loading=false,saved=[];
@@ -134,7 +139,9 @@ function renderUpcoming(config){
  const date=edges.oddsUpdated||edges.updated;
  note('lab-upcoming-summary',matches.length+' upcoming matches found for this strategy. Source snapshot: '+(date?String(date).slice(0,16).replace('T',' ')+' UTC':'date unavailable')+'. These are condition matches, NOT verified edges.');
  if(!matches.length){
-  $('lab-upcoming-games').innerHTML='<p class="lab-note">No exact upcoming matches with a posted quote at the requested line. Try fewer filters or a different strategy. We won’t invent a missing bookmaker price.</p>';
+  $('lab-upcoming-games').innerHTML='<p class="lab-note">'+(config.headRef||config.weatherCondition!=='any'||config.temp?.some(x=>x!=null)||config.wind?.some(x=>x!=null)?
+    'This historical filter requires verified pregame referee assignments or weather forecasts. Retrospective observations cannot be used to mark an upcoming game as a match. ':'')+
+    'No exact upcoming matches with a posted quote at the requested line. We won’t invent unavailable evidence or bookmaker prices.</p>';
   return;
  }
  $('lab-upcoming-games').innerHTML=matches.map(x=>{
@@ -264,14 +271,12 @@ function wire(){
 wire();
 (async()=>{
  try{
-  const [gamesResp,edgeResp,sess]=await Promise.all([
-   fetch('/data/nfl-free.json'),
+  const [edgeResp,sess]=await Promise.all([
    fetch('/data/edges.json').catch(()=>null),
    initSession().catch(()=>null)
   ]);
-  if(!gamesResp.ok)throw Error('Historical NFL feed unavailable');
-  const ds=await gamesResp.json();
-  games=enrichHistory(unpack(ds));
+  const history=await loadResearchGames(sess);
+  games=history.games;
   user=sess;
   if(edgeResp?.ok)edges=await edgeResp.json();
   await scan();
