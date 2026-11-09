@@ -15,7 +15,7 @@ function fallbackRecords(ds){
   return unpack(ds).filter(g=>g.hs!=null&&g.as!=null).map(g=>({
     id:g.id,season:g.s,week:g.w,date:g.d,away:g.a,home:g.h,
     homeScore:g.hs,awayScore:g.as,spread:g.sl,total:g.tl,
-    homeSpreadOdds:g.hso,awaySpreadOdds:g.aso,overOdds:g.oo,underOdds:g.uo,
+    homeSpreadOdds:g.hso,awaySpreadOdds:g.aso,homeMoneyline:g.hml,awayMoneyline:g.aml,overOdds:g.oo,underOdds:g.uo,
     headRef:null,crew:[],observed:null,injury:null,venue:null,stadiumReported:null
   })).slice(-25);
 }
