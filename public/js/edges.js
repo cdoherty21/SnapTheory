@@ -8,10 +8,11 @@ import { allEdges, edgeCard, pct, when, fmtOdds } from './edgelist.js';
 import { startLive } from './kalshi-live.js';
 import { propReason, verifiedPropContext } from './context-reason.js';
 import { renderMarketGameCard, renderKalshiGame } from './market-game-board.js';
+import { renderAdvancedMatchup } from './nfl-advanced-view.js';
 
 const FILTERS = new Set(['all', 'books', 'kalshi', 'props']);
 const requestedFilter = new URLSearchParams(location.search).get('market');
-const S = { data: null, report: null, experimental: null, experimentReport: null,
+const S = { data: null, report: null, experimental: null, experimentReport: null, advanced: null,
   filter: FILTERS.has(requestedFilter) ? requestedFilter : 'all',
   showAll: false, game: null, tab: 'overview' };
 const TOP = 6;
@@ -44,11 +45,12 @@ filterNav?.addEventListener('click', (event) => {
 (async function boot() {
   getConfig().then(async () => { const sess = await initSession(); renderAccountMenu(sess); initAds({ premium: sess.premium }); });
   try {
-    [S.data, S.report, S.experimental, S.experimentReport] = await Promise.all([
+    [S.data, S.report, S.experimental, S.experimentReport, S.advanced] = await Promise.all([
       fetch('/data/edges.json').then((r) => { if (!r.ok) throw new Error('Edge feed not found'); return r.json(); }),
       fetch('/data/model-report.json').then((r) => r.ok ? r.json() : null).catch(() => null),
       fetch('/data/game-model.json').then((r) => r.ok ? r.json() : null).catch(() => null),
       fetch('/data/game-model-report.json').then((r) => r.ok ? r.json() : null).catch(() => null),
+      fetch('/data/nfl-advanced.json').then((r) => r.ok ? r.json() : null).catch(() => null),
     ]);
   } catch {
     $('#ef-edges').innerHTML = '<p class="muted">The Edge Finder couldn’t load. Refresh to try again.</p>';
@@ -217,6 +219,7 @@ function overviewTab(g) {
         <small>${esc(e.note)}</small></div>`).join('')}</div>`
       : '<p class="st-game-no-gap">No qualifying price gaps in this snapshot. An absence of opportunities is useful information too.</p>'}
     ${notes}
+    ${renderAdvancedMatchup(S.advanced,g)}
     <div class="st-game-actions"><a class="btn btn-primary btn-sm" href="/checker">Analyze a quoted price ↗</a><a class="btn btn-ghost btn-sm" href="/props">Research player props →</a></div>
     <p class="hint">Vig is included in the offered-price break-even hurdle. Market and historical comparisons are not independently validated win probabilities. Verify quotes before use.</p>
   </div>`;
