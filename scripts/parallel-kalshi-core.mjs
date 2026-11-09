@@ -47,7 +47,7 @@ export function kalshiCandleURL(candidate,{archive=false,nowISO,period=60}={}){
   url.searchParams.set('period_interval',String(period));
   return url.toString();
 }
-const close=(item)=>{const n=Number(item?.close_dollars??item?.close);return Number.isFinite(n)?n:null;};
+const close=(item)=>{const raw=item?.close_dollars??item?.close;if(raw==null||raw==='')return null;const n=Number(raw);return Number.isFinite(n)?n:null;};
 export function parseKalshiCandles(candles,candidate,nowISO){
   const deadline=Math.min(Date.parse(candidate.kickoff),Date.parse(nowISO));
   if(!Number.isFinite(deadline))throw new Error('Bad kickoff or capture time');
