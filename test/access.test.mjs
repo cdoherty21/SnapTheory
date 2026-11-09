@@ -43,7 +43,7 @@ const get = (path, { token, method = 'GET', e = env() } = {}) =>
   worker.fetch(new Request(`https://snaptheory.app${path}`, { method, headers: token ? { Authorization: `Bearer ${token}` } : {} }), e);
 
 test('premium files are never served directly, even to premium users', async () => {
-  for (const path of ['/premium-data/nfl-full.json', '/premium-data/players-history.json', '/premium-data/', '/premium-data/../premium-data/nfl-full.json']) {
+  for (const path of ['/premium-data/nfl-full.json', '/premium-data/players-history.json', '/premium-data/parallel-context.json', '/premium-data/', '/premium-data/../premium-data/nfl-full.json']) {
     const r = await get(path, { token: 'token-premium' });
     assert.equal(r.status, 404, path);
   }
@@ -59,6 +59,7 @@ test('/api/data needs a signed-in account', async () => {
 test('/api/data refuses free accounts and accounts without a profile', async () => {
   assert.equal((await get('/api/data', { token: 'token-free' })).status, 403);
   assert.equal((await get('/api/data?set=players', { token: 'token-free' })).status, 403);
+  assert.equal((await get('/api/data?set=parallel', { token: 'token-free' })).status, 403);
   assert.equal((await get('/api/data', { token: 'token-noprofile' })).status, 403);
   assert.deepEqual(assetCalls, []);
 });
@@ -70,9 +71,12 @@ test('/api/data serves premium accounts, privately cached', async () => {
   assert.match(games.headers.get('Cache-Control'), /private/);
   const players = await get('/api/data?set=players', { token: 'token-premium' });
   assert.deepEqual(await players.json(), { file: '/premium-data/players-history.json' });
+  const parallel = await get('/api/data?set=parallel', { token: 'token-premium' });
+  assert.equal(parallel.status, 200);
+  assert.deepEqual(await parallel.json(), { file: '/premium-data/parallel-context.json' });
 });
 
-test('/api/data only serves the two known datasets', async () => {
+test('/api/data serves only the three allowlisted datasets', async () => {
   for (const set of ['../secrets', 'nfl-full.json', 'GAMES']) assert.equal((await get(`/api/data?set=${encodeURIComponent(set)}`, { token: 'token-premium' })).status, 400, set);
   assert.deepEqual(assetCalls, []);
 });
