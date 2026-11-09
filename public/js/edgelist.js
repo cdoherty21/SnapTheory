@@ -117,14 +117,14 @@ export function priceMeter(e) {
 
 function readableKalshiOutcome(label) {
   const value=String(label||'');
-  const margin=/^([A-Z]+) (does not win|wins) by over (\\d+(?:\\.\\d+)?)$/i.exec(value);
+  const margin=/^([A-Z]+) (does not win|wins) by over (\d+(?:\.\d+)?)$/i.exec(value);
   if(margin) {
     const minimum=Math.floor(Number(margin[3]))+1;
     return margin[2].toLowerCase()==='wins'
       ? margin[1]+' wins by '+minimum+' or more points'
       : margin[1]+' does not win by '+minimum+' or more points';
   }
-  const total=/^(Over|Under) (\\d+(?:\\.\\d+)?) points$/i.exec(value);
+  const total=/^(Over|Under) (\d+(?:\.\d+)?) points$/i.exec(value);
   if(total) {
     const boundary=Math.floor(Number(total[2]));
     return total[1].toLowerCase()==='over'
