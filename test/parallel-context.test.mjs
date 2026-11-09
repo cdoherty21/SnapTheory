@@ -69,6 +69,8 @@ test('simulations use actual closing price, account for pushes and exclude missi
  assert.equal(r.ci.length,2);
  assert.equal(simulateClosingLine([mk('push',24,21,-110)],'home-spread').units,0);
  assert.equal(simulateClosingLine([mk('w',28,21,110)],'home-spread').units,1.1);
+ assert.equal(simulateClosingLine([{...mk('w',28,21,-110),homeMoneyline:-150}],'home-moneyline').units,0.667);
+ assert.equal(simulateClosingLine([{...mk('loss',21,28,-110),awayMoneyline:+125}],'away-moneyline').units,1.25);
  assert.throws(()=>simulateClosingLine([mk('x',2,1,-110)],'bad-market'),/Unknown historical market/);
 });
 test('premium data API includes the Parallel dataset and raw files remain blocked',async()=>{
