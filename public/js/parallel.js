@@ -296,8 +296,13 @@ void renderForwardAudit();
   const session=await initSession().catch(()=>null);
   const premium=Boolean(session?.premium && session?.session?.access_token);
   const path=premium?'/api/data?set=parallel':'/data/parallel-preview.json';
-  let response=await fetch(path,premium?{headers:{Authorization:'Bearer '+session.session.access_token}}:{});
-  if(!response.ok)response=await fetch('/data/parallel-preview.json').catch(()=>null);
+  let response=await fetch(path,premium?{
+    cache:'no-store',headers:{Authorization:'Bearer '+session.session.access_token}
+  }:{});
+  if(!response.ok){
+    if(premium&&session)session.premium=false; // server denied the entitlement; restore public-only UI
+    response=await fetch('/data/parallel-preview.json').catch(()=>null);
+  }
   let ds=response?.ok ? await response.json() : null;
   if(!Array.isArray(ds?.records)){
     const free=await fetch('/data/nfl-free.json');
