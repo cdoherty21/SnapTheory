@@ -20,6 +20,8 @@ jobs:
         with:
           node-version: 22
       - run: node scripts/fetch-kalshi.mjs
+      - name: Refresh genuine Kalshi pregame hourly replay
+        run: npm run parallel:kalshi -- --limit=2
       - run: node scripts/build-edges.mjs
       - run: node scripts/validate-data.mjs
       - run: npm test
@@ -27,7 +29,7 @@ jobs:
         run: |
           git config user.name "data-bot"
           git config user.email "data-bot@users.noreply.github.com"
-          git add cache/kalshi.json public/data/edges.json public/data/model-report.json
+          git add cache/kalshi.json cache/parallel-kalshi-replay.json public/premium-data/parallel-kalshi-replay.json public/data/parallel-kalshi-summary.json public/data/edges.json public/data/model-report.json
           if git diff --cached --quiet; then echo "No changes"; exit 0; fi
           git commit -m "Refresh market prices"
           git pull --rebase origin main
