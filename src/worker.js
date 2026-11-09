@@ -4,6 +4,7 @@
 // The handlers live in /functions so the same code also works as Cloudflare Pages Functions and in `npm run dev`.
 import { onRequestGet as config } from '../functions/api/config.js';
 import { onRequestGet as data } from '../functions/api/data.js';
+import { onRequestGet as propStress } from '../functions/api/prop-stress.js';
 import { onRequestPost as waitlist } from '../functions/api/waitlist.js';
 import { onRequestGet as kalshi } from '../functions/api/kalshi.js';
 import { json } from '../lib/auth.js';
@@ -13,6 +14,7 @@ import { robots, sitemap } from './seo.js';
 const ROUTES = {
   '/api/config': { GET: config },
   '/api/data': { GET: data },
+  '/api/prop-stress': { GET: propStress },
   '/api/waitlist': { POST: waitlist },
   '/api/kalshi': { GET: kalshi },
   '/robots.txt': { GET: robots },
