@@ -1,11 +1,11 @@
 // Build the searchable SnapTheory Parallel game index.
 // npm run parallel:build                 incremental real IEM observations, limited daily workload
 // npm run parallel:build -- --offline    deterministic rebuild for tests
-// npm run parallel:build -- --limit=100  faster one-time backfill without subscriptions
+// npm run parallel:build -- --limit=100  backfill 100 airport-season batches without subscriptions
 import fs from 'node:fs';
 import { parseCsv } from './csv.mjs';
 import { unpack } from '../public/js/engine.js';
-import { buildContext, eligibleAirport, asosUrl, parseAsos, matchObservation } from './parallel-context.mjs';
+import { AIRPORT, buildContext, eligibleAirport, kickoffMillis, asosUrl, parseAsos, matchObservation } from './parallel-context.mjs';
 
 const read = (path,fallback) => { try { return JSON.parse(fs.readFileSync(path,'utf8')); } catch { return fallback; } };
 const write = (path,data) => { fs.mkdirSync(path.substring(0,path.lastIndexOf('/')),{recursive:true}); fs.writeFileSync(path,JSON.stringify(data)); };
@@ -45,30 +45,49 @@ if (!offline) {
     console.log('Officials: '+byGame.size+' historical crews indexed.');
   } catch(e){console.warn('Officials unavailable; retaining previously saved crews: '+e.message);}
 }
-const selection=games.filter(g=>eligibleAirport(g) && !(g.id in observations))
-  .filter(g=>!(g.id in attempted) || Date.now()-Date.parse(attempted[g.id])>14*86400000)
-  .filter(g=>!smoke || g.id==='2024_13_SF_BUF')
-  .sort((a,b)=>b.d.localeCompare(a.d)).slice(0,offline?0:(smoke?1:limit));
+// Group historical games by airport and season: one bounded archive request
+// covers several kickoffs, avoiding redundant hourly downloads on a free service.
+const candidates=games.filter(g=>eligibleAirport(g) && !(g.id in observations))
+  .filter(g=>!attempted[g.id] || !Number.isFinite(Date.parse(attempted[g.id])) ||
+    Date.now()-Date.parse(attempted[g.id])>14*86400000)
+  .filter(g=>!smoke || g.id==='2024_13_SF_BUF');
+const groups=new Map();
+for(const g of candidates) {
+  const key=AIRPORT[g.h].join(':')+':'+g.s;
+  if(!groups.has(key))groups.set(key,[]);
+  groups.get(key).push(g);
+}
+const selection=[...groups.values()].sort((a,b)=>b[0].d.localeCompare(a[0].d))
+  .slice(0,offline?0:(smoke?1:limit));
 let fetched=0,matched=0,errors=0;
-for(const g of selection){
-  // Never use the live NWS forecast endpoint for a completed game.
-  attempted[g.id]=new Date().toISOString();
+const dayParams=(url,prefix,date)=> {
+  url.searchParams.set('year'+prefix,String(date.getUTCFullYear()));
+  url.searchParams.set('month'+prefix,String(date.getUTCMonth()+1));
+  url.searchParams.set('day'+prefix,String(date.getUTCDate()));
+};
+for(const batch of selection){
+  const label=AIRPORT[batch[0].h][0]+' '+batch[0].s;
+  const kickoffs=batch.map(kickoffMillis);
+  const begin=new Date(Math.min(...kickoffs)-3*3600000);
+  const end=new Date(Math.max(...kickoffs)+3*3600000+86400000);
+  const requestUrl=new URL(asosUrl(batch[0]));
+  dayParams(requestUrl,'1',begin);
+  dayParams(requestUrl,'2',end);
+  const attemptedAt=new Date().toISOString();
+  for(const game of batch)attempted[game.id]=attemptedAt;
   try {
-    const rows=parseAsos(await getText(asosUrl(g)));
-    const observation=matchObservation(rows,g);
-    if(observation){observations[g.id]=observation;matched++;}
-    else console.warn('No usable station report within two hours: '+g.id);
+    const rows=parseAsos(await getText(requestUrl.toString(),45000));
+    for(const game of batch) {
+      const observation=matchObservation(rows,game);
+      if(observation){observations[game.id]=observation;matched++;}
+      else console.warn('No usable station report within two hours: '+game.id);
+    }
     fetched++;
-  } catch(e){errors++;console.warn('IEM '+g.id+': '+e.message);}
-  await new Promise(r=>setTimeout(r,250)); // avoid hammering the free research archive
+  }catch(e){errors++;console.warn('IEM '+label+': '+e.message);}
+  await new Promise(r=>setTimeout(r,350)); // respectful pacing for free archive
 }
 if(!offline)write('cache/parallel-observations.json',{observations,attempted});
 const records=buildContext(games,injuries,observations,crewIndex);
-records.records.forEach(x=>{if(!x.crew.length) {
-  const g=games.find(v=>v.id===x.id);
-  const key=x.date+'|'+String(x.headRef||'').toLowerCase();
-  x.crew=crewIndex[x.id]||[];
-}});
 records.updated=new Date().toISOString();
 records.coverage.crew=records.records.filter(g=>g.crew.length).length;
 records.researchDisclaimer='Historical observations, referees and final scores are descriptive only. Neither airport weather nor after-the-fact crew confirmation can prove a pregame edge.';
