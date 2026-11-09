@@ -27,5 +27,7 @@ jobs:
         run: node scripts/build-seo-pages.mjs
       - name: Rebuild deterministic Parallel index without external requests
         run: npm run parallel:build -- --offline
+      - name: Verify archived market evidence works offline without network access
+        run: npm run parallel:archive -- --offline
       - run: npm test
       - run: node scripts/validate-data.mjs
