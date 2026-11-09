@@ -55,20 +55,75 @@
   <section class="intro st-research-intro">
     <div class="st-research-hero-inner">
       <div><span class="st-hero-label">SNAPTHEORY / PLAYER PROP RESEARCH</span>
-        <h1>FOLLOW THE FORM.<br><span class="accent">CHECK THE LINE.</span></h1>
-        <p>Search a player, choose a stat and compare recent results against the number your sportsbook offers. Visual trends, honest sample sizes and vig-aware break-even math.</p>
-        <div class="st-research-actions"><a class="btn btn-primary" href="#prop-builder">Research a player ↗</a><a class="btn btn-ghost" href="/edges">See market comparisons →</a></div>
+        <h1>FIND THE PROP.<br><span class="accent">CHECK EVERY NUMBER.</span></h1>
+        <p>Browse upcoming NFL player props in one place, compare the best recorded Over and Under sportsbook prices, and investigate L5, L10 and season results before choosing a side.</p>
+        <div class="st-research-actions"><a class="btn btn-primary" href="#prop-slate">Explore the prop board ↗</a><a class="btn btn-ghost" href="#prop-builder">Search one player →</a></div>
       </div>
       <div class="st-research-hero-decoration" aria-hidden="true"><span>PLAYER</span><strong>PROPS</strong><i></i></div>
     </div>
   </section>
   <div class="st-prop-flow st-shell" aria-label="How to explore a player prop">
-    <div><span>01</span><b>Pick your player</b><small>Search by name</small></div>
-    <div><span>02</span><b>Enter your line</b><small>Use the actual odds you can get</small></div>
-    <div><span>03</span><b>Read the results</b><small>See recent games vs break-even</small></div>
+    <div><span>01</span><b>Browse the slate</b><small>Search players and games</small></div>
+    <div><span>02</span><b>Compare the books</b><small>Best recorded Over / Under</small></div>
+    <div><span>03</span><b>Study the history</b><small>Open full game logs</small></div>
   </div>
 
-  <div class="workspace">
+  <section class="st-prop-slate st-shell" id="prop-slate" aria-labelledby="ps-heading">
+    <header class="ps-heading-row">
+      <div><span class="st-hero-label">NFL / UPCOMING PLAYER PROP BOARD</span>
+        <h2 id="ps-heading">Every game. <span class="accent">Every available prop.</span></h2>
+        <p>Real sportsbook snapshots, both sides at the same posted line, and historical hit rates—without calling a past result a future prediction.</p>
+      </div>
+      <div class="ps-kpis" id="ps-kpis" aria-label="Upcoming player prop coverage"><span>Loading available markets…</span></div>
+    </header>
+    <div class="ps-controls" role="group" aria-label="Filter NFL player props">
+      <label class="ps-search-field">Find player, team or market
+        <input id="ps-search" type="search" autocomplete="off" placeholder="Search player or team…" />
+      </label>
+      <label>Game
+        <select id="ps-game"><option value="">All games</option></select>
+      </label>
+      <label>Prop market
+        <select id="ps-market">
+          <option value="">All four markets</option>
+          <option value="player_pass_yds">Passing yards</option>
+          <option value="player_rush_yds">Rushing yards</option>
+          <option value="player_reception_yds">Receiving yards</option>
+          <option value="player_receptions">Receptions</option>
+        </select>
+      </label>
+      <label>Position
+        <select id="ps-position"><option value="">All positions</option><option>QB</option><option>RB</option><option>WR</option><option>TE</option><option>FB</option></select>
+      </label>
+      <label>Book availability
+        <select id="ps-availability"><option value="all">All props</option><option value="quoted">Quoted only</option><option value="unquoted">No quoted line</option></select>
+      </label>
+      <label>Sort by
+        <select id="ps-sort"><option value="kickoff">Game / quoted first</option><option value="name">Player A–Z</option><option value="last5">Last 5 hit rate</option><option value="last10">Last 10 hit rate</option><option value="season">Season hit rate</option></select>
+      </label>
+    </div>
+    <div class="ps-toolbar">
+      <div class="ps-side-control" role="group" aria-label="Which side's historical hit rates to compare">
+        <span>History for:</span>
+        <button type="button" data-ps-side="over" class="active" aria-pressed="true">Over</button>
+        <button type="button" data-ps-side="under" aria-pressed="false">Under</button>
+      </div>
+      <span id="ps-result-count" class="ps-result-count" aria-live="polite">Loading upcoming props…</span>
+    </div>
+    <div class="ps-table-scroll" tabindex="0" aria-label="NFL player prop board; scroll horizontally on smaller screens">
+      <table class="ps-table">
+        <thead><tr><th scope="col">Player / Game</th><th scope="col">Market / Line</th>
+          <th scope="col">Best Over</th><th scope="col">Best Under</th>
+          <th scope="col">Last 5</th><th scope="col">Last 10</th><th scope="col">Season</th>
+          <th scope="col">Injury report / Research</th></tr></thead>
+        <tbody id="ps-rows"><tr><td colspan="8">Loading current NFL props…</td></tr></tbody>
+      </table>
+    </div>
+    <div class="ps-pagination"><button type="button" class="btn btn-ghost" id="ps-more" hidden>Show more props</button></div>
+    <p class="ps-disclaimer">Best price = highest American odds among sampled sportsbooks at the exact same prop line. Offers have individual timestamps and may be unavailable or older. A missing injury report does not mean a player is healthy. L5 / L10 / season rates include only retained NFL weekly stat rows, not verified appearances; unquoted props have no sportsbook-line hit rate. No row is a betting recommendation.</p>
+  </section>
+
+  <div class="workspace" id="prop-detail">
     <aside class="builder card" id="prop-builder">
       <div class="group">
         <div class="field">
