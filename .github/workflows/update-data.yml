@@ -26,6 +26,9 @@ on:
       - "scripts/build-prop-replay.mjs"
       - "scripts/prop-replay-core.mjs"
       - "functions/api/prop-replay.js"
+      - "scripts/build-nflverse-advanced.mjs"
+      - "scripts/nflverse-advanced-core.mjs"
+      - "public/js/nfl-advanced-view.js"
       - ".github/workflows/update-data.yml"
 permissions:
   contents: write
@@ -42,6 +45,8 @@ jobs:
         with:
           node-version: 22
       - run: node scripts/build-data.mjs
+      - name: Free nflverse play-by-play efficiency, qualified Next Gen and historical crews
+        run: npm run nflverse:advanced
       - run: node scripts/build-lines.mjs
       - name: Independent NFL win-model and evaluation
         run: npm run model

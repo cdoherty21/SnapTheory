@@ -18,7 +18,8 @@
     "parallel:forecast": "node scripts/build-parallel-forecast-archive.mjs",
     "backtester:evidence": "node scripts/build-backtester-evidence.mjs",
     "props:stress-index": "node scripts/build-prop-stress-index.mjs",
-    "props:replay": "node scripts/build-prop-replay.mjs"
+    "props:replay": "node scripts/build-prop-replay.mjs",
+    "nflverse:advanced": "node scripts/build-nflverse-advanced.mjs"
   },
   "engines": {
     "node": ">=20.10"

@@ -45,6 +45,49 @@ const freeRows = rows(free);
 check(freeRows.length >= 1000, `nfl-free.json has only ${freeRows.length} games`);
 check(free.to === full.to, 'nfl-free.json and nfl-full.json end in different seasons');
 
+// ---------- free advanced nflverse play-by-play / NGS / officials ----------
+const advPath=new URL('data/nfl-advanced.json',PUB);
+if(fs.existsSync(advPath)){
+  const adv=read('data/nfl-advanced.json');
+  const advGames=adv.pbp?.games||[];
+  const advanceCount=Object.keys(adv.ngs?.players||{}).length;
+  const crewCount=adv.officials?.games?.length||0;
+  check(adv.version===1&&adv.pbp?.to===thisSeason,
+    'Advanced NFL game research has wrong version or NFL season');
+  check(advGames.length>=100,
+    `Advanced NFL PBP has just ${advGames.length} completed games`);
+  check(advanceCount>=100,
+    `Advanced NFL NGS has just ${advanceCount} qualified player IDs`);
+  check(crewCount>=1000,
+    `Advanced NFL historical officials have just ${crewCount} game crews`);
+  const ids=new Set();
+  for(const g of advGames){
+    check(!ids.has(g.gameId),`Duplicate advanced game ${g.gameId}`);
+    ids.add(g.gameId);
+    const game=games.find(x=>x.id===g.gameId);
+    check(!!game&&game.hs!=null,`Unplayed or unknown advanced game ${g.gameId}`);
+    check(g.date===game?.d,`Advanced game date mismatch ${g.gameId}`);
+    for(const team of [g.away,g.home]){
+      const m=g.teams?.[team];
+      check(m?.plays>=12&&m.passRate>=0&&m.passRate<=1&&
+        (m.successRate==null||(m.successRate>=0&&m.successRate<=1)),
+        `Malformed team efficiency for ${g.gameId} ${team}`);
+    }
+  }
+  for(const [id,form] of Object.entries(adv.matchup||{})){
+    const target=games.find(g=>g.id===id);
+    check(!!target&&target.hs==null&&target.s===thisSeason,
+      `Advanced pregame context includes an already completed game: ${id}`);
+    for(const team of target?[target.a,target.h]:[]){
+      const r=form[team];
+      check(!r?.latestCompleted||r.latestCompleted<target.d,
+        `Advanced NFL context includes target/future-game data ${id} ${team}`);
+    }
+  }
+}
+// In PR CI this file does not yet exist; the main data-update workflow
+// creates it BEFORE this validation. A failed first download then fails here.
+
 // ---------- players ----------
 const pf = read('data/players-free.json');
 check(pf.rows.length >= 5000, `players-free.json has only ${pf.rows.length} rows`);
