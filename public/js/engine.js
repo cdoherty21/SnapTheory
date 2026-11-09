@@ -22,7 +22,7 @@ export const DEFAULT_CONFIG = {
   matchupAway: null, // optional team code: must be the historical AWAY team
   matchupHome: null, // optional team code: must be the historical HOME team
   headRef: '', // named, recorded head referee; unavailable referees are excluded
-  weatherSource: 'airport', // airport ASOS observation | historical stadium report
+  weatherSource: 'auto', // airport observation if complete, otherwise stadium; explicit selection remains available
   weatherCondition: 'any', // any | rain | snow | dry (airport observations only)
   // ---- premium ----
   weeks: [null, null],
@@ -96,6 +96,32 @@ export function pickBet(g, c) {
   };
 }
 
+/**
+ * Resolve retrospective weather with a reproducible source policy.
+ * Auto prefers airport only when all requested fields are present, then uses
+ * a stadium record only for missing evidence, NEVER to cherry-pick an outcome.
+ * Rain and snow are not inferred from stadium temperature/wind reports.
+ */
+export function selectHistoricalWeather(g, c = {}) {
+  if (!g || g.n || !['outdoors', 'open'].includes(g.roof)) return null;
+  const needsTemp = rangeSet(c.temp || [null, null]);
+  const needsWind = rangeSet(c.wind || [null, null]);
+  const needsPrecip = (c.weatherCondition || 'any') !== 'any';
+  const source = ['auto', 'airport', 'stadium'].includes(c.weatherSource) ? c.weatherSource : 'auto';
+  const airport = g.observed ? {...g.observed, source: 'airport'} : null;
+  const stadium = g.temp != null || g.wind != null ?
+    {tempF: g.temp ?? null, windMph: g.wind ?? null, source: 'stadium'} : null;
+  const usable = wx => Boolean(wx) &&
+    (!needsTemp || (typeof wx.tempF === 'number' && Number.isFinite(wx.tempF))) &&
+    (!needsWind || (typeof wx.windMph === 'number' && Number.isFinite(wx.windMph))) &&
+    (!needsPrecip || (wx.source === 'airport' &&
+      typeof wx.rain === 'boolean' && typeof wx.snow === 'boolean'));
+  if (source === 'airport') return usable(airport) ? airport : null;
+  if (source === 'stadium') return usable(stadium) ? stadium : null;
+  if (usable(airport)) return airport;
+  return !needsPrecip && usable(stadium) ? stadium : null;
+}
+
 function matches(g, b, c) {
   if (!inRange(g.s, c.seasons)) return false;
   if (c.types !== 'all' && g.t !== c.types) return false;
@@ -120,14 +146,12 @@ function matches(g, b, c) {
   // are a separate source. Neither is an archived pregame forecast.
   const weatherRequested = rangeSet(c.temp) || rangeSet(c.wind) || c.weatherCondition !== 'any';
   if (weatherRequested) {
-    if (g.n || !['outdoors','open'].includes(g.roof)) return false;
-    const wx = c.weatherSource === 'stadium' ?
-      { tempF: g.temp, windMph: g.wind } : g.observed;
+    const wx = selectHistoricalWeather(g, c);
     if (!wx) return false;
     if (rangeSet(c.temp) && !inRange(wx.tempF, c.temp)) return false;
     if (rangeSet(c.wind) && !inRange(wx.windMph, c.wind)) return false;
     if (c.weatherCondition !== 'any') {
-      if (c.weatherSource !== 'airport' || typeof wx.rain !== 'boolean' || typeof wx.snow !== 'boolean') return false;
+      if (wx.source !== 'airport' || typeof wx.rain !== 'boolean' || typeof wx.snow !== 'boolean') return false;
       if (c.weatherCondition === 'rain' && !wx.rain) return false;
       if (c.weatherCondition === 'snow' && !wx.snow) return false;
       if (c.weatherCondition === 'dry' && (wx.rain || wx.snow)) return false;
