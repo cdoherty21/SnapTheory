@@ -5,6 +5,7 @@
 import { onRequestGet as config } from '../functions/api/config.js';
 import { onRequestGet as data } from '../functions/api/data.js';
 import { onRequestGet as propStress } from '../functions/api/prop-stress.js';
+import { onRequestGet as propReplay } from '../functions/api/prop-replay.js';
 import { onRequestPost as waitlist } from '../functions/api/waitlist.js';
 import { onRequestGet as kalshi } from '../functions/api/kalshi.js';
 import { json } from '../lib/auth.js';
@@ -15,6 +16,7 @@ const ROUTES = {
   '/api/config': { GET: config },
   '/api/data': { GET: data },
   '/api/prop-stress': { GET: propStress },
+  '/api/prop-replay': { GET: propReplay },
   '/api/waitlist': { POST: waitlist },
   '/api/kalshi': { GET: kalshi },
   '/robots.txt': { GET: robots },
