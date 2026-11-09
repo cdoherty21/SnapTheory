@@ -48,6 +48,8 @@ jobs:
         run: npm run parallel:archive
       - name: Kalshi prediction-market prices (free, no key)
         run: node scripts/fetch-kalshi.mjs
+      - name: Official Kalshi hourly pregame candlestick archive
+        run: npm run parallel:kalshi -- --backfill --limit=3
       - run: node scripts/build-players.mjs
       - run: node scripts/build-seo-pages.mjs
       - name: Freeze timestamped pregame model and sportsbook quote for later paper grading
