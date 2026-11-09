@@ -88,4 +88,11 @@ test('the Backtester stays public while advanced history is protected by server-
   assert.match(api,/getPlan\(user, env\)/);
   assert.match(page,/id="bt-market"/);
   assert.match(page,/id="bt-run"/);
+  assert.match(page,/FREE · Core Backtester/);
+  assert.match(page,/id="bt-plan-detail"/);
+  assert.match(page,/id="bt-plan-upgrade"/);
+  const client=read('public/js/backtest-simple.js');
+  assert.match(client,/historyData\.premium/);
+  assert.match(client,/session\?\.ownerComplimentary/);
+  assert.match(client,/Extended historical research remains Premium-only/);
 });
