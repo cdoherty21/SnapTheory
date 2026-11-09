@@ -29,5 +29,7 @@ jobs:
         run: npm run parallel:build -- --offline
       - name: Verify archived market evidence works offline without network access
         run: npm run parallel:archive -- --offline
+      - name: Rebuild Kalshi historical evidence deterministically
+        run: npm run parallel:kalshi -- --offline
       - run: npm test
       - run: node scripts/validate-data.mjs
