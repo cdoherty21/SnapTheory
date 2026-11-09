@@ -2,6 +2,7 @@ import { initSession } from './session.js';
 import { unpack } from './engine.js';
 import { selectContext, simulateClosingLine, contextCoverage } from './parallel-core.js';
 import { evaluateTournament, CANDIDATE_COUNT } from './parallel-lab.js';
+import { drawKalshiReplay } from './parallel-kalshi-chart.js';
 import { esc } from './core.js';
 const $=id=>document.getElementById(id);
 const pct=n=>n==null?'—':(100*n).toFixed(1)+'%';
@@ -90,6 +91,54 @@ function renderTournament(){
 $('pa-lab-run').addEventListener('click',()=>renderTournament());
 $('pa-lab-market').addEventListener('change',()=>{if(tournament)renderTournament();});
 $('pa-lab-min').addEventListener('change',()=>{if(tournament)renderTournament();});
+let kalshiGames=[];
+function displayKalshiGame(){
+ const selected=$('pa-kalshi-select').value;
+ const game=kalshiGames.find(x=>x.gameId===selected);
+ const chart=$('pa-kalshi-chart');
+ if(!game){chart.innerHTML='';$('pa-kalshi-status').textContent='Select a game with archived pre-kickoff candles.';return;}
+ const output=drawKalshiReplay(game);
+ chart.innerHTML=output.svg;
+ chart.setAttribute('aria-label',output.status);
+ $('pa-kalshi-status').textContent=game.away+' @ '+game.home+' · '+output.status+
+   ' Source: '+String(game.source||'Kalshi hourly exchange data');
+}
+$('pa-kalshi-select').addEventListener('change',displayKalshiGame);
+async function renderKalshiReplay(session){
+ const stat=$('pa-kalshi-stats'),select=$('pa-kalshi-select');
+ try{
+   const r=await fetch('/data/parallel-kalshi-summary.json',{cache:'no-store'});
+   if(!r.ok)throw Error('No hourly archive published');
+   const summary=await r.json();
+   stat.innerHTML=metric('NFL markets recorded',count(summary.games))+
+     metric('With hourly history',count(summary.gamesWithHistory))+
+     metric('Observed hourly candles',count(summary.hourlyPoints));
+ }catch(err){
+   stat.innerHTML=metric('Hourly archive','Preparing');
+ }
+ if(!session?.premium||!session?.session?.access_token){
+   select.innerHTML='<option value="">Premium required for replay</option>';
+   $('pa-kalshi-status').textContent='Sign in to Premium to explore historical hourly prices.';
+   return;
+ }
+ try{
+   const r=await fetch('/api/data?set=kalshireplay',{cache:'no-store',
+      headers:{Authorization:'Bearer '+session.session.access_token}});
+   if(!r.ok)throw Error('Premium hourly history unavailable');
+   const d=await r.json();
+   kalshiGames=Object.values(d.games||{}).filter(x=>Array.isArray(x.points)&&x.points.length>0)
+      .sort((a,b)=>b.kickoff.localeCompare(a.kickoff));
+   select.innerHTML=kalshiGames.length ?
+     kalshiGames.map(x=>'<option value="'+e(x.gameId)+'">'+e(x.away+' @ '+x.home+' · '+x.date)+
+         ' ('+x.points.length+' recorded hours)</option>').join('') :
+     '<option value="">No verified hourly history yet</option>';
+   if(kalshiGames.length)displayKalshiGame();
+   else $('pa-kalshi-status').textContent='No real hourly data archived yet. Collector runs on the existing daily and 3-hour market schedule.';
+ }catch(err){
+   select.innerHTML='<option value="">Replay temporarily unavailable</option>';
+   $('pa-kalshi-status').textContent='Unable to load hourly history: '+err.message;
+ }
+}
 async function renderMarketMovement(session){
  const target=$('pa-movement');
  if(!session?.premium||!session?.session?.access_token){
@@ -163,6 +212,7 @@ void renderForwardAudit();
   }
   source=ds;
   void renderMarketMovement(session);
+  void renderKalshiReplay(session);
   renderTournament();
   const years=[...new Set(source.records.map(g=>g.season))].sort((a,b)=>b-a);
   $('pa-year').innerHTML='<option value="">All seasons</option>'+years.map(y=>'<option value="'+e(y)+'">'+e(y)+'</option>').join('');
