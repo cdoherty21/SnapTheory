@@ -60,6 +60,11 @@ test('historical referee profile grades win, home ATS, over/under and pushes cor
  assert.equal(alex.overRate,.5);
  assert.ok(alex.homeWinCI[0]<alex.homeWinRate&&alex.homeWinCI[1]>alex.homeWinRate);
  assert.equal(r.causalEvidence,false);
+ assert.equal(alex.marketHomeGames,3);
+ assert.ok(alex.marketExpectedHomeRate>0&&alex.marketExpectedHomeRate<1);
+ assert.ok(Math.abs(alex.marketObservedHomeRate-alex.homeWinRate)<1e-9);
+ assert.ok(Math.abs(alex.marketHomeSurprisePp-100*(alex.marketObservedHomeRate-alex.marketExpectedHomeRate))<1e-8);
+ assert.equal(refereeOutcomes([mk('missing-odds',{hml:null})]).marketExpectedHomeRate,null);
  assert.equal(r.baseline.games,4);
  assert.equal(refereeOutcomes([]).homeWinRate,null);
 });
