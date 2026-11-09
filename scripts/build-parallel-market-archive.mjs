@@ -2,6 +2,7 @@
 // No extra paid or free API requests. Never publishes the raw odds archive.
 import fs from 'node:fs';
 import {archiveMarketSnapshots,summarizeArchive} from './parallel-market-archive-core.mjs';
+import {marketMovement} from './parallel-market-movement.mjs';
 const read=(path,fallback)=>{try{return JSON.parse(fs.readFileSync(path,'utf8'));}catch(e){if(e.code==='ENOENT')return fallback;throw e;}};
 const write=(path,data)=>{fs.mkdirSync(new URL('.',path),{recursive:true});fs.writeFileSync(path,JSON.stringify(data));};
 const oddsPath=new URL('../cache/odds.json',import.meta.url);
@@ -17,5 +18,6 @@ if(!process.argv.includes('--offline')){
 }
 write(ledgerPath,ledger);
 write(summaryPath,summarizeArchive(ledger,nowISO));
+write(new URL('../public/premium-data/parallel-market-movement.json',import.meta.url),marketMovement(ledger));
 console.log('Parallel market archive: '+ledger.snapshots.length+' frozen book quotes, added '+added+
   ', stale '+skippedStale+', after kickoff '+skippedAfterKickoff+'. Raw odds stay private.');
