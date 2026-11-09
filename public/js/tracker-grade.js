@@ -78,19 +78,19 @@ export function gradeBet(bet,games,players=[],now=new Date()){
  if(parsed.kind==='total'&&(!bet.away_team||!bet.home_team))
   return {reason:'Both teams required for totals'};
  const candidates=games.filter(g=>{
-  if(g.id!==bet.game_id||!g.d||!Number.isFinite(g.hs)||!Number.isFinite(g.as))return false;
+  if(g.id!==bet.game_id||g.scoreConflict||!g.d||!Number.isFinite(g.hs)||!Number.isFinite(g.as))return false;
   if(bet.away_team&&franchise(g.a)!==franchise(bet.away_team))return false;
   if(bet.home_team&&franchise(g.h)!==franchise(bet.home_team))return false;
   const days=(Date.parse(g.d+'T00:00:00Z')-Date.parse(bet.placed_on+'T00:00:00Z'))/864e5;
   if(days<0||!Number.isFinite(days))return false;
-  if(Date.parse(g.d+'T00:00:00Z')+48*3600000>now.getTime())return false;
+  // A separately verified final is safe to grade immediately; the delayed nflverse feed keeps its 48h safeguard.\n  if(!g.confirmedFinal&&Date.parse(g.d+'T00:00:00Z')+48*3600000>now.getTime())return false;
   if(parsed.team&&!([franchise(g.a),franchise(g.h)].includes(franchise(parsed.team))))return false;
   if(parsed.kind==='player_prop'&&!players.some(p=>p.gameId===g.id&&p.name===parsed.player))return false;
   return true;
  });
  if(candidates.length!==1)return {reason:'No unique, finalized game and result yet'};
  const g=candidates[0];
- let status,explanation,source='nflverse final game scores';
+ let status,explanation,source=g.confirmedFinal?'ESPN verified final score':'nflverse final game scores';
  if(parsed.kind==='moneyline'){
   const margin=franchise(parsed.team)===franchise(g.h)?g.hs-g.as:g.as-g.hs;
   status=margin===0?'push':margin>0?'win':'loss';
