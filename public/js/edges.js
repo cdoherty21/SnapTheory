@@ -7,6 +7,7 @@ import { MARKETS } from './project.js';
 import { allEdges, edgeCard, pct, when, fmtOdds } from './edgelist.js';
 import { startLive } from './kalshi-live.js';
 import { propReason, verifiedPropContext } from './context-reason.js';
+import { renderMarketGameCard, renderKalshiGame } from './market-game-board.js';
 
 const FILTERS = new Set(['all', 'books', 'kalshi', 'props']);
 const requestedFilter = new URLSearchParams(location.search).get('market');
@@ -59,6 +60,11 @@ filterNav?.addEventListener('click', (event) => {
   $('#ef-updated').textContent = when(S.data.kalshiUpdated || S.data.updated);
   renderStatus();
   renderEdges();
+  try { renderBoard(); }
+  catch (err) {
+    console.error('Market Watch price board failed',err);
+    $('#ef-market-board').innerHTML='<p class="muted">The best-offer board is unavailable. You can still use game research and market comparisons.</p>';
+  }
   // A broken matchup renderer must never disable the price comparison filters.
   try { renderGames(); }
   catch (err) {
@@ -67,12 +73,26 @@ filterNav?.addEventListener('click', (event) => {
   }
   document.body.removeAttribute('data-loading');
   // live Kalshi prices: refresh every minute while the page is open
-  if (S.data.games.some((g) => g.kalshi)) startLive(S.data, (data, err) => { S.liveError = err; renderStatus(); renderEdges(); if (S.tab === 'kalshi' || S.tab === 'overview') renderGames(); });
+  if (S.data.games.some((g) => g.kalshi)) startLive(S.data, (data, err) => {
+    S.liveError = err;
+    renderStatus(); renderEdges();
+    renderBoard();
+    if (S.tab === 'kalshi' || S.tab === 'overview') renderGames();
+  });
   setInterval(renderStatus, 15000); // keep "updated Xs ago" honest
   if (fromHash) $('#ef-games-title').scrollIntoView();
 
   $('#ef-more').addEventListener('click', () => { S.showAll = !S.showAll; renderEdges(); });
   $('#ef-games').addEventListener('click', (e) => { const b = e.target.closest('[data-g]'); if (!b) return; S.game = b.dataset.g; history.replaceState(null, '', `#g=${S.game}`); renderGames(); });
+  $('#ef-market-board').addEventListener('click', (e) => {
+    const button=e.target.closest('button[data-market-game]');
+    if(!button)return;
+    S.game=button.dataset.marketGame;
+    S.tab=button.dataset.marketTab==='kalshi'?'kalshi':'overview';
+    history.replaceState(null,'','#g='+encodeURIComponent(S.game));
+    renderGames();
+    $('#ef-games-title').scrollIntoView({behavior:'smooth',block:'start'});
+  });
   $('#ef-game').addEventListener('click', (e) => { const b = e.target.closest('[data-tab]'); if (!b) return; S.tab = b.dataset.tab; renderGames(); });
   // a card for the game already shown just switches the view below instead of reloading
   $('#ef-edges').addEventListener('click', (e) => {
@@ -121,6 +141,16 @@ function renderEdges() {
   const more = $('#ef-more');
   more.hidden = list.length <= TOP;
   more.textContent = S.showAll ? 'Show fewer' : `Show all ${list.length}`;
+}
+
+// All six sportsbook outcomes are displayed together, ahead of research gaps.
+function renderBoard() {
+  const now=Date.now();
+  const games=(S.data?.games||[])
+    .filter(g=>!g.ko||!Number.isFinite(Date.parse(g.ko))||Date.parse(g.ko)>=now-30*60000)
+    .sort((a,b)=>Date.parse(a.ko||'')-Date.parse(b.ko||''));
+  $('#ef-market-board').innerHTML=games.length?games.map(renderMarketGameCard).join(''):
+    '<div class="st-empty-state"><h3>No upcoming NFL games in this feed.</h3><p>New odds will appear after the next published data refresh.</p></div>';
 }
 
 // ---------------------------------------------------------------- one game
@@ -204,26 +234,7 @@ function experimentalTab(g, forecast) {
 }
 
 function kalshiTab(g) {
-  const k = g.kalshi;
-  const winner = Object.entries(k.winner).map(([t, w]) => `<div class="ef-kw"><span class="muted">${esc(t)} wins</span><b>${w.mid != null ? pct(w.mid) : '—'}</b><small class="muted">${w.fair != null ? `sportsbooks: ${pct(w.fair)}` : ''}</small></div>`).join('');
-  const ladder = (rows, label) => {
-    const use = rows.filter((r) => r.mid != null && r.fair >= 0.15 && r.fair <= 0.85);
-    if (!use.length) return '';
-    return `<div class="ef-ladder"><p class="ef-ladtitle">${label}</p><div class="ef-ladder-chart">${use.map((r) => {
-      const name = r.team ? `by ${Math.ceil(r.over)}+` : `${Math.ceil(r.over)}+ pts`;
-      const reference = Math.max(0, Math.min(100, r.fair * 100));
-      const midpoint = Math.max(0, Math.min(100, r.mid * 100));
-      return `<div class="ec-visual" role="img" aria-label="${esc(name)}: historical ${pct(r.fair)}, Kalshi midpoint ${pct(r.mid)}">
-        <b class="small">${esc(name)}</b>
-        <div class="ec-meter-row"><span>History</span><b class="mono">${pct(r.fair)}</b></div><div class="ec-track"><i class="ec-fill ec-fill-ref" style="width:${reference.toFixed(1)}%"></i></div>
-        <div class="ec-meter-row"><span>Market midpoint</span><b class="mono">${pct(r.mid)}</b></div><div class="ec-track"><i class="ec-fill ec-fill-need" style="width:${midpoint.toFixed(1)}%"></i></div>
-      </div>`;
-    }).join('')}</div></div>`;
-  };
-  return `<div class="ef-kwin">${winner}</div>
-    <p class="ef-legend"><i class="ref"></i>NFL historical frequency &nbsp; <i class="required"></i>Kalshi midpoint (before trading fee)</p>
-    <div class="ef-ladders">${ladder(k.spread.filter((r) => r.team === g.h), `${esc(g.h)} wins by…`)}${ladder(k.spread.filter((r) => r.team === g.a), `${esc(g.a)} wins by…`)}${ladder(k.total, 'Total points')}</div>
-    <p class="hint">The midpoint is a market quote, not the price you can necessarily buy at. Actual Kalshi purchase cost includes the ask and fee. Historical outcomes are context, not a matchup prediction; inspect the price cards for all-in cost calculations.</p>`;
+  return renderKalshiGame(g,S.data.kalshiLive||g.kalshi?.updated||S.data.kalshiUpdated);
 }
 
 function playersTab(g) {

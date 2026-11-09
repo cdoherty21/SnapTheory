@@ -55,9 +55,9 @@
   <section class="intro st-research-intro">
     <div class="st-research-hero-inner">
       <div><span class="st-hero-label">SNAPTHEORY / MARKET WATCH</span>
-        <h1>BETTER RESEARCH.<br><span class="accent">BETTER PRICE CONTEXT.</span></h1>
-        <p>See where a published sportsbook price differs from another market or NFL history. Compare the real break-even rate after vig, then investigate the matchup. Nothing here is a guaranteed win or a validated model edge.</p>
-        <div class="st-research-actions"><a class="btn btn-primary" href="#ef-top-title">Explore price comparisons ↗</a><a class="btn btn-ghost" href="#ef-games-title">Choose a matchup →</a></div>
+        <h1>EVERY GAME.<br><span class="accent">THE BEST AVAILABLE ODDS.</span></h1>
+        <p>See the top sampled sportsbook quote for both sides of every spread, moneyline and game total. Compare Kalshi winner prices without deciphering complicated contracts.</p>
+        <div class="st-research-actions"><a class="btn btn-primary" href="#ef-market-board-title">Compare every game ↗</a><a class="btn btn-ghost" href="#ef-games-title">Explore Kalshi matchups →</a></div>
       </div>
       <div class="st-research-hero-decoration" aria-hidden="true"><span>MARKET</span><strong>WATCH</strong><i></i></div>
     </div>
@@ -65,6 +65,18 @@
   <main class="page st-research-main">
     <div class="st-report-strip"><span class="st-signal"><i></i> RESEARCH SNAPSHOT</span><span class="ef-status" id="ef-status">Checking data freshness…</span><a href="/model">See model accuracy ↗</a></div>
     <div class="ef-summary" id="ef-summary" aria-live="polite"><p class="muted">Loading market summary…</p></div>
+    <section class="st-research-section st-market-board-section" aria-labelledby="ef-market-board-title">
+      <div class="st-section-head">
+        <div><span class="st-kicker">01 / NFL SPORTSBOOKS + KALSHI</span>
+          <h2 id="ef-market-board-title">EVERY GAME. <span>ALL THREE MARKETS.</span></h2>
+          <p>Spread, moneyline and over/under: both sides, the exact quoted number and which sampled sportsbook offers the best price at that line.</p>
+        </div>
+        <a class="st-section-link" href="/odds">Compare all sportsbook offers ↗</a>
+      </div>
+      <div class="st-market-board" id="ef-market-board" aria-live="polite"><div class="st-loading-card">Loading NFL matchup prices…</div></div>
+      <p class="st-market-board-note">Best = highest American payout among sampled sportsbooks at the same consensus spread or total. A different point spread or total is not treated as interchangeable. These are timestamped snapshots—not live guaranteed offers. Verify the quote at the book.</p>
+    </section>
+
     <section class="st-workflow-choices" aria-label="Market research actions">
       <a href="#ef-top-title" class="st-workflow-card">
         <span class="st-workflow-icon" aria-hidden="true">↗</span>
@@ -83,7 +95,7 @@
 
     <section class="st-research-section" aria-labelledby="ef-top-title">
       <div class="st-section-head">
-        <div><span class="st-kicker">01 / SPOT THE DISCREPANCIES</span><h2 id="ef-top-title">PRICE <span>COMPARISONS.</span></h2>
+        <div><span class="st-kicker">02 / SPOT THE DISCREPANCIES</span><h2 id="ef-top-title">PRICE <span>COMPARISONS.</span></h2>
           <p>Prices that differ from a reference. Select a market to see the actual offered price, implied reference probability and break-even requirement.</p></div>
       </div>
       <div class="st-research-toolbar">
@@ -103,7 +115,7 @@
 
     <section class="st-research-section" aria-labelledby="ef-games-title">
       <div class="st-section-head">
-        <div><span class="st-kicker">02 / GAME-BY-GAME INTELLIGENCE</span><h2 id="ef-games-title">MATCHUP <span>EXPLORER.</span></h2><p>Choose any upcoming NFL matchup to examine lines, player projections and the evidence behind an individual comparison.</p></div>
+        <div><span class="st-kicker">03 / GAME-BY-GAME INTELLIGENCE</span><h2 id="ef-games-title">MATCHUP <span>EXPLORER.</span></h2><p>Choose a game to see clear Kalshi YES/NO contracts, sportsbook context, player projections and additional research.</p></div>
         <a class="st-section-link" href="/week">Full game schedule ↗</a>
       </div>
       <div class="chips week-chips st-game-selector" id="ef-games" aria-label="Choose an NFL game"></div>
@@ -118,8 +130,8 @@
       <summary><h2 id="notes-title">How Market Watch works</h2></summary>
       <div class="notes-grid">
       <div class="note"><h3>Why the vig matters</h3><p>An offered bet must beat its own break-even probability, not merely look close to 50/50. For sportsbooks, the calculation uses the exact quoted payout and refunds on pushes where modeled. For Kalshi, our all-in cost includes the modeled trading fee.</p></div>
-      <div class="note"><h3>How often it updates</h3><p>Kalshi prices refresh every 3 hours, sportsbook prices once a day, and injuries, depth charts and weather every morning. Prices can move between updates, so check the price before you bet.</p></div>
-      <div class="note"><h3>What it can't do</h3><p>Other sportsbooks' prices are benchmarks, not independent predictions. Historical patterns and player projections are not proven betting edges. Quotes may change, and low-liquidity contracts may not fill at the displayed cost. We do not yet have a validated independent model for NFL game-win probabilities.</p></div>
+      <div class="note"><h3>How often it updates</h3><p>Kalshi quotes are fetched when Market Watch opens and refreshed about every minute while the page is visible. The sportsbook feed is a separately timestamped snapshot and may be older. Check each provider before wagering or trading.</p></div>
+      <div class="note"><h3>Reading Kalshi</h3><p>YES means the exact written outcome happens; NO means it does not. A contract pays $1 if it wins. A midpoint is only an indicative market price, not what you can buy for. We show buy quotes separately when available, with an estimated fee.</p></div>
     </div>
     </details>
   </section>

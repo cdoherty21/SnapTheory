@@ -1939,6 +1939,89 @@ html,body{max-width:100%;overflow-x:clip}
  .st-ml-table .st-ml-quote strong {font-size:.87rem;}
 }
 
+/* Market Watch — all six best published sportsbook offers per game. */
+.st-market-board-section {margin-bottom:clamp(2rem,4vw,3.8rem);}
+.st-market-board {display:grid;grid-template-columns:minmax(0,1fr);gap:1rem;}
+.st-market-board-note {margin:.85rem 0 0;color:#acbdba;font-size:.78rem;line-height:1.6;}
+.st-mk-game {border:1px solid #354941;border-radius:16px;background:linear-gradient(155deg,#1c2926,#121a1d);padding:clamp(.9rem,2vw,1.35rem);min-width:0;box-shadow:0 12px 28px rgba(0,0,0,.14);}
+.st-mk-head {display:flex;justify-content:space-between;align-items:start;gap:.6rem;padding:0 0 .85rem;flex-wrap:wrap;}
+.st-mk-head .st-kicker {margin-bottom:.45rem;font-size:.65rem;}
+.st-mk-head h3 {font:800 clamp(1.55rem,3vw,2.25rem)/1 var(--st-display);text-transform:uppercase;margin:0;}
+.st-mk-head h3 span {font:750 .67rem var(--body);color:#9dadb5;margin:0 .24rem;}
+.st-mk-books {align-self:start;border:1px solid #46604d;border-radius:6px;padding:.25rem .5rem;background:#1c3026;color:#c8d8cc;font-size:.7rem;white-space:nowrap;}
+.st-mk-grid {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.75rem;align-items:stretch;}
+.st-mk-market {background:#10191c;border:1px solid #34473f;border-radius:12px;padding:.7rem;min-width:0;}
+.st-mk-market h4 {font:800 .8rem var(--body);color:#d8edc4;letter-spacing:.045em;text-transform:uppercase;margin:0 0 .58rem;}
+.st-mk-rows {display:grid;gap:.45rem;}
+.st-mk-quote {display:flex;align-items:baseline;gap:.24rem .5rem;flex-wrap:wrap;padding:.52rem .62rem;border:1px solid #34463f;border-radius:8px;background:#1d2a27;min-width:0;}
+.st-mk-quote.is-missing {opacity:.65;}
+.st-mk-label {font-size:.83rem;font-weight:850;color:#edf2ec;flex:0 0 auto;}
+.st-mk-price {margin-left:auto;font-size:clamp(.95rem,1.5vw,1.19rem);color:#f0f7f1;white-space:nowrap;text-align:right;}
+.st-mk-price em {color:var(--accent);font-style:normal;font-size:.89em;margin-left:.28rem;}
+.st-mk-book {display:block;width:100%;text-align:right;font-size:.7rem;font-weight:700;color:#a7c5b3;overflow-wrap:anywhere;}
+.st-mk-kalshi {display:flex;align-items:center;gap:.7rem 1.1rem;flex-wrap:wrap;border-top:1px solid #344641;margin-top:.85rem;padding-top:.75rem;}
+.st-mk-kalshi-heading {display:flex;flex-direction:column;gap:.15rem;min-width:170px;}
+.st-mk-kalshi-heading strong {font-size:.78rem;color:#e5f4e3;}
+.st-mk-kalshi-heading span,.st-mk-kalshi-none>span {font-size:.7rem;color:#9cb5ac;}
+.st-mk-kalshi-teams {display:flex;gap:.7rem;}
+.st-mk-k-team {display:flex;align-items:center;gap:.3rem;font-size:.76rem;color:#a6bdb1;}
+.st-mk-k-team b {font:800 .9rem var(--mono);color:#eaf6e6;}
+.st-mk-kalshi-bar {width:95px;height:9px;border-radius:8px;background:#526277;overflow:hidden;flex:none;}
+.st-mk-kalshi-bar i {display:block;height:100%;background:var(--accent);}
+.st-mk-detail-action {margin-left:auto;border:1px solid #638d55;background:#243a2b;color:#d8fca9;border-radius:8px;padding:.62rem .75rem;min-height:42px;cursor:pointer;font:800 .72rem var(--body);}
+.st-mk-detail-action:hover,.st-mk-detail-action:focus-visible {background:#38563d;outline-color:var(--accent);}
+.st-kc-root {display:flex;flex-direction:column;gap:1.15rem;}
+.st-kc-intro {border:1px solid #3a5443;border-radius:12px;padding:1rem;background:#192821;}
+.st-kc-intro h4 {margin:0 0 .35rem;font:800 1.4rem var(--st-display);text-transform:uppercase;}
+.st-kc-intro p {margin:0 0 .55rem;line-height:1.6;color:#d1e0d5;font-size:.87rem;}
+.st-kc-intro small,.st-kc-foot {color:#a9bbb1;font-size:.74rem;line-height:1.65;}
+.st-kc-winner-market {min-width:0;}
+.st-kc-winner-market h4 {font:800 1.5rem var(--st-display);text-transform:uppercase;margin:0 0 .7rem;}
+.st-kc-winners,.st-kc-choices {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.8rem;}
+.st-kc-winner,.st-kc-choice {background:#131d22;border:1px solid #385045;border-radius:12px;padding:1rem;min-width:0;}
+.st-kc-winner-head,.st-kc-mid,.st-kc-win-cost {display:flex;justify-content:space-between;align-items:baseline;gap:.4rem;flex-wrap:wrap;}
+.st-kc-winner-head span {font-size:.85rem;font-weight:800;color:#d4e4d5;}
+.st-kc-winner-head strong {font:800 clamp(1.4rem,3vw,2.1rem) var(--mono);color:#e9f3ec;}
+.st-kc-meter {height:12px;background:#3b4a57;border-radius:8px;overflow:hidden;margin:.8rem 0 .35rem;}
+.st-kc-meter i {height:100%;display:block;background:var(--accent);border-radius:8px;}
+.st-kc-mid-note {color:#98ada4;font-size:.71rem;}
+.st-kc-win-cost {margin:.85rem 0 .3rem;padding-top:.7rem;border-top:1px solid #34463e;}
+.st-kc-win-cost span {color:#b8cdc0;font-size:.73rem;}
+.st-kc-win-cost b {font:800 1.15rem var(--mono);color:#e9f8be;}
+.st-kc-winner>small {font-size:.69rem;color:#9cafa4;}
+.st-kc-label {font-size:.69rem;letter-spacing:.06em;text-transform:uppercase;font-weight:800;color:var(--accent);}
+.st-kc-choice h4 {font:800 clamp(1.25rem,2.3vw,1.62rem)/1.1 var(--st-display);margin:.45rem 0;}
+.st-kc-choice p {font-size:.78rem;line-height:1.6;color:#b8c9c0;margin:0;}
+.st-kc-mid {font-size:.73rem;color:#b2c9bb;margin:.2rem 0 .75rem;}
+.st-kc-mid b {font:800 .95rem var(--mono);color:#eaf7e5;}
+.st-kc-two {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem;}
+.st-kc-price {display:flex;flex-direction:column;gap:.22rem;border:1px solid #3c5049;border-radius:9px;padding:.7rem;background:#1e3029;min-width:0;}
+.st-kc-price>span {font-size:.72rem;font-weight:800;color:#d9efcb;}
+.st-kc-price b {font:800 clamp(.98rem,1.8vw,1.25rem) var(--mono);}
+.st-kc-price small {font-size:.67rem;color:#a8bcb3;line-height:1.42;}
+.st-kc-foot {margin:.45rem 0 0;}
+@media(max-width:1050px) {
+  .st-mk-grid {grid-template-columns:repeat(2,minmax(0,1fr));}
+  .st-mk-market:last-child {grid-column:1/-1;}
+}
+@media(max-width:700px) {
+  .st-mk-grid {grid-template-columns:minmax(0,1fr);gap:.52rem;}
+  .st-mk-market:last-child {grid-column:auto;}
+  .st-mk-market {padding:.65rem;}
+  .st-mk-rows {grid-template-columns:repeat(2,minmax(0,1fr));}
+  .st-mk-quote {align-content:start;gap:.25rem;padding:.55rem;}
+  .st-mk-label,.st-mk-price,.st-mk-book {width:100%;text-align:left;margin-left:0;}
+  .st-mk-price {font-size:1.05rem;}
+  .st-mk-detail-action {margin-left:0;width:100%;}
+  .st-mk-kalshi-heading {min-width:0;width:100%;}
+  .st-kc-choices {grid-template-columns:minmax(0,1fr);}
+}
+@media(max-width:440px) {
+  .st-kc-winners {grid-template-columns:minmax(0,1fr);}
+  .st-mk-head h3 {font-size:1.55rem;}
+  .st-kc-two {grid-template-columns:repeat(2,minmax(0,1fr));}
+}
+
 /* Resilient, clickable Market Watch category navigation. */
 #ef-filter {position:relative;isolation:isolate;z-index:1;}
 #ef-filter a[data-v] {display:inline-flex;align-items:center;justify-content:center;gap:.42rem;min-height:43px;

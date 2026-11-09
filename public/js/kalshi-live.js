@@ -36,6 +36,7 @@ export function applyLive(data, events) {
       if (!q) continue;
       w.mid = mid(q);
       w.ask = q.ask;
+      w.noAsk = q.noAsk;
       if (w.fair != null && q.ask > 0 && q.ask < 1) {
         const cost = q.ask + takerFee(q.ask);
         const e = w.fair / cost - 1;
@@ -53,6 +54,8 @@ export function applyLive(data, events) {
         const q = live.find((x) => match(x, r));
         if (!q) continue;
         r.mid = mid(q);
+        r.ask = q.ask;
+        r.noAsk = q.noAsk;
         if (r.fair < 0.2 || r.fair > 0.8) continue;
         for (const [ask, prob, label] of [[q.ask, r.fair, yesLabel(r)], [q.noAsk, 1 - r.fair, noLabel(r)]]) {
           if (!(ask > 0 && ask < 1)) continue;

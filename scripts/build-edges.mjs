@@ -484,7 +484,7 @@ function attachKalshi(out, k) {
       const q = ev.winner[team];
       if (!q) continue;
       const fair = pHome == null ? null : side === 'home' ? pHome : 1 - pHome;
-      res.winner[team] = { mid: mid(q), ask: q.ask, fair: fair == null ? null : +fair.toFixed(4) };
+      res.winner[team] = { mid: mid(q), ask: q.ask, noAsk: q.noAsk, fair: fair == null ? null : +fair.toFixed(4) };
       if (fair != null && q.ask > 0 && q.ask < 1) {
         const cost = q.ask + takerFee(q.ask);
         const e = fair / cost - 1;
@@ -504,7 +504,7 @@ function attachKalshi(out, k) {
       const d = Lm.sample(L, 'spread', F), shift = centre(d, F);
       for (const r of ev.spread) {
         const p = r.team === favTeam ? survival(d, r.over, shift) : 1 - survival(d, -r.over, shift);
-        res.spread.push({ team: r.team, over: r.over, mid: mid(r), fair: +p.toFixed(4) });
+        res.spread.push({ team: r.team, over: r.over, mid: mid(r), ask: r.ask, noAsk: r.noAsk, fair: +p.toFixed(4) });
         rungEdges(res, r, p, `${r.team} wins by over ${r.over}`, 'kalshi-spread', src);
       }
     }
@@ -513,7 +513,7 @@ function attachKalshi(out, k) {
       const d = Lm.sample(L, 'total', totalRef), shift = centre(d, totalRef);
       for (const r of ev.total) {
         const p = survival(d, r.over, shift);
-        res.total.push({ over: r.over, mid: mid(r), fair: +p.toFixed(4) });
+        res.total.push({ over: r.over, mid: mid(r), ask: r.ask, noAsk: r.noAsk, fair: +p.toFixed(4) });
         rungEdges(res, r, p, `Over ${r.over} points`, 'kalshi-total', src, `Under ${r.over} points`);
       }
     }
