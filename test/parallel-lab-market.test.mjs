@@ -39,7 +39,7 @@ test('Referee, postgame weather and injury changes NEVER affect candidate select
 });
 test('Never invent odds for missing closing lines and do not grade a neutral-site game',()=>{
  const records=[mk('ok',2021,28,17),{...mk('missing',2021,28,17),homeSpreadOdds:null}, {...mk('neutral',2021,28,17),neutral:true}];
- const r=evaluateTournament(records,{minDiscovery:1,minHoldout:0});
+ const r=evaluateTournament(records,{minDiscovery:1,minHoldout:1});
  const home=r.ranked.find(x=>x.id==='home-spread_all');
  assert.equal(home.discovery.n,1);
  assert.equal(home.eligible,false);
