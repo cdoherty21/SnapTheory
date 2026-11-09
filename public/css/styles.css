@@ -2060,6 +2060,104 @@ html,body{max-width:100%;overflow-x:clip}
   .prop-quote-option small {text-align:right;}
 }
 
+/* Phase 2: full, professional NFL player prop slate with accessible mobile rows. */
+.st-prop-slate {width:100%;max-width:1460px;margin:1.2rem auto 1.8rem;padding:clamp(.9rem,2vw,1.55rem);
+  border:1px solid #35473d;border-radius:16px;background:linear-gradient(160deg,#1a2524,#11191d);
+  scroll-margin-top:86px;min-width:0;}
+.ps-heading-row {display:flex;justify-content:space-between;gap:1.2rem;align-items:flex-start;flex-wrap:wrap;margin-bottom:1rem;}
+.ps-heading-row h2 {font:800 clamp(1.65rem,3vw,2.45rem)/1.04 var(--st-display);text-transform:uppercase;margin:.25rem 0 .5rem;}
+.ps-heading-row p {color:#c1d1c8;font-size:.85rem;line-height:1.6;margin:0;max-width:720px;}
+.ps-kpis {display:flex;flex-wrap:wrap;gap:.45rem;align-self:center;}
+.ps-kpis>span {display:flex;flex-direction:column;gap:.22rem;color:#b9c9bd;font-size:.68rem;
+  border:1px solid #3c5146;border-radius:9px;background:#182922;padding:.55rem .72rem;min-width:102px;}
+.ps-kpis strong {font:800 1.3rem var(--mono);color:#ecfae1;}
+.ps-controls {display:grid;grid-template-columns:minmax(190px,1.7fr) repeat(5,minmax(135px,1fr));gap:.55rem;
+  margin:1.15rem 0 .85rem;}
+.ps-controls label {display:flex;flex-direction:column;gap:.4rem;font-size:.7rem;font-weight:750;color:#b9cfc0;min-width:0;}
+.ps-controls select,.ps-controls input {border:1px solid #4a6155;border-radius:8px;background:#0f1a1c;
+  color:#e7f1e9;min-width:0;width:100%;min-height:43px;padding:.55rem .62rem;font-size:.81rem;}
+.ps-controls input::placeholder {color:#93a89f;}
+.ps-controls :is(input,select):focus-visible {outline:2px solid var(--accent);outline-offset:1px;}
+.ps-toolbar {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.7rem;margin-bottom:.7rem;}
+.ps-side-control {display:flex;align-items:center;flex-wrap:wrap;gap:.4rem;}
+.ps-side-control>span {color:#b8c9bf;font-size:.73rem;font-weight:700;margin-right:.24rem;}
+.ps-side-control button {font:800 .76rem var(--body);border-radius:6px;border:1px solid #456350;
+  background:#17251e;color:#d9e7dc;min-height:37px;min-width:67px;padding:.4rem .7rem;cursor:pointer;}
+.ps-side-control button.active {background:#315138;color:#f5ffe8;border-color:#93bb7d;}
+.ps-side-control button:focus-visible {outline:2px solid var(--accent);outline-offset:2px;}
+.ps-result-count {font-size:.75rem;color:#aebfb5;}
+.ps-table-scroll {max-width:100%;overflow-x:auto;border-radius:12px;border:1px solid #3b4e43;scrollbar-color:#557061 #101c18;}
+.ps-table {width:100%;min-width:1100px;border-collapse:collapse;font-size:.76rem;}
+.ps-table th {text-align:left;background:#25372e;color:#d4e9d3;font-size:.69rem;letter-spacing:.055em;
+  text-transform:uppercase;white-space:nowrap;padding:.85rem .65rem;border-bottom:1px solid #4a604e;}
+.ps-table td {border-bottom:1px solid #304339;padding:.73rem .65rem;vertical-align:middle;min-width:0;}
+.ps-table tbody tr:nth-child(even) {background:rgba(178,221,170,.028);}
+.ps-table tbody tr:hover {background:#22352b;}
+.ps-player-name {display:block;color:#ecf7ee;font-size:.89rem;line-height:1.35;}
+.ps-player-meta,.ps-table td>small {display:block;color:#a9beb4;font-size:.68rem;margin-top:.25rem;line-height:1.43;}
+.ps-table td:nth-child(2)>strong {display:block;color:#dceadf;}
+.ps-line {display:block;color:#b7c9bc;font-size:.73rem;margin:.26rem 0;}
+.ps-odds-button {display:flex;flex-direction:column;gap:.16rem;text-align:left;border:1px solid #4b6a52;border-radius:8px;
+  background:#20362a;color:#e8f5e4;padding:.55rem .58rem;min-height:62px;min-width:112px;width:100%;
+  cursor:pointer;transition:background .12s ease,border-color .12s ease;touch-action:manipulation;}
+.ps-odds-button:hover,.ps-odds-button:focus-visible {background:#2c4934;border-color:#b9df98;outline-color:#b9df98;}
+.ps-odds-button:disabled {opacity:.65;cursor:not-allowed;}
+.ps-odds-value {font:800 1.02rem var(--mono);color:#eafaec;}
+.ps-odds-book {font-size:.73rem;font-weight:700;line-height:1.35;overflow-wrap:anywhere;}
+.ps-odds-button small {color:#b2caba;font-size:.65rem;line-height:1.4;}
+.ps-no-price {font-size:.72rem;color:#a7b9af;font-style:italic;}
+.ps-hit-pct {display:block;font:800 1rem var(--mono);color:#e9f4e5;}
+.ps-hit-sample {display:block;font-size:.67rem;color:#abbdaf;margin-top:.17rem;white-space:nowrap;}
+.ps-hit-track {display:block;height:5px;margin-top:.35rem;border-radius:4px;background:#394e4b;min-width:62px;overflow:hidden;}
+.ps-hit-track i {display:block;height:100%;background:#8fc88b;border-radius:4px;}
+.ps-missing,.ps-unknown {color:#9fb3a6;font-size:.72rem;}
+.ps-status {display:block;line-height:1.4;min-width:118px;}
+.ps-injury-note {display:inline-block;padding:.23rem .4rem;color:#f2dbac;font-size:.71rem;
+  border-radius:5px;background:#4a3e27;border:1px solid #72603a;}
+.ps-open-button {margin-top:.5rem;display:block;cursor:pointer;font-size:.73rem;font-weight:800;color:#e1fcb9;
+  background:#29402d;border:1px solid #638d55;border-radius:7px;padding:.48rem .57rem;min-height:37px;}
+.ps-open-button:hover,.ps-open-button:focus-visible {background:#3c613d;outline-color:var(--accent);}
+.ps-no-history {display:block;font-size:.69rem;color:#b3bfb7;margin-top:.35rem;}
+.ps-empty td {text-align:center;padding:2rem 1rem;color:#c2d1ca;}
+.ps-pagination {display:flex;justify-content:center;padding:.85rem 0 .25rem;}
+.ps-pagination #ps-more[hidden] {display:none;}
+.ps-disclaimer {font-size:.73rem;color:#aabdb3;line-height:1.68;margin:.7rem 0 0;}
+#prop-detail {scroll-margin-top:90px;}
+@media(max-width:1300px) {
+  .ps-controls {grid-template-columns:repeat(3,minmax(0,1fr));}
+}
+@media(max-width:780px) {
+  .ps-controls {grid-template-columns:repeat(2,minmax(0,1fr));}
+  .ps-search-field {grid-column:1/-1;}
+  .ps-table-scroll {border:0;overflow:visible;}
+  .ps-table {display:block;min-width:0;width:100%;}
+  .ps-table thead {display:none;}
+  .ps-table tbody {display:grid;grid-template-columns:minmax(0,1fr);gap:.8rem;}
+  .ps-table tr.ps-slate-row {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.45rem;
+    background:#172521;border:1px solid #405b48;border-radius:11px;padding:.76rem;min-width:0;}
+  .ps-table tr.ps-slate-row:hover {background:#21332a;}
+  .ps-table td {border:0;padding:.35rem .25rem;min-width:0;}
+  .ps-table td:before {content:attr(data-label);display:block;color:#adc6ae;text-transform:uppercase;
+    font-size:.61rem;letter-spacing:.055em;font-weight:800;margin-bottom:.3rem;}
+  .ps-table td:first-child {grid-column:1/-1;border-bottom:1px solid #3b5442;padding-bottom:.55rem;}
+  .ps-table td:first-child:before {display:none;}
+  .ps-table td:nth-child(2) {grid-column:1/-1;}
+  .ps-table td:nth-child(8) {grid-column:1/-1;border-top:1px solid #35483c;padding-top:.65rem;}
+  .ps-table .ps-player-name {font-size:1.13rem;}
+  .ps-table .ps-odds-button {min-width:0;}
+  .ps-table td:nth-child(5),.ps-table td:nth-child(6),.ps-table td:nth-child(7) {min-width:0;}
+  .ps-table tr.ps-empty {display:block;background:#1b2924;border-radius:10px;}
+  .ps-table tr.ps-empty td {display:block;}
+}
+@media(max-width:450px) {
+  .st-prop-slate {padding:.85rem .65rem;}
+  .ps-controls {grid-template-columns:repeat(2,minmax(0,1fr));}
+  .ps-controls label {font-size:.68rem;}
+  .ps-kpis {width:100%;justify-content:space-between;}
+  .ps-kpis>span {min-width:0;flex:1;}
+  .ps-slate-row td:nth-child(2) {grid-column:1/-1;}
+}
+
 /* Resilient, clickable Market Watch category navigation. */
 #ef-filter {position:relative;isolation:isolate;z-index:1;}
 #ef-filter a[data-v] {display:inline-flex;align-items:center;justify-content:center;gap:.42rem;min-height:43px;
