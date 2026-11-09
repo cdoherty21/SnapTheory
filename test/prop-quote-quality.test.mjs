@@ -78,7 +78,8 @@ test('Player Props displays real Over/Under quotes separately and never labels a
   assert.match(builder,/odds\.propsFetched\?\.\[og\.eid\]/);
   assert.match(html,/not verified game appearances/);
   assert.match(html,/does NOT confirm he was inactive or injured/);
-  assert.doesNotMatch(html,/Games he was out|usually out|When a teammate sits out/);
+  assert.doesNotMatch(html,/Games he was out|usually out|When a teammate sits out|when a teammate sits out|With and without a teammate/);
+  assert.match(html,/actual sportsbook Over\/Under quotes, quote timestamps/);
   assert.doesNotMatch(script,/\['Fair odds',/);
 });
 
