@@ -8,7 +8,7 @@ export function replayPoints(game){
   const seen=new Map();
   for(const x of game?.points||[]){
     const t=Date.parse(x.t);
-    if(!Number.isFinite(t)||t>kickoff||!finite(x.mid)||x.mid<0||x.mid>1)continue;
+    if(!Number.isFinite(t)||t>=kickoff||!finite(x.mid)||x.mid<0||x.mid>1)continue;
     if(!finite(x.width)||x.width<0||x.width>1)continue;
     seen.set(t,{t,mid:x.mid,width:x.width});
   }
