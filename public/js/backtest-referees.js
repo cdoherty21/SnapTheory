@@ -2,6 +2,8 @@
 // correlation is NOT a validated causal referee bias or a pregame win predictor.
 const finite=x=>typeof x==='number'&&Number.isFinite(x);
 const rate=(w,l)=>w+l?w/(w+l):null;
+const implied=o=>typeof o==='number'&&Number.isFinite(o)&&(o<=-100||o>=100)?
+  o>0?100/(o+100):-o/(-o+100):null;
 const wilson=(wins,decisions,z=1.96)=>{
   if(!decisions)return null;
   const p=wins/decisions,z2=z*z,den=1+z2/decisions;
@@ -14,12 +16,22 @@ export function refereeOutcomes(games){
     homeCovers:0,awayCovers:0,spreadPushes:0,withSpread:0,
     overs:0,unders:0,totalPushes:0,withTotal:0,
     totalPoints:0,marginSum:0,avgPoints:null,avgHomeMargin:null,
+    marketHomeGames:0,marketExpectedHomeWins:0,marketActualHomeWins:0,
+    marketExpectedHomeRate:null,marketObservedHomeRate:null,marketHomeSurprisePp:null,
     homeWinRate:null,homeCoverRate:null,overRate:null,
     homeWinCI:null,homeCoverCI:null,overCI:null};
   for(const g of games){
     if(!finite(g.hs)||!finite(g.as))continue;
     const margin=g.hs-g.as,points=g.hs+g.as;
     result.games++;result.marginSum+=margin;result.totalPoints+=points;
+    // Compare outcomes to the *actual archived closing moneylines* when present.
+    // Normalize both sportsbook implied probabilities to remove the two-way vig.
+    const homeOdds=implied(g.hml),awayOdds=implied(g.aml);
+    if(margin!==0&&homeOdds!=null&&awayOdds!=null&&homeOdds+awayOdds>0){
+      result.marketHomeGames++;
+      result.marketExpectedHomeWins+=homeOdds/(homeOdds+awayOdds);
+      if(margin>0)result.marketActualHomeWins++;
+    }
     if(margin>0)result.homeWins++;
     else if(margin<0)result.awayWins++;
     else result.ties++;
@@ -43,6 +55,11 @@ export function refereeOutcomes(games){
   result.homeCoverCI=wilson(result.homeCovers,result.homeCovers+result.awayCovers);
   result.overCI=wilson(result.overs,result.overs+result.unders);
   result.avgPoints=result.games?result.totalPoints/result.games:null;
+  if(result.marketHomeGames){
+    result.marketExpectedHomeRate=result.marketExpectedHomeWins/result.marketHomeGames;
+    result.marketObservedHomeRate=result.marketActualHomeWins/result.marketHomeGames;
+    result.marketHomeSurprisePp=100*(result.marketObservedHomeRate-result.marketExpectedHomeRate);
+  }
   result.avgHomeMargin=result.games?result.marginSum/result.games:null;
   return result;
 }
