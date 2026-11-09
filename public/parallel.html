@@ -87,6 +87,10 @@
   <p>We are saving sportsbook quotes only when their provider timestamps prove they existed before kickoff. They will become replayable evidence as the archive grows. No historical intraday prices are manufactured from closing lines.</p>
   <div class="stats" id="pa-archive" role="status"></div>
   <p class="muted" id="pa-archive-status"></p>
+  <div class="tablewrap"><table aria-label="Actual captured NFL consensus movements"><thead>
+    <tr><th>Game</th><th>Snapshots</th><th>Home win probability shift</th><th>Home spread move</th><th>Total move</th></tr>
+  </thead><tbody id="pa-movement"><tr><td colspan="5">Sign in with Premium to see captured movement evidence.</td></tr></tbody></table></div>
+  <p class="muted">Changes are measured from the first to last captured market consensus; unavailable values stay blank. Neither a rising nor falling price proves value or predicts a winner.</p>
 </section>
 <section class="panel">
 <h2>Historical market simulation</h2><p>Uses the actual closing prices present in the game dataset. It does not invent intraday odds or assume a sportsbook offered a better price earlier in the week.</p>
