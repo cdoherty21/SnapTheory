@@ -1,6 +1,6 @@
 // One-page NFL historical backtester. Core calculations are the existing
 // battle-tested engine, including closing odds, pushes and one-unit ROI.
-import { unpack, runBacktest, DEFAULT_CONFIG, encodeConfig, decodeConfig } from './engine.js';
+import { unpack, runBacktest, DEFAULT_CONFIG, encodeConfig, decodeConfig, selectHistoricalWeather } from './engine.js';
 import { TEAMS } from './teams.js';
 import {runQuotedBacktest} from './backtest-lab.js';
 import {loadResearchGames} from './backtest-data.js';
@@ -58,24 +58,31 @@ function refreshFields() {
   el('bt-opp').disabled=total;
   el('bt-prev').disabled=total;
   el('bt-rest').disabled=total;
-  const station=el('bt-weather-source').value==='airport';
+  const station=el('bt-weather-source').value!=='stadium';
   if(!station)el('bt-precip').value='any';
   el('bt-precip').disabled=!station;
 }
 function renderWeatherCoverage(){
   if(!games.length)return;
   const outdoor=games.filter(g=>g.hs!=null&&g.as!=null&&['outdoors','open'].includes(g.roof)&&!g.n);
-  const airport=outdoor.filter(g=>g.observed).length;
-  const stadium=outdoor.filter(g=>g.temp!=null||g.wind!=null).length;
-  el('bt-evidence-coverage').textContent='Recorded weather for '+airport+' / '+outdoor.length+
-    ' outdoor games at nearby airports; '+stadium+' have stadium-reported weather fields. '+
-    'Unknown weather is excluded when filtered, never treated as calm or dry.';
+  const count=(subset,source)=>subset.filter(g=>selectHistoricalWeather(g,{weatherSource:source})).length;
+  const airport=count(outdoor,'airport'),stadium=count(outdoor,'stadium'),combined=count(outdoor,'auto');
+  el('bt-evidence-coverage').textContent=
+    'Weather evidence on '+combined+' / '+outdoor.length+' completed outdoor games ('+
+    airport+' airport observations; '+stadium+' stadium reports, some overlapping). '+
+    'Best available uses recorded evidence, not an assumption about missing conditions.';
+  const bySeason=[...new Set(outdoor.map(g=>g.s))].sort((a,b)=>b-a).map(season=>{
+    const subset=outdoor.filter(g=>g.s===season);
+    return season+': '+count(subset,'airport')+' airport, '+count(subset,'stadium')+
+      ' stadium / '+subset.length+' eligible games';
+  });
+  el('bt-weather-coverage-seasons').textContent=bySeason.join(' · ');
 }
 
 function preset(type) {
   loadedRuleOverride=null;
   for (const id of ['bt-team','bt-opp','bt-matchup-away','bt-matchup-home','bt-week','bt-line-min','bt-line-max','bt-ref','bt-roof','bt-wind-min','bt-wind-max','bt-temp-min','bt-temp-max']) el(id).value='';
-  el('bt-weather-source').value='airport';el('bt-precip').value='any';
+  el('bt-weather-source').value='auto';el('bt-precip').value='any';
   for (const id of ['bt-condition','bt-time','bt-div','bt-rest','bt-prev','bt-venue']) el(id).value='any';
   el('bt-market').value='spread';renderSideOptions('team');
   if(type==='bills') el('bt-team').value='BUF';
@@ -129,12 +136,20 @@ function describe(c) {
     c.bye==='team' ? 'off a bye' : null, c.prevSU==='W' ? 'after wins' : c.prevSU==='L' ? 'after losses' : null,
     c.line.some((x)=>x!=null) ? `line ${c.line[0]??'any'}–${c.line[1]??'any'}` : null,
     c.headRef?`referee ${c.headRef}`:null,c.roof?.length?`roof ${c.roof.join(',')}`:null,
-    c.weatherCondition!=='any'?`${c.weatherCondition} (${c.weatherSource})`:null,
-    c.temp?.some(x=>x!=null)?`${c.weatherSource} temperature ${c.temp[0]??'any'}–${c.temp[1]??'any'}°F`:null,
-    c.wind?.some(x=>x!=null)?`${c.weatherSource} wind ${c.wind[0]??'any'}–${c.wind[1]??'any'} mph`:null];
+    c.weatherCondition!=='any'?`${c.weatherCondition} (airport observation)`:null,
+    c.temp?.some(x=>x!=null)?`${c.weatherSource==='auto'?'best available':c.weatherSource} temperature ${c.temp[0]??'any'}–${c.temp[1]??'any'}°F`:null,
+    c.wind?.some(x=>x!=null)?`${c.weatherSource==='auto'?'best available':c.weatherSource} wind ${c.wind[0]??'any'}–${c.wind[1]??'any'} mph`:null];
   return tags.filter(Boolean).join(' · ');
 }
 
+function weatherLabel(g,c){
+  const wx=selectHistoricalWeather(g,c);
+  if(!wx)return 'weather unavailable for '+(c.weatherSource==='auto'?'either observed source':c.weatherSource);
+  const temp=wx.tempF==null?'—':wx.tempF;
+  const wind=wx.windMph==null?'—':wx.windMph;
+  return temp+'°F / '+wind+' mph ('+
+    (wx.source==='airport'?(wx.station||'nearby')+' airport observation':'stadium-reported conditions')+')';
+}
 function render(res) {
   const s=res.summary,c=res.config;
   el('bt-description').textContent=describe(c);
@@ -166,7 +181,7 @@ function render(res) {
     return `<div class="bt-year-row"><span>${g.key}</span><div class="bt-year-track"><i style="width:${pctNum.toFixed(1)}%"></i></div><b>${fmt(g.winPct)}</b><small>${g.w+g.l+g.p} bets</small></div>`;
   }).join('') : '<p class="muted">No matching seasons.</p>';
   el('bt-games').innerHTML=res.bets.length ? res.bets.slice(-80).reverse().map((b)=>`
-    <div class="bt-game-row"><div><b>${esc(b.g.a)} @ ${esc(b.g.h)}</b><small>${esc(b.g.d)} · ${esc(b.label)} · ${b.odds>0?'+':''}${b.odds}</small><small>Ref: ${esc(b.g.ref||'Not recorded')} · ${esc(b.g.observed ? (b.g.observed.tempF??'—')+'°F / '+(b.g.observed.windMph??'—')+' mph ('+b.g.observed.station+' airport)' : b.g.temp!=null||b.g.wind!=null ? (b.g.temp??'—')+'°F / '+(b.g.wind??'—')+' mph (stadium recorded)' : 'weather unavailable')}</small></div><strong class="${b.r==='W'?'pos':b.r==='L'?'neg':''}">${b.r==='W'?'WIN':b.r==='L'?'LOSS':'PUSH'}</strong></div>`).join('')
+    <div class="bt-game-row"><div><b>${esc(b.g.a)} @ ${esc(b.g.h)}</b><small>${esc(b.g.d)} · ${esc(b.label)} · ${b.odds>0?'+':''}${b.odds}</small><small>Ref: ${esc(b.g.ref||'Not recorded')} · ${esc(weatherLabel(b.g,c))}</small></div><strong class="${b.r==='W'?'pos':b.r==='L'?'neg':''}">${b.r==='W'?'WIN':b.r==='L'?'LOSS':'PUSH'}</strong></div>`).join('')
     + (res.bets.length>80 ? `<p class="muted small">Showing the most recent 80 of ${res.bets.length} games.</p>`:'')
     : '<p class="muted">No matching games.</p>';
 }
@@ -214,7 +229,7 @@ function loadCfg(c) {
   set('bt-from',c.seasons?.[0]??meta.from);set('bt-to',c.seasons?.[1]??meta.to);
   set('bt-week',c.weeks?.[0]??'');
   set('bt-line-min',c.line?.[0]??'');set('bt-line-max',c.line?.[1]??'');
-  set('bt-ref',c.headRef||'');set('bt-weather-source',c.weatherSource||'airport');
+  set('bt-ref',c.headRef||'');set('bt-weather-source',c.weatherSource||'auto');
   set('bt-precip',c.weatherCondition||'any');set('bt-roof',c.roof?.[0]||'');
   set('bt-wind-min',c.wind?.[0]??'');set('bt-wind-max',c.wind?.[1]??'');
   set('bt-temp-min',c.temp?.[0]??'');set('bt-temp-max',c.temp?.[1]??'');
