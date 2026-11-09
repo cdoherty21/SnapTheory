@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import {DEFAULT_CONFIG} from '../public/js/engine.js';
+import {DEFAULT_CONFIG,selectHistoricalWeather} from '../public/js/engine.js';
 import {runQuotedBacktest} from '../public/js/backtest-lab.js';
 import {mergeGameEvidence} from '../public/js/backtest-data.js';
 import {refereeResearch,refereeOutcomes} from '../public/js/backtest-referees.js';
@@ -47,6 +47,33 @@ test('weather filters use one explicitly selected source and never fill missing 
  const neutral=runQuotedBacktest([mk('neutral',{n:1})],cfg('spread','home',{wind:[0,null]}));
  assert.equal(neutral.bets.length,0);
 });
+test('best-available weather fills archival gaps without switching sources to pass thresholds',()=>{
+  const twoSources=mk('both',{temp:79,wind:5,
+    observed:{station:'MIA',tempF:76,windMph:18,rain:false,snow:false}});
+  const windLimit=cfg('spread','home',{weatherSource:'auto',wind:[null,10]});
+  assert.equal(selectHistoricalWeather(twoSources,windLimit).source,'airport');
+  // The airport has a valid reading, so a passing stadium value MUST NOT replace it.
+  assert.equal(runQuotedBacktest([twoSources],windLimit).bets.length,0);
+  const missingAirportWind=mk('partial',{temp:79,wind:5,
+    observed:{station:'MIA',tempF:76,windMph:null,rain:true,snow:false}});
+  assert.equal(selectHistoricalWeather(missingAirportWind,windLimit).source,'stadium');
+  assert.equal(runQuotedBacktest([missingAirportWind],windLimit).bets.length,1);
+  assert.equal(runQuotedBacktest([missingAirportWind],
+    cfg('spread','home',{weatherSource:'airport',wind:[null,10]})).bets.length,0);
+  assert.equal(selectHistoricalWeather(missingAirportWind,
+    cfg('total','over',{weatherSource:'auto',weatherCondition:'rain'})).source,'airport');
+  // A rain + wind rule cannot borrow stadium wind to complete the airport evidence.
+  assert.equal(runQuotedBacktest([missingAirportWind],
+    cfg('total','over',{weatherSource:'auto',weatherCondition:'rain',wind:[null,10]})).bets.length,0);
+  assert.equal(selectHistoricalWeather(mk('enclosed',{roof:'dome'}),windLimit),null);
+  assert.equal(selectHistoricalWeather(mk('neutral',{n:1}),windLimit),null);
+  const stadiumOnly=mk('pre-archive',{observed:null,temp:35,wind:17});
+  assert.equal(selectHistoricalWeather(stadiumOnly,
+    cfg('total','under',{weatherSource:'auto',temp:[null,40]})).source,'stadium');
+  assert.equal(runQuotedBacktest([stadiumOnly],
+    cfg('total','under',{weatherSource:'auto',temp:[null,40]})).bets.length,1);
+});
+
 test('historical referee profile grades win, home ATS, over/under and pushes correctly',()=>{
  const r=refereeResearch(games,{from:2024,to:2024});
  assert.equal(r.knownRefGames,4);
@@ -89,11 +116,13 @@ test('Backtester visibly wires the filters and the two research panels share the
  const simple=fs.readFileSync(new URL('../public/js/backtest-simple.js',import.meta.url),'utf8');
  const lab=fs.readFileSync(new URL('../public/js/backtest-lab-ui.js',import.meta.url),'utf8');
  for(const id of ['bt-ref','bt-ref-options','bt-weather-source','bt-roof','bt-precip',
- 'bt-wind-min','bt-wind-max','bt-temp-min','bt-temp-max','bt-ref-profile','bt-ref-rows','bt-evidence-coverage'])
+ 'bt-wind-min','bt-wind-max','bt-temp-min','bt-temp-max','bt-ref-profile','bt-ref-rows','bt-evidence-coverage','bt-weather-coverage-seasons'])
   assert.match(html,new RegExp('id="'+id+'"'));
  assert.match(simple,/loadResearchGames\(session\)/);
  assert.match(lab,/loadResearchGames\(sess\)/);
  assert.match(simple,/renderRefereePanel\(cfg\)/);
+ assert.match(html,/<option value="auto">Best available verified source<\/option>/);
+ assert.match(simple,/selectHistoricalWeather/);
  assert.match(simple,/c\.headRef=el\('bt-ref'\)/);
  const update=fs.readFileSync(new URL('../.github/workflows/update-data.yml',import.meta.url),'utf8');
  const tests=fs.readFileSync(new URL('../.github/workflows/test.yml',import.meta.url),'utf8');
