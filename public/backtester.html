@@ -87,9 +87,17 @@
         <fieldset class="bt-matchup bt-evidence-controls" id="bt-evidence-controls">
           <legend>Weather &amp; head referee <span class="bt-matchup-optional">historical filters</span></legend>
           <div class="bt-matchup-grid">
-            <div class="bt-field bt-evidence-wide"><label for="bt-ref">Head referee (type to search)</label>
-              <input id="bt-ref" type="search" list="bt-ref-options" placeholder="All head referees" autocomplete="off" />
-              <datalist id="bt-ref-options"></datalist>
+            <div class="bt-field bt-evidence-wide"><label for="bt-ref">Head referee</label>
+              <div class="bt-ref-combobox" id="bt-ref-combobox">
+                <div class="bt-ref-control">
+                  <input id="bt-ref" type="search" role="combobox" aria-autocomplete="list" aria-haspopup="listbox"
+                    aria-controls="bt-ref-options" aria-expanded="false" placeholder="Search or choose a referee" autocomplete="off" />
+                  <button id="bt-ref-toggle" type="button" class="bt-ref-toggle" aria-label="Show head referee list"
+                    aria-controls="bt-ref-options" aria-expanded="false"><span aria-hidden="true">⌄</span></button>
+                </div>
+                <div id="bt-ref-options" class="bt-ref-options" role="listbox" aria-label="Head referee choices" hidden></div>
+              </div>
+              <p class="bt-matchup-help">Tap the arrow to browse all referees, or type to filter names.</p>
             </div>
             <div class="bt-field"><label for="bt-weather-source">Weather source</label><select id="bt-weather-source">
               <option value="auto">Best available verified source</option>
@@ -216,6 +224,17 @@
   <style>
     .bt-evidence-controls{margin-top:16px}
     .bt-evidence-wide{grid-column:1/-1}
+    .bt-ref-combobox{position:relative;width:100%;min-width:0}
+    .bt-ref-control{position:relative;display:flex;align-items:center}
+    .bt-ref-control input{width:100%;min-width:0;padding-right:48px}
+    .bt-ref-toggle{position:absolute;right:3px;top:3px;bottom:3px;min-width:43px;border:0;border-left:1px solid var(--line);background:transparent;color:var(--text);cursor:pointer;border-radius:0 8px 8px 0;display:flex;align-items:center;justify-content:center;font:700 23px var(--display)}
+    .bt-ref-toggle:focus-visible,.bt-ref-option:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+    .bt-ref-combobox.is-open .bt-ref-toggle span{transform:rotate(180deg)}
+    .bt-ref-options{position:absolute;top:calc(100% + 5px);left:0;right:0;z-index:100;max-height:min(320px,44vh);overflow-y:auto;overscroll-behavior:contain;padding:5px;border:1px solid var(--line);border-radius:10px;background:#14201c;box-shadow:0 16px 35px rgba(0,0,0,.42)}
+    .bt-ref-options[hidden]{display:none!important}
+    .bt-ref-option{display:block;width:100%;border:0;border-radius:7px;background:transparent;color:#f3f7f4;text-align:left;font:600 14px var(--body);padding:12px 11px;cursor:pointer;min-height:44px}
+    .bt-ref-option:hover,.bt-ref-option.is-active,.bt-ref-option[aria-selected="true"]{background:rgba(113,195,145,.18);color:#fff}
+    .bt-ref-empty{color:#bfd1c3;padding:12px 10px;font-size:13px;margin:0}
     .bt-ref-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:12px}
     .bt-ref-item{border:1px solid var(--line);border-radius:10px;padding:12px;background:var(--panel-2);min-width:0}
     .bt-ref-item small{display:block;color:var(--muted);font-size:11px}
