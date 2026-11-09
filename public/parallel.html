@@ -98,10 +98,25 @@
   <h2 id="pa-kalshi-heading">NFL prediction-market time machine</h2>
   <p>Replay genuine hourly Kalshi bid/ask midpoint history before kickoff. These are historical exchange observations—not sportsbook odds, executable bids, guaranteed fills, or future predictions. Thinly traded markets may have no valid midpoint history.</p>
   <div class="stats" id="pa-kalshi-stats" role="status"><div class="stat"><small>Hourly archive</small><b>Loading…</b></div></div>
-  <label>Choose an archived NFL game
-    <select id="pa-kalshi-select"><option value="">Loading game history…</option></select>
-  </label>
-  <p class="muted" id="pa-kalshi-status">Waiting for verified hourly data.</p>
+  <div class="cols">
+    <label class="small-span">Search archived games
+      <input id="pa-kalshi-search" type="search" placeholder="Bills, BUF, Vikings, 2026…" autocomplete="off" aria-controls="pa-kalshi-select">
+    </label>
+    <label class="small-span">Choose an archived NFL game
+      <select id="pa-kalshi-select"><option value="">Loading game history…</option></select>
+    </label>
+  </div>
+  <div style="margin-top:16px">
+    <label for="pa-kalshi-hour">Market time machine — move backward to hide prices not yet known
+      <input id="pa-kalshi-hour" type="range" min="0" max="0" value="0" step="1" disabled>
+    </label>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:space-between;margin-top:9px">
+      <button type="button" id="pa-kalshi-prev" disabled aria-label="Previous recorded hour">← Previous hour</button>
+      <button type="button" id="pa-kalshi-next" disabled aria-label="Next recorded hour">Next hour →</button>
+    </div>
+  </div>
+  <div class="stats" id="pa-kalshi-slice" aria-live="polite"></div>
+  <p class="muted" id="pa-kalshi-status" role="status">Waiting for verified hourly data.</p>
   <div id="pa-kalshi-chart" style="width:100%;overflow:hidden" role="img" aria-label="No price timeline available yet"></div>
   <p class="muted">Only timestamps strictly no later than kickoff are eligible. No overnight collection can retroactively create a prediction. Market midpoint excludes fees, spread crossing and available trade size.</p>
 </section>
