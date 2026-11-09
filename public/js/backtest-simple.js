@@ -5,6 +5,7 @@ import { TEAMS } from './teams.js';
 import {runQuotedBacktest} from './backtest-lab.js';
 import {loadResearchGames} from './backtest-data.js';
 import {refereeResearch,refereeWalkForward} from './backtest-referees.js';
+import {createRefereeCombobox} from './referee-combobox.js';
 import { esc, getConfig, initAds } from './core.js';
 import { initSession, renderAccountMenu } from './session.js';
 
@@ -15,6 +16,10 @@ const signed = (x) => !Number.isFinite(x) ? '—' : `${x >= 0 ? '+' : '−'}${Ma
 const base = () => structuredClone(DEFAULT_CONFIG);
 let games = [], latestConfig = null, meta = null, loadedRuleOverride = null;
 const query = new URLSearchParams(location.search);
+const refereePicker=createRefereeCombobox({
+  root:el('bt-ref-combobox'),input:el('bt-ref'),toggle:el('bt-ref-toggle'),list:el('bt-ref-options'),
+  onSelect:()=>{loadedRuleOverride=null;run();}
+});
 
 function fillTeams() {
   const teams = [...new Set(games.flatMap((g) => [g.a, g.h]))].sort();
@@ -34,7 +39,7 @@ function fillTeams() {
   }
   el('bt-week').innerHTML += Array.from({length:22},(_,i) => `<option value="${i+1}">Week ${i+1}</option>`).join('');
   const names=[...new Set(games.map(g=>String(g.ref||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b));
-  el('bt-ref-options').innerHTML=names.map(name=>`<option value="${esc(name)}"></option>`).join('');
+  refereePicker.setNames(names);
   el('bt-data-date').textContent = `NFL ${meta.from}–${meta.to} · historical closing lines · ${names.length} head referees recorded`;
   renderWeatherCoverage();
 }
@@ -81,7 +86,8 @@ function renderWeatherCoverage(){
 
 function preset(type) {
   loadedRuleOverride=null;
-  for (const id of ['bt-team','bt-opp','bt-matchup-away','bt-matchup-home','bt-week','bt-line-min','bt-line-max','bt-ref','bt-roof','bt-wind-min','bt-wind-max','bt-temp-min','bt-temp-max']) el(id).value='';
+  for (const id of ['bt-team','bt-opp','bt-matchup-away','bt-matchup-home','bt-week','bt-line-min','bt-line-max','bt-roof','bt-wind-min','bt-wind-max','bt-temp-min','bt-temp-max']) el(id).value='';
+  refereePicker.setValue('');
   el('bt-weather-source').value='auto';el('bt-precip').value='any';
   for (const id of ['bt-condition','bt-time','bt-div','bt-rest','bt-prev','bt-venue']) el(id).value='any';
   el('bt-market').value='spread';renderSideOptions('team');
@@ -99,7 +105,7 @@ function toConfig() {
   c.matchupAway=el('bt-matchup-away').value || null;
   c.matchupHome=el('bt-matchup-home').value || null;
   c.venue=market==='total' ? 'any' : el('bt-venue').value;
-  c.headRef=el('bt-ref').value.trim();
+  c.headRef=refereePicker.getValue();
   c.weatherSource=el('bt-weather-source').value;
   c.weatherCondition=el('bt-precip').value;
   c.roof=el('bt-roof').value?[el('bt-roof').value]:[];
@@ -240,7 +246,7 @@ function loadCfg(c) {
   set('bt-from',c.seasons?.[0]??meta.from);set('bt-to',c.seasons?.[1]??meta.to);
   set('bt-week',c.weeks?.[0]??'');
   set('bt-line-min',c.line?.[0]??'');set('bt-line-max',c.line?.[1]??'');
-  set('bt-ref',c.headRef||'');set('bt-weather-source',c.weatherSource||'auto');
+  refereePicker.setValue(c.headRef||'');set('bt-weather-source',c.weatherSource||'auto');
   set('bt-precip',c.weatherCondition||'any');set('bt-roof',c.roof?.[0]||'');
   set('bt-wind-min',c.wind?.[0]??'');set('bt-wind-max',c.wind?.[1]??'');
   set('bt-temp-min',c.temp?.[0]??'');set('bt-temp-max',c.temp?.[1]??'');
@@ -276,17 +282,11 @@ el('bt-side').addEventListener('change',()=>{loadedRuleOverride=null;refreshFiel
 el('bt-reset').addEventListener('click',()=>preset('bills'));
 el('bt-run').addEventListener('click',()=>{run();el('bt-results').scrollIntoView({behavior:'smooth',block:'start'});});
 for(const id of ['bt-team','bt-opp','bt-matchup-away','bt-matchup-home','bt-venue','bt-condition','bt-time','bt-div','bt-rest','bt-prev','bt-week','bt-from','bt-to','bt-line-min','bt-line-max','bt-weather-source','bt-roof','bt-precip','bt-wind-min','bt-wind-max','bt-temp-min','bt-temp-max'])el(id).addEventListener('change',()=>{loadedRuleOverride=null;refreshFields();run();});
-// Datalist input supports typing a referee or selecting a complete name.
-let refTimer;
-el('bt-ref').addEventListener('input',()=>{
-  loadedRuleOverride=null;clearTimeout(refTimer);refTimer=setTimeout(run,250);
-});
+// The referee combobox itself owns text searching and keyboard/touch selection.
 el('bt-referees').addEventListener('click',event=>{
   const b=event.target.closest('[data-bt-ref]');
   if(!b)return;
-  el('bt-ref').value=b.dataset.btRef;
-  loadedRuleOverride=null;
-  run();
+  refereePicker.setValue(b.dataset.btRef,true);
   el('bt-ref').scrollIntoView({behavior:'smooth',block:'center'});
 });
 window.addEventListener('st-load-config',e=>{if(!e.detail?.config)return;loadCfg(e.detail.config);run();});
