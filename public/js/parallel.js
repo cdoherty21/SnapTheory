@@ -62,6 +62,25 @@ $('pa-reset').addEventListener('click',()=>{
   for(const id of inputIds){const el=$(id); if(id==='pa-market')el.value='home-spread';else if(id==='pa-precip')el.value='any';else el.value='';}
   render();
 });
+async function renderForwardAudit(){
+ try{
+   const r=await fetch('/data/prospective-report.json',{cache:'no-store'});
+   if(!r.ok)throw new Error('The forward scorecard is unavailable.');
+   const d=await r.json();
+   $('pa-forward').innerHTML=metric('Locked before kickoff',count(d.lockedGames))+
+     metric('Settled games',count(d.settledGames))+
+     metric('Paper wagers',count(d.paperWagers))+
+     metric('Paper ROI',pct(d.hypotheticalROI));
+   $('pa-forward-status').textContent=(d.evidenceGatePassed===true?
+      'Research gate passed, but independent manual validation is still required.':
+      'No verified betting edge. Historical results cannot substitute for forward testing.')+
+     ' Last updated: '+String(d.updated||'unknown')+'. No real wagers are placed.';
+ }catch(e){
+   $('pa-forward').innerHTML=metric('Forward evidence','Unavailable');
+   $('pa-forward-status').textContent=e.message;
+ }
+}
+void renderForwardAudit();
 (async()=>{
  try{
   const session=await initSession().catch(()=>null);
