@@ -5,6 +5,7 @@ import { fairOdds, breakEven, gradeProp, summarizeValues, teammateSplits, median
 import { quoteFreshness } from './prop-quotes.js';
 import { validAmerican } from './price-value.js';
 import { renderStressReport } from './prop-stress-view.js';
+import { renderReplaySummary,renderReplayRows,renderReplayDetail } from './prop-replay-view.js';
 import { buildPropSlate,filterPropSlate,propSlateCounts,renderPropSlateRows,SLATE_MARKETS } from './prop-slate.js';
 
 // ---------- Stats people bet ----------
@@ -42,6 +43,7 @@ const S = {
   seasons: [null, null], f: structuredClone(FILTERS0),
   marketFeed: null, propQuote: null, slateRows: [],
   stressGameId: null, stress: { key:'', report:null, pending:false, error:'' },
+  replay: {query:'',market:'',status:'all',offset:0,rows:[],total:0,seq:0,detail:null,loading:false},
   slate: { query:'',game:'',market:'',pos:'',availability:'all',sort:'kickoff',side:'over',visible:50 },
 };
 
@@ -71,6 +73,7 @@ const S = {
   if (!S.pid) S.pid = topPlayer();
   pickPlayer(S.pid, { keepStat: new URLSearchParams(location.hash.slice(1)).has('st'), keepLine: S.line != null });
   wire();
+  initPropReplay();
   document.body.removeAttribute('data-loading');
   // The slate is public but only derived quotes / free-era player game logs
   // are used. Never block manual player research on a failed optional feed.
@@ -197,6 +200,108 @@ function wire() {
   wireSearch();
   wireSlate();
   $('#run-stress').addEventListener('click',runPropStress);
+  wirePropReplay();
+}
+
+// ======================= Premium Prop Replay archive =======================
+function renderReplayLock(){
+  const premium=!!S.sess?.premium;
+  $('#pr-replay-lock').hidden=premium;
+  $('#pr-replay-app').hidden=!premium;
+  if(!premium){
+    S.replay.rows=[];S.replay.detail=null;S.replay.total=0;
+    $('#pr-replay-summary').innerHTML='';
+    $('#pr-replay-results').innerHTML='';
+  }
+}
+function initPropReplay(){
+  renderReplayLock();
+  if(S.sess?.premium)loadPropReplay(true);
+}
+async function loadPropReplay(reset=true){
+  if(!S.sess?.premium||!S.sess?.session?.access_token)return;
+  const st=S.replay;
+  if(reset){st.offset=0;st.rows=[];st.detail=null;}
+  const seq=++st.seq;
+  st.loading=true;
+  const params=new URLSearchParams({offset:String(st.offset),limit:'25',
+    status:st.status,market:st.market,q:st.query});
+  if(reset)$('#pr-replay-results').innerHTML='<p class="muted">Reading your protected prospective archive…</p>';
+  $('#pr-replay-more').hidden=true;
+  try{
+    const r=await fetch('/api/prop-replay?'+params.toString(),{
+      cache:'no-store',headers:{Authorization:'Bearer '+S.sess.session.access_token}
+    });
+    const data=await r.json().catch(()=>null);
+    if(seq!==st.seq)return;
+    if(r.status===401||r.status===403){
+      S.sess.premium=false;
+      renderReplayLock();
+      renderStressPanel();
+      return;
+    }
+    if(!r.ok||data?.version!==1)throw new Error(data?.error||'Recorded prop research is unavailable');
+    st.total=data.total||0;
+    st.rows=reset?data.rows||[]:[...st.rows,...(data.rows||[])];
+    st.offset=st.rows.length;
+    $('#pr-replay-summary').innerHTML=renderReplaySummary(data.summary);
+    $('#pr-replay-results').innerHTML=renderReplayRows(st.rows);
+    const more=$('#pr-replay-more');
+    more.hidden=st.rows.length>=st.total;
+    if(!more.hidden)more.textContent='Load more replays ('+(st.total-st.rows.length)+' remaining)';
+  }catch(err){
+    if(seq!==st.seq)return;
+    $('#pr-replay-results').innerHTML='<p class="pr-replay-error">'+esc(err?.message||'Cannot load Premium Prop Replay')+'</p>';
+  }finally{
+    if(seq===st.seq)st.loading=false;
+  }
+}
+async function showPropReplay(id){
+  if(!S.sess?.premium||!S.sess?.session?.access_token||!/^[a-f0-9]{24}$/.test(id))return;
+  const seq=++S.replay.seq;
+  $('#pr-replay-results').innerHTML='<p class="muted">Opening the original pregame evidence…</p>';
+  $('#pr-replay-more').hidden=true;
+  try{
+    const r=await fetch('/api/prop-replay?id='+encodeURIComponent(id),{
+      cache:'no-store',headers:{Authorization:'Bearer '+S.sess.session.access_token}
+    });
+    const data=await r.json().catch(()=>null);
+    if(seq!==S.replay.seq)return;
+    if(r.status===401||r.status===403){
+      S.sess.premium=false;
+      renderReplayLock();
+      renderStressPanel();
+      return;
+    }
+    if(!r.ok||data?.version!==1)throw new Error(data?.error||'Replay unavailable');
+    S.replay.detail=data.entry;
+    $('#pr-replay-results').innerHTML=renderReplayDetail(data.entry);
+  }catch(err){
+    if(seq!==S.replay.seq)return;
+    $('#pr-replay-results').innerHTML='<p class="pr-replay-error">'+esc(err?.message||'Could not load replay')+'</p>';
+  }
+}
+function wirePropReplay(){
+  const trigger=debounce(()=>{
+    S.replay.query=$('#pr-replay-query').value.trim();
+    loadPropReplay(true);
+  },180);
+  $('#pr-replay-query').addEventListener('input',trigger);
+  for(const [id,key] of [['pr-replay-market','market'],['pr-replay-status','status']]){
+    $('#'+id).addEventListener('change',e=>{S.replay[key]=e.target.value;loadPropReplay(true);});
+  }
+  $('#pr-replay-more').addEventListener('click',()=>{if(!S.replay.loading)loadPropReplay(false);});
+  $('#pr-replay-results').addEventListener('click',e=>{
+    const entry=e.target.closest('[data-prop-replay-id]');
+    if(entry){showPropReplay(entry.dataset.propReplayId);return;}
+    const back=e.target.closest('[data-prop-replay-back]');
+    if(back){
+      S.replay.seq++;
+      S.replay.detail=null;
+      $('#pr-replay-results').innerHTML=renderReplayRows(S.replay.rows);
+      $('#pr-replay-more').hidden=S.replay.rows.length>=S.replay.total;
+    }
+  });
 }
 
 // ======================= Upcoming NFL prop slate =======================
