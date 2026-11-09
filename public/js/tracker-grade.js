@@ -83,7 +83,8 @@ export function gradeBet(bet,games,players=[],now=new Date()){
   if(bet.home_team&&franchise(g.h)!==franchise(bet.home_team))return false;
   const days=(Date.parse(g.d+'T00:00:00Z')-Date.parse(bet.placed_on+'T00:00:00Z'))/864e5;
   if(days<0||!Number.isFinite(days))return false;
-  // A separately verified final is safe to grade immediately; the delayed nflverse feed keeps its 48h safeguard.\n  if(!g.confirmedFinal&&Date.parse(g.d+'T00:00:00Z')+48*3600000>now.getTime())return false;
+  // A separately verified final is safe to grade immediately; the delayed nflverse feed keeps its 48h safeguard.
+  if(!g.confirmedFinal&&Date.parse(g.d+'T00:00:00Z')+48*3600000>now.getTime())return false;
   if(parsed.team&&!([franchise(g.a),franchise(g.h)].includes(franchise(parsed.team))))return false;
   if(parsed.kind==='player_prop'&&!players.some(p=>p.gameId===g.id&&p.name===parsed.player))return false;
   return true;
