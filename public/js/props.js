@@ -7,6 +7,7 @@ import { validAmerican } from './price-value.js';
 import { renderStressReport } from './prop-stress-view.js';
 import { renderReplaySummary,renderReplayRows,renderReplayDetail } from './prop-replay-view.js';
 import { buildPropSlate,filterPropSlate,propSlateCounts,renderPropSlateRows,SLATE_MARKETS } from './prop-slate.js';
+import { renderAdvancedPlayer } from './nfl-advanced-view.js';
 
 // ---------- Stats people bet ----------
 const STATS = [
@@ -38,7 +39,7 @@ const fmtQuoteTime = iso => iso && Number.isFinite(Date.parse(iso))
 const FILTERS0 = { venue: 'any', role: 'any', opp: '', mate: '', mateIn: 'with', total: [null, null], div: 'any', roof: 'any', wind: [null, null] };
 
 const S = {
-  sess: null, data: null, games: new Map(), upcoming: [], byPlayer: new Map(), byGame: new Map(),
+  sess: null, data: null, advanced: null, games: new Map(), upcoming: [], byPlayer: new Map(), byGame: new Map(),
   pid: null, stat: 'py', line: null, side: 'over', price: null, window: '10',
   seasons: [null, null], f: structuredClone(FILTERS0),
   marketFeed: null, propQuote: null, slateRows: [],
@@ -75,6 +76,10 @@ const S = {
   wire();
   initPropReplay();
   document.body.removeAttribute('data-loading');
+  fetch('/data/nfl-advanced.json').then(r=>r.ok?r.json():null).catch(()=>null).then(data=>{
+    S.advanced=data;
+    renderNextGenStats();
+  });
   // The slate is public but only derived quotes / free-era player game logs
   // are used. Never block manual player research on a failed optional feed.
   fetch('/data/edges.json').then(r=>r.ok?r.json():null).catch(()=>null).then(feed=>{
@@ -538,6 +543,7 @@ function renderPlayer() {
   $('#p-desc').textContent = `${p.pos} · ${p.team} · ${S.side === 'over' ? 'Over' : 'Under'} ${S.line ?? '—'} ${st.short} · ${winLabel}${activeFilters()}`;
   renderPropQuotes();
   renderStressPanel();
+  renderNextGenStats();
 
   // verdict
   const price = S.price ?? -110;
@@ -592,6 +598,12 @@ function renderPlayer() {
   $('#p-chart-sub').textContent = `${st.name.toLowerCase()} · line ${S.line ?? '—'}`;
   renderSplits(p, st);
   renderLog(p, st, pool);
+}
+
+function renderNextGenStats(){
+  const node=$('#p-ngs-content');
+  if(!node)return;
+  node.innerHTML=renderAdvancedPlayer(S.advanced,S.pid,S.stat);
 }
 
 // ======================= Server-protected Premium Stress Test =======================
