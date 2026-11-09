@@ -1,6 +1,7 @@
 import { initSession } from './session.js';
 import { unpack } from './engine.js';
 import { selectContext, simulateClosingLine, contextCoverage } from './parallel-core.js';
+import { evaluateTournament, CANDIDATE_COUNT } from './parallel-lab.js';
 import { esc } from './core.js';
 const $=id=>document.getElementById(id);
 const pct=n=>n==null?'—':(100*n).toFixed(1)+'%';
@@ -62,6 +63,50 @@ $('pa-reset').addEventListener('click',()=>{
   for(const id of inputIds){const el=$(id); if(id==='pa-market')el.value='home-spread';else if(id==='pa-precip')el.value='any';else el.value='';}
   render();
 });
+let tournament=null;
+function renderTournament(){
+  const container=$('pa-lab-results'),status=$('pa-lab-status');
+  const min=Number($('pa-lab-min').value);
+  if(!tournament||tournament.min!==min){
+    const study=evaluateTournament(source.records,{minDiscovery:min,minHoldout:50});
+    tournament={min,study};
+  }
+  const study=tournament.study,market=$('pa-lab-market').value;
+  const filtered=study.ranked.filter(x=>x.eligible&&(market==='all'||
+    (market==='spread'?x.market.includes('spread'):
+     market==='total'?['over','under'].includes(x.market):x.market.includes('moneyline'))));
+  status.textContent=source.preview ?
+    'Public preview contains too few games for valid strategy research. Sign in to access the full historical index.' :
+    study.rulesTested+' predeclared rules. '+filtered.length+' meet discovery and holdout sample thresholds. Sorted ONLY by 2021–2023 results; 2024–2025 is a held-out check. No live edge is validated.';
+  if(!filtered.length){container.innerHTML='<p class="muted">No rules have enough independently sampled historical games in the selected dataset. This is not evidence of an edge.</p>';return;}
+  container.innerHTML=filtered.slice(0,12).map(x=>
+    '<article class="rulecard"><span class="pill">'+e(x.market)+'</span><h3>'+e(x.label)+'</h3>'+
+    '<div class="figs"><div><small>Discovery ROI</small><b class="'+(x.discovery.roi>=0?'pos':'neg')+'">'+e(pct(x.discovery.roi))+'</b><small>'+e(x.discovery.n)+' historical bets</small></div>'+
+    '<div><small>Unseen-years ROI</small><b class="'+(x.holdout.roi>=0?'pos':'neg')+'">'+e(pct(x.holdout.roi))+'</b><small>'+e(x.holdout.n)+' held-out bets</small></div></div>'+
+    '<p class="muted">Familywise-adjusted lower ROI bound: '+e(x.familywise95?pct(x.familywise95[0]):'insufficient data')+'</p>'+
+    '<p class="caution">'+(x.historicallyPositive?'Historically positive after correction — NOT forward validated':'No statistically convincing held-out advantage')+'</p></article>'
+  ).join('');
+}
+$('pa-lab-run').addEventListener('click',()=>renderTournament());
+$('pa-lab-market').addEventListener('change',()=>{if(tournament)renderTournament();});
+$('pa-lab-min').addEventListener('change',()=>{if(tournament)renderTournament();});
+async function renderArchive(){
+ try{
+   const r=await fetch('/data/parallel-market-evidence.json',{cache:'no-store'});
+   if(!r.ok)throw Error('Market archive summary unavailable');
+   const d=await r.json();
+   $('pa-archive').innerHTML=metric('Pregame bookmaker quotes',count(d.snapshots))+
+     metric('NFL games captured',count(d.events))+
+     metric('Bookmakers represented',count(d.bookmakers))+
+     metric('Multi-snapshot games',count(d.multiSnapshotEvents));
+   $('pa-archive-status').textContent='Collection began '+String(d.archiveStarted||'not yet')+
+      '. Last captured: '+String(d.lastCapture||'not yet')+'. Raw licensed prices are not publicly downloadable.';
+ }catch(e){
+   $('pa-archive').innerHTML=metric('Market archive','Pending');
+   $('pa-archive-status').textContent='Market archive status unavailable: '+e.message;
+ }
+}
+void renderArchive();
 async function renderForwardAudit(){
  try{
    const r=await fetch('/data/prospective-report.json',{cache:'no-store'});
@@ -95,6 +140,7 @@ void renderForwardAudit();
     ds={preview:true,records:fallbackRecords(await free.json())};
   }
   source=ds;
+  renderTournament();
   const years=[...new Set(source.records.map(g=>g.season))].sort((a,b)=>b-a);
   $('pa-year').innerHTML='<option value="">All seasons</option>'+years.map(y=>'<option value="'+e(y)+'">'+e(y)+'</option>').join('');
   $('pa-status').textContent=(ds.preview?'Public preview — sign in with a Premium account for the extended context index. ':'Premium historical research index. ')+
