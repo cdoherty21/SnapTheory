@@ -123,6 +123,42 @@
     <p class="ps-disclaimer">Best price = highest American odds among sampled sportsbooks at the exact same prop line. Offers have individual timestamps and may be unavailable or older. A missing injury report does not mean a player is healthy. L5 / L10 / season rates include only retained NFL weekly stat rows, not verified appearances; unquoted props have no sportsbook-line hit rate. No row is a betting recommendation.</p>
   </section>
 
+  <section class="st-shell pr-replay" id="prop-replay" aria-labelledby="pr-replay-title">
+    <div class="pr-replay-heading">
+      <div><span class="st-hero-label">SNAPTHEORY / PROSPECTIVE EVIDENCE</span>
+        <h2 id="pr-replay-title">Prop Replay <span class="pro-tag">Premium</span></h2>
+        <p>Travel back to a real pregame sportsbook quote, inspect the model forecast that was actually saved then, and see what happened afterward.</p>
+      </div>
+      <span class="pr-replay-status">Actual captures only · no backfilled odds</span>
+    </div>
+    <div id="pr-replay-lock" class="pr-replay-lock">
+      <p><b>Know what SnapTheory knew before kickoff.</b> View recorded prop prices, archived forecasts and verified results. See where the model got it wrong—not just its best calls.</p>
+      <button type="button" class="btn btn-primary" data-upsell>🔒 Unlock Premium Prop Replay</button>
+    </div>
+    <div id="pr-replay-app" hidden>
+      <div id="pr-replay-summary" aria-live="polite"></div>
+      <div class="pr-replay-controls">
+        <label>Search player or team<input id="pr-replay-query" type="search" autocomplete="off" placeholder="Find an archived prop…" /></label>
+        <label>Market<select id="pr-replay-market">
+          <option value="">All markets</option>
+          <option value="player_pass_yds">Passing yards</option>
+          <option value="player_rush_yds">Rushing yards</option>
+          <option value="player_reception_yds">Receiving yards</option>
+          <option value="player_receptions">Receptions</option>
+        </select></label>
+        <label>Result<select id="pr-replay-status">
+          <option value="all">All captures</option>
+          <option value="graded">Verified results</option>
+          <option value="pending">Awaiting result</option>
+          <option value="missing">Participation unverified</option>
+        </select></label>
+      </div>
+      <div id="pr-replay-results" aria-live="polite"><p class="muted">Loading authenticated archived research…</p></div>
+      <div class="pr-replay-pagination"><button id="pr-replay-more" type="button" class="btn btn-ghost" hidden>Load more recorded props</button></div>
+      <p class="pr-replay-disclaimer">These are prospective, timestamped paper observations—not historical backfilled prices, actual placed bets, or verified profit opportunities. An archived model score is not proof of predictive value. Missing player-stat rows never count as an Under winner.</p>
+    </div>
+  </section>
+
   <div class="workspace" id="prop-detail">
     <aside class="builder card" id="prop-builder">
       <div class="group">
@@ -299,6 +335,7 @@
     <h2>Unlock <span class="accent">Premium</span></h2>
     <ul class="ticks">
       <li><b>Prop Stress Test</b>: line fragility, historical sample bands, recorded usage and matchup scenarios, retrospective weather and verified current injury context</li>
+      <li><b>Prop Replay</b>: genuine archived pregame prop odds, experimental model forecasts, later verified outcomes and an honest first-capture accuracy scorecard</li>
       <li><b>Extended player stat history</b> (free covers this season and last)</li>
       <li><b>Situation filters and splits</b>: home/away, favored/underdog, vs an opponent, game total, weather</li>
       <li><b>Backtester extras</b>: extended historical seasons and situational filters</li>
