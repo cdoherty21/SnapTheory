@@ -105,7 +105,7 @@ test('robots.txt and sitemap.xml', async () => {
   assert.match(robots, /Disallow: \/premium-data\//);
   assert.match(robots, /Sitemap: https:\/\/snaptheory\.app\/sitemap\.xml/);
   const map = await (await get('/sitemap.xml')).text();
-  for (const p of ['/', '/backtester', '/nfl-key-numbers', '/week', '/props', '/teams/buffalo-bills']) assert.ok(map.includes(`<loc>https://snaptheory.app${p}</loc>`), p);
+  for (const p of ['/', '/backtester', '/parallel', '/nfl-key-numbers', '/week', '/props', '/teams/buffalo-bills']) assert.ok(map.includes(`<loc>https://snaptheory.app${p}</loc>`), p);
   assert.ok(!map.includes('/finder'));
   assert.ok(!map.includes('premium-data'));
 });
