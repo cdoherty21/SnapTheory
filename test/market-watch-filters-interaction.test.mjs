@@ -101,3 +101,22 @@ test('filtered direct-link URL loads selected category on first render',async()=
   assert.ok(!h.elements['#ef-edges'].innerHTML.includes('Sample sportsbook'));
   assert.equal(h.links.find((l)=>l.dataset.v==='kalshi').attrs['aria-current'],'true');
 });
+
+test('selecting a Kalshi comparison navigates directly to that game’s readable contracts',async()=>{
+  const h=harness();
+  await new Promise(setImmediate);
+  const link={
+    classList:{contains:name=>name==='st-kalshi-simple-card'},
+    getAttribute:name=>name==='href'?'/edges?market=kalshi#g=2026_09_BUF_MIN':null
+  };
+  let prevented=false;
+  h.listeners['#ef-edges:click']({
+    target:{closest:selector=>selector==='a.edge-card'?link:null},
+    preventDefault(){prevented=true;}
+  });
+  assert.equal(prevented,true);
+  assert.equal(h.routes.at(-1),'/edges?market=kalshi#g=2026_09_BUF_MIN');
+  assert.equal(h.links.find(l=>l.dataset.v==='kalshi').attrs['aria-current'],'true');
+  assert.match(h.elements['#ef-edges'].innerHTML,/Sample Kalshi/);
+  assert.doesNotMatch(h.elements['#ef-edges'].innerHTML,/Sample sportsbook/);
+});
