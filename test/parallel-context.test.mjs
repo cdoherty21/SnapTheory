@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { eligibleAirport, asosUrl, parseAsos, matchObservation, buildContext } from '../scripts/parallel-context.mjs';
+import { eligibleAirport, asosUrl, parseAsos, matchObservation, buildContext, prioritizeArchiveBatches } from '../scripts/parallel-context.mjs';
 import { selectContext, simulateClosingLine, contextCoverage } from '../public/js/parallel-core.js';
 const game={id:'2024_13_SF_BUF',s:2024,w:13,d:'2024-12-01',tm:'20:20',a:'SF',h:'BUF',n:0,
   roof:'outdoors',stad:'Highmark Stadium',ref:'Test Official',og:'2024120109',
@@ -86,6 +86,25 @@ test('premium data API includes the Parallel dataset and raw files remain blocke
  const ui=fs.readFileSync(new URL('../public/js/parallel.js',import.meta.url),'utf8');
  assert.match(ui,/Authorization:'Bearer '/);
  assert.doesNotMatch(ui,/fetch\('\/premium-data\//);
+});
+
+test('weather backfill orders missing seasons fairly rather than prioritizing newest games',()=>{
+  const batch=(id,s,d,h)=>[{id,s,d,h}];
+  const ordered=prioritizeArchiveBatches([
+    batch('2026b',2026,'2026-11-01','BUF'),
+    batch('2025a',2025,'2025-09-01','NYG'),
+    batch('2021b',2021,'2021-10-01','BUF'),
+    batch('2021a',2021,'2021-09-01','MIA'),
+    batch('2022a',2022,'2022-09-01','NE'),
+    batch('2023a',2023,'2023-09-01','CHI'),
+    batch('2026a',2026,'2026-09-01','DEN')
+  ]);
+  assert.deepEqual(ordered.map(b=>b[0].id),
+    ['2021a','2022a','2023a','2025a','2026a','2021b','2026b']);
+  assert.deepEqual(prioritizeArchiveBatches([]),[]);
+  const workflow=fs.readFileSync(new URL('../.github/workflows/update-data.yml',import.meta.url),'utf8');
+  assert.match(workflow,/parallel:build -- --limit=120/);
+  assert.match(workflow,/run: npm run backtester:evidence/);
 });
 
 test('429 and service unavailable stop the external weather batch without marking missed games complete',()=>{
