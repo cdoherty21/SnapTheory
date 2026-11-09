@@ -215,6 +215,46 @@ async function renderMarketMovement(session){
    ).join(''):'<tr><td colspan="5">No genuine pregame sportsbook snapshots have been captured yet. No historical prices will be manufactured.</td></tr>';
  }catch(err){target.innerHTML='<tr><td colspan="5">Movement evidence could not be loaded: '+e(err.message)+'</td></tr>';}
 }
+async function renderForecastEvidence(session){
+  const target=$('pa-forecast-rows');
+  try{
+    const response=await fetch('/data/parallel-forecast-evidence.json',{cache:'no-store'});
+    if(!response.ok)throw Error('Forecast evidence summary has not been published');
+    const data=await response.json();
+    $('pa-forecast-stats').innerHTML=metric('Games with pregame snapshots',count(data.games))+
+      metric('Preserved forecasts',count(data.snapshots))+
+      metric('First actual capture',data.firstCapture?data.firstCapture.slice(0,10):'Not yet')+
+      metric('Last capture',data.lastCapture?data.lastCapture.slice(0,10):'Not yet');
+    $('pa-forecast-status').textContent=data.snapshots?
+      'Captured pre-kickoff NWS forecasts are stored with their real retrieval time. Historical observations are NOT substituted.' :
+      'Collection is enabled, but no future-game NWS forecasts have yet been archived.';
+  }catch(err){
+    $('pa-forecast-stats').innerHTML=metric('Forecast archive','Unavailable');
+    $('pa-forecast-status').textContent='Weather evidence summary unavailable: '+err.message;
+  }
+  if(!session?.premium||!session?.session?.access_token){
+    target.innerHTML='<tr><td colspan="5">Premium access required to inspect individual captured forecasts.</td></tr>';
+    return;
+  }
+  try{
+    const response=await fetch('/api/data?set=forecastarchive',{cache:'no-store',
+      headers:{Authorization:'Bearer '+session.session.access_token}});
+    if(!response.ok)throw Error('Premium forecast records unavailable');
+    const data=await response.json();
+    const snapshots=Array.isArray(data.snapshots)?data.snapshots:[];
+    const byLatest=snapshots.slice().sort((a,b)=>b.capturedAt.localeCompare(a.capturedAt)).slice(0,40);
+    const value=(v,suffix)=>v==null?'—':v+suffix;
+    target.innerHTML=byLatest.length?byLatest.map(x=>
+      '<tr><td><strong>'+e(x.away)+' @ '+e(x.home)+'</strong><small>Kickoff '+e(x.kickoff.slice(0,16))+' UTC</small></td>'+
+      '<td>'+e(x.capturedAt.slice(0,16).replace('T',' '))+'</td>'+
+      '<td>'+e(value(x.tempF,'°F'))+' · '+e(value(x.windMph,' mph'))+'</td>'+
+      '<td>'+e(value(x.precipitationChancePct,'%'))+'</td>'+
+      '<td>'+e(x.sky||'Unspecified')+'<small>Forecast hour: '+e(x.validFrom?.slice(0,16)||'unknown')+' UTC</small></td></tr>'
+    ).join(''):'<tr><td colspan="5">No genuine pregame forecast snapshots captured yet.</td></tr>';
+  }catch(err){
+    target.innerHTML='<tr><td colspan="5">Unable to load premium forecast evidence: '+e(err.message)+'</td></tr>';
+  }
+}
 async function renderArchive(){
  try{
    const r=await fetch('/data/parallel-market-evidence.json',{cache:'no-store'});
@@ -265,6 +305,13 @@ void renderForwardAudit();
     ds={preview:true,records:fallbackRecords(await free.json())};
   }
   source=ds;
+  const weatherCoverage=ds.coverage||{};
+  $('pa-weather-progress').textContent=Number.isFinite(weatherCoverage.outdoorEligible)?
+    'Airport weather observations: '+count(weatherCoverage.observed)+' of '+
+    count(weatherCoverage.outdoorEligible)+' eligible outdoor games. '+
+    'Missing observations stay missing. Each match comes from a nearby airport, not the stadium.':
+    'Historical airport weather is populated incrementally; unknown conditions remain unknown.';
+  void renderForecastEvidence(session);
   void renderMarketMovement(session);
   void renderKalshiReplay(session);
   renderTournament();
