@@ -112,4 +112,6 @@ test('Premium replay includes searchable game selector and accessible as-of navi
  assert.match(script,/drawKalshiReplay\(game,\{throughIndex:snapshot\.index\}\)/);
  assert.match(script,/replaySnapshot\(game,Number\(range\.value\)\)/);
  assert.match(script,/pa-kalshi-search/);
+ assert.match(script,/TEAMS\[x\.away\]/);
+ assert.match(script,/TEAMS\[x\.home\]/);
 });
