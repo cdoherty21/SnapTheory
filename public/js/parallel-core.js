@@ -19,7 +19,7 @@ export function selectContext(records,filters={}) {
     if(minWind!=null && (!Number.isFinite(minWind)||!finite(g.observed?.windMph)||g.observed.windMph<minWind))return false;
     if(minInj!=null && (!Number.isFinite(minInj)||!g.injury?.home||!g.injury?.away ||
       g.injury.home.out+g.injury.away.out<minInj))return false;
-    if(precip!=='any' && (!g.observed || (precip==='rain'?!g.observed.rain:precip==='snow'?!g.observed.snow:precip==='dry'?(g.observed.rain||g.observed.snow):true)))return false;
+    if(precipitation!=='any' && (!g.observed || (precipitation==='rain'?!g.observed.rain:precipitation==='snow'?!g.observed.snow:precipitation==='dry'?(g.observed.rain||g.observed.snow):true)))return false;
     return true;
   });
 }
