@@ -38,7 +38,7 @@ class FakeElement {
 test('referee search is substring-based and case-insensitive',()=>{
   const names=['Carl Cheffers','Shawn Hochuli','Alex Kemp','Clete Blakeman'];
   assert.deepEqual(filterRefereeNames(names,'HOCH'),['Shawn Hochuli']);
-  assert.deepEqual(filterRefereeNames(names,'  le '),['Clete Blakeman']);
+  assert.deepEqual(filterRefereeNames(names,'  le '),['Alex Kemp','Clete Blakeman']);
   assert.deepEqual(filterRefereeNames(names,''),names);
   assert.deepEqual(filterRefereeNames(names,'nobody'),[]);
 });
