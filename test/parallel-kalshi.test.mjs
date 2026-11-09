@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {kalshiCandidates,kalshiCandleURL,parseKalshiCandles,replaySummary} from '../scripts/parallel-kalshi-core.mjs';
-import {replayPoints,drawKalshiReplay} from '../public/js/parallel-kalshi-chart.js';
+import {replayPoints,drawKalshiReplay,replaySnapshot} from '../public/js/parallel-kalshi-chart.js';
 const gameday='2026-11-09',home='MIN',away='BUF';
 const game={id:'2026_10_BUF_MIN',s:2026,d:gameday,tm:'20:15',a:away,h:home};
 const ticker='KXNFLGAME-26NOV09BUFMIN-MIN';
@@ -73,4 +73,41 @@ test('Kalshi replay public summary is aggregate; full hourly replay is Premium A
  const ui=fs.readFileSync(new URL('../public/js/parallel.js',import.meta.url),'utf8');
  assert.match(ui,/api\/data\?set=kalshireplay/);
  assert.doesNotMatch(ui,/fetch\('\/premium-data\/parallel-kalshi-replay/);
+});
+
+test('Point-in-time Kalshi replay hides all later candles and never uses hindsight in metrics',()=>{
+ const g={...found[0],points:[
+   {t:'2026-11-09T20:00:00.000Z',mid:.4,width:.04},
+   {t:'2026-11-09T22:00:00.000Z',mid:.47,width:.03},
+   {t:'2026-11-10T00:00:00.000Z',mid:.8,width:.02},
+   {t:'2026-11-10T04:00:00.000Z',mid:.99,width:.01}
+ ]};
+ const early=replaySnapshot(g,0);
+ assert.equal(early.midpoint,.4);
+ assert.equal(early.changeFromFirstPp,0);
+ assert.equal(early.total,3); // after-kickoff candle rejected
+ assert.equal(early.observedAt,'2026-11-09T20:00:00.000Z');
+ const later=replaySnapshot(g,1);
+ assert.ok(Math.abs(later.changeFromFirstPp-7)<1e-9);
+ assert.ok(Math.abs(later.bidAskWidthPp-3)<1e-9);
+ assert.equal(replaySnapshot(g,-3).index,0);
+ assert.equal(replaySnapshot(g,999).index,2);
+ const picture=drawKalshiReplay(g,{throughIndex:0});
+ assert.equal(picture.points,1);
+ assert.match(picture.status,/40\\.0%/);
+ assert.doesNotMatch(picture.status,/47\\.0%|80\\.0%|99\\.0%/);
+ assert.doesNotMatch(picture.svg,/47\\.0%|80\\.0%|99\\.0%|2026-11-10 00:00/);
+ assert.equal(drawKalshiReplay(g,{throughIndex:1}).points,2);
+ assert.equal(drawKalshiReplay(g).points,3);
+ assert.equal(replaySnapshot({...g,points:[]},0),null);
+});
+test('Premium replay includes searchable game selector and accessible as-of navigation',()=>{
+ const html=fs.readFileSync(new URL('../public/parallel.html',import.meta.url),'utf8');
+ const script=fs.readFileSync(new URL('../public/js/parallel.js',import.meta.url),'utf8');
+ for(const id of ['pa-kalshi-search','pa-kalshi-select','pa-kalshi-hour','pa-kalshi-prev','pa-kalshi-next','pa-kalshi-slice']){
+   assert.match(html,new RegExp('id="'+id+'"'));
+ }
+ assert.match(script,/drawKalshiReplay\\(game,\\{throughIndex:snapshot\\.index\\}\\)/);
+ assert.match(script,/replaySnapshot\\(game,Number\\(range\\.value\\)\\)/);
+ assert.match(script,/pa-kalshi-search/);
 });
