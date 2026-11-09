@@ -238,6 +238,21 @@
         <p class="hint">Click a quoted Over or Under to apply its actual line and odds to the analysis. These are snapshots, not guaranteed offers or proven edges. Confirm the number at the sportsbook.</p>
       </section>
 
+      <section class="card ps-stress-panel" id="prop-stress" aria-labelledby="stress-title">
+        <div class="ps-stress-header">
+          <div><span class="st-hero-label">SNAPTHEORY / PREMIUM RESEARCH</span>
+            <h3 id="stress-title">Prop Stress Test <span class="pro-tag">Premium</span></h3>
+            <p>Find out how fragile a historical prop result is when the line, price, usage, opponent, weather or available injury evidence changes.</p>
+          </div>
+          <span class="ps-stress-status" id="stress-status">Research · not a prediction</span>
+        </div>
+        <div id="stress-body" aria-live="polite"><p class="muted small">Checking Premium access…</p></div>
+        <div id="stress-actions" class="ps-stress-actions" hidden>
+          <button type="button" class="btn btn-primary" id="run-stress">Run Stress Test</button>
+          <span class="muted small">Uses the selected player, prop, line, side and actual or manually entered American odds. Runs only when requested.</span>
+        </div>
+      </section>
+
       <p class="prop-sample-disclosure" id="prop-sample-disclosure">Historical hit rates use retained NFL player-stat records—not verified game appearances. Games with no retained stat row may be excluded, potentially overstating an over hit rate. No-stats rows are not proof of an injury.</p>
       <div id="p-verdict" class="verdict"></div>
       <div id="p-prob-visual" class="ck-visual-guide" aria-live="polite" hidden></div>
@@ -283,6 +298,7 @@
     <form method="dialog" class="modal-x"><button aria-label="Close">×</button></form>
     <h2>Unlock <span class="accent">Premium</span></h2>
     <ul class="ticks">
+      <li><b>Prop Stress Test</b>: line fragility, historical sample bands, recorded usage and matchup scenarios, retrospective weather and verified current injury context</li>
       <li><b>Extended player stat history</b> (free covers this season and last)</li>
       <li><b>Situation filters and splits</b>: home/away, favored/underdog, vs an opponent, game total, weather</li>
       <li><b>Backtester extras</b>: extended historical seasons and situational filters</li>
