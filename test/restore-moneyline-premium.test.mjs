@@ -3,10 +3,13 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 const read = (name) => readFileSync(new URL('../' + name, import.meta.url), 'utf8');
 
-test('Backtester has no wind filter, presets or leftover event binding', () => {
+test('Backtester has evidence-backed wind controls but no deleted synthetic windy-game preset', () => {
   for (const path of ['public/backtester.html', 'public/js/backtest-simple.js', 'public/index.html']) {
-    assert.doesNotMatch(read(path), /bt-wind|example=wind|data-preset="wind"|condition==='wind'|Windy-game unders|wind ≥|Min wind|Wind 12\+ mph/i);
+    assert.doesNotMatch(read(path), /example=wind|data-preset="wind"|condition==='wind'|Windy-game unders|wind ≥|Wind 12\+ mph/i);
   }
+  assert.match(read('public/backtester.html'), /id="bt-wind-min"/);
+  assert.match(read('public/backtester.html'), /id="bt-wind-max"/);
+  assert.match(read('public/js/backtest-simple.js'), /c\.weatherSource=el\('bt-weather-source'\)/);
   assert.doesNotMatch(read('public/js/presets.js'), /wind: \[|windy unders/i);
 });
 
