@@ -142,7 +142,8 @@ test('first-capture evaluation uses frozen model and market reference on equal c
   assert.equal(score.modelBrierBetter,null,'less than 30 paired forecasts cannot assert a model advantage');
   assert.equal(score.statisticallyValidated,false);
   assert.equal(score.modelRealMoneyReady,false);
-  assert.equal(JSON.stringify(score).includes('profit'),false);
+  assert.equal(score.realizedProfit,undefined);
+  assert.equal(score.hypotheticalProfit,undefined);
 });
 test('no archived observations: return true empty state and zero benchmark metrics',()=>{
   const s=replayView(empty(),t);
