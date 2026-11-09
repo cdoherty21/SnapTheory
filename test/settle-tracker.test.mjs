@@ -9,7 +9,7 @@ test('configured settlement starts, reads fixtures and only patches an exact sup
  const root=mkdtempSync(join(tmpdir(),'snap-settlement-'));
  try{
   for(const dir of ['scripts','public/js','public/data'])mkdirSync(join(root,dir),{recursive:true});
-  for(const path of ['scripts/settle-tracker.mjs','public/js/tracker-grade.js','public/js/teams.js'])
+  for(const path of ['scripts/settle-tracker.mjs','public/js/tracker-grade.js','public/js/tracker-finals.js','public/js/teams.js'])
    copyFileSync(new URL('../'+path,import.meta.url),join(root,path));
   writeFileSync(join(root,'package.json'),JSON.stringify({type:'module'}));
   const game_id='2020_01_BUF_MIA';
@@ -24,6 +24,7 @@ test('configured settlement starts, reads fixtures and only patches an exact sup
    let reads=0,writes=0;
    globalThis.fetch=async(url,options)=>{
     const u=new URL(url);
+    if(u.hostname==='site.api.espn.com')return Response.json({events:[]});
     assert.equal(u.origin,'https://fixture.supabase.invalid');
     assert.equal(options.headers.apikey,'fixture-key');
     if(options.method==='GET'){
