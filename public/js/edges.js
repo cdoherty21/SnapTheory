@@ -57,6 +57,7 @@ filterNav?.addEventListener('click', (event) => {
   }
   const fromHash = /^#g=(.+)$/.exec(location.hash)?.[1];
   S.game = S.data.games.find((g) => g.id === decodeURIComponent(fromHash || ''))?.id || S.data.games[0]?.id;
+  if(fromHash && S.filter==='kalshi')S.tab='kalshi';
   $('#ef-updated').textContent = when(S.data.kalshiUpdated || S.data.updated);
   renderStatus();
   renderEdges();
@@ -98,8 +99,15 @@ filterNav?.addEventListener('click', (event) => {
   $('#ef-edges').addEventListener('click', (e) => {
     const a = e.target.closest('a.edge-card'); if (!a) return;
     e.preventDefault();
-    S.game = decodeURIComponent(a.getAttribute('href').split('#g=')[1]); S.tab = 'overview';
-    history.replaceState(null, '', `#g=${S.game}`); renderGames(); $('#ef-games-title').scrollIntoView({ behavior: 'smooth' });
+    S.game = decodeURIComponent(a.getAttribute('href').split('#g=')[1]);
+    const kalshiCard=a.classList.contains('st-kalshi-simple-card');
+    S.tab = kalshiCard ? 'kalshi' : 'overview';
+    if(kalshiCard) {
+      S.filter='kalshi';syncFilterLinks();
+      history.replaceState(null, '', '/edges?market=kalshi#g='+encodeURIComponent(S.game));
+      renderEdges();
+    } else history.replaceState(null, '', '#g='+encodeURIComponent(S.game));
+    renderGames(); $('#ef-games-title').scrollIntoView({ behavior: 'smooth' });
   });
 })();
 
