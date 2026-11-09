@@ -81,9 +81,9 @@ test('filters: seasons, line range, teams, playoffs', () => {
 });
 
 test('premium filters are ignored for free users', () => {
-  const games = [game({ wind: 5 }), game({ id: 'b', wind: 20 })];
-  assert.equal(runBacktest(games, { market: 'total', side: 'under', wind: [15, null] }).bets.length, 2);
-  assert.equal(runBacktest(games, { market: 'total', side: 'under', wind: [15, null] }, { premium: true }).bets.length, 1);
+  const games = [game({ wind: 5, roof: 'outdoors' }), game({ id: 'b', wind: 20, roof: 'outdoors' })];
+  assert.equal(runBacktest(games, { market: 'total', side: 'under', weatherSource: 'stadium', wind: [15, null] }).bets.length, 2);
+  assert.equal(runBacktest(games, { market: 'total', side: 'under', weatherSource: 'stadium', wind: [15, null] }, { premium: true }).bets.length, 1);
   assert.deepEqual(normalizeConfig({ wind: [15, null] }).wind, [null, null]);
 });
 
