@@ -21,6 +21,9 @@ const games = rows
   .filter((r) => (r.spread_line !== '' && r.total_line !== '') || (r.home_score === '' && r.away_score === ''))
   .map((r) => ({
     id: r.game_id,
+    og: r.old_game_id || null, // legacy numeric game ID for full officiating crew join
+    ref: r.referee || null, // recorded head referee; game outcome context only
+    stad: r.stadium || null, // real venue, including international and neutral games
     s: +r.season,
     t: TYPE[r.game_type] || 'R',
     w: +r.week,
