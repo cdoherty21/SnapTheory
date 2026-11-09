@@ -138,7 +138,9 @@ test('browser uses authenticated, no-store server entitlement rather than client
   assert.match(client,/fetch\('\/api\/entitlement'/);
   assert.match(client,/cache: 'no-store'/);
   assert.match(client,/entitlement\?\.ownerComplimentary === true/);
-  assert.match(client,/Premium · Owner access/);
+  assert.match(client,/accountTierBadge\(s\)/);
+  const tier=fs.readFileSync(new URL('../public/js/account-tier.js',import.meta.url),'utf8');
+  assert.match(tier,/Premium · Owner access/);
   assert.doesNotMatch(client,/snaptheory@myprojectmail.com|1aaab8e9-da60/);
   assert.match(server,/OWNER_AUTH_ID/);
   assert.match(server,/email_confirmed_at/);

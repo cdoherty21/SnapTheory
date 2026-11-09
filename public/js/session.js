@@ -1,6 +1,7 @@
 // Shared by every page: who is signed in, their plan, the account menu, and dataset loading.
 import { getSupabase, getConfig, $, esc } from './core.js';
 import { unpack } from './engine.js';
+import { accountTierBadge } from './account-tier.js';
 
 /** Returns { sb, session, profile, premium }. Works (signed out) when accounts aren't configured. */
 export async function initSession() {
@@ -65,7 +66,7 @@ export function renderAccountMenu(s, slot = $('#account-slot')) {
       <summary aria-label="Account"><span class="avatar">${esc(email[0].toUpperCase())}</span></summary>
       <div class="menu-pop">
         <p class="muted small">${esc(email)}</p>
-        <p class="plan">${s.ownerComplimentary ? '<span class="pro-tag">Premium · Owner access</span>' : s.premium ? '<span class="pro-tag">Premium</span>' : 'Free plan · <a href="/pricing">Go Premium</a>'}</p>
+        <p class="plan">${accountTierBadge(s)}${!s.premium ? ' <a href="/pricing">Explore Premium</a>' : ''}</p>
         <a class="menu-item" href="/backtester#bt-mine">My strategies &amp; alerts</a>
         <button class="menu-item" type="button" data-signout>Sign out</button>
       </div>

@@ -24,13 +24,13 @@
   <main class="trk-shell">
     <div class="trk-intro"><span class="st-kicker">YOUR PRIVATE NFL LEDGER</span>
       <h1>BET TRACKER. <span>BETTER VISIBILITY.</span></h1>
-      <p>Every NFL wager, sportsbook balance and settled result in one simple dashboard. Your records are private to your account.</p>
+      <p>Track every NFL bet, sportsbook balance and result for free. Your betting history stays private to your verified SnapTheory account. Premium is optional.</p>
     </div>
     <section id="trk-loading" class="trk-panel" role="status">Loading your tracker…</section>
     <section id="trk-auth" class="trk-auth-wrap" hidden aria-labelledby="trk-auth-title">
       <div class="trk-auth-copy">
         <h2 id="trk-auth-title">Your record. Your numbers.</h2>
-        <p>Sign in to keep your bets across devices. We calculate standard payouts to the cent and make exceptions explicit.</p>
+        <p><b>The Bet Tracker is 100% free with a SnapTheory account.</b> Sign up or sign in to keep bets across devices. All tracker tools are included; upgrading to Premium is optional for advanced NFL research.</p>
         <div class="trk-feature"><b>01</b><span>Bet log and automatic profit calculations</span></div>
         <div class="trk-feature"><b>02</b><span>Live-to-your-entries sportsbook balances, open stakes and ROI</span></div>
         <div class="trk-feature"><b>03</b><span>Monthly results and performance charts</span></div>
@@ -40,7 +40,7 @@
         <div id="trk-setup-error" class="trk-warning" hidden>Accounts are not configured yet. The site owner must connect Supabase and run the tracker database setup before sign-up can work.</div>
         <div class="trk-auth-tabs" role="group" aria-label="Account action">
           <button type="button" data-auth-tab="signin" class="active" aria-pressed="true">Sign in</button>
-          <button type="button" data-auth-tab="signup" aria-pressed="false">Create account</button>
+          <button type="button" data-auth-tab="signup" aria-pressed="false">Create free account</button>
         </div>
         <section id="trk-check-email" class="trk-check-email" hidden tabindex="-1" aria-labelledby="trk-check-title" aria-live="polite">
           <div class="trk-mail-icon" aria-hidden="true"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg></div>
@@ -57,6 +57,7 @@
           <label class="trk-field">Password <input type="password" name="password" minlength="10" autocomplete="current-password" required placeholder="10+ characters"/></label>
           <label id="trk-age-wrap" class="trk-check" hidden><input type="checkbox" name="age"/> I'm at least 21 years old.</label>
           <button type="submit" class="trk-primary" id="trk-auth-submit">Sign in</button>
+          <p class="trk-free-signup-note">New accounts start on the <b>Free plan</b>. You get the complete Bet Tracker, but Premium research stays locked unless you separately upgrade.</p>
           <button type="button" id="trk-forgot-link" class="trk-text-btn">Forgot password?</button>
           <button type="button" id="trk-forgot-email" class="trk-text-btn">Forgot your email / username?</button>
         </form>
@@ -79,7 +80,11 @@
 
     <section id="trk-app" hidden>
       <div class="trk-toolbar">
-        <div><span class="trk-user-label">Signed in as</span><strong id="trk-user">—</strong></div>
+        <div class="trk-account-identity">
+          <span class="trk-user-label">Signed in as</span><strong id="trk-user">—</strong>
+          <div id="trk-account-tier" class="trk-account-tier" aria-live="polite" aria-label="Your account plan"></div>
+          <p id="trk-tier-description" class="trk-tier-description"></p>
+        </div>
         <div class="trk-actions">
           <button type="button" class="trk-secondary" id="trk-add-book">+ Sportsbook</button>
           <button type="button" class="trk-primary" id="trk-add-bet">+ Add NFL bet</button>

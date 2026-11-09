@@ -2297,6 +2297,37 @@ html,body{max-width:100%;overflow-x:clip}
  .pr-row-data {grid-template-columns:repeat(2,minmax(0,1fr));}
 }
 
+/* Visible research plan tiers. The Bet Tracker remains free for every account. */
+.st-account-tier {display:inline-flex;align-items:center;justify-content:center;gap:.25rem;
+  width:max-content;max-width:100%;border-radius:7px;padding:.35rem .6rem;
+  font:800 .68rem var(--mono);letter-spacing:.045em;line-height:1.3;text-transform:uppercase;
+  white-space:normal;overflow-wrap:anywhere;border:1px solid;}
+.st-account-tier--free {background:#283037;border-color:#71818c;color:#e0e8ed;}
+.st-account-tier--premium {background:#244532;border-color:#7bbd88;color:#d4ffb5;}
+.st-account-tier--owner {background:#284128;border-color:#b0d96f;color:#f0ffc2;}
+.menu-pop .plan {display:flex;flex-direction:column;align-items:flex-start;gap:.55rem;}
+.menu-pop .plan a {font-size:.74rem;color:#d4ebbd;}
+.trk-account-identity {display:flex;flex-direction:column;align-items:flex-start;gap:.28rem;min-width:0;}
+.trk-account-tier {margin-top:.28rem;}
+.trk-tier-description {color:#bfcec6;font-size:.76rem;line-height:1.55;
+  max-width:440px;margin:.25rem 0 0;}
+.trk-free-signup-note {font-size:.75rem;color:#d4e5d4;line-height:1.6;
+  border-left:3px solid #8fac90;padding:.48rem .65rem;background:#182a21;border-radius:0 6px 6px 0;margin:.7rem 0;}
+@media(max-width:600px) {
+  .trk-account-identity {width:100%;}
+  .trk-account-tier {margin:.4rem 0 .15rem;}
+  .st-account-tier {font-size:.65rem;}
+}
+
+.bt-plan-strip {display:flex;align-items:center;gap:.6rem 1rem;flex-wrap:wrap;
+  margin:.9rem 0 1rem;padding:.75rem .9rem;border:1px solid #40584b;border-radius:10px;
+  background:#172721;color:#d5e6da;}
+.bt-plan-strip strong {font:800 .7rem var(--mono);letter-spacing:.03em;
+  padding:.37rem .53rem;border:1px solid #6d8780;border-radius:6px;background:#253631;white-space:nowrap;}
+.bt-plan-strip span {font-size:.77rem;line-height:1.55;flex:1;min-width:210px;}
+.bt-plan-strip a {font-size:.75rem;font-weight:800;color:#d4f7b5;}
+.bt-plan-strip a[hidden] {display:none;}
+
 /* Resilient, clickable Market Watch category navigation. */
 #ef-filter {position:relative;isolation:isolate;z-index:1;}
 #ef-filter a[data-v] {display:inline-flex;align-items:center;justify-content:center;gap:.42rem;min-height:43px;
