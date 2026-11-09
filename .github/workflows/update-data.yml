@@ -11,6 +11,9 @@ on:
     branches: [main]
     paths:
       - "scripts/build-parallel-context.mjs"
+      - "scripts/build-backtester-evidence.mjs"
+      - "public/js/engine.js"
+      - "public/js/backtest-data.js"
       - "scripts/parallel-context.mjs"
       - ".github/workflows/update-data.yml"
 permissions:
@@ -37,6 +40,8 @@ jobs:
         run: npm run model:injuries
       - name: Incremental historical observed-weather and officiating research
         run: npm run parallel:build -- --limit=12
+      - name: Publish free-era Backtester head-referee and retrospective weather evidence
+        run: npm run backtester:evidence
       - name: Game context (injuries, depth charts, snap counts, weather)
         run: node scripts/build-context.mjs
       - name: Freeze genuinely captured NWS pregame weather forecasts
