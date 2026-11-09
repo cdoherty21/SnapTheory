@@ -3,6 +3,7 @@ import { getConfig, initAds, $, $$, esc, toast } from './core.js';
 import { initSession, renderAccountMenu, loadGames, loadPlayers, localToday, fmtDate, fmtDay, pct, fmtOdds } from './session.js';
 import { fairOdds, breakEven, gradeProp, summarizeValues, teammateSplits, median } from './propmath.js';
 import { quoteFreshness } from './prop-quotes.js';
+import { buildPropSlate,filterPropSlate,propSlateCounts,renderPropSlateRows,SLATE_MARKETS } from './prop-slate.js';
 
 // ---------- Stats people bet ----------
 const STATS = [
@@ -37,7 +38,8 @@ const S = {
   sess: null, data: null, games: new Map(), upcoming: [], byPlayer: new Map(), byGame: new Map(),
   pid: null, stat: 'py', line: null, side: 'over', price: null, window: '10',
   seasons: [null, null], f: structuredClone(FILTERS0),
-  marketFeed: null, propQuote: null,
+  marketFeed: null, propQuote: null, slateRows: [],
+  slate: { query:'',game:'',market:'',pos:'',availability:'all',sort:'kickoff',side:'over',visible:50 },
 };
 
 // ======================= Boot =======================
@@ -67,9 +69,13 @@ const S = {
   pickPlayer(S.pid, { keepStat: new URLSearchParams(location.hash.slice(1)).has('st'), keepLine: S.line != null });
   wire();
   document.body.removeAttribute('data-loading');
-  // Best-offer research must never block stats if the optional sportsbook feed fails.
+  // The slate is public but only derived quotes / free-era player game logs
+  // are used. Never block manual player research on a failed optional feed.
   fetch('/data/edges.json').then(r=>r.ok?r.json():null).catch(()=>null).then(feed=>{
     S.marketFeed=feed||{games:[],oddsConnected:false};
+    S.slateRows=buildPropSlate(S.marketFeed,S.byPlayer,S.data.players,S.data.to);
+    buildSlateGameOptions();
+    renderSlate();
     if(S.pid)renderPropQuotes();
   });
 })();
@@ -186,6 +192,97 @@ function wire() {
     try { await navigator.clipboard.writeText(location.href); toast('Link copied'); } catch {}
   });
   wireSearch();
+  wireSlate();
+}
+
+// ======================= Upcoming NFL prop slate =======================
+function buildSlateGameOptions() {
+  const games=new Map();
+  for(const r of S.slateRows)if(!games.has(r.gameId))
+    games.set(r.gameId,{id:r.gameId,label:r.gameLabel,kickoff:r.kickoff});
+  const chosen=S.slate.game;
+  const options=[...games.values()].sort((a,b)=>a.kickoff-b.kickoff);
+  $('#ps-game').innerHTML='<option value="">All games</option>'+
+    options.map(g=>`<option value="${esc(g.id)}">${esc(g.label)} · ${new Date(g.kickoff).toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'})}</option>`).join('');
+  $('#ps-game').value=options.some(g=>g.id===chosen)?chosen:'';
+  if(!options.some(g=>g.id===chosen))S.slate.game='';
+}
+
+function renderSlate(){
+  const container=$('#ps-rows'),count=$('#ps-result-count'),kpi=$('#ps-kpis');
+  if(!S.marketFeed){
+    container.innerHTML='<tr><td colspan="8">Loading NFL prop research…</td></tr>';
+    return;
+  }
+  const all=propSlateCounts(S.slateRows);
+  const filtered=filterPropSlate(S.slateRows,S.slate);
+  const visible=filtered.slice(0,S.slate.visible);
+  kpi.innerHTML=`<span><strong>${all.all}</strong> available projections</span>
+    <span><strong>${all.quoted}</strong> with quoted lines</span>
+    <span><strong>${all.games}</strong> upcoming games</span>`;
+  count.textContent=`Showing ${visible.length} of ${filtered.length} matching props · ${all.quoted} of ${all.all} have recorded sportsbook quotes`;
+  container.innerHTML=renderPropSlateRows(visible,S.slate.side);
+  const more=$('#ps-more');
+  more.hidden=filtered.length<=visible.length;
+  if(!more.hidden)more.textContent=`Show more props (${filtered.length-visible.length} remaining)`;
+  $('[data-ps-side]').forEach(button=>{
+    const active=button.dataset.psSide===S.slate.side;
+    button.classList.toggle('active',active);
+    button.setAttribute('aria-pressed',String(active));
+  });
+}
+
+function openSlateProp(index,side){
+  const entry=S.slateRows[index];
+  if(!entry||!S.byPlayer.has(entry.playerId))return;
+  const stat=SLATE_MARKETS[entry.marketKey]?.stat;
+  if(!stat)return;
+  const chosen=side==='under'?'under':side==='over'?'over':S.slate.side;
+  const offer=entry.quote?.[chosen];
+  S.stat=stat;S.side=chosen;
+  S.line=entry.quote?.line??null;
+  S.price=offer&&Number.isFinite(offer.price)?offer.price:null;
+  S.window='10';
+  S.seasons=[null,null];
+  S.f=structuredClone(FILTERS0);
+  pickPlayer(entry.playerId,{keepStat:true,keepLine:!!entry.quote});
+  // Retain filters, scroll position and the selected slate; detail is an
+  // on-page drill-down, not a different route.
+  $('#prop-detail').scrollIntoView({behavior:'smooth',block:'start'});
+}
+
+function wireSlate(){
+  const input=$('#ps-search');
+  input.addEventListener('input',debounce(()=>{
+    S.slate.query=input.value;
+    S.slate.visible=50;
+    renderSlate();
+  },120));
+  for(const [id,key] of [
+    ['ps-game','game'],['ps-market','market'],['ps-position','pos'],
+    ['ps-availability','availability'],['ps-sort','sort']
+  ]){
+    $('#'+id).addEventListener('change',e=>{
+      S.slate[key]=e.target.value;
+      S.slate.visible=50;
+      renderSlate();
+    });
+  }
+  $('#prop-slate').addEventListener('click',e=>{
+    const sideButton=e.target.closest('button[data-ps-side]');
+    if(sideButton){
+      S.slate.side=sideButton.dataset.psSide;
+      S.slate.visible=50;
+      renderSlate();
+      return;
+    }
+    const choice=e.target.closest('button[data-slate-row]');
+    if(choice&&!choice.disabled)openSlateProp(Number(choice.dataset.slateRow),choice.dataset.slateSide);
+  });
+  $('#ps-more').addEventListener('click',()=>{
+    S.slate.visible+=50;
+    renderSlate();
+  });
 }
 
 function wireSearch() {
