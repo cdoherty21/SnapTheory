@@ -51,6 +51,19 @@ check(pf.to >= thisSeason, `players-free.json ends in ${pf.to}`);
 for (const f of ['p', 's', 'w', 'g', 'tm', 'op', 'py', 'ruy', 'rey', 'rec', 'tgt', 'fp']) check(pf.fields.includes(f), `players-free.json is missing "${f}"`);
 const ph = read('premium-data/players-history.json');
 check(ph.rows.length >= 100000, `players-history.json has only ${ph.rows.length} rows`);
+// The daily data job generates this separate protected stress index. CI may run
+// before the first generation; when present, it must never be empty or malformed.
+const stressFile=new URL('premium-data/prop-stress-index.json',PUB);
+if(fs.existsSync(stressFile)){
+  const stress=read('premium-data/prop-stress-index.json');
+  check(stress.version===1&&stress.to===pf.to&&stress.from>=pf.to-5,
+    'Premium player prop stress index has invalid version or season coverage');
+  check(stress.playerGames>=5000&&Object.keys(stress.players||{}).length>=300,
+    'Premium player prop stress index is empty or incomplete');
+  check(Array.isArray(stress.fields)&&stress.fields.includes('wind')&&stress.fields.includes('tgt'),
+    'Premium player prop stress index lacks weather or usage fields');
+}
+
 
 // ---------- line tables ----------
 const L = read('data/lines.json');

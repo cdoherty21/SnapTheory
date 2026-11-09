@@ -2158,6 +2158,59 @@ html,body{max-width:100%;overflow-x:clip}
   .ps-slate-row td:nth-child(2) {grid-column:1/-1;}
 }
 
+/* Premium Prop Stress Test — results accessible only after server entitlement. */
+.ps-stress-panel {border:1px solid #52684f;background:linear-gradient(155deg,#1c3025,#121d22);
+  padding:clamp(.9rem,2.2vw,1.3rem);min-width:0;}
+.ps-stress-header {display:flex;align-items:flex-start;justify-content:space-between;gap:.8rem;flex-wrap:wrap;}
+.ps-stress-header h3 {margin:.25rem 0 .35rem;font:800 clamp(1.5rem,2.5vw,2rem) var(--st-display);text-transform:uppercase;}
+.ps-stress-header p {margin:0 0 .9rem;font-size:.81rem;line-height:1.6;max-width:720px;color:#c3d8c6;}
+.ps-stress-status {color:#dceabc;font-size:.68rem;font-weight:750;border:1px solid #4d714b;
+  padding:.36rem .52rem;border-radius:8px;background:#20392b;}
+.ps-stress-locked,.ps-stress-ready {border:1px solid #49634b;background:#182920;border-radius:11px;padding:1rem;}
+.ps-stress-locked p,.ps-stress-ready p {color:#c2d2c6;line-height:1.65;font-size:.8rem;margin:0 0 .75rem;}
+.ps-stress-ready b {display:block;margin-bottom:.35rem;color:#e7f7db;}
+.ps-stress-ready p {margin:0;}
+.ps-stress-actions {display:flex;align-items:center;flex-wrap:wrap;gap:.65rem;margin-top:.9rem;}
+.ps-stress-actions[hidden] {display:none;}
+.ps-stress-actions span {flex:1;min-width:150px;line-height:1.5;}
+.ps-stress-actions button {min-height:44px;}
+.ps-stress-error {background:#3a2525;color:#f2d9d9;border:1px solid #965a5a;padding:.8rem;border-radius:8px;font-size:.8rem;}
+.ps-stress-report {display:flex;flex-direction:column;gap:1.15rem;}
+.ps-stress-alert {border:1px solid #6b784c;background:#313d26;padding:.85rem 1rem;border-radius:9px;display:flex;
+  flex-direction:column;gap:.2rem;}
+.ps-stress-alert b {color:#f1f6df;font-size:.9rem;}
+.ps-stress-alert span {color:#d4dcbf;font-size:.75rem;line-height:1.5;}
+.ps-stress-metrics {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.6rem;}
+.ps-stress-stat {display:flex;flex-direction:column;gap:.25rem;padding:.9rem;border:1px solid #42604c;border-radius:10px;background:#172920;min-width:0;}
+.ps-stress-stat span {font-size:.69rem;color:#c1d4c1;font-weight:750;}
+.ps-stress-stat b {font:800 clamp(1rem,2vw,1.4rem) var(--mono);color:#e9fad5;overflow-wrap:anywhere;}
+.ps-stress-stat small {font-size:.67rem;line-height:1.48;color:#a9bfae;}
+.ps-stress-metrics-small .ps-stress-stat b {font-size:clamp(.87rem,1.4vw,1.09rem);}
+.ps-stress-source,.ps-stress-caveat {font-size:.73rem;line-height:1.65;color:#a9c1b0;margin:.2rem 0;}
+.ps-stress-section {border-top:1px solid #3a5442;padding-top:1rem;min-width:0;}
+.ps-stress-section h4 {font:800 clamp(1.1rem,2vw,1.45rem) var(--st-display);margin:0 0 .55rem;text-transform:uppercase;}
+.ps-stress-section>p {font-size:.76rem;color:#c5d7c9;line-height:1.7;margin:.4rem 0 .75rem;}
+.ps-stress-table {border-collapse:collapse;width:100%;font-size:.74rem;margin-top:.6rem;}
+.ps-stress-table th,.ps-stress-table td {border-bottom:1px solid #35513d;padding:.55rem .5rem;text-align:left;vertical-align:top;}
+.ps-stress-table thead th {font-size:.65rem;color:#abc8ad;text-transform:uppercase;}
+.ps-stress-table tbody th {font-weight:750;color:#e6f4db;min-width:135px;}
+.ps-stress-table td.mono {white-space:nowrap;}
+.ps-stress-detail {font-size:.69rem;color:#a7bcae;}
+.ps-stress-list {padding-left:1.15rem;color:#c9d7cd;font-size:.78rem;line-height:1.7;}
+.ps-stress-disclaimer {font-size:.75rem;line-height:1.68;background:#202b24;border-left:3px solid #849672;
+  padding:.85rem 1rem;border-radius:0 7px 7px 0;color:#cbd9ce;margin:0;}
+@media(max-width:760px) {
+  .ps-stress-metrics {grid-template-columns:repeat(2,minmax(0,1fr));}
+  .ps-stress-metrics>.ps-stress-stat:last-child {grid-column:1/-1;}
+  .ps-stress-section {overflow-x:auto;}
+  .ps-stress-table {min-width:580px;}
+}
+@media(max-width:470px) {
+  .ps-stress-metrics {grid-template-columns:1fr;}
+  .ps-stress-metrics>.ps-stress-stat:last-child {grid-column:auto;}
+  .ps-stress-actions>button {width:100%;}
+}
+
 /* Resilient, clickable Market Watch category navigation. */
 #ef-filter {position:relative;isolation:isolate;z-index:1;}
 #ef-filter a[data-v] {display:inline-flex;align-items:center;justify-content:center;gap:.42rem;min-height:43px;

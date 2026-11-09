@@ -3,6 +3,8 @@ import { getConfig, initAds, $, $$, esc, toast } from './core.js';
 import { initSession, renderAccountMenu, loadGames, loadPlayers, localToday, fmtDate, fmtDay, pct, fmtOdds } from './session.js';
 import { fairOdds, breakEven, gradeProp, summarizeValues, teammateSplits, median } from './propmath.js';
 import { quoteFreshness } from './prop-quotes.js';
+import { validAmerican } from './price-value.js';
+import { renderStressReport } from './prop-stress-view.js';
 import { buildPropSlate,filterPropSlate,propSlateCounts,renderPropSlateRows,SLATE_MARKETS } from './prop-slate.js';
 
 // ---------- Stats people bet ----------
@@ -39,6 +41,7 @@ const S = {
   pid: null, stat: 'py', line: null, side: 'over', price: null, window: '10',
   seasons: [null, null], f: structuredClone(FILTERS0),
   marketFeed: null, propQuote: null, slateRows: [],
+  stressGameId: null, stress: { key:'', report:null, pending:false, error:'' },
   slate: { query:'',game:'',market:'',pos:'',availability:'all',sort:'kickoff',side:'over',visible:50 },
 };
 
@@ -76,7 +79,7 @@ const S = {
     S.slateRows=buildPropSlate(S.marketFeed,S.byPlayer,S.data.players,S.data.to);
     buildSlateGameOptions();
     renderSlate();
-    if(S.pid)renderPropQuotes();
+    if(S.pid){renderPropQuotes();renderStressPanel();}
   });
 })();
 
@@ -193,6 +196,7 @@ function wire() {
   });
   wireSearch();
   wireSlate();
+  $('#run-stress').addEventListener('click',runPropStress);
 }
 
 // ======================= Upcoming NFL prop slate =======================
@@ -246,6 +250,8 @@ function openSlateProp(index,side){
   S.seasons=[null,null];
   S.f=structuredClone(FILTERS0);
   pickPlayer(entry.playerId,{keepStat:true,keepLine:!!entry.quote});
+  S.stressGameId=entry.gameId;
+  renderStressPanel();
   // Retain filters, scroll position and the selected slate; detail is an
   // on-page drill-down, not a different route.
   $('#prop-detail').scrollIntoView({behavior:'smooth',block:'start'});
@@ -327,6 +333,7 @@ function wireSearch() {
 
 function pickPlayer(id, { keepStat = false, keepLine = false } = {}) {
   if (!S.byPlayer.has(id)) id = topPlayer();
+  if (S.pid !== id) S.stressGameId=null;
   S.pid = id;
   const p = S.data.players.get(id);
   if (!keepStat || !STAT[S.stat]) S.stat = STAT[S.stat]?.pos.includes(p.pos) ? S.stat : DEFAULT_STAT[p.pos] || 'fp';
@@ -425,6 +432,7 @@ function renderPlayer() {
   const winLabel = { 5: 'last 5 games', 10: 'last 10 games', season: `${S.data.to} season`, all: 'all games' }[S.window];
   $('#p-desc').textContent = `${p.pos} · ${p.team} · ${S.side === 'over' ? 'Over' : 'Under'} ${S.line ?? '—'} ${st.short} · ${winLabel}${activeFilters()}`;
   renderPropQuotes();
+  renderStressPanel();
 
   // verdict
   const price = S.price ?? -110;
@@ -479,6 +487,89 @@ function renderPlayer() {
   $('#p-chart-sub').textContent = `${st.name.toLowerCase()} · line ${S.line ?? '—'}`;
   renderSplits(p, st);
   renderLog(p, st, pool);
+}
+
+// ======================= Server-protected Premium Stress Test =======================
+function stressSelection(){
+  const market=PROP_MARKET_BY_STAT[S.stat];
+  if(!market||!S.marketFeed?.games)return null;
+  const rows=S.marketFeed.games
+    .filter(g=>Date.parse(g.ko||'')>Date.now()-30*60000)
+    .filter(g=>g.props?.some(p=>p.id===S.pid&&p.market===market))
+    .sort((a,b)=>Date.parse(a.ko)-Date.parse(b.ko));
+  const game=rows.find(g=>g.id===S.stressGameId)||rows[0];
+  if(!game)return null;
+  const prop=game.props.find(p=>p.id===S.pid&&p.market===market);
+  if(!prop)return null;
+  return {game,prop,market};
+}
+function stressKey(selection){
+  if(!selection||S.line==null||!Number.isFinite(S.line)||!validAmerican(S.price))return '';
+  return [selection.game.id,S.pid,selection.market,S.side,S.line,S.price].join('|');
+}
+function renderStressPanel(){
+  const body=$('#stress-body'),actions=$('#stress-actions'),button=$('#run-stress');
+  if(!S.sess?.premium){
+    actions.hidden=true;
+    // No premium results or historical snippets are rendered into the DOM.
+    S.stress.report=null;S.stress.key='';S.stress.error='';
+    body.innerHTML='<div class="ps-stress-locked"><p><b>See why attractive props can fail.</b> Premium analyzes line changes, realized usage, comparable opponents, retrospective weather and reported injuries—not just a hit-rate percentage.</p><button type="button" class="btn btn-primary" data-upsell>🔒 Unlock Prop Stress Test</button></div>';
+    return;
+  }
+  const selection=stressSelection();
+  const key=stressKey(selection);
+  if(!selection){
+    actions.hidden=true;
+    body.innerHTML='<p class="muted small">Select a player from an upcoming NFL game and choose passing yards, rushing yards, receiving yards, or receptions. The test uses the protected historical index.</p>';
+    return;
+  }
+  actions.hidden=false;
+  if(!key){
+    button.disabled=true;
+    body.innerHTML='<p class="muted small">Enter an actual prop line and valid American odds (or choose a published Over/Under sportsbook quote above). No default −110 price will be assumed.</p>';
+    return;
+  }
+  button.disabled=S.stress.pending;
+  button.textContent=S.stress.pending?'Analyzing evidence…':'Run Stress Test';
+  if(S.stress.key===key&&S.stress.report){
+    body.innerHTML=renderStressReport(S.stress.report);
+  }else if(S.stress.key===key&&S.stress.error){
+    body.innerHTML=`<p class="ps-stress-error">${esc(S.stress.error)}</p>`;
+  }else{
+    body.innerHTML=`<div class="ps-stress-ready"><b>${esc(selection.prop.name)} · ${S.side==='over'?'Over':'Under'} ${esc(S.line)} ${esc(STAT[S.stat].name)} at ${esc(fmtOdds(S.price))}</b><p>The test will compare only real recorded games. Historical weather, usage, and injury limitations are shown instead of assigning an unsupported winning probability.</p></div>`;
+  }
+}
+async function runPropStress(){
+  if(!S.sess?.premium||!S.sess?.session?.access_token||S.stress.pending)return;
+  const selected=stressSelection(),key=stressKey(selected);
+  if(!selected||!key)return;
+  S.stress={key,report:null,pending:true,error:''};
+  renderStressPanel();
+  const params=new URLSearchParams({
+    pid:S.pid,game:selected.game.id,market:selected.market,side:S.side,
+    line:String(S.line),odds:String(S.price)
+  });
+  try{
+    const r=await fetch('/api/prop-stress?'+params,{
+      cache:'no-store',headers:{Authorization:'Bearer '+S.sess.session.access_token}
+    });
+    const data=await r.json().catch(()=>null);
+    if(r.status===401||r.status===403){
+      S.sess.premium=false;
+      S.stress={key:'',report:null,pending:false,error:''};
+      renderStressPanel();
+      return;
+    }
+    if(!r.ok||!data?.premiumOnly)throw new Error(data?.error||'The protected evidence is currently unavailable.');
+    if(stressKey(stressSelection())!==key)return;
+    S.stress={key,report:data,pending:false,error:''};
+  }catch(err){
+    if(stressKey(stressSelection())!==key)return;
+    S.stress={key,report:null,pending:false,error:err?.message||'Stress Test unavailable'};
+  }finally{
+    S.stress.pending=false;
+    renderStressPanel();
+  }
 }
 
 /** Free player-prop odds panel: derived best published book per side, no implied EV. */
