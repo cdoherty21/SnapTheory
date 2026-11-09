@@ -3,12 +3,16 @@
 // Refresh public nflverse game/player datasets first, then settle exact matches.
 import fs from 'node:fs';
 import {unpackGames,unpackPlayers,gradeBet} from '../public/js/tracker-grade.js';
+import {fetchRecentFinals,mergeConfirmedFinals} from '../public/js/tracker-finals.js';
 const {SUPABASE_URL:DB_URL,SUPABASE_SERVICE_ROLE_KEY:KEY}=process.env;
 if(!DB_URL||!KEY){
  console.log('NFL auto settlement skipped: SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY missing.');
  process.exit(0);
 }
-const games=unpackGames(JSON.parse(fs.readFileSync(new URL('../public/data/nfl-free.json',import.meta.url),'utf8')));
+const staticGames=unpackGames(JSON.parse(fs.readFileSync(new URL('../public/data/nfl-free.json',import.meta.url),'utf8')));
+const scoreboard=await fetchRecentFinals();
+const games=mergeConfirmedFinals(staticGames,scoreboard);
+console.log(scoreboard?'ESPN confirmed NFL finals checked.':'ESPN final feed unavailable; using published nflverse results.');
 const players=unpackPlayers(JSON.parse(fs.readFileSync(new URL('../public/data/players-free.json',import.meta.url),'utf8')));
 const origin=DB_URL.replace(/\/+$/,'');
 async function request(path,method='GET',body){
