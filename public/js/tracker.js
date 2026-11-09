@@ -4,6 +4,7 @@ import {getSupabase,getConfig,esc,friendlyError} from './core.js';
 import {renderAccountMenu} from './session.js';
 import {TEAMS} from './teams.js';
 import {normalizeTeamChoice,parseBet,gradeBet,unpackGames,unpackPlayers} from './tracker-grade.js';
+import {fetchRecentFinals,mergeConfirmedFinals} from './tracker-finals.js';
 import {dollarsToCents,centsToDollars,validOdds,expectedPayoutCents,payoutCents,profitCents,rowIsValid,trackerSummary} from './tracker-math.js';
 
 const $=(id)=>document.getElementById(id);
@@ -259,15 +260,17 @@ async function autoGradePending(){
  gradingBusy=true;
  $('trk-grade-status').textContent='Checking finalized NFL results for '+pending.length+' pending bet(s)…';
  try{
-  const [g,p]=await Promise.all([
+  const now=new Date();
+  const [g,p,live]=await Promise.all([
    fetch('/data/nfl-free.json',{cache:'no-store'}).then(r=>r.ok?r.json():Promise.reject(Error('Game results unavailable'))),
    // Player-stat outages should not block game spread, total or moneyline settlement.
    // Missing props stay pending rather than being guessed.
    fetch('/data/players-free.json',{cache:'no-store'})
     .then(r=>r.ok?r.json():Promise.reject(Error('Player statistics unavailable')))
-    .catch(()=>null)
+    .catch(()=>null),
+   fetchRecentFinals(now)
   ]);
-  const games=unpackGames(g),players=unpackPlayers(p),now=new Date();
+  const games=mergeConfirmedFinals(unpackGames(g),live),players=unpackPlayers(p);
   let settled=0,review=0,waiting=0;
   for(const bet of pending){
    const grade=gradeBet(bet,games,players,now);
@@ -288,7 +291,8 @@ async function autoGradePending(){
   $('trk-grade-status').textContent=(settled?settled+' bet(s) automatically settled. ':'')+
    (waiting?waiting+' await finalized matching data. ':'')+
    (review?review+' need a clearer selection or manual review. ':'')+
-   'Only sourced NFL finals are used; bets are checked again when you open the tracker.';
+   (live?'Verified final scores checked. ':'Live final-score feed unavailable; using published NFL data. ')+
+   'Bets are checked again when you open the tracker.';
   if(settled)await refresh();
  }catch(error){
   $('trk-grade-status').textContent='Automatic results check unavailable: '+friendlyError(error)+'. Your pending bets were not changed.';
