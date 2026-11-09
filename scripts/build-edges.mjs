@@ -12,6 +12,7 @@ import fs from 'node:fs';
 import * as P from '../public/js/project.js';
 import * as Lm from '../public/js/lines.js';
 import { outsideConsensus, validAmerican } from '../public/js/price-value.js';
+import { bestPropQuoteSummary } from '../public/js/prop-quotes.js';
 import { STADIUMS, milesBetween, kickoffUtc } from '../public/js/stadiums.js';
 import { takerFee } from './providers/kalshi.mjs';
 
@@ -305,7 +306,13 @@ function attachOdds(out, odds) {
     const props = odds.props?.[og.eid];
     if (props) for (const pr of g.props) {
       const offers = props[`${P.nameKey(pr.name)}|${pr.market}`];
-      if (offers) Object.assign(pr, propEdge(pr, offers, out.pools[`${pr.pos}|${P.MARKETS[pr.market].stat}`] || []));
+      if (offers) {
+        // A best available sportsbook quote is useful even when only one book
+        // posts the prop. It is not an EV signal. Preserve both sides and the
+        // actual provider timestamp rather than the latest site build time.
+        pr.quote = bestPropQuoteSummary(offers, odds.propsFetched?.[og.eid]);
+        Object.assign(pr, propEdge(pr, offers, out.pools[`${pr.pos}|${P.MARKETS[pr.market].stat}`] || []));
+      }
     }
   }
 }
