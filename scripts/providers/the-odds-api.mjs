@@ -59,7 +59,10 @@ export function normalizeProps(ev) {
     }
     for (const p of Object.values(pairs)) {
       if (p.over == null || p.under == null) continue;
-      (out[`${nameKey(p.name)}|${m.key}`] ||= {})[bk.key] = { title: bk.title, name: p.name, line: p.line, over: p.over, under: p.under };
+      (out[`${nameKey(p.name)}|${m.key}`] ||= {})[bk.key] = {
+        title: bk.title, name: p.name, line: p.line, over: p.over, under: p.under,
+        updated: m.last_update || bk.last_update || null
+      };
     }
   }
   return out;
