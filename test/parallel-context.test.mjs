@@ -82,3 +82,12 @@ test('premium data API includes the Parallel dataset and raw files remain blocke
  assert.match(ui,/Authorization:'Bearer '/);
  assert.doesNotMatch(ui,/fetch\('\/premium-data\//);
 });
+
+test('429 and service unavailable stop the external weather batch without marking missed games complete',()=>{
+ const script=fs.readFileSync(new URL('../scripts/build-parallel-context.mjs',import.meta.url),'utf8');
+ assert.match(script,/if\(e\.status===429 \|\| e\.status===503\)/);
+ const fetchedAt=script.indexOf('const rows=parseAsos(await getText(requestUrl.toString(),45000));');
+ const attemptedAt=script.indexOf('for(const game of batch)attempted[game.id]=attemptedAt;',fetchedAt);
+ assert.ok(fetchedAt>=0 && attemptedAt>fetchedAt,'attempts must be marked only after successful archive fetch');
+ assert.match(script,/break;\s*}\s*}/,'throttled batch should stop the run');
+});

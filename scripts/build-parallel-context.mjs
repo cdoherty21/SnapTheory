@@ -12,7 +12,7 @@ const write = (path,data) => { fs.mkdirSync(path.substring(0,path.lastIndexOf('/
 const args = process.argv.slice(2);
 const offline = args.includes('--offline');
 const smoke = args.includes('--smoke');
-const limit = Math.max(0,Math.min(300,Number(args.find(x=>x.startsWith('--limit='))?.split('=')[1]||16)));
+const limit = Math.max(0,Math.min(300,Number(args.find(x=>x.startsWith('--limit='))?.split('=')[1]||4)));
 const games = unpack(read('public/premium-data/nfl-full.json',{fields:[],rows:[]}));
 if (!games.length) throw new Error('Missing the full NFL dataset. Run the NFL data build first.');
 const injuries = read('public/data/injury-history.json',{games:{}}).games||{};
@@ -24,7 +24,7 @@ const UA='SnapTheory/1.0 (+https://snaptheory.app; contact: snaptheory@myproject
 const getText = async (url,ms=20000) => {
   const ctl=new AbortController();const timeout=setTimeout(()=>ctl.abort(),ms);
   try { const res=await fetch(url,{headers:{'User-Agent':UA,'Accept':'text/csv, text/plain'},signal:ctl.signal});
-    if(!res.ok)throw Error('HTTP '+res.status);return await res.text();
+    if(!res.ok){const err=new Error('HTTP '+res.status);err.status=res.status;throw err;}return await res.text();
   } finally { clearTimeout(timeout); }
 };
 let crewIndex = {...crews};
@@ -73,18 +73,27 @@ for(const batch of selection){
   const requestUrl=new URL(asosUrl(batch[0]));
   dayParams(requestUrl,'1',begin);
   dayParams(requestUrl,'2',end);
-  const attemptedAt=new Date().toISOString();
-  for(const game of batch)attempted[game.id]=attemptedAt;
   try {
     const rows=parseAsos(await getText(requestUrl.toString(),45000));
+    const attemptedAt=new Date().toISOString();
+    for(const game of batch)attempted[game.id]=attemptedAt;
     for(const game of batch) {
       const observation=matchObservation(rows,game);
       if(observation){observations[game.id]=observation;matched++;}
       else console.warn('No usable station report within two hours: '+game.id);
     }
     fetched++;
-  }catch(e){errors++;console.warn('IEM '+label+': '+e.message);}
-  await new Promise(r=>setTimeout(r,350)); // respectful pacing for free archive
+  }catch(e){
+    errors++;
+    console.warn('IEM '+label+': '+e.message);
+    // Never mark failed requests as completed. On provider throttling stop the
+    // whole batch, instead of sending more requests from a shared CI IP.
+    if(e.status===429 || e.status===503){
+      console.warn('Weather archive throttled or temporarily unavailable; stopping this run. Remaining games retry next daily refresh.');
+      break;
+    }
+  }
+  await new Promise(r=>setTimeout(r,2000)); // respectful pacing for free archive
 }
 if(!offline)write('cache/parallel-observations.json',{observations,attempted});
 const records=buildContext(games,injuries,observations,crewIndex);
