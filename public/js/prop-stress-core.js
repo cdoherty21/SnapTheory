@@ -49,7 +49,8 @@ const scenario=(label,rows,stat,line,side,min=requireSample,detail='')=>
 const windowNote='These are CONDITIONAL observations of completed games, not estimates of what will happen tonight.';
 const statInfo=(r,stat)=>finite(r[stat]);
 const recent=(rows,n=28)=>rows.slice(-n);
-const reportAges=(date,now)=>date&&recentEnough(date,now,72)?'recent':'possibly stale or unavailable';
+// Match the free Player Props quote freshness policy: >6 hours is older.
+const reportAges=(date,now)=>date&&recentEnough(date,now,6)?'recent':'possibly stale or unavailable';
 
 export function buildPropStressReport({index,playerId,market,side,line,odds,game,prop,context={},now=Date.now()}){
   const conf=STRESS_MARKETS[market];
