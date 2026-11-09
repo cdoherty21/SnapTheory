@@ -27,6 +27,8 @@ jobs:
         run: node scripts/build-seo-pages.mjs
       - name: Rebuild deterministic Parallel index without external requests
         run: npm run parallel:build -- --offline
+      - name: Rebuild pregame NWS evidence offline (no invented forecasts)
+        run: npm run parallel:forecast -- --offline
       - name: Verify archived market evidence works offline without network access
         run: npm run parallel:archive -- --offline
       - name: Rebuild Kalshi historical evidence deterministically
