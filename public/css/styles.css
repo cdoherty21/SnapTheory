@@ -300,6 +300,48 @@ details.menu > summary::-webkit-details-marker { display: none; }
 .price small { font: 500 0.9rem var(--body); color: var(--muted); }
 .plan-card ul { margin: 0; }
 .waitlist { max-width: 640px; margin: 2.5rem auto 0; scroll-margin-top: 90px; }
+/* Premium pricing: readable tier distinctions, research caveats and mobile table. */
+.pricing-intro { max-width: 760px; margin: 0 auto 2rem; text-align: center; }
+.pricing-kicker { display: block; margin-bottom: .8rem; color: var(--accent); font: 800 .73rem var(--mono); letter-spacing: .14em; }
+.pricing .pricing-copy { max-width: 660px; margin: 1rem auto 1.1rem; color: #c2d0ce; line-height: 1.68; }
+.pricing-tags { display: flex; justify-content: center; flex-wrap: wrap; gap: .5rem; }
+.pricing-tags span { padding: .35rem .66rem; border: 1px solid var(--line); border-radius: 6rem; color: #d6e2dc; font-size: .75rem; }
+.plan-status { font: 800 .67rem var(--mono); letter-spacing: .08em; color: var(--accent); }
+.plan-card h2 { margin: 0; }
+.plan-card .price { line-height: 1.15; }
+.plan-card .price-pending { font-size: clamp(1.6rem, 3.5vw, 2.15rem); }
+.plan-card .price small { display: block; margin-top: .2rem; }
+.plan-card .plan-copy { color: #bfcfca; line-height: 1.6; margin: -.25rem 0 0; }
+.plan-card .ticks { padding-left: 1.35rem; flex: 1; }
+.plan-card .ticks li { margin: .58rem 0; line-height: 1.55; }
+.plan-card .pricing-note { margin: -.15rem 0 0; font-size: .75rem; line-height: 1.55; color: #acbdb6; }
+.pricing-comparison, .pricing-faq { margin-top: 2.3rem; }
+.pricing-comparison h2, .pricing-faq h2 { margin-bottom: .5rem; font: 800 clamp(1.6rem,3vw,2.1rem) var(--display); }
+.pricing-comparison > p { margin: .55rem 0 1rem; max-width: 760px; line-height: 1.6; }
+.pricing-table-scroll { width: 100%; overflow-x: auto; border-radius: 12px; border: 1px solid var(--line); }
+.pricing-table { border-collapse: collapse; width: 100%; min-width: 620px; font-size: .82rem; }
+.pricing-table th, .pricing-table td { padding: .85rem .9rem; vertical-align: top; border-bottom: 1px solid var(--line); text-align: left; }
+.pricing-table thead { background: #1c2925; }
+.pricing-table thead th { color: var(--accent); font-weight: 800; }
+.pricing-table tbody th { font-weight: 700; }
+.pricing-table tbody tr:last-child th, .pricing-table tbody tr:last-child td { border-bottom: 0; }
+.pricing-table tbody tr:nth-child(even) { background: rgba(255,255,255,.025); }
+.pricing-comparison .pricing-note { margin-top: .9rem; color: #acbdb6; font-size: .77rem; line-height: 1.6; }
+.pricing-faq details { margin-top: .65rem; padding: 1rem 1.1rem; border: 1px solid var(--line); border-radius: 12px; background: #17201f; }
+.pricing-faq summary { font-weight: 750; cursor: pointer; line-height: 1.4; }
+.pricing-faq details p { margin: .8rem 0 0; color: #c3d1cd; line-height: 1.62; }
+.pricing .waitlist { max-width: 730px; margin-top: 2.4rem; }
+.pricing .waitlist > p { color: #bccac6; line-height: 1.6; }
+.pricing .waitlist .chips.multi button { min-height: 40px; }
+.pricing .waitlist .chips.multi button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (max-width: 700px) {
+  .pricing { padding-top: 1.6rem; }
+  .pricing-intro { margin-bottom: 1.4rem; }
+  .plan-card { gap: .7rem; }
+  .pricing-tags span { font-size: .68rem; }
+  .pricing-comparison, .pricing-faq { margin-top: 1.6rem; }
+  .pricing-table th, .pricing-table td { padding: .76rem .7rem; }
+}
 
 /* ---------- responsive ---------- */
 @media (max-width: 1000px) {
