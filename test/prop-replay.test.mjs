@@ -137,7 +137,7 @@ test('first-capture evaluation uses frozen model and market reference on equal c
   assert.equal(score.uniqueProps,1);
   assert.equal(score.gradedProps,1);
   assert.equal(score.scoredWithBenchmark,1);
-  assert.equal(score.modelBrier,+(0.61-1)**2 .toFixed?.(4)||score.modelBrier);
+  assert.equal(score.modelBrier,0.1521);
   assert.ok(score.modelBrier<score.marketBrier);
   assert.equal(score.modelBrierBetter,null,'less than 30 paired forecasts cannot assert a model advantage');
   assert.equal(score.statisticallyValidated,false);
