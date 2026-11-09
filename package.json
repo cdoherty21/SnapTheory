@@ -17,7 +17,8 @@
     "parallel:kalshi": "node scripts/build-kalshi-replay.mjs",
     "parallel:forecast": "node scripts/build-parallel-forecast-archive.mjs",
     "backtester:evidence": "node scripts/build-backtester-evidence.mjs",
-    "props:stress-index": "node scripts/build-prop-stress-index.mjs"
+    "props:stress-index": "node scripts/build-prop-stress-index.mjs",
+    "props:replay": "node scripts/build-prop-replay.mjs"
   },
   "engines": {
     "node": ">=20.10"
