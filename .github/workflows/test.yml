@@ -23,5 +23,7 @@ jobs:
         run: node scripts/build-edges.mjs
       - name: Rebuild generated team and SEO pages before regression tests
         run: node scripts/build-seo-pages.mjs
+      - name: Rebuild deterministic Parallel index without external requests
+        run: npm run parallel:build -- --offline
       - run: npm test
       - run: node scripts/validate-data.mjs
