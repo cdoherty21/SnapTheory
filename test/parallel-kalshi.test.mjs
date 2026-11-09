@@ -37,6 +37,7 @@ test('Hourly candles reject post-kickoff, future, missing and non-executable bid
    mk('2026-11-10T00:00:00Z','0.47','0.49'),
    mk('2026-11-10T00:00:00Z','0.48','0.50'),
    mk('2026-11-10T02:00:00Z','0.98','0.99'),
+   mk('2026-11-10T01:15:00Z','0.99','1.00'), // exactly kickoff is NOT pregame
    mk('2026-11-09T23:00:00Z',null,'0.53'),
    mk('2026-11-10T01:00:00Z','0.90','0.10')
  ];
@@ -80,12 +81,13 @@ test('Point-in-time Kalshi replay hides all later candles and never uses hindsig
    {t:'2026-11-09T20:00:00.000Z',mid:.4,width:.04},
    {t:'2026-11-09T22:00:00.000Z',mid:.47,width:.03},
    {t:'2026-11-10T00:00:00.000Z',mid:.8,width:.02},
+   {t:'2026-11-10T01:15:00.000Z',mid:.95,width:.01}, // kickoff excluded
    {t:'2026-11-10T04:00:00.000Z',mid:.99,width:.01}
  ]};
  const early=replaySnapshot(g,0);
  assert.equal(early.midpoint,.4);
  assert.equal(early.changeFromFirstPp,0);
- assert.equal(early.total,3); // after-kickoff candle rejected
+ assert.equal(early.total,3); // at and after kickoff candles rejected
  assert.equal(early.observedAt,'2026-11-09T20:00:00.000Z');
  const later=replaySnapshot(g,1);
  assert.ok(Math.abs(later.changeFromFirstPp-7)<1e-9);
