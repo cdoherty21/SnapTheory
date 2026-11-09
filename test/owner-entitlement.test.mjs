@@ -142,5 +142,10 @@ test('browser uses authenticated, no-store server entitlement rather than client
   assert.doesNotMatch(client,/snaptheory@myprojectmail.com|1aaab8e9-da60/);
   assert.match(server,/OWNER_AUTH_ID/);
   assert.match(server,/email_confirmed_at/);
+  const tracker=fs.readFileSync(new URL('../public/js/tracker.js',import.meta.url),'utf8');
+  assert.match(tracker,/initSession\(\)/);
+  assert.match(tracker,/ownerComplimentary:entitlement\?\.ownerComplimentary===true/);
+  assert.doesNotMatch(tracker,/renderAccountMenu\(\{sb:state\.sb,session:state\.session,premium:false/);
+
   assert.match(wrkr,/'\/api\/entitlement': \{ GET: entitlement \}/);
 });
