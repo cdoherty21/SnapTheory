@@ -22,7 +22,7 @@ The `/parallel` page is a searchable historical research tool. It is **not** a v
 | Newly captured pregame forecasts | US National Weather Service hourly forecast | Append-only timestamps from an actual SnapTheory fetch strictly before kickoff; forecast issuance timestamp is unknown, and capture began only when this collector was deployed |
 | Future weather | National Weather Service via existing context pipeline | Snapshot timestamp must be retained; not rewritten into historical forecast |
 
-Historical airport observations do not prove the exact stadium conditions. No weather record is inferred for a neutral-site game, enclosed venue, unmatched observation or unrecognized station. The initial archival weather backfill covers games from 2021 onward and proceeds incrementally. Twelve station-season requests are attempted per daily refresh (subject to provider availability and throttling). Coverage varies by season and is displayed openly; missing weather remains missing. An HTTP 200 containing no usable CSV is retried, never treated as archived evidence. Requests remain sequential with a delay to respect the free IEM service.
+Historical airport observations do not prove the exact stadium conditions. No weather record is inferred for a neutral-site game, enclosed venue, unmatched observation or unrecognized station. The initial archival weather backfill covers games from 2021 onward and proceeds incrementally. The workflow can attempt up to 120 station-season requests per refresh while rebuilding the 2021–2024 backlog (subject to provider availability and throttling). Batches are interleaved across seasons rather than filling only the newest years first. Coverage varies by season and is displayed openly; missing weather remains missing. An HTTP 200 containing no usable CSV is retried, never treated as archived evidence. Requests remain sequential with a delay to respect the free IEM service.
 
 A referee's historical association with totals, spreads or home wins is **correlation, not causation**. The site does not advertise a profitable referee factor from these samples.
 
@@ -30,7 +30,7 @@ A referee's historical association with totals, spreads or home wins is **correl
 
 ```bash
 npm run parallel:build -- --smoke   # validates official crew source and Buffalo 2024 airport report
-npm run parallel:build -- --limit=12  # bounded weather backfill, respectful sequential pacing
+npm run parallel:build -- --limit=120 # accelerated bounded archive backfill, sequential 2-second pacing
 npm run parallel:forecast -- --offline # rebuild saved forecast evidence without adding fictional captures
 npm run parallel:build -- --offline   # deterministic rebuild from current caches
 npm test
