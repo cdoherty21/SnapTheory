@@ -31,6 +31,8 @@ export function simulateClosingLine(rows,market='home-spread') {
     const margin=g.homeScore-g.awayScore;
     let edge,odds;
     switch(market){
+      case 'home-moneyline':edge=margin;odds=g.homeMoneyline;break;
+      case 'away-moneyline':edge=-margin;odds=g.awayMoneyline;break;
       case 'home-spread':edge=margin-g.spread;odds=g.homeSpreadOdds;break;
       case 'away-spread':edge=g.spread-margin;odds=g.awaySpreadOdds;break;
       case 'over':edge=g.homeScore+g.awayScore-g.total;odds=g.overOdds;break;
