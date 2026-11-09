@@ -2022,6 +2022,19 @@ html,body{max-width:100%;overflow-x:clip}
   .st-kc-two {grid-template-columns:repeat(2,minmax(0,1fr));}
 }
 
+/* Short, approachable Kalshi opportunity cards (not an EV guarantee). */
+.st-kalshi-simple-card {gap:.65rem;}
+.st-kalshi-card-title {color:#a5c5ab;font-size:.73rem;font-weight:750;letter-spacing:.025em;}
+.st-kalshi-simple-card .ec-bet {font-size:clamp(1.3rem,2.3vw,1.7rem);line-height:1.17;}
+.st-kalshi-simple-prices {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.55rem;}
+.st-kalshi-simple-prices>span {display:flex;flex-direction:column;gap:.3rem;background:#14211d;border:1px solid #3a5441;border-radius:9px;padding:.7rem;min-width:0;}
+.st-kalshi-simple-prices small {color:#a7c0b0;font-size:.69rem;line-height:1.4;}
+.st-kalshi-simple-prices strong {font-size:clamp(1.15rem,2vw,1.48rem);color:#e6f6d8;overflow-wrap:anywhere;}
+.st-kalshi-simple-meter {display:block;height:10px;border-radius:10px;background:#46586a;overflow:hidden;}
+.st-kalshi-simple-meter i {display:block;height:100%;background:var(--accent);}
+.st-kalshi-simple-foot {font-size:.78rem;color:#bccbc3;line-height:1.6;}
+@media(max-width:420px){.st-kalshi-simple-prices {grid-template-columns:minmax(0,1fr);}}
+
 /* Resilient, clickable Market Watch category navigation. */
 #ef-filter {position:relative;isolation:isolate;z-index:1;}
 #ef-filter a[data-v] {display:inline-flex;align-items:center;justify-content:center;gap:.42rem;min-height:43px;
