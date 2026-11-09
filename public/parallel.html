@@ -61,7 +61,20 @@
 </div>
 <div style="margin-top:14px"><button type="button" id="pa-reset">Clear filters</button></div>
 </section>
-<section aria-label="Data coverage"><div class="stats" id="pa-coverage"></div></section>
+<section aria-label="Data coverage"><div class="stats" id="pa-coverage"></div>
+<p id="pa-weather-progress" class="muted" role="status">Historical airport weather coverage is still filling.</p></section>
+<section class="panel" aria-labelledby="pa-forecast-heading">
+  <div class="eyebrow">PARALLEL / VERIFIED PREGAME COLLECTION</div>
+  <h2 id="pa-forecast-heading">What was the weather forecast before kickoff?</h2>
+  <p>SnapTheory now preserves NWS hourly forecast snapshots actually downloaded before an upcoming NFL game. Only records captured after collection began can be replayed; past forecasts will never be manufactured from observed weather.</p>
+  <div class="stats" id="pa-forecast-stats" role="status"><div class="stat"><small>Pregame forecast archive</small><b>Loading…</b></div></div>
+  <p id="pa-forecast-status" class="muted" role="status">Weather evidence is collected from future games.</p>
+  <div class="tablewrap"><table aria-label="Latest pregame weather forecast snapshots">
+    <thead><tr><th>Upcoming at capture</th><th>Captured UTC</th><th>Temperature / wind</th><th>Rain chance</th><th>Forecast conditions</th></tr></thead>
+    <tbody id="pa-forecast-rows"><tr><td colspan="5">Premium access required to inspect individual forecast snapshots.</td></tr></tbody>
+  </table></div>
+  <p class="muted">Historical airport weather is observed after the fact. Archived NWS predictions are different: their actual retrieval timestamp is preserved, though the forecast's original issuance timestamp is not known. Retractable roof status is not known from forecasts.</p>
+</section>
 
 <section class="panel" aria-labelledby="pa-lab-heading">
   <div class="eyebrow">PARALLEL / FALSIFICATION LAB</div>
