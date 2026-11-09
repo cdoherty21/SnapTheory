@@ -15,6 +15,11 @@ on:
       - "public/js/engine.js"
       - "public/js/backtest-data.js"
       - "scripts/parallel-context.mjs"
+      # Rebuild authentic derived NFL prop quotes when collection or formatting changes.
+      - "scripts/fetch-odds.mjs"
+      - "scripts/providers/the-odds-api.mjs"
+      - "scripts/build-edges.mjs"
+      - "public/js/prop-quotes.js"
       - ".github/workflows/update-data.yml"
 permissions:
   contents: write
