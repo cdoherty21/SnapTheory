@@ -161,7 +161,8 @@ export function pregameTeamForm(pbpGames,team,game,{last=5}={}){
   return {
     season:aggregate(previous,team),
     lastFive:aggregate(previous.slice(-last),team),
-    latestCompleted:previous.at(-1)?.date||null
+    latestCompleted:previous.at(-1)?.date||null,
+    latestGameId:previous.at(-1)?.gameId||null
   };
 }
 export function makeOfficials(games){
