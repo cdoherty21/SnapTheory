@@ -2,6 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {CANDIDATES,CANDIDATE_COUNT,evaluateTournament} from '../public/js/parallel-lab.js';
 import {archiveMarketSnapshots,summarizeArchive} from '../scripts/parallel-market-archive-core.mjs';
+import {marketMovement} from '../scripts/parallel-market-movement.mjs';
 import fs from 'node:fs';
 const mk=(id,season,score=21,home=17)=>({
  id,season,week:8,date:'2024-10-20',kickoff:'13:00',neutral:false,division:false,homeRest:7,awayRest:7,
@@ -85,4 +86,27 @@ test('Public market coverage contains only aggregate metadata, never bookmaker n
  const script=fs.readFileSync(new URL('../scripts/build-parallel-market-archive.mjs',import.meta.url),'utf8');
  assert.match(script,/cache\/parallel-market-ledger\.json/);
  assert.doesNotMatch(script,/premium-data\/parallel-market-ledger/);
+});
+
+test('Market movement uses only actually captured pregame snapshots, never outputs raw odds or book IDs',()=>{
+ const t1='2026-11-09T10:00:00Z',t2='2026-11-09T12:00:00Z';
+ const book=(updated,ml,total)=>({updated,ml,
+   spread:[{pt:-3,price:-110},{pt:3,price:-110}],
+   total:{pt:total,over:-110,under:-110}});
+ const f1={games:[{eid:'e1',away:'BUF',home:'MIN',commence:'2026-11-10T01:15:00Z',
+   books:{draftkings:book('2026-11-09T09:58:00Z',[-160,135],42.5)}}]};
+ const f2={games:[{eid:'e1',away:'BUF',home:'MIN',commence:'2026-11-10T01:15:00Z',
+   books:{draftkings:book('2026-11-09T11:59:00Z',[-190,155],44.5)}}]};
+ const a=archiveMarketSnapshots({version:1,snapshots:[]},f1,t1);
+ const b=archiveMarketSnapshots(a.ledger,f2,t2);
+ const m=marketMovement(b.ledger);
+ assert.equal(m.games.length,1);
+ assert.equal(m.games[0].captures,2);
+ assert.equal(m.games[0].totalShift,2);
+ assert.ok(Number.isFinite(m.games[0].homeWinShiftPp));
+ assert.equal(m.rawOddsExcluded,true);
+ assert.doesNotMatch(JSON.stringify(m),/draftkings|\\b135\\b|\\b155\\b/);
+ assert.equal(marketMovement(a.ledger).games[0].totalShift,null);
+ const api=fs.readFileSync(new URL('../functions/api/data.js',import.meta.url),'utf8');
+ assert.match(api,/movement: '\/premium-data\/parallel-market-movement\.json'/);
 });
