@@ -92,6 +92,19 @@
   </thead><tbody id="pa-movement"><tr><td colspan="5">Sign in with Premium to see captured movement evidence.</td></tr></tbody></table></div>
   <p class="muted">Changes are measured from the first to last captured market consensus; unavailable values stay blank. Neither a rising nor falling price proves value or predicts a winner.</p>
 </section>
+
+<section class="panel" aria-labelledby="pa-kalshi-heading">
+  <div class="eyebrow">PARALLEL / TRUE HOURLY REPLAY</div>
+  <h2 id="pa-kalshi-heading">NFL prediction-market time machine</h2>
+  <p>Replay genuine hourly Kalshi bid/ask midpoint history before kickoff. These are historical exchange observations—not sportsbook odds, executable bids, guaranteed fills, or future predictions. Thinly traded markets may have no valid midpoint history.</p>
+  <div class="stats" id="pa-kalshi-stats" role="status"><div class="stat"><small>Hourly archive</small><b>Loading…</b></div></div>
+  <label>Choose an archived NFL game
+    <select id="pa-kalshi-select"><option value="">Loading game history…</option></select>
+  </label>
+  <p class="muted" id="pa-kalshi-status">Waiting for verified hourly data.</p>
+  <div id="pa-kalshi-chart" style="width:100%;overflow:hidden" role="img" aria-label="No price timeline available yet"></div>
+  <p class="muted">Only timestamps strictly no later than kickoff are eligible. No overnight collection can retroactively create a prediction. Market midpoint excludes fees, spread crossing and available trade size.</p>
+</section>
 <section class="panel">
 <h2>Historical market simulation</h2><p>Uses the actual closing prices present in the game dataset. It does not invent intraday odds or assume a sportsbook offered a better price earlier in the week.</p>
 <div class="cols"><label>Bet side<select id="pa-market"><option value="home-spread">Home spread</option><option value="home-moneyline">Home moneyline</option><option value="away-moneyline">Away moneyline</option><option value="away-spread">Away spread</option><option value="over">Over total</option><option value="under">Under total</option></select></label>
