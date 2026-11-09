@@ -92,7 +92,7 @@ test('odds adapter: props keyed by player and market, only complete over/under p
     { name: 'Over', description: 'Lonely Over', price: 100, point: 3.5 },
   ] }] }] });
   assert.deepEqual(Object.keys(p), [`${P.nameKey('AJ Brown')}|player_receptions`]);
-  assert.deepEqual(p[`${P.nameKey('AJ Brown')}|player_receptions`].fd, { title: 'FanDuel', name: 'A.J. Brown', line: 5.5, over: -120, under: -105 });
+  assert.deepEqual(p[`${P.nameKey('AJ Brown')}|player_receptions`].fd, { title: 'FanDuel', name: 'A.J. Brown', line: 5.5, over: -120, under: -105, updated: null });
 });
 
 test('kickoff times convert Eastern to UTC across daylight saving', () => {
