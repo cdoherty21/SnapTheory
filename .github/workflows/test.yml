@@ -15,6 +15,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Rebuild games and officiating fields from nflverse
+        run: node scripts/build-data.mjs
       - run: npm run model
       - run: npm run model:injuries
       - name: Smoke-test the real pre-kickoff audit collector
@@ -23,5 +25,9 @@ jobs:
         run: node scripts/build-edges.mjs
       - name: Rebuild generated team and SEO pages before regression tests
         run: node scripts/build-seo-pages.mjs
+      - name: Verify live IEM airport weather and actual officials CSV ingestion
+        run: npm run parallel:build -- --smoke
+      - name: Rebuild deterministic Parallel index without external requests
+        run: npm run parallel:build -- --offline
       - run: npm test
       - run: node scripts/validate-data.mjs

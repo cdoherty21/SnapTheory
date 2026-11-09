@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Parallel — NFL Weather, Referee & Injury Research | Snap Theory</title>
+<meta name="description" content="Search historical NFL officials, timestamp-qualified injuries, observed airport weather, and closing-line results with clear evidence limitations.">
+<link rel="canonical" href="https://snaptheory.app/parallel">
+<link rel="icon" href="/favicon.svg"><link rel="stylesheet" href="/css/styles.css">
+<style>
+.pa{max-width:1180px;margin:0 auto;padding:30px 18px 80px;color:#e7eef3}
+.pa h1{font-size:clamp(34px,5vw,58px);letter-spacing:-.04em;margin:4px 0 10px}
+.pa h2{font-size:23px;margin:0 0 8px}
+.pa p{color:#a1aebb;line-height:1.6}
+.pa .eyebrow{font-size:12px;letter-spacing:.18em;color:#56d9b2;font-weight:800;text-transform:uppercase}
+.pa .hero{padding:25px 0 14px}.pa .hero p{max-width:760px}
+.pa .panel{background:#131b24;border:1px solid #263540;border-radius:14px;padding:19px;margin-top:18px}
+.pa .cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.pa .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:18px 0}
+.pa .stat{padding:14px;border:1px solid #29343f;border-radius:12px;background:#17232c}
+.pa .stat b{font-size:26px;display:block}.pa .stat small{color:#90a3b1}
+.pa label{display:flex;flex-direction:column;gap:6px;color:#c3cdd6;font-size:13px}
+.pa input,.pa select{background:#0c131a;border:1px solid #354550;border-radius:9px;padding:11px;color:#e9f2f7;width:100%;min-height:42px}
+.pa button{background:#2bd7a6;color:#071911;font-weight:800;border:0;border-radius:9px;padding:11px 18px;cursor:pointer}
+.pa .muted{color:#95a7b3;font-size:13px}
+.pa .notice{border-left:3px solid #e8b866;padding:12px 16px;background:#2a261d;border-radius:6px;color:#e9d9b7;font-size:14px;line-height:1.5}
+.pa .tablewrap{overflow-x:auto}
+.pa table{width:100%;border-collapse:collapse;min-width:700px}
+.pa th,.pa td{text-align:left;padding:11px 9px;border-bottom:1px solid #293640;font-size:13px;vertical-align:top}
+.pa th{color:#a5b7c4;font-weight:600}
+.pa td small{display:block;color:#8799a8;margin-top:4px}
+.pa .pos{color:#64dbb0}.pa .neg{color:#ff9d9d}
+.pa .pill{font-size:12px;background:#263540;color:#c3d4df;padding:5px 8px;border-radius:99px}
+.pa .foot{margin-top:24px;font-size:12px}
+@media(max-width:760px){.pa{padding:18px 12px 60px}.pa .cols{grid-template-columns:1fr 1fr}.pa .stats{grid-template-columns:1fr 1fr}.pa .panel{padding:13px}.pa .small-span{grid-column:1/-1}}
+</style></head>
+<body>
+<header class="topbar"><a class="logo" href="/"><span class="logo-mark">ST</span>Snap Theory</a>
+<nav class="nav" id="site-nav" aria-label="Main"><a href="/backtester">Backtester</a><a href="/parallel" class="active">Parallel</a><a href="/edges">Market Watch</a><a href="/odds">Odds Board</a><a href="/pricing">Premium</a></nav>
+<button class="menu-toggle" type="button" aria-label="Open menu" aria-controls="site-nav" aria-expanded="false">☰</button>
+<div id="account-slot"></div></header>
+<main class="pa">
+<section class="hero"><div class="eyebrow">SNAPTHEORY / PARALLEL RESEARCH</div>
+<h1>What actually happened?</h1>
+<p>Search real NFL closing-line results alongside head referees, crew assignments, historical injury reports and airport weather observations. Run transparent simulated bets, rather than trusting a pattern pulled out of thin air.</p>
+<div class="notice">Historical weather and officials data are recorded after the fact. Weather is observed at a nearby airport, not on the field. These filters are descriptive research—not proof you could have identified a winning bet before kickoff.</div></section>
+<section class="panel" aria-labelledby="search-label">
+<h2 id="search-label">Search every dimension</h2>
+<p id="pa-status" class="muted" role="status">Loading historical game records…</p>
+<div class="cols">
+<label class="small-span">Teams, games, venues or officials<input id="pa-term" type="search" placeholder="Bills, Carl Cheffers, Lambeau Field…"></label>
+<label>Head referee / official<input id="pa-ref" type="search" placeholder="Referee name"></label>
+<label>Season<select id="pa-year"><option value="">All seasons</option></select></label>
+<label>Observed wind at least (mph)<input type="number" id="pa-wind" min="0" max="150" placeholder="Any"></label>
+<label>Observed conditions<select id="pa-precip"><option value="any">Any</option><option value="rain">Rain observed</option><option value="snow">Snow observed</option><option value="dry">No reported rain/snow</option></select></label>
+<label>Reported players OUT (both teams)<input type="number" id="pa-inj" min="0" max="100" placeholder="Any"></label>
+</div>
+<div style="margin-top:14px"><button type="button" id="pa-reset">Clear filters</button></div>
+</section>
+<section aria-label="Data coverage"><div class="stats" id="pa-coverage"></div></section>
+<section class="panel">
+<h2>Historical market simulation</h2><p>Uses the actual closing prices present in the game dataset. It does not invent intraday odds or assume a sportsbook offered a better price earlier in the week.</p>
+<div class="cols"><label>Bet side<select id="pa-market"><option value="home-spread">Home spread</option><option value="home-moneyline">Home moneyline</option><option value="away-moneyline">Away moneyline</option><option value="away-spread">Away spread</option><option value="over">Over total</option><option value="under">Under total</option></select></label>
+<div class="small-span"><p class="muted">Selections evaluate the filtered games. A strategy discovered using completed-game weather or final referee records is hindsight, not forward-tested.</p></div></div>
+<div class="stats" id="pa-metrics"></div>
+<div id="pa-periods" class="muted"></div>
+<div class="notice" style="margin-top:14px">This simulator is a historical demonstration. A positive ROI is not a verified edge. It may reflect sampling error, overfitting or knowledge that was unavailable before betting.</div>
+</section>
+<section class="panel" aria-labelledby="pa-prospective-heading">
+<h2 id="pa-prospective-heading">Prospective evidence tracker</h2>
+<p>Actual frozen pre-kickoff model and sportsbook snapshots are evaluated separately from historical research. The model must prove itself on unseen future games before any advantage is claimed.</p>
+<div id="pa-forward" class="stats" role="status"><div class="stat"><small>Forward test</small><b>Loading…</b></div></div>
+<p id="pa-forward-status" class="muted">A paper result does not mean a real wager could be placed at that price. No bets are executed.</p>
+</section>
+<section class="panel"><h2>Match-by-match evidence</h2><p class="muted" id="pa-result-count"></p><div class="tablewrap"><table>
+<thead><tr><th>Game</th><th>Head referee / crew</th><th>Observed weather</th><th>Pregame injury record</th><th>Final</th></tr></thead>
+<tbody id="pa-results"><tr><td colspan="5">Loading…</td></tr></tbody></table></div>
+<p class="muted">Showing up to 100 matched games. Narrow the filters to investigate an officiating crew, injury situation or weather condition.</p></section>
+<p class="foot">Sources: <a href="https://github.com/nflverse/nfldata">nflverse game records</a>, <a href="https://nflreadr.nflverse.com/reference/load_officials.html">nflverse officials</a>, <a href="https://mesonet.agron.iastate.edu/request/download.phtml">Iowa Environmental Mesonet ASOS</a>. Missing data remain missing. No bets are placed. 21+.</p>
+</main><script type="module" src="/js/parallel.js"></script><script type="module" src="/js/site.js"></script></body></html>

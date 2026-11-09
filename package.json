@@ -11,7 +11,8 @@
     "model": "node scripts/build-game-model.mjs",
     "history:injuries": "node scripts/build-historical-injuries.mjs",
     "model:injuries": "node scripts/build-injury-model.mjs",
-    "track": "node scripts/track-prospective.mjs"
+    "track": "node scripts/track-prospective.mjs",
+    "parallel:build": "node scripts/build-parallel-context.mjs"
   },
   "engines": {
     "node": ">=20.10"
