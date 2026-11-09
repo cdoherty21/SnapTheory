@@ -5,6 +5,7 @@
 import fs from 'node:fs';
 import { execSync } from 'node:child_process';
 import { validateForecastLedger } from './parallel-forecast-core.mjs';
+import { validateReplayLedger,replayView } from './prop-replay-core.mjs';
 
 const PUB = new URL('../public/', import.meta.url);
 const problems = [];
@@ -153,6 +154,35 @@ check(forecastReport.snapshots===forecastArchive.snapshots.length,
   'Published NWS forecast count does not match archived evidence');
 check(forecastReport.games===new Set(forecastArchive.snapshots.map(s=>s.gameId)).size,
   'Published NWS forecast game count does not match archived evidence');
+
+// ---------- prospective player-prop replay integrity ----------
+// Local development may not have produced the first ledger yet. Daily workflow
+// MUST create the cache and the protected report in the same run.
+const replayCache=new URL('../cache/prop-replay-ledger.json',import.meta.url);
+const replayProtected=new URL('premium-data/prop-replay.json',PUB);
+const replayPublic=new URL('data/prop-replay-evidence.json',PUB);
+if(fs.existsSync(replayCache)||fs.existsSync(replayProtected)||fs.existsSync(replayPublic)){
+  check(fs.existsSync(replayCache)&&fs.existsSync(replayProtected)&&fs.existsSync(replayPublic),
+    'Prop Replay cache/protected report/public summary must all exist together');
+  if(fs.existsSync(replayCache)&&fs.existsSync(replayProtected)&&fs.existsSync(replayPublic)){
+    try{
+      const ledger=JSON.parse(fs.readFileSync(replayCache,'utf8'));
+      validateReplayLedger(ledger);
+      const protectedData=JSON.parse(fs.readFileSync(replayProtected,'utf8'));
+      const evidence=JSON.parse(fs.readFileSync(replayPublic,'utf8'));
+      const expected=replayView(ledger,protectedData.summary.updated);
+      check(JSON.stringify(expected)===JSON.stringify(protectedData),
+        'Protected Prop Replay differs from signed immutable pregame archive');
+      check(JSON.stringify(protectedData.summary)===JSON.stringify(evidence),
+        'Public aggregate Prop Replay evidence differs from protected scorecard');
+      check(protectedData.summary.statisticallyValidated===false&&
+        protectedData.summary.modelRealMoneyReady===false,
+        'Experimental Prop Replay cannot be marketed as proven profitable');
+      check(new Set(ledger.observations.map(x=>x.id)).size===ledger.observations.length,
+        'Duplicate prop replay observations');
+    }catch(e){check(false,'Prop Replay integrity failure: '+e.message);}
+  }
+}
 
 // ---------- search ----------
 const ix = read('data/search-index.json');
