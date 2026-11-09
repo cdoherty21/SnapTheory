@@ -102,7 +102,7 @@ test('table displays both books, source timestamps, the market line and honest s
   assert.match(html,/data-slate-side="over"/);
   assert.match(html,/data-slate-side="under"/);
   assert.match(html,/80%/);
-  assert.match(html,/3\/5/);
+  assert.match(html,/4\/5/);
   assert.match(html,/Reported: Questionable/);
   assert.match(html,/No injury update listed/);
   assert.match(html,/No quoted price/);
