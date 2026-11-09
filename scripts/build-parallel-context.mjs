@@ -29,28 +29,17 @@ const getText = async (url,ms=20000) => {
 let crewIndex = {...crews};
 if (!offline) {
   try {
-    const source='https://github.com/nflverse/nflverse-data/releases/download/officials/officials.csv';
+    const source='https://raw.githubusercontent.com/nflverse/nfldata/master/data/officials.csv';
     const all=parseCsv(await getText(source,45000));
     const byGame = new Map();
+    const roles={R:'Referee',U:'Umpire',DJ:'Down Judge',LJ:'Line Judge',BJ:'Back Judge',SJ:'Side Judge',FJ:'Field Judge',HL:'Head Linesman'};
     for(const r of all){
-      if(!r.game_id || !r.official_name || Number(r.season)<2021)continue;
-      if(!byGame.has(r.game_id))byGame.set(r.game_id,[]);
-      byGame.get(r.game_id).push({name:r.official_name,role:r.position||''});
+      if(!r.game_id || !r.name || Number(r.game_id.slice(0,4))<2021) continue;
+      if(!byGame.has(r.game_id)) byGame.set(r.game_id,[]);
+      byGame.get(r.game_id).push({name:r.name,role:roles[r.off_pos]||r.off_pos||'Official',officialId:r.official_id||null});
     }
-    const indexed={};
-    for (const [gameId,crew] of byGame) {
-      if (!/^\d{8}/.test(gameId))continue;
-      const ref=crew.find(p=>p.role==='Referee');
-      const date=gameId.slice(0,4)+'-'+gameId.slice(4,6)+'-'+gameId.slice(6,8);
-      indexed[gameId]=crew;
-      if(ref) {
-        const key=date+'|'+ref.name.toLowerCase();
-        // Ambiguous date/ref assignments are not safe to join.
-        if (key in indexed) indexed[key]=null;
-        else indexed[key]=crew;
-      }
-    }
-    crewIndex=indexed;
+    if(byGame.size<800) throw Error('Officials source returned too few games: '+byGame.size);
+    crewIndex=Object.fromEntries(byGame);
     write('cache/parallel-crews.json',crewIndex);
     console.log('Officials: '+byGame.size+' historical crews indexed.');
   } catch(e){console.warn('Officials unavailable; retaining previously saved crews: '+e.message);}
@@ -76,7 +65,7 @@ const records=buildContext(games,injuries,observations,crewIndex);
 records.records.forEach(x=>{if(!x.crew.length) {
   const g=games.find(v=>v.id===x.id);
   const key=x.date+'|'+String(x.headRef||'').toLowerCase();
-  x.crew=crewIndex[key]||crewIndex[g?.og]||[];
+  x.crew=crewIndex[x.id]||[];
 }});
 records.updated=new Date().toISOString();
 records.coverage.crew=records.records.filter(g=>g.crew.length).length;
