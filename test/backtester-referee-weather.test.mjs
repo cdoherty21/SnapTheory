@@ -148,7 +148,13 @@ test('Backtester visibly wires the filters and the two research panels share the
  assert.match(simple,/Probability adjustment vs market/);
  assert.match(html,/<option value="auto">Best available verified source<\/option>/);
  assert.match(simple,/selectHistoricalWeather/);
- assert.match(simple,/c\.headRef=el\('bt-ref'\)/);
+ assert.match(simple,/c\.headRef=refereePicker\.getValue\(\)/);
+ assert.match(simple,/refereePicker\.setNames\(names\)/);
+ assert.match(simple,/refereePicker\.setValue\(c\.headRef\|\|''\)/);
+ assert.match(html,/id="bt-ref-toggle"/);
+ assert.match(html,/role="combobox"/);
+ assert.match(html,/role="listbox"/);
+ assert.doesNotMatch(html,/<datalist id="bt-ref-options"/);
  const update=fs.readFileSync(new URL('../.github/workflows/update-data.yml',import.meta.url),'utf8');
  const tests=fs.readFileSync(new URL('../.github/workflows/test.yml',import.meta.url),'utf8');
  assert.ok(update.indexOf('npm run backtester:evidence')>update.indexOf('npm run parallel:build'));
