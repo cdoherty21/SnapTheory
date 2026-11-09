@@ -5,7 +5,7 @@
 // Free visitors load the public files in /data instead.
 import { getUser, getPlan, json } from '../../lib/auth.js';
 
-const FILES = { games: '/premium-data/nfl-full.json', players: '/premium-data/players-history.json', parallel: '/premium-data/parallel-context.json', movement: '/premium-data/parallel-market-movement.json' };
+const FILES = { games: '/premium-data/nfl-full.json', players: '/premium-data/players-history.json', parallel: '/premium-data/parallel-context.json', movement: '/premium-data/parallel-market-movement.json', kalshireplay: '/premium-data/parallel-kalshi-replay.json' };
 
 export async function onRequestGet({ request, env }) {
   const set = new URL(request.url).searchParams.get('set') || 'games';
