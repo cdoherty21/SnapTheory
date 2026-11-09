@@ -170,6 +170,36 @@ function render(res) {
     + (res.bets.length>80 ? `<p class="muted small">Showing the most recent 80 of ${res.bets.length} games.</p>`:'')
     : '<p class="muted">No matching games.</p>';
 }
+function renderRefereePanel(cfg){
+  const study=refereeResearch(games,{from:cfg.seasons?.[0]??null,to:cfg.seasons?.[1]??null,type:cfg.types||'all'});
+  const chosen=study.profiles.find(x=>x.name.toLowerCase()===String(cfg.headRef||'').trim().toLowerCase());
+  const baseline=study.baseline,rate=x=>fmt(x);
+  const diff=(value,comparison)=>value==null||comparison==null?'—':
+    (100*(value-comparison)>=0?'+':'')+(100*(value-comparison)).toFixed(1)+' percentage points';
+  const metric=(name,value,note)=>'<div class="bt-ref-item"><small>'+esc(name)+'</small><strong>'+esc(value)+'</strong><small>'+esc(note)+'</small></div>';
+  el('bt-ref-selected').textContent=chosen ?
+    chosen.name+' officiated '+chosen.games+' games in the selected season range, with '+chosen.homeWins+
+    ' home wins and '+chosen.awayWins+' away wins. Games ending in ties and market pushes are excluded from each respective percentage.' :
+    cfg.headRef ? 'No completed games were found for that head referee in these seasons. Select a name from the suggestions.' :
+    study.knownRefGames+' games have identified head referees in the selected years. Choose one above to compare against the same-period league sample.';
+  const ref=chosen||baseline;
+  el('bt-ref-profile').innerHTML=
+    metric('Home win rate',rate(ref.homeWinRate),chosen?'Same-period league: '+rate(baseline.homeWinRate)+' · '+diff(ref.homeWinRate,baseline.homeWinRate):'Among games with known referees')+
+    metric('Home ATS cover rate',rate(ref.homeCoverRate),chosen?'Same-period league: '+rate(baseline.homeCoverRate)+' · '+diff(ref.homeCoverRate,baseline.homeCoverRate):'Pushes excluded')+
+    metric('Over hit rate',rate(ref.overRate),chosen?'Same-period league: '+rate(baseline.overRate)+' · '+diff(ref.overRate,baseline.overRate):'Total pushes excluded')+
+    metric('Average combined score',ref.avgPoints==null?'—':ref.avgPoints.toFixed(1),'Historical points per game')+
+    metric('Away win record',ref.awayWins+' / '+(ref.homeWins+ref.awayWins),'Home/away ties excluded')+
+    metric('Home spread record',ref.homeCovers+'–'+ref.awayCovers+'–'+ref.spreadPushes,'Covers – misses – pushes');
+  const ci=ref.homeWinCI;
+  el('bt-ref-confidence').textContent=(ci?
+    'Approx. 95% Wilson interval for historical home-win frequency: '+rate(ci[0])+' to '+rate(ci[1])+'. ':'')+
+    (chosen&&chosen.games<30?'Small sample: particularly unreliable. ':'')+
+    'Differences from league rates are descriptive, not proof a referee caused an outcome or changed future win probability. Opponent strength, posted lines, venues and multiple comparisons are not controlled.';
+  el('bt-ref-rows').innerHTML=study.profiles.length?study.profiles.map(x=>
+    '<tr><td><button type="button" data-bt-ref="'+esc(x.name)+'">'+esc(x.name)+'</button></td>'+
+    '<td>'+x.games+'</td><td>'+rate(x.homeWinRate)+'</td><td>'+rate(x.homeCoverRate)+'</td><td>'+rate(x.overRate)+'</td></tr>'
+  ).join(''):'<tr><td colspan="5">No historical head-referee records available in this period.</td></tr>';
+}
 function loadCfg(c) {
   loadedRuleOverride=structuredClone(c);
   el('bt-market').value=c.market||'spread';
@@ -218,6 +248,19 @@ el('bt-side').addEventListener('change',()=>{loadedRuleOverride=null;refreshFiel
 el('bt-reset').addEventListener('click',()=>preset('bills'));
 el('bt-run').addEventListener('click',()=>{run();el('bt-results').scrollIntoView({behavior:'smooth',block:'start'});});
 for(const id of ['bt-team','bt-opp','bt-matchup-away','bt-matchup-home','bt-venue','bt-condition','bt-time','bt-div','bt-rest','bt-prev','bt-week','bt-from','bt-to','bt-line-min','bt-line-max','bt-weather-source','bt-roof','bt-precip','bt-wind-min','bt-wind-max','bt-temp-min','bt-temp-max'])el(id).addEventListener('change',()=>{loadedRuleOverride=null;refreshFields();run();});
+// Datalist input supports typing a referee or selecting a complete name.
+let refTimer;
+el('bt-ref').addEventListener('input',()=>{
+  loadedRuleOverride=null;clearTimeout(refTimer);refTimer=setTimeout(run,250);
+});
+el('bt-referees').addEventListener('click',event=>{
+  const b=event.target.closest('[data-bt-ref]');
+  if(!b)return;
+  el('bt-ref').value=b.dataset.btRef;
+  loadedRuleOverride=null;
+  run();
+  el('bt-ref').scrollIntoView({behavior:'smooth',block:'center'});
+});
 window.addEventListener('st-load-config',e=>{if(!e.detail?.config)return;loadCfg(e.detail.config);run();});
 el('bt-presets').addEventListener('click',(event)=>{const p=event.target.closest('[data-preset]');if(!p)return;preset(p.dataset.preset);});
 el('bt-share').addEventListener('click',()=>{
@@ -225,13 +268,13 @@ el('bt-share').addEventListener('click',()=>{
   const url=location.origin+'/backtester#s='+encodeConfig(latestConfig);
   navigator.clipboard?.writeText(url).then(()=>{el('bt-share').textContent='Copied ✓';}).catch(()=>{el('bt-share').textContent='Copy URL in address bar';});
 });
-getConfig().then(async()=>{const s=await initSession();renderAccountMenu(s);initAds({premium:s.premium});}).catch(()=>{});
 (async function boot(){
   try{
-    const r=await fetch('/data/nfl-free.json');
-    if(!r.ok)throw Error('No NFL history');
-    const ds=await r.json();
-    games=enrichHistory(unpack(ds));meta={from:ds.from,to:ds.to};
+    // Keep both Backtester panels on the same authenticated or free-era dataset.
+    const session=await initSession().catch(()=>null);
+    if(session){renderAccountMenu(session);initAds({premium:session.premium});}
+    const historyData=await loadResearchGames(session);
+    games=historyData.games;meta=historyData.meta;
     fillTeams();
     const shared=location.hash.startsWith('#s=') ? decodeConfig(location.hash.slice(3)) : null;
     if(shared){loadCfg(shared);run();}
