@@ -94,7 +94,7 @@ export function buildContext(games,injuries={},observations={},crews={}) {
   const records = games.filter(g=>g.s >= 2021 && g.hs != null && g.as != null).map(g=>({
     id:g.id,season:g.s,week:g.w,date:g.d,kickoff:g.tm,
     away:g.a,home:g.h,venue:g.stad||null,roof:g.roof||null,neutral:Boolean(g.n),
-    headRef:g.ref||null,crew:crews[g.og] || [],
+    headRef:g.ref||null,crew:crews[g.id] || [],
     homeScore:g.hs,awayScore:g.as,spread:g.sl,total:g.tl,
     homeSpreadOdds:g.hso,awaySpreadOdds:g.aso,overOdds:g.oo,underOdds:g.uo,
     stadiumReported:g.temp==null&&g.wind==null?null:{tempF:g.temp??null,windMph:g.wind??null,source:'nflverse game record (retrospective)'},
