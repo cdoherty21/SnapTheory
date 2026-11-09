@@ -3,6 +3,7 @@
 // under assets.run_worker_first: the API, robots.txt/sitemap.xml, and the premium data folder it must keep private.
 // The handlers live in /functions so the same code also works as Cloudflare Pages Functions and in `npm run dev`.
 import { onRequestGet as config } from '../functions/api/config.js';
+import { onRequestGet as entitlement } from '../functions/api/entitlement.js';
 import { onRequestGet as data } from '../functions/api/data.js';
 import { onRequestGet as propStress } from '../functions/api/prop-stress.js';
 import { onRequestGet as propReplay } from '../functions/api/prop-replay.js';
@@ -14,6 +15,7 @@ import { robots, sitemap } from './seo.js';
 // path -> { METHOD: handler }
 const ROUTES = {
   '/api/config': { GET: config },
+  '/api/entitlement': { GET: entitlement },
   '/api/data': { GET: data },
   '/api/prop-stress': { GET: propStress },
   '/api/prop-replay': { GET: propReplay },
