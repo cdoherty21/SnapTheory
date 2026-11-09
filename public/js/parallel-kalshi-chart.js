@@ -14,9 +14,26 @@ export function replayPoints(game){
   }
   return [...seen.values()].sort((a,b)=>a.t-b.t);
 }
-export function drawKalshiReplay(game){
+// Reconstruct exactly the market information present at a selected candle.
+// This helper never reads a later observation when computing the as-of metrics.
+export function replaySnapshot(game,index){
   const points=replayPoints(game);
-  if(!points.length)return {points:0,svg:'',status:'No valid pre-kickoff hourly bid/ask candles for this game.'};
+  if(!points.length)return null;
+  const at=Number.isInteger(index)?Math.max(0,Math.min(points.length-1,index)):points.length-1;
+  const current=points[at],first=points[0];
+  return {
+    index:at,total:points.length,observedAt:new Date(current.t).toISOString(),
+    midpoint:current.mid,bidAskWidthPp:current.width*100,
+    changeFromFirstPp:(current.mid-first.mid)*100,
+    hoursToKickoff:Math.max(0,(Date.parse(game.kickoff)-current.t)/3600000)
+  };
+}
+export function drawKalshiReplay(game,{throughIndex}={}){
+  const all=replayPoints(game);
+  if(!all.length)return {points:0,svg:'',status:'No valid pre-kickoff hourly bid/ask candles for this game.'};
+  // Hide all later candles from both the SVG and summary while scrubbing.
+  const stop=Number.isInteger(throughIndex)?Math.max(0,Math.min(all.length-1,throughIndex)):all.length-1;
+  const points=all.slice(0,stop+1);
   const minT=points[0].t,maxT=points.at(-1).t,span=Math.max(3600000,maxT-minT);
   const x=t=>40+((t-minT)/span)*710;
   const y=v=>200-v*168;
