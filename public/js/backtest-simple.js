@@ -185,6 +185,8 @@ function renderRefereePanel(cfg){
   const ref=chosen||baseline;
   el('bt-ref-profile').innerHTML=
     metric('Home win rate',rate(ref.homeWinRate),chosen?'Same-period league: '+rate(baseline.homeWinRate)+' · '+diff(ref.homeWinRate,baseline.homeWinRate):'Among games with known referees')+
+    metric('No-vig moneyline expected home wins',rate(ref.marketExpectedHomeRate),ref.marketHomeGames+' closing-price games')+
+    metric('Home wins vs market expectation',ref.marketHomeSurprisePp==null?'—':(ref.marketHomeSurprisePp>0?'+':'')+ref.marketHomeSurprisePp.toFixed(1)+' pp','Observed home wins minus no-vig market expectation')+
     metric('Home ATS cover rate',rate(ref.homeCoverRate),chosen?'Same-period league: '+rate(baseline.homeCoverRate)+' · '+diff(ref.homeCoverRate,baseline.homeCoverRate):'Pushes excluded')+
     metric('Over hit rate',rate(ref.overRate),chosen?'Same-period league: '+rate(baseline.overRate)+' · '+diff(ref.overRate,baseline.overRate):'Total pushes excluded')+
     metric('Average combined score',ref.avgPoints==null?'—':ref.avgPoints.toFixed(1),'Historical points per game')+
@@ -194,7 +196,7 @@ function renderRefereePanel(cfg){
   el('bt-ref-confidence').textContent=(ci?
     'Approx. 95% Wilson interval for historical home-win frequency: '+rate(ci[0])+' to '+rate(ci[1])+'. ':'')+
     (chosen&&chosen.games<30?'Small sample: particularly unreliable. ':'')+
-    'Differences from league rates are descriptive, not proof a referee caused an outcome or changed future win probability. Opponent strength, posted lines, venues and multiple comparisons are not controlled.';
+    'No-vig expectation is derived from recorded closing moneylines, not a pregame prediction made by SnapTheory. Differences from league rates are descriptive, not proof a referee caused an outcome or changed future win probability. Opponent strength, venues and multiple comparisons remain important confounders.';
   el('bt-ref-rows').innerHTML=study.profiles.length?study.profiles.map(x=>
     '<tr><td><button type="button" data-bt-ref="'+esc(x.name)+'">'+esc(x.name)+'</button></td>'+
     '<td>'+x.games+'</td><td>'+rate(x.homeWinRate)+'</td><td>'+rate(x.homeCoverRate)+'</td><td>'+rate(x.overRate)+'</td></tr>'
