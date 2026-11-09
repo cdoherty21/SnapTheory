@@ -2328,6 +2328,45 @@ html,body{max-width:100%;overflow-x:clip}
 .bt-plan-strip a {font-size:.75rem;font-weight:800;color:#d4f7b5;}
 .bt-plan-strip a[hidden] {display:none;}
 
+/* nflverse PBP / NGS public research: observed data, never guaranteed edge. */
+.nfladv-matchup {margin:1rem 0;padding:1rem;border:1px solid #48664c;border-radius:13px;
+  background:linear-gradient(150deg,#1c3026,#132020);min-width:0;}
+.nfladv-title,.nfladv-team-head,.nfladv-ngs-title {display:flex;align-items:baseline;
+  justify-content:space-between;gap:.5rem;flex-wrap:wrap;}
+.nfladv-title h4 {font:800 clamp(1.23rem,2.3vw,1.6rem) var(--st-display);text-transform:uppercase;
+  margin:.3rem 0 .4rem;}
+.nfladv-date,.nfladv-team-head span,.nfladv-ngs-title span {
+  color:#aac5b4;font-size:.7rem;}
+.nfladv-intro {font-size:.78rem;line-height:1.65;color:#c6d9c7;margin:.2rem 0 1rem;}
+.nfladv-teams {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.75rem;}
+.nfladv-team {min-width:0;border:1px solid #3e574a;border-radius:10px;background:#15241f;padding:.8rem;}
+.nfladv-team-head h5 {font:800 1.45rem var(--st-display);margin:0;text-transform:uppercase;}
+.nfladv-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.48rem;margin-top:.6rem;}
+.nfladv-metric {background:#20362a;padding:.6rem;border:1px solid #3d5645;border-radius:8px;
+  display:flex;flex-direction:column;gap:.24rem;min-width:0;}
+.nfladv-metric span {font-size:.7rem;color:#bdcfbf;}
+.nfladv-metric strong {font:800 clamp(1.05rem,1.6vw,1.35rem) var(--mono);color:#f0fadf;}
+.nfladv-metric small {font-size:.65rem;line-height:1.4;color:#aec0ad;}
+.nfladv-small {font-size:.7rem;line-height:1.65;color:#adc5b0;margin:.75rem 0 .1rem;}
+.nfladv-officials {margin-top:.8rem;border-top:1px solid #45674a;padding-top:.75rem;}
+.nfladv-officials summary {cursor:pointer;color:#d4eabf;font-size:.81rem;font-weight:800;}
+.nfladv-officials p,.nfladv-officials>div {font-size:.76rem;line-height:1.6;color:#c8d8cd;margin:.55rem 0;}
+.nfladv-officials small {display:block;color:#a8c1b3;}
+.nfladv-player-card {border-color:#446750;background:#192b24;min-width:0;}
+.nfladv-player-card .card-head {flex-wrap:wrap;gap:.45rem;}
+.nfladv-player-card h3 {margin:0;}
+.nfladv-player .nfladv-grid {grid-template-columns:repeat(3,minmax(0,1fr));}
+.nfladv-ngs-title b {font-size:.86rem;color:#e5f6df;}
+.nfladv-free-label {font:800 .65rem var(--mono);color:#e2f6dc;background:#2a4a31;
+  border:1px solid #729873;border-radius:6px;padding:.25rem .45rem;vertical-align:middle;}
+@media(max-width:780px) {
+ .nfladv-teams {grid-template-columns:minmax(0,1fr);}
+ .nfladv-player .nfladv-grid {grid-template-columns:repeat(2,minmax(0,1fr));}
+}
+@media(max-width:450px) {
+ .nfladv-player .nfladv-grid {grid-template-columns:1fr;}
+}
+
 /* Resilient, clickable Market Watch category navigation. */
 #ef-filter {position:relative;isolation:isolate;z-index:1;}
 #ef-filter a[data-v] {display:inline-flex;align-items:center;justify-content:center;gap:.42rem;min-height:43px;
