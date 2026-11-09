@@ -15,7 +15,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Rebuild games and officiating fields from nflverse\n        run: node scripts/build-data.mjs\n      - run: npm run model
+      - name: Rebuild games and officiating fields from nflverse
+        run: node scripts/build-data.mjs
+      - run: npm run model
       - run: npm run model:injuries
       - name: Smoke-test the real pre-kickoff audit collector
         run: npm run track
