@@ -437,6 +437,14 @@ function defenseRank(opp, pos, st) {
 }
 
 function renderSplits(p, st) {
+  // Never calculate or embed paid split values in a free visitor's DOM. A
+  // blurred table is not an access-control boundary (DevTools removes blur).
+  if (!S.sess?.premium) {
+    $('#splits-wrap').innerHTML = '<div class="locked-table">' +
+      '<p class="muted small">Home/away, favorite/underdog, opponent, total and weather splits require Premium access.</p>' +
+      '<button class="btn btn-primary btn-sm" data-upsell>🔒 Unlock Premium situation splits</button></div>';
+    return;
+  }
   const pool = (S.byPlayer.get(S.pid) || []).filter(seasonOk);
   const next = S.upcoming.find((x) => x.h === p.team || x.a === p.team);
   const nextOpp = next ? (next.h === p.team ? next.a : next.h) : null;
@@ -459,9 +467,7 @@ function renderSplits(p, st) {
   ].filter(([, s]) => s.n);
   const head = `<thead><tr><th>Split</th><th>Games</th><th>Hit</th><th>Hit %</th><th>Avg ${esc(st.short)}</th></tr></thead>`;
   const row = ([k, s], hide) => `<tr><td>${esc(k)}</td><td class="mono">${s.n}</td><td class="mono">${hide ? '•-•' : `${s.w}-${s.l}`}</td><td class="mono ${hide ? '' : s.rate >= BE110 ? 'pos' : 'neg'}">${hide ? '••%' : pct(s.rate, 0)}</td><td class="mono">${hide ? '••' : s.avg.toFixed(1)}</td></tr>`;
-  $('#splits-wrap').innerHTML = S.sess.premium
-    ? `<table class="tbl">${head}<tbody>${rows.map((r) => row(r)).join('')}</tbody></table>`
-    : `<div class="locked-table"><table class="tbl blur" aria-hidden="true">${head}<tbody>${rows.slice(0, 7).map((r) => row(r, true)).join('')}</tbody></table><button class="btn btn-primary btn-sm" data-upsell>🔒 See home/away, favored/underdog and matchup splits</button></div>`;
+  $('#splits-wrap').innerHTML = `<table class="tbl">${head}<tbody>${rows.map((r) => row(r)).join('')}</tbody></table>`;
 }
 
 function renderLog(p, st, pool) {
