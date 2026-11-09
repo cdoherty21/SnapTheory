@@ -160,6 +160,9 @@ test('premium-only page uses authenticated endpoint and never embeds results for
   assert.match(client,/if\(!S\.sess\?\.premium\)/);
   assert.match(client,/Authorization:'Bearer '\+S\.sess\.session\.access_token/);
   assert.match(client,/cache:'no-store'/);
+  assert.match(client,/if\(r.status===401\|\|r.status===403\)/);
+  assert.match(client,/S\.data=null;S\.games\.clear\(\);S\.byPlayer\.clear\(\);S\.byGame\.clear\(\)/);
+  assert.match(client,/location\.reload\(\)/);
   assert.match(client,/renderStressReport\(S\.stress\.report\)/);
   assert.match(worker,/'\/api\/prop-stress': \{ GET: propStress \}/);
   assert.match(api,/getPlan\(user,env\)/);
