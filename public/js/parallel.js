@@ -1,5 +1,6 @@
 import { initSession } from './session.js';
 import { unpack } from './engine.js';
+import { TEAMS } from './teams.js';
 import { selectContext, simulateClosingLine, contextCoverage } from './parallel-core.js';
 import { evaluateTournament, CANDIDATE_COUNT } from './parallel-lab.js';
 import { drawKalshiReplay, replayPoints, replaySnapshot } from './parallel-kalshi-chart.js';
@@ -136,7 +137,7 @@ function updateKalshiSearch(){
   const query=$('pa-kalshi-search').value.trim().toLowerCase();
   const old=select.value;
   const matches=kalshiGames.filter(x=>
-    [x.away,x.home,x.date,x.gameId].some(value=>String(value||'').toLowerCase().includes(query)));
+    [x.away,x.home,TEAMS[x.away],TEAMS[x.home],x.date,x.gameId].some(value=>String(value||'').toLowerCase().includes(query)));
   select.innerHTML=matches.length ?
     matches.map(x=>'<option value="'+e(x.gameId)+'">'+e(x.away+' @ '+x.home+' · '+x.date)+
       ' ('+x.points.length+' recorded hours)</option>').join('') :
