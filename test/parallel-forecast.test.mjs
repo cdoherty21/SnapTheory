@@ -34,7 +34,8 @@ test('no forecasts are accepted for past games, neutral sites, closed roofs, sta
   assert.equal(archivePregameForecasts(empty(),context,[{...game,hs:10,as:20}],capturedAt).added,0);
   assert.equal(archivePregameForecasts(empty(),context,[{...game,n:1}],capturedAt).added,0);
   assert.equal(archivePregameForecasts(empty(),context,[{...game,h:'MIN'}],capturedAt).added,0);
-  assert.equal(archivePregameForecasts(empty(),context,[game],'2026-11-16T15:00:00.000Z').added,0);
+  const after={...context,sectionUpdated:{weather:'2026-11-16T15:00:00.000Z'}};
+  assert.equal(archivePregameForecasts(empty(),after,[game],after.sectionUpdated.weather).added,0);
   const old={...context,sectionUpdated:{weather:'2026-11-01T12:00:00.000Z'}};
   assert.equal(archivePregameForecasts(empty(),old,[game],old.sectionUpdated.weather).added,0);
   const none={...context,weather:{}};
