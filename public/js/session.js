@@ -4,7 +4,7 @@ import { unpack } from './engine.js';
 
 /** Returns { sb, session, profile, premium }. Works (signed out) when accounts aren't configured. */
 export async function initSession() {
-  const s = { sb: null, session: null, profile: null, premium: false };
+  const s = { sb: null, session: null, profile: null, premium: false, ownerComplimentary: false };
   if ((await getConfig()).devPremium && ['localhost', '127.0.0.1'].includes(location.hostname)) {
     // Local preview only (DEV_PREMIUM=1 npm run dev): act as a signed-in premium user.
     return { ...s, premium: true, session: { access_token: 'dev', user: { id: 'dev', email: 'dev@localhost' } }, profile: { plan: 'premium' } };
@@ -17,10 +17,30 @@ export async function initSession() {
     if (error) return s;
     s.session = data?.session ?? null;
     if (s.session) {
-      const { data: p, error: profileError } = await s.sb.from('profiles').select('*').eq('id', s.session.user.id).maybeSingle();
-      if (!profileError) {
-        s.profile = p;
-        s.premium = p?.plan === 'premium';
+      // Fetch the verified server entitlement first. This picks up the unique
+      // owner complimentary grant even if the Supabase profile is still Free
+      // or hasn't propagated to this tab. No user-editable metadata grants it.
+      const check = await fetch('/api/entitlement', {
+        cache: 'no-store',
+        headers: { Authorization: `Bearer ${s.session.access_token}` },
+      }).catch(() => null);
+      if (check?.ok) {
+        const entitlement = await check.json().catch(() => null);
+        s.premium = entitlement?.premium === true;
+        s.ownerComplimentary = entitlement?.ownerComplimentary === true;
+      } else if (check?.status === 401 || check?.status === 403) {
+        // Expired session, revoked, or server refusal: fail closed.
+        s.premium = false;
+      } else {
+        // Older deployments may not have the endpoint yet. Keep the existing
+        // profile-based display temporarily; every paid API still checks the
+        // plan server-side and never trusts this browser value.
+        const { data: p, error: profileError } = await s.sb.from('profiles')
+          .select('*').eq('id', s.session.user.id).maybeSingle();
+        if (!profileError) {
+          s.profile = p;
+          s.premium = p?.plan === 'premium';
+        }
       }
     }
   } catch {
@@ -45,7 +65,7 @@ export function renderAccountMenu(s, slot = $('#account-slot')) {
       <summary aria-label="Account"><span class="avatar">${esc(email[0].toUpperCase())}</span></summary>
       <div class="menu-pop">
         <p class="muted small">${esc(email)}</p>
-        <p class="plan">${s.premium ? '<span class="pro-tag">Premium</span>' : 'Free plan · <a href="/pricing">Go Premium</a>'}</p>
+        <p class="plan">${s.ownerComplimentary ? '<span class="pro-tag">Premium · Owner access</span>' : s.premium ? '<span class="pro-tag">Premium</span>' : 'Free plan · <a href="/pricing">Go Premium</a>'}</p>
         <a class="menu-item" href="/backtester#bt-mine">My strategies &amp; alerts</a>
         <button class="menu-item" type="button" data-signout>Sign out</button>
       </div>
