@@ -1,7 +1,7 @@
 // Build the searchable SnapTheory Parallel game index.
 // npm run parallel:build                 incremental real IEM observations, limited daily workload
 // npm run parallel:build -- --offline    deterministic rebuild for tests
-// npm run parallel:build -- --limit=100  backfill 100 airport-season batches without subscriptions
+// npm run parallel:build -- --limit=12   backfill up to 12 station-season batches without subscriptions
 import fs from 'node:fs';
 import { parseCsv } from './csv.mjs';
 import { unpack } from '../public/js/engine.js';
@@ -12,7 +12,7 @@ const write = (path,data) => { fs.mkdirSync(path.substring(0,path.lastIndexOf('/
 const args = process.argv.slice(2);
 const offline = args.includes('--offline');
 const smoke = args.includes('--smoke');
-const limit = Math.max(0,Math.min(300,Number(args.find(x=>x.startsWith('--limit='))?.split('=')[1]||4)));
+const limit = Math.max(0,Math.min(300,Number(args.find(x=>x.startsWith('--limit='))?.split('=')[1]||12)));
 const games = unpack(read('public/premium-data/nfl-full.json',{fields:[],rows:[]}));
 if (!games.length) throw new Error('Missing the full NFL dataset. Run the NFL data build first.');
 const injuries = read('public/data/injury-history.json',{games:{}}).games||{};
@@ -60,6 +60,7 @@ for(const g of candidates) {
 const selection=[...groups.values()].sort((a,b)=>b[0].d.localeCompare(a[0].d))
   .slice(0,offline?0:(smoke?1:limit));
 let fetched=0,matched=0,errors=0;
+console.log('Parallel backfill: '+candidates.length+' candidate games, '+groups.size+' station-season batches pending; up to '+selection.length+' batches this run.');
 const dayParams=(url,prefix,date)=> {
   url.searchParams.set('year'+prefix,String(date.getUTCFullYear()));
   url.searchParams.set('month'+prefix,String(date.getUTCMonth()+1));
@@ -75,6 +76,9 @@ for(const batch of selection){
   dayParams(requestUrl,'2',end);
   try {
     const rows=parseAsos(await getText(requestUrl.toString(),45000));
+    // A successful HTTP 200 carrying an empty/invalid response is not completed evidence.
+    // Retry later rather than cooling down all games for 14 days.
+    if(!rows.length)throw Error('Empty or malformed IEM CSV; no games marked attempted');
     const attemptedAt=new Date().toISOString();
     for(const game of batch)attempted[game.id]=attemptedAt;
     for(const game of batch) {

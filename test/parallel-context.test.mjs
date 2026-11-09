@@ -42,6 +42,7 @@ test('injury summaries, head referees and crews remain sourced and nullable',()=
   const crews={[game.id]:[{name:'Test Official',role:'Referee'}]};
   const idx=buildContext([game,{...game,id:'2024_13_ANOTHER_BUF',ref:'',og:'',hs:10,as:7}],{[game.id]:injury},{},crews);
   assert.equal(idx.coverage.games,2);
+  assert.deepEqual(idx.coverage.weatherBySeason,[{season:2024,eligible:2,observed:0}]);
   assert.equal(idx.coverage.injuries,1);
   assert.equal(idx.records[0].crew.length,1);
   assert.equal(idx.records[1].headRef,null);

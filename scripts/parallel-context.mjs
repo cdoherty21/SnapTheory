@@ -102,13 +102,21 @@ export function buildContext(games,injuries={},observations={},crews={}) {
     observed:observations[g.id]||null,
     injury:injuries[g.id]||null
   }));
+  // Report evidence coverage by season; never inflate counts with missing observations.
+  const weatherBySeason = new Map();
+  for(const g of games.filter(eligibleAirport)){
+    if(!weatherBySeason.has(g.s))weatherBySeason.set(g.s,{season:g.s,eligible:0,observed:0});
+    const part=weatherBySeason.get(g.s);part.eligible++;
+    if(observations[g.id])part.observed++;
+  }
   const coverage = {
     games:records.length,
     observed:records.filter(g=>g.observed).length,
     officiated:records.filter(g=>g.headRef).length,
     crew:records.filter(g=>g.crew.length).length,
     injuries:records.filter(g=>g.injury?.home&&g.injury?.away).length,
-    outdoorEligible:games.filter(eligibleAirport).length
+    outdoorEligible:games.filter(eligibleAirport).length,
+    weatherBySeason:[...weatherBySeason.values()].sort((a,b)=>b.season-a.season)
   };
   return {version:1,source:'nflverse; IEM ASOS/METAR',
     limitations:'Weather observations and final officiating records are retrospective, not pre-kickoff predictors. Injury reports are approximate timestamp-limited reconstructions; unknown is not zero. Airport weather is not stadium weather.',

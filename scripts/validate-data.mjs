@@ -4,6 +4,7 @@
 //   node scripts/validate-data.mjs        (compares against the last committed version with git when available)
 import fs from 'node:fs';
 import { execSync } from 'node:child_process';
+import { validateForecastLedger } from './parallel-forecast-core.mjs';
 
 const PUB = new URL('../public/', import.meta.url);
 const problems = [];
@@ -104,6 +105,22 @@ for (const [gameId, v] of Object.entries(injuryHistory?.games || {})) {
     check(v[side].reportPlayers > 0, `injury history ${gameId} treats missing injuries as zero`);
   }
 }
+
+// ---------- genuine pre-kickoff NWS forecast archive ----------
+const forecastReport = read('data/parallel-forecast-evidence.json');
+const forecastArchive = read('premium-data/parallel-forecast-archive.json');
+const persistedForecastArchive = JSON.parse(fs.readFileSync(new URL('../cache/parallel-forecast-ledger.json',import.meta.url),'utf8'));
+for(const [source,ledger] of [['premium',forecastArchive],['persisted',persistedForecastArchive]]) {
+  try { validateForecastLedger(ledger); } catch(e) { check(false, source+' pregame forecast archive failed integrity checks: '+e.message); }
+}
+check(JSON.stringify(forecastArchive)===JSON.stringify(persistedForecastArchive),
+  'Protected pregame forecast archive differs from the append-only cache');
+check(forecastReport.hasHistoricalBackfill===false&&forecastReport.issuedAtKnown===false,
+  'Pregame forecast evidence must not imply inferred historical forecasts or known NWS issue timestamps');
+check(forecastReport.snapshots===forecastArchive.snapshots.length,
+  'Published NWS forecast count does not match archived evidence');
+check(forecastReport.games===new Set(forecastArchive.snapshots.map(s=>s.gameId)).size,
+  'Published NWS forecast game count does not match archived evidence');
 
 // ---------- search ----------
 const ix = read('data/search-index.json');
