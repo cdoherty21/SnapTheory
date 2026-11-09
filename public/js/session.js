@@ -5,7 +5,7 @@ import { unpack } from './engine.js';
 /** Returns { sb, session, profile, premium }. Works (signed out) when accounts aren't configured. */
 export async function initSession() {
   const s = { sb: null, session: null, profile: null, premium: false };
-  if ((await getConfig()).devPremium) {
+  if ((await getConfig()).devPremium && ['localhost', '127.0.0.1'].includes(location.hostname)) {
     // Local preview only (DEV_PREMIUM=1 npm run dev): act as a signed-in premium user.
     return { ...s, premium: true, session: { access_token: 'dev', user: { id: 'dev', email: 'dev@localhost' } }, profile: { plan: 'premium' } };
   }
@@ -59,7 +59,10 @@ export function renderAccountMenu(s, slot = $('#account-slot')) {
 /** Premium-only dataset via the gated API. Returns null (and the caller falls back) if refused. */
 async function premiumSet(s, set) {
   if (!s.premium || !s.session) return null;
-  const r = await fetch(`/api/data?set=${encodeURIComponent(set)}`, { headers: { Authorization: `Bearer ${s.session.access_token}` } }).catch(() => null);
+  const r = await fetch(`/api/data?set=${encodeURIComponent(set)}`, {
+    cache: 'no-store',
+    headers: { Authorization: `Bearer ${s.session.access_token}` }
+  }).catch(() => null);
   if (!r?.ok) return null;
   return r.json().catch(() => null);
 }
@@ -82,6 +85,9 @@ export async function loadGames(s) {
  */
 export async function loadPlayers(s) {
   const [recent, history] = await Promise.all([fetch('/data/players-free.json').then((r) => { if (!r.ok) throw new Error('Player statistics are unavailable.'); return r.json(); }), premiumSet(s, 'players')]);
+  // A stale profile is not proof of an active Premium entitlement. If the
+  // authenticated data API denies this request, lock paid controls again.
+  if (s.premium && !history) s.premium = false;
   const players = new Map();
   const rows = [];
   for (const ds of [history, recent]) {
