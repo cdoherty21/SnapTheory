@@ -300,8 +300,14 @@ el('bt-share').addEventListener('click',()=>{
   try{
     // Keep both Backtester panels on the same authenticated or free-era dataset.
     const session=await initSession().catch(()=>null);
-    if(session){renderAccountMenu(session);initAds({premium:session.premium});}
     const historyData=await loadResearchGames(session);
+    if(session){renderAccountMenu(session);initAds({premium:historyData.premium});}
+    el('bt-plan-detail').textContent=historyData.premium
+      ? session?.ownerComplimentary
+        ? 'Premium research unlocked for the verified owner at no charge. Full historical archive available.'
+        : 'Premium research unlocked for this account. Full historical archive available.'
+      : 'Free for everyone: recent NFL seasons, spreads, totals, referee and weather filters. Extended historical research remains Premium-only.';
+    el('bt-plan-upgrade').hidden=historyData.premium;
     games=historyData.games;meta=historyData.meta;
     fillTeams();
     const shared=location.hash.startsWith('#s=') ? decodeConfig(location.hash.slice(3)) : null;
