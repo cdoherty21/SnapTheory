@@ -11,6 +11,7 @@ const read = (path,fallback) => { try { return JSON.parse(fs.readFileSync(path,'
 const write = (path,data) => { fs.mkdirSync(path.substring(0,path.lastIndexOf('/')),{recursive:true}); fs.writeFileSync(path,JSON.stringify(data)); };
 const args = process.argv.slice(2);
 const offline = args.includes('--offline');
+const smoke = args.includes('--smoke');
 const limit = Math.max(0,Math.min(300,Number(args.find(x=>x.startsWith('--limit='))?.split('=')[1]||16)));
 const games = unpack(read('public/premium-data/nfl-full.json',{fields:[],rows:[]}));
 if (!games.length) throw new Error('Missing the full NFL dataset. Run the NFL data build first.');
@@ -46,7 +47,8 @@ if (!offline) {
 }
 const selection=games.filter(g=>eligibleAirport(g) && !(g.id in observations))
   .filter(g=>!(g.id in attempted) || Date.now()-Date.parse(attempted[g.id])>14*86400000)
-  .sort((a,b)=>b.d.localeCompare(a.d)).slice(0,offline?0:limit);
+  .filter(g=>!smoke || g.id==='2024_13_SF_BUF')
+  .sort((a,b)=>b.d.localeCompare(a.d)).slice(0,offline?0:(smoke?1:limit));
 let fetched=0,matched=0,errors=0;
 for(const g of selection){
   // Never use the live NWS forecast endpoint for a completed game.
@@ -77,6 +79,10 @@ write('public/data/parallel-preview.json',{
   version:1,updated:records.updated,source:records.source,limitations:records.limitations,
   coverage:records.coverage,preview:true,records:sample
 });
+if(smoke && (!observations['2024_13_SF_BUF'] || records.coverage.crew<700)) {
+  console.error('Parallel smoke test failed: missing known Buffalo weather report or officiating crews.');
+  process.exitCode=1;
+}
 console.log('Parallel: '+records.coverage.games+' games, '+records.coverage.officiated+' referees, '+
  records.coverage.crew+' full crews, '+records.coverage.injuries+' injury summaries, '+
  records.coverage.observed+' matched airport observations; this run '+fetched+' fetches, '+matched+' matched, '+errors+' errors.');
