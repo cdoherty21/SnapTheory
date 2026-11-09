@@ -27,6 +27,8 @@ jobs:
         run: npm run history:injuries
       - name: Experimental injury model evaluation
         run: npm run model:injuries
+      - name: Incremental historical observed-weather and officiating research
+        run: npm run parallel:build -- --limit=16
       - name: Game context (injuries, depth charts, snap counts, weather)
         run: node scripts/build-context.mjs
       # Free odds feed: skips itself until the ODDS_API_KEY secret is added (Settings > Secrets and variables > Actions)
