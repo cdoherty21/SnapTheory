@@ -25,15 +25,15 @@ export function summarizeValues(vals, line, side) {
 }
 
 /**
- * How a player's games split by whether each regular teammate played.
- *   mine:     the player's rows (one per game: { g, s, w, tm, ... })
- *   byGame:   Map gameId -> every player's rows in that game
- *   byPlayer: Map playerId -> that player's rows, sorted
- * A teammate is "out" for a game when he was on the team then (all season, or the weeks he was there if he
- * changed teams that season) but has no row for it. Only regulars count: at least 3 games together,
- * 8+ PPR points a game with him, and playing in 60%+ of the games he was available for (so a backup QB
- * isn't treated as "out" every week the starter plays).
- * Returns [{ id, with: rows, without: rows }].
+ * Exploratory split of retained player-stat records, NOT verified attendance.
+ *   mine:     the selected player's retained rows (one per game)
+ *   byGame:   Map gameId -> every player's retained rows in that game
+ *   byPlayer: Map playerId -> that player's retained rows, sorted
+ * A missing teammate row could mean no statistics, no participation, injury,
+ * or data omission. We cannot infer "out" or "inactive" from this dataset.
+ * Only frequent, historically productive teammates are compared to reduce
+ * noise, but results still have selection bias. Returns rows for games WITH
+ * a teammate stat record and WITHOUT a retained teammate stat record.
  */
 export function teammateSplits(pid, mine, byGame, byPlayer) {
   const seen = new Map();
