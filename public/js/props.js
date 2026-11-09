@@ -555,9 +555,13 @@ async function runPropStress(){
     });
     const data=await r.json().catch(()=>null);
     if(r.status===401||r.status===403){
+      // A revoked plan or expired token means even already-loaded Premium
+      // player history and situational controls must leave this browser view.
       S.sess.premium=false;
       S.stress={key:'',report:null,pending:false,error:''};
+      S.data=null;S.games.clear();S.byPlayer.clear();S.byGame.clear();
       renderStressPanel();
+      location.reload(); // reinitialize with a fresh server-verified free account
       return;
     }
     if(!r.ok||!data?.premiumOnly)throw new Error(data?.error||'The protected evidence is currently unavailable.');
