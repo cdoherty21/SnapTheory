@@ -29,6 +29,8 @@ jobs:
         run: npm run parallel:build -- --offline
       - name: Rebuild pregame NWS evidence offline (no invented forecasts)
         run: npm run parallel:forecast -- --offline
+      - name: Publish free-era Backtester referee and weather evidence offline
+        run: npm run backtester:evidence
       - name: Verify archived market evidence works offline without network access
         run: npm run parallel:archive -- --offline
       - name: Rebuild Kalshi historical evidence deterministically

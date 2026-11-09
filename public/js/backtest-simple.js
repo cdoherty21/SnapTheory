@@ -2,7 +2,9 @@
 // battle-tested engine, including closing odds, pushes and one-unit ROI.
 import { unpack, runBacktest, DEFAULT_CONFIG, encodeConfig, decodeConfig } from './engine.js';
 import { TEAMS } from './teams.js';
-import {enrichHistory,runQuotedBacktest} from './backtest-lab.js';
+import {runQuotedBacktest} from './backtest-lab.js';
+import {loadResearchGames} from './backtest-data.js';
+import {refereeResearch} from './backtest-referees.js';
 import { esc, getConfig, initAds } from './core.js';
 import { initSession, renderAccountMenu } from './session.js';
 
@@ -31,7 +33,10 @@ function fillTeams() {
     el(id).value = id === 'bt-from' ? meta.from : meta.to;
   }
   el('bt-week').innerHTML += Array.from({length:22},(_,i) => `<option value="${i+1}">Week ${i+1}</option>`).join('');
-  el('bt-data-date').textContent = `NFL ${meta.from}–${meta.to} · historical closing lines`;
+  const names=[...new Set(games.map(g=>String(g.ref||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b));
+  el('bt-ref-options').innerHTML=names.map(name=>`<option value="${esc(name)}"></option>`).join('');
+  el('bt-data-date').textContent = `NFL ${meta.from}–${meta.to} · historical closing lines · ${names.length} head referees recorded`;
+  renderWeatherCoverage();
 }
 
 function renderSideOptions(preserve) {
@@ -53,11 +58,24 @@ function refreshFields() {
   el('bt-opp').disabled=total;
   el('bt-prev').disabled=total;
   el('bt-rest').disabled=total;
+  const station=el('bt-weather-source').value==='airport';
+  if(!station)el('bt-precip').value='any';
+  el('bt-precip').disabled=!station;
+}
+function renderWeatherCoverage(){
+  if(!games.length)return;
+  const outdoor=games.filter(g=>g.hs!=null&&g.as!=null&&['outdoors','open'].includes(g.roof)&&!g.n);
+  const airport=outdoor.filter(g=>g.observed).length;
+  const stadium=outdoor.filter(g=>g.temp!=null||g.wind!=null).length;
+  el('bt-evidence-coverage').textContent='Recorded weather for '+airport+' / '+outdoor.length+
+    ' outdoor games at nearby airports; '+stadium+' have stadium-reported weather fields. '+
+    'Unknown weather is excluded when filtered, never treated as calm or dry.';
 }
 
 function preset(type) {
   loadedRuleOverride=null;
-  for (const id of ['bt-team','bt-opp','bt-matchup-away','bt-matchup-home','bt-week','bt-line-min','bt-line-max']) el(id).value='';
+  for (const id of ['bt-team','bt-opp','bt-matchup-away','bt-matchup-home','bt-week','bt-line-min','bt-line-max','bt-ref','bt-roof','bt-wind-min','bt-wind-max','bt-temp-min','bt-temp-max']) el(id).value='';
+  el('bt-weather-source').value='airport';el('bt-precip').value='any';
   for (const id of ['bt-condition','bt-time','bt-div','bt-rest','bt-prev','bt-venue']) el(id).value='any';
   el('bt-market').value='spread';renderSideOptions('team');
   if(type==='bills') el('bt-team').value='BUF';
@@ -74,6 +92,12 @@ function toConfig() {
   c.matchupAway=el('bt-matchup-away').value || null;
   c.matchupHome=el('bt-matchup-home').value || null;
   c.venue=market==='total' ? 'any' : el('bt-venue').value;
+  c.headRef=el('bt-ref').value.trim();
+  c.weatherSource=el('bt-weather-source').value;
+  c.weatherCondition=el('bt-precip').value;
+  c.roof=el('bt-roof').value?[el('bt-roof').value]:[];
+  c.wind=['bt-wind-min','bt-wind-max'].map(id=>el(id).value===''?null:Number(el(id).value));
+  c.temp=['bt-temp-min','bt-temp-max'].map(id=>el(id).value===''?null:Number(el(id).value));
   c.line=[el('bt-line-min').value === '' ? null : Number(el('bt-line-min').value),el('bt-line-max').value === '' ? null : Number(el('bt-line-max').value)];
   c.weeks=el('bt-week').value ? [Number(el('bt-week').value),Number(el('bt-week').value)] : [null,null];
   c.seasons=[Number(el('bt-from').value),Number(el('bt-to').value)];
@@ -103,7 +127,11 @@ function describe(c) {
     c.matchupAway || c.matchupHome ? `matchup ${c.matchupAway || 'any away'} @ ${c.matchupHome || 'any home'}` : null,
     c.div==='yes' ? 'division' : null,
     c.bye==='team' ? 'off a bye' : null, c.prevSU==='W' ? 'after wins' : c.prevSU==='L' ? 'after losses' : null,
-    c.line.some((x)=>x!=null) ? `line ${c.line[0]??'any'}–${c.line[1]??'any'}` : null];
+    c.line.some((x)=>x!=null) ? `line ${c.line[0]??'any'}–${c.line[1]??'any'}` : null,
+    c.headRef?`referee ${c.headRef}`:null,c.roof?.length?`roof ${c.roof.join(',')}`:null,
+    c.weatherCondition!=='any'?`${c.weatherCondition} (${c.weatherSource})`:null,
+    c.temp?.some(x=>x!=null)?`${c.weatherSource} temperature ${c.temp[0]??'any'}–${c.temp[1]??'any'}°F`:null,
+    c.wind?.some(x=>x!=null)?`${c.weatherSource} wind ${c.wind[0]??'any'}–${c.wind[1]??'any'} mph`:null];
   return tags.filter(Boolean).join(' · ');
 }
 
@@ -138,9 +166,41 @@ function render(res) {
     return `<div class="bt-year-row"><span>${g.key}</span><div class="bt-year-track"><i style="width:${pctNum.toFixed(1)}%"></i></div><b>${fmt(g.winPct)}</b><small>${g.w+g.l+g.p} bets</small></div>`;
   }).join('') : '<p class="muted">No matching seasons.</p>';
   el('bt-games').innerHTML=res.bets.length ? res.bets.slice(-80).reverse().map((b)=>`
-    <div class="bt-game-row"><div><b>${esc(b.g.a)} @ ${esc(b.g.h)}</b><small>${esc(b.g.d)} · ${esc(b.label)} · ${b.odds>0?'+':''}${b.odds}</small></div><strong class="${b.r==='W'?'pos':b.r==='L'?'neg':''}">${b.r==='W'?'WIN':b.r==='L'?'LOSS':'PUSH'}</strong></div>`).join('')
+    <div class="bt-game-row"><div><b>${esc(b.g.a)} @ ${esc(b.g.h)}</b><small>${esc(b.g.d)} · ${esc(b.label)} · ${b.odds>0?'+':''}${b.odds}</small><small>Ref: ${esc(b.g.ref||'Not recorded')} · ${esc(b.g.observed ? (b.g.observed.tempF??'—')+'°F / '+(b.g.observed.windMph??'—')+' mph ('+b.g.observed.station+' airport)' : b.g.temp!=null||b.g.wind!=null ? (b.g.temp??'—')+'°F / '+(b.g.wind??'—')+' mph (stadium recorded)' : 'weather unavailable')}</small></div><strong class="${b.r==='W'?'pos':b.r==='L'?'neg':''}">${b.r==='W'?'WIN':b.r==='L'?'LOSS':'PUSH'}</strong></div>`).join('')
     + (res.bets.length>80 ? `<p class="muted small">Showing the most recent 80 of ${res.bets.length} games.</p>`:'')
     : '<p class="muted">No matching games.</p>';
+}
+function renderRefereePanel(cfg){
+  const study=refereeResearch(games,{from:cfg.seasons?.[0]??null,to:cfg.seasons?.[1]??null,type:cfg.types||'all'});
+  const chosen=study.profiles.find(x=>x.name.toLowerCase()===String(cfg.headRef||'').trim().toLowerCase());
+  const baseline=study.baseline,rate=x=>fmt(x);
+  const diff=(value,comparison)=>value==null||comparison==null?'—':
+    (100*(value-comparison)>=0?'+':'')+(100*(value-comparison)).toFixed(1)+' percentage points';
+  const metric=(name,value,note)=>'<div class="bt-ref-item"><small>'+esc(name)+'</small><strong>'+esc(value)+'</strong><small>'+esc(note)+'</small></div>';
+  el('bt-ref-selected').textContent=chosen ?
+    chosen.name+' officiated '+chosen.games+' games in the selected season range, with '+chosen.homeWins+
+    ' home wins and '+chosen.awayWins+' away wins. Games ending in ties and market pushes are excluded from each respective percentage.' :
+    cfg.headRef ? 'No completed games were found for that head referee in these seasons. Select a name from the suggestions.' :
+    study.knownRefGames+' games have identified head referees in the selected years. Choose one above to compare against the same-period league sample.';
+  const ref=chosen||baseline;
+  el('bt-ref-profile').innerHTML=
+    metric('Home win rate',rate(ref.homeWinRate),chosen?'Same-period league: '+rate(baseline.homeWinRate)+' · '+diff(ref.homeWinRate,baseline.homeWinRate):'Among games with known referees')+
+    metric('No-vig moneyline expected home wins',rate(ref.marketExpectedHomeRate),ref.marketHomeGames+' closing-price games')+
+    metric('Home wins vs market expectation',ref.marketHomeSurprisePp==null?'—':(ref.marketHomeSurprisePp>0?'+':'')+ref.marketHomeSurprisePp.toFixed(1)+' pp','Observed home wins minus no-vig market expectation')+
+    metric('Home ATS cover rate',rate(ref.homeCoverRate),chosen?'Same-period league: '+rate(baseline.homeCoverRate)+' · '+diff(ref.homeCoverRate,baseline.homeCoverRate):'Pushes excluded')+
+    metric('Over hit rate',rate(ref.overRate),chosen?'Same-period league: '+rate(baseline.overRate)+' · '+diff(ref.overRate,baseline.overRate):'Total pushes excluded')+
+    metric('Average combined score',ref.avgPoints==null?'—':ref.avgPoints.toFixed(1),'Historical points per game')+
+    metric('Away win record',ref.awayWins+' / '+(ref.homeWins+ref.awayWins),'Home/away ties excluded')+
+    metric('Home spread record',ref.homeCovers+'–'+ref.awayCovers+'–'+ref.spreadPushes,'Covers – misses – pushes');
+  const ci=ref.homeWinCI;
+  el('bt-ref-confidence').textContent=(ci?
+    'Approx. 95% Wilson interval for historical home-win frequency: '+rate(ci[0])+' to '+rate(ci[1])+'. ':'')+
+    (chosen&&chosen.games<30?'Small sample: particularly unreliable. ':'')+
+    'No-vig expectation is derived from recorded closing moneylines, not a pregame prediction made by SnapTheory. Differences from league rates are descriptive, not proof a referee caused an outcome or changed future win probability. Opponent strength, venues and multiple comparisons remain important confounders.';
+  el('bt-ref-rows').innerHTML=study.profiles.length?study.profiles.map(x=>
+    '<tr><td><button type="button" data-bt-ref="'+esc(x.name)+'">'+esc(x.name)+'</button></td>'+
+    '<td>'+x.games+'</td><td>'+rate(x.homeWinRate)+'</td><td>'+rate(x.homeCoverRate)+'</td><td>'+rate(x.overRate)+'</td></tr>'
+  ).join(''):'<tr><td colspan="5">No historical head-referee records available in this period.</td></tr>';
 }
 function loadCfg(c) {
   loadedRuleOverride=structuredClone(c);
@@ -154,6 +214,10 @@ function loadCfg(c) {
   set('bt-from',c.seasons?.[0]??meta.from);set('bt-to',c.seasons?.[1]??meta.to);
   set('bt-week',c.weeks?.[0]??'');
   set('bt-line-min',c.line?.[0]??'');set('bt-line-max',c.line?.[1]??'');
+  set('bt-ref',c.headRef||'');set('bt-weather-source',c.weatherSource||'airport');
+  set('bt-precip',c.weatherCondition||'any');set('bt-roof',c.roof?.[0]||'');
+  set('bt-wind-min',c.wind?.[0]??'');set('bt-wind-max',c.wind?.[1]??'');
+  set('bt-temp-min',c.temp?.[0]??'');set('bt-temp-max',c.temp?.[1]??'');
   refreshFields();
 }
 function run() {
@@ -170,9 +234,13 @@ function run() {
     return;
   }
   if(cfg.seasons[0]>cfg.seasons[1]) {el('bt-conclusion').textContent='The first season must come before the final season.';return;}
+  for(const [name,range] of [['Temperature',cfg.temp],['Wind',cfg.wind]]){
+    if(range[0]!=null&&range[1]!=null&&range[0]>range[1]){el('bt-conclusion').textContent=name+' minimum must not exceed its maximum.';return;}
+  }
   const result=runQuotedBacktest(games,cfg);
   latestConfig=cfg;
   render(result);
+  renderRefereePanel(cfg);
   window.stBacktestCurrent={config:cfg,result};
   window.dispatchEvent(new CustomEvent('st-backtest-result',{detail:{config:cfg,result}}));
   try{history.replaceState(null,'','#s='+encodeConfig(cfg));}catch{}
@@ -181,7 +249,20 @@ el('bt-market').addEventListener('change',()=>{loadedRuleOverride=null;renderSid
 el('bt-side').addEventListener('change',()=>{loadedRuleOverride=null;refreshFields();run();});
 el('bt-reset').addEventListener('click',()=>preset('bills'));
 el('bt-run').addEventListener('click',()=>{run();el('bt-results').scrollIntoView({behavior:'smooth',block:'start'});});
-for(const id of ['bt-team','bt-opp','bt-matchup-away','bt-matchup-home','bt-venue','bt-condition','bt-time','bt-div','bt-rest','bt-prev','bt-week','bt-from','bt-to','bt-line-min','bt-line-max'])el(id).addEventListener('change',()=>{loadedRuleOverride=null;refreshFields();run();});
+for(const id of ['bt-team','bt-opp','bt-matchup-away','bt-matchup-home','bt-venue','bt-condition','bt-time','bt-div','bt-rest','bt-prev','bt-week','bt-from','bt-to','bt-line-min','bt-line-max','bt-weather-source','bt-roof','bt-precip','bt-wind-min','bt-wind-max','bt-temp-min','bt-temp-max'])el(id).addEventListener('change',()=>{loadedRuleOverride=null;refreshFields();run();});
+// Datalist input supports typing a referee or selecting a complete name.
+let refTimer;
+el('bt-ref').addEventListener('input',()=>{
+  loadedRuleOverride=null;clearTimeout(refTimer);refTimer=setTimeout(run,250);
+});
+el('bt-referees').addEventListener('click',event=>{
+  const b=event.target.closest('[data-bt-ref]');
+  if(!b)return;
+  el('bt-ref').value=b.dataset.btRef;
+  loadedRuleOverride=null;
+  run();
+  el('bt-ref').scrollIntoView({behavior:'smooth',block:'center'});
+});
 window.addEventListener('st-load-config',e=>{if(!e.detail?.config)return;loadCfg(e.detail.config);run();});
 el('bt-presets').addEventListener('click',(event)=>{const p=event.target.closest('[data-preset]');if(!p)return;preset(p.dataset.preset);});
 el('bt-share').addEventListener('click',()=>{
@@ -189,13 +270,13 @@ el('bt-share').addEventListener('click',()=>{
   const url=location.origin+'/backtester#s='+encodeConfig(latestConfig);
   navigator.clipboard?.writeText(url).then(()=>{el('bt-share').textContent='Copied ✓';}).catch(()=>{el('bt-share').textContent='Copy URL in address bar';});
 });
-getConfig().then(async()=>{const s=await initSession();renderAccountMenu(s);initAds({premium:s.premium});}).catch(()=>{});
 (async function boot(){
   try{
-    const r=await fetch('/data/nfl-free.json');
-    if(!r.ok)throw Error('No NFL history');
-    const ds=await r.json();
-    games=enrichHistory(unpack(ds));meta={from:ds.from,to:ds.to};
+    // Keep both Backtester panels on the same authenticated or free-era dataset.
+    const session=await initSession().catch(()=>null);
+    if(session){renderAccountMenu(session);initAds({premium:session.premium});}
+    const historyData=await loadResearchGames(session);
+    games=historyData.games;meta=historyData.meta;
     fillTeams();
     const shared=location.hash.startsWith('#s=') ? decodeConfig(location.hash.slice(3)) : null;
     if(shared){loadCfg(shared);run();}
