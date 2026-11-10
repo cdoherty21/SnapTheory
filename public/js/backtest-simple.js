@@ -269,7 +269,8 @@ function run() {
   for(const [name,range] of [['Temperature',cfg.temp],['Wind',cfg.wind]]){
     if(range[0]!=null&&range[1]!=null&&range[0]>range[1]){el('bt-conclusion').textContent=name+' minimum must not exceed its maximum.';return;}
   }
-  const result=runQuotedBacktest(games,cfg);
+  const eligible=typeof window.stBlueFilterGames==='function'?window.stBlueFilterGames(games):games;
+  const result=runQuotedBacktest(eligible,cfg);
   latestConfig=cfg;
   render(result);
   renderRefereePanel(cfg);
@@ -280,7 +281,8 @@ function run() {
 el('bt-market').addEventListener('change',()=>{loadedRuleOverride=null;renderSideOptions(null);if(el('bt-market').value==='total')el('bt-team').value='';run();});
 el('bt-side').addEventListener('change',()=>{loadedRuleOverride=null;refreshFields();run();});
 el('bt-reset').addEventListener('click',()=>preset('bills'));
-el('bt-run').addEventListener('click',()=>{run();el('bt-results').scrollIntoView({behavior:'smooth',block:'start'});});
+el('bt-run').addEventListener('click',()=>{run();(el('stb-results')||el('bt-results')).scrollIntoView({behavior:'smooth',block:'start'});});
+window.stBlueRunBacktest=run;
 for(const id of ['bt-team','bt-opp','bt-matchup-away','bt-matchup-home','bt-venue','bt-condition','bt-time','bt-div','bt-rest','bt-prev','bt-week','bt-from','bt-to','bt-line-min','bt-line-max','bt-weather-source','bt-roof','bt-precip','bt-wind-min','bt-wind-max','bt-temp-min','bt-temp-max'])el(id).addEventListener('change',()=>{loadedRuleOverride=null;refreshFields();run();});
 // The referee combobox itself owns text searching and keyboard/touch selection.
 el('bt-referees').addEventListener('click',event=>{
