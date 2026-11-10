@@ -40,7 +40,7 @@ const disabledReason=()=>!user?.sb||!user.session||user.session.user?.id==='dev'
 
 function renderValidation(config){
  if(!games.length)return;
- const researchGames=typeof window.stBlueFilterGames==='function'?window.stBlueFilterGames(games):games;
+ const researchGames=typeof window.stBlueFilterGames==='function'?window.stBlueFilterGames(games,config):games;
  const report=evidenceReport(researchGames,config);activeReport=report;
  const x=report.training,y=report.check,ci=report.checkCI;
  const satisfactory=report.status==='positive-in-validation';
@@ -135,7 +135,7 @@ async function scan(){
  finally{$('lab-scan').disabled=false;}
 }
 function renderUpcoming(config){
- if(window.stBlueHasResearchFilters?.()){
+ if(window.stBlueHasResearchFilters?.(config)){
   note('lab-upcoming-summary','Pregame EPA and success-rate research requires observed earlier games; this page does not infer missing upcoming NFL evidence.');
   $('lab-upcoming-games').textContent='No prospective matches claimed for this historical-only filter.';return;
  }
@@ -232,7 +232,7 @@ async function saveCurrent(){
 }
 function loadStrategy(config){
  window.dispatchEvent(new CustomEvent('st-load-config',{detail:{config}}));
- $('bt-custom').scrollIntoView({behavior:'smooth',block:'start'});
+ ($('stb-flow')||$('bt-custom')).scrollIntoView({behavior:'smooth',block:'start'});
 }
 function wire(){
  $('lab-scan').addEventListener('click',()=>void scan());
