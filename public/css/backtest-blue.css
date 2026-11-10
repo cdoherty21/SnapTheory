@@ -164,3 +164,7 @@ body.st-backtest-page{background:radial-gradient(ellipse at 78% 0%,#0e2a47 0,tra
  .stb-step .bt-ref-options{max-height:260px}
 }
 @media(prefers-reduced-motion:reduce){.stb-dashboard *{scroll-behavior:auto!important;animation:none!important;transition:none!important}}
+
+.stb-search-wrap{display:flex;align-items:center;gap:9px;margin:0 0 10px;font:600 11px Inter,system-ui,sans-serif;color:#bed7ee}
+.stb-search-wrap input{flex:1;min-width:0;background:#0c2035;color:#eaf6ff;border:1px solid #476482;border-radius:7px;padding:8px 10px;font:500 12px Inter,system-ui,sans-serif}
+.stb-search-wrap input:focus-visible{outline:2px solid #2ba7ff}
