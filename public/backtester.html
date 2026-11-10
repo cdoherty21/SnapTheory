@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>NFL Edge Lab — Discover, Validate & Backtest Strategies | Snap Theory</title>
+  <title>NFL Backtester — Build, Analyze &amp; Validate Strategies | Snap Theory</title>
   <meta name="description" content="Discover historical NFL systems, independently check patterns, compare current lines and player props, and monitor saved strategies in Snap Theory’s all-in-one Backtester." />
   <meta name="theme-color" content="#0b0d10" />
   <link rel="canonical" href="https://snaptheory.app/backtester" />
@@ -11,18 +11,19 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" /><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/css/styles.css" />
+  <link rel="stylesheet" href="/css/backtest-blue.css" />
 </head>
 <body class="st-backtest-page">
   <header class="topbar">
     <a class="logo" href="/"><span class="logo-mark">ST</span>Snap Theory</a>
-    <nav class="nav" id="site-nav" aria-label="Main"><a href="/backtester">Backtester</a><a href="/parallel">Parallel Research</a><a href="/edges">Market Watch</a><a href="/odds">Odds Board</a><a href="/week">Games</a></nav>
+    <nav class="nav" id="site-nav" aria-label="Main"><a href="/edges">Market Watch</a><a href="/odds">Odds Board</a><a href="/props">Player Props</a><a href="/backtester" aria-current="page">Backtester</a><a href="/tracker">Bet Tracker</a></nav>
     <button class="search-trigger" type="button" data-search-open aria-label="Search NFL research"><svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M20 20l-4-4" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg><span class="st-label">Search…</span></button>
     <button type="button" class="menu-toggle" aria-label="Open menu" aria-expanded="false" aria-controls="site-nav"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button><div id="account-slot"></div>
   </header>
   <main class="bt-shell" id="backtester">
     <div class="bt-intro lab-hero"><span class="st-kicker">SNAP THEORY / NFL EDGE LAB</span>
-      <h1>DISCOVER THE PATTERN. <span>TEST THE EVIDENCE.</span></h1>
-      <p>Research betting ideas, test them against unseen seasons, compare real sportsbook prices, and monitor your own strategies — all on one page. A historical pattern is not a guaranteed edge.</p>
+      <h1>Backtester</h1>
+      <p>Build, test, and validate NFL betting strategies with historical data. Analyze real closing lines, performance splits, and independent season checks.</p>
        <div class="bt-plan-strip" role="status" aria-live="polite">
          <strong>FREE · Core Backtester</strong>
          <span id="bt-plan-detail">Free for everyone: recent NFL seasons, spreads, totals, referee and weather filters. Premium extends the historical research archive.</span>
@@ -292,6 +293,7 @@
     @media(max-width:500px){.epa-filters{grid-template-columns:1fr}.epa-metrics{grid-template-columns:1fr 1fr;gap:8px}.epa-metrics .bt-metric strong{font-size:22px}}
     @media(max-width:650px){.bt-ref-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.bt-ref-table{font-size:12px}}
   </style>
+  <script src="/js/backtest-blue-layout.js"></script>
   <script type="module" src="/js/backtest-simple.js"></script>
   <script type="module" src="/js/backtest-epa-ui.js"></script>
   <script type="module" src="/js/backtest-lab-ui.js"></script>

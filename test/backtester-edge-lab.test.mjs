@@ -115,7 +115,8 @@ test('single /backtester includes all sections and functional handlers',()=>{
  assert.match(js,/from\('strategies'\)/);
  assert.match(js,/alerts:!s\.alerts/);
  assert.match(js,/select\('id,name,config,alerts,created_at'\)/);
- assert.match(read('public/js/backtest-simple.js'),/runQuotedBacktest\(games,cfg\)/);
+ assert.match(read('public/js/backtest-simple.js'),/runQuotedBacktest\(eligible,cfg\)/);
+ assert.match(read('public/js/backtest-simple.js'),/stBlueFilterGames/);
 });
 test('all new files parse in Node and old Backtester code survives refactoring',async()=>{
  const {execFileSync}=await import('node:child_process');
