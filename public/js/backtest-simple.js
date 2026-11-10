@@ -258,28 +258,33 @@ function loadCfg(c) {
   set('bt-temp-min',c.temp?.[0]??'');set('bt-temp-max',c.temp?.[1]??'');
   refreshFields();
 }
+function showBlueInputProblem(message){
+  el('bt-conclusion').textContent=message;
+  if(el('stb-verdict'))el('stb-verdict').textContent='Check strategy inputs';
+  if(el('stb-summary-line'))el('stb-summary-line').textContent=message;
+}
 function run() {
   if(!games.length)return;
   const cfg=loadedRuleOverride||toConfig();
   loadedRuleOverride=null;
   if(cfg.market!=='total'&&cfg.side==='team'&&cfg.teams.length!==1){
-    el('bt-conclusion').textContent='Choose one team to test its full home and away record.';
+    showBlueInputProblem('Choose one team to test its full home and away record.');
     el('bt-description').textContent='Choose a team first.';
     return;
   }
   if(cfg.line[0]!=null && cfg.line[1]!=null && cfg.line[0]>cfg.line[1]){
-    el('bt-conclusion').textContent='Minimum line must be at or below the maximum.';
+    showBlueInputProblem('Minimum line must be at or below the maximum.');
     return;
   }
   if(cfg.oddsRange?.[0]!=null && cfg.oddsRange?.[1]!=null && cfg.oddsRange[0]>cfg.oddsRange[1]){
-    el('bt-conclusion').textContent='Minimum American odds must not exceed maximum odds.';return;
+    showBlueInputProblem('Minimum American odds must not exceed maximum odds.');return;
   }
   if(cfg.oddsRange?.some(n=>n!=null&&!(n<=-100||n>=100))){
-    el('bt-conclusion').textContent='Enter valid American prices (−100 or lower, +100 or higher).';return;
+    showBlueInputProblem('Enter valid American prices (−100 or lower, +100 or higher).');return;
   }
-  if(cfg.seasons[0]>cfg.seasons[1]) {el('bt-conclusion').textContent='The first season must come before the final season.';return;}
+  if(cfg.seasons[0]>cfg.seasons[1]) {showBlueInputProblem('The first season must come before the final season.');return;}
   for(const [name,range] of [['Temperature',cfg.temp],['Wind',cfg.wind]]){
-    if(range[0]!=null&&range[1]!=null&&range[0]>range[1]){el('bt-conclusion').textContent=name+' minimum must not exceed its maximum.';return;}
+    if(range[0]!=null&&range[1]!=null&&range[0]>range[1]){showBlueInputProblem(name+' minimum must not exceed its maximum.');return;}
   }
   const eligible=typeof window.stBlueFilterGames==='function'?window.stBlueFilterGames(games,cfg):games;
   const result=runQuotedBacktest(eligible,cfg);
