@@ -17,8 +17,16 @@ export const DEFAULT_CONFIG = {
   seasons: [null, null],
   types: 'all', // all | R | P
   line: [null, null], // bet team's spread (neg = favored) or the total, for total bets
+  oddsRange: [null, null], // selected side's documented American closing odds
+  epaGroup: 'any', // public pregame research subset (2025–26 when available)
+  successGroup: 'any', // prior success-rate research subset
   teams: [], // team abbreviations (bet team; either team for totals)
   opps: [], // opponent abbreviations (the team bet against; ignored for totals)
+  matchupAway: null, // optional team code: must be the historical AWAY team
+  matchupHome: null, // optional team code: must be the historical HOME team
+  headRef: '', // named, recorded head referee; unavailable referees are excluded
+  weatherSource: 'auto', // airport observation if complete, otherwise stadium; explicit selection remains available
+  weatherCondition: 'any', // any | rain | snow | dry (airport observations only)
   // ---- premium ----
   weeks: [null, null],
   restAdv: [null, null], // team rest days minus opponent rest days
@@ -91,9 +99,39 @@ export function pickBet(g, c) {
   };
 }
 
+/**
+ * Resolve retrospective weather with a reproducible source policy.
+ * Auto prefers airport only when all requested fields are present, then uses
+ * a stadium record only for missing evidence, NEVER to cherry-pick an outcome.
+ * Rain and snow are not inferred from stadium temperature/wind reports.
+ */
+export function selectHistoricalWeather(g, c = {}) {
+  if (!g || g.n || !['outdoors', 'open'].includes(g.roof)) return null;
+  const needsTemp = rangeSet(c.temp || [null, null]);
+  const needsWind = rangeSet(c.wind || [null, null]);
+  const needsPrecip = (c.weatherCondition || 'any') !== 'any';
+  const source = ['auto', 'airport', 'stadium'].includes(c.weatherSource) ? c.weatherSource : 'auto';
+  const airport = g.observed ? {...g.observed, source: 'airport'} : null;
+  const stadium = g.temp != null || g.wind != null ?
+    {tempF: g.temp ?? null, windMph: g.wind ?? null, source: 'stadium'} : null;
+  const usable = wx => Boolean(wx) &&
+    (!needsTemp || (typeof wx.tempF === 'number' && Number.isFinite(wx.tempF))) &&
+    (!needsWind || (typeof wx.windMph === 'number' && Number.isFinite(wx.windMph))) &&
+    (!needsPrecip || (wx.source === 'airport' &&
+      typeof wx.rain === 'boolean' && typeof wx.snow === 'boolean'));
+  if (source === 'airport') return usable(airport) ? airport : null;
+  if (source === 'stadium') return usable(stadium) ? stadium : null;
+  if (usable(airport)) return airport;
+  return !needsPrecip && usable(stadium) ? stadium : null;
+}
+
 function matches(g, b, c) {
   if (!inRange(g.s, c.seasons)) return false;
   if (c.types !== 'all' && g.t !== c.types) return false;
+  // Exact venue-aware matchups apply to spreads, moneylines and totals alike.
+  // Setting only one team limits that position; both unset means all games.
+  if (c.matchupAway && g.a !== c.matchupAway) return false;
+  if (c.matchupHome && g.h !== c.matchupHome) return false;
   const isTotal = b.kind === 'total';
 
   if (c.venue !== 'any' && !isTotal) {
@@ -101,10 +139,30 @@ function matches(g, b, c) {
     if ((c.venue === 'home') !== b.home) return false;
   }
   if (rangeSet(c.line) && !inRange(isTotal ? g.tl : b.spread, c.line)) return false;
+  if (rangeSet(c.oddsRange || [null,null]) && (!Number.isFinite(b.odds) ||
+      !(b.odds <= -100 || b.odds >= 100) || !inRange(b.odds, c.oddsRange))) return false;
   if (c.teams.length) {
     if (isTotal ? !(c.teams.includes(g.h) || c.teams.includes(g.a)) : !c.teams.includes(b.team)) return false;
   }
   if (c.opps.length && !isTotal && !c.opps.includes(b.opp)) return false;
+  if (c.headRef && String(g.ref || '').trim().toLowerCase() !== String(c.headRef).trim().toLowerCase()) return false;
+  // Weather filters must operate on actual recorded evidence, not an inferred zero.
+  // Airport ASOS is retrospective and geographically approximate; stadium records
+  // are a separate source. Neither is an archived pregame forecast.
+  const weatherRequested = rangeSet(c.temp) || rangeSet(c.wind) || c.weatherCondition !== 'any';
+  if (weatherRequested) {
+    const wx = selectHistoricalWeather(g, c);
+    if (!wx) return false;
+    if (rangeSet(c.temp) && !inRange(wx.tempF, c.temp)) return false;
+    if (rangeSet(c.wind) && !inRange(wx.windMph, c.wind)) return false;
+    if (c.weatherCondition !== 'any') {
+      if (wx.source !== 'airport' || typeof wx.rain !== 'boolean' || typeof wx.snow !== 'boolean') return false;
+      if (c.weatherCondition === 'rain' && !wx.rain) return false;
+      if (c.weatherCondition === 'snow' && !wx.snow) return false;
+      if (c.weatherCondition === 'dry' && (wx.rain || wx.snow)) return false;
+      if (!['rain','snow','dry'].includes(c.weatherCondition)) return false;
+    }
+  }
 
   // ---- premium ----
   if (!inRange(g.w, c.weeks)) return false;
@@ -116,8 +174,6 @@ function matches(g, b, c) {
   }
   if (c.roof.length && !c.roof.includes(g.roof)) return false;
   if (c.surface !== 'any' && g.surf !== c.surface) return false;
-  if (rangeSet(c.temp) && !inRange(g.temp, c.temp)) return false;
-  if (rangeSet(c.wind) && !inRange(g.wind, c.wind)) return false;
   if (rangeSet(c.total) && !inRange(g.tl, c.total)) return false;
 
   if (!isTotal) {

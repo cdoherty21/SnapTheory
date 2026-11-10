@@ -5,6 +5,32 @@ on:
   schedule:
     - cron: '17 11 * * *'   # daily, 11:17 UTC
   workflow_dispatch:
+  # Immediately build the research index when Parallel is first merged.
+  # Generated data commits do not touch these files, so no push loop.
+  push:
+    branches: [main]
+    paths:
+      - "scripts/build-parallel-context.mjs"
+      - "scripts/build-backtester-evidence.mjs"
+      - "public/js/engine.js"
+      - "public/js/backtest-data.js"
+      - "scripts/parallel-context.mjs"
+      # Rebuild authentic derived NFL prop quotes when collection or formatting changes.
+      - "scripts/fetch-odds.mjs"
+      - "scripts/providers/the-odds-api.mjs"
+      - "scripts/build-edges.mjs"
+      - "public/js/prop-quotes.js"
+      - "scripts/build-prop-stress-index.mjs"
+      - "public/js/prop-stress-core.js"
+      - "functions/api/prop-stress.js"
+      - "scripts/build-prop-replay.mjs"
+      - "scripts/prop-replay-core.mjs"
+      - "functions/api/prop-replay.js"
+      - "scripts/build-nflverse-advanced.mjs"
+      - "scripts/build-epa-study.mjs"
+      - "scripts/nflverse-advanced-core.mjs"
+      - "public/js/nfl-advanced-view.js"
+      - ".github/workflows/update-data.yml"
 permissions:
   contents: write
 # never two data jobs pushing at once (see refresh-markets.yml)
@@ -20,6 +46,10 @@ jobs:
         with:
           node-version: 22
       - run: node scripts/build-data.mjs
+      - name: Free nflverse play-by-play efficiency, qualified Next Gen and historical crews
+        run: npm run nflverse:advanced
+      - name: Leakage-safe retrospective EPA comparison
+        run: npm run model:epa
       - run: node scripts/build-lines.mjs
       - name: Independent NFL win-model and evaluation
         run: npm run model
@@ -27,21 +57,38 @@ jobs:
         run: npm run history:injuries
       - name: Experimental injury model evaluation
         run: npm run model:injuries
+      # Backfill all ~96 pending station-season batches on the next main-branch run.
+      # Requests remain sequential with 2s pacing; 429/503 stops and retries next run.
+      # Once the archive is complete, only newly missing games are requested.
+      - name: Complete historical observed-weather backfill and officiating research
+        run: npm run parallel:build -- --limit=120
+      - name: Publish free-era Backtester head-referee and retrospective weather evidence
+        run: npm run backtester:evidence
       - name: Game context (injuries, depth charts, snap counts, weather)
         run: node scripts/build-context.mjs
+      - name: Freeze genuinely captured NWS pregame weather forecasts
+        run: npm run parallel:forecast
       # Free odds feed: skips itself until the ODDS_API_KEY secret is added (Settings > Secrets and variables > Actions)
       - name: Sportsbook odds snapshot
         env:
           ODDS_API_KEY: ${{ secrets.ODDS_API_KEY }}
         run: node scripts/fetch-odds.mjs
+      - name: Archive licensed provider quotes privately with real capture timestamps
+        run: npm run parallel:archive
       - name: Kalshi prediction-market prices (free, no key)
         run: node scripts/fetch-kalshi.mjs
+      - name: Official Kalshi hourly pregame candlestick archive
+        run: npm run parallel:kalshi -- --backfill --limit=3
       - run: node scripts/build-players.mjs
+      - name: Generate protected NFL player prop stress history
+        run: npm run props:stress-index
       - run: node scripts/build-seo-pages.mjs
       - name: Freeze timestamped pregame model and sportsbook quote for later paper grading
         run: npm run track
       - name: Edge Finder (projections, backtest, edges)
         run: node scripts/build-edges.mjs
+      - name: Freeze actual prop sportsbook quotes and experimental forecasts; grade completed games
+        run: npm run props:replay
       # Nothing is committed unless the new data passes its sanity checks and every test passes.
       # If nflverse sends something broken, the job stops here and the site keeps yesterday's data.
       - name: Check the new data

@@ -74,8 +74,8 @@ function buildControls() {
   for (let s = state.meta.to; s >= state.meta.from; s--) opts.push(`<option value="${s}">${s}</option>`);
   $$('select[data-k=seasons]').forEach((sel, i) => (sel.innerHTML = `<option value="">${i ? 'Latest' : 'Earliest'}</option>` + opts.join('')));
   $('#season-hint').innerHTML = state.premium
-    ? `Premium data: ${state.meta.from}–${state.meta.to}.`
-    : `Free covers ${state.meta.from}–${state.meta.to}. <button type="button" class="link-btn inline" data-upsell>Unlock every season since 1999 →</button>`;
+    ? `Extended historical data available.`
+    : `Free historical coverage available. <button type="button" class="link-btn inline" data-upsell>Unlock extended historical seasons →</button>`;
 
   // teams
   const teams = [...new Set(state.games.flatMap((g) => [g.h, g.a]))].sort();
@@ -414,7 +414,7 @@ function wireAuth() {
         location.reload();
       } else {
         if (!f.age.checked) throw new Error('Please confirm you are 21 or older.');
-        const { data, error } = await state.sb.auth.signUp({ email, password, options: { emailRedirectTo: location.origin + '/', data: { display_name: f.display_name.value.trim() } } });
+        const { data, error } = await state.sb.auth.signUp({ email, password, options: { emailRedirectTo: 'https://snaptheory.app/tracker', data: { display_name: f.display_name.value.trim() } } });
         if (error) throw error;
         if (data.session) location.reload();
         else msg('Check your email for a confirmation link.', 'ok');
@@ -428,7 +428,7 @@ function wireAuth() {
   $('#forgot-btn').addEventListener('click', async () => {
     const email = $('#auth-form').email.value.trim();
     if (!email) return msg('Enter your email first.');
-    const { error } = await state.sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + '/' });
+    const { error } = await state.sb.auth.resetPasswordForEmail(email, { redirectTo: 'https://snaptheory.app/tracker#reset' });
     msg(error ? friendlyError(error) : 'If that email has an account, a reset link is on its way.', error ? 'err' : 'ok');
   });
   state.sb?.auth.onAuthStateChange(async (event) => {

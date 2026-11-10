@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>NFL Market Watch — Odds Comparisons, Matchups and Props | Snap Theory</title>
+  <title>NFL Markets — Prices &amp; Sportsbook Comparisons | Snap Theory</title>
   <meta name="description" content="Explore NFL sportsbook and prediction-market price differences with clear vig-aware probabilities and matchup-level research." />
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="Snap Theory" />
@@ -12,11 +12,11 @@
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:site" content="@snaptheoryapp" />
   <meta name="twitter:image" content="https://snaptheory.app/og.png" />
-  <meta name="theme-color" content="#0b0d10" />
-  <link rel="icon" href="/favicon.ico" sizes="48x48" />
-  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
-  <link rel="manifest" href="/site.webmanifest" />
+  <meta name="theme-color" content="#080f1c" />
+  <link rel="icon" href="/favicon.ico?v=blue-20261110" sizes="48x48" />
+  <link rel="icon" href="/favicon.svg?v=blue-20261110" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png?v=blue-20261110" />
+  <link rel="manifest" href="/site.webmanifest?v=blue-20261110" />
   <link rel="canonical" href="https://snaptheory.app/edges" />
   <meta property="og:url" content="https://snaptheory.app/edges" />
   <meta property="og:image" content="https://snaptheory.app/og.png" />
@@ -26,6 +26,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/css/styles.css" />
+  <link rel="stylesheet" href="/css/markets-blue.css" />
   <meta name="google-adsense-account" content="ca-pub-8456905317672132" />
   <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8456905317672132" crossorigin="anonymous"></script>
   <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "Organization", "@id": "https://snaptheory.app/#org", "name": "Snap Theory", "url": "https://snaptheory.app/", "logo": {"@type": "ImageObject", "url": "https://snaptheory.app/icons/icon-512.png", "width": 512, "height": 512}, "email": "snaptheory@myprojectmail.com", "sameAs": ["https://x.com/snaptheoryapp"]}, {"@type": "WebApplication", "name": "Snap Theory Edge Finder", "url": "https://snaptheory.app/edges", "description": "Compares every sportsbook price with the market consensus and shows player-prop projections, injuries, weather, rest and travel for this week's NFL games.", "applicationCategory": "SportsApplication", "operatingSystem": "Any (web browser)", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "featureList": ["Best price vs market consensus", "Key-number aware spread values", "Player prop projections with backtested accuracy", "Injury reports, weather, rest and travel"], "publisher": {"@id": "https://snaptheory.app/#org"}}]}</script>
@@ -33,15 +34,7 @@
 <body>
   <header class="topbar">
     <a class="logo" href="/"><span class="logo-mark">ST</span>Snap Theory</a>
-    <nav class="nav" id="site-nav" aria-label="Main">
-      <a href="/edges" class="active" aria-current="page">Edge Finder</a>
-      <a href="/checker">Odds Analyzer</a>
-      <a href="/week">This Week</a>
-      <a href="/props">Props</a>
-      <a href="/backtester">Backtester</a>
-      <a href="/learn">Learn</a>
-      <a href="/pricing" data-premium>Premium</a>
-    </nav>
+    <nav class="nav" id="site-nav" aria-label="Main"><a href="/edges" class="active" aria-current="page">Markets</a><a href="/odds">Odds Board</a><a href="/props">Player Props</a><a href="/backtester">Backtester</a><a href="/prediction-model">Prediction Model</a><a href="/tracker">Bet Tracker</a></nav>
     <button type="button" class="search-trigger" data-search-open aria-label="Search players, teams and betting systems">
       <svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M20 20l-4-4" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
       <span class="st-label">Search players, teams, systems…</span><kbd>/</kbd>
@@ -52,12 +45,59 @@
     <div id="account-slot"></div>
   </header>
 
-  <section class="intro st-research-intro">
+  
+  <section class="mb-root" id="mb-markets" aria-labelledby="mb-title">
+    <div class="mb-heading">
+      <div><span class="mb-kicker">SNAP THEORY / NFL MARKET WATCH</span><h1 id="mb-title">NFL Markets</h1>
+        <p>Compare published sportsbook prices, explore actual game markets, and investigate benchmark differences—without mistaking market comparisons for proven betting edges.</p></div>
+      <div class="mb-update"><span id="mb-status" role="status">Loading recorded prices…</span><button id="mb-refresh" type="button">↻ Refresh snapshot</button></div>
+    </div>
+    <div class="mb-stats" aria-live="polite">
+      <div><small>Games tracked</small><strong id="mb-stat-games">—</strong></div>
+      <div><small>Sampled sportsbooks</small><strong id="mb-stat-books">—</strong></div>
+      <div><small>Reference comparisons</small><strong id="mb-stat-gaps">—</strong></div>
+      <div><small>Books with updates</small><strong id="mb-stat-recent">—</strong><span>Quotes within 12 hours</span></div>
+    </div>
+    <div class="mb-toolbar">
+      <label>Time window <select id="mb-window"><option value="all">All published games</option><option value="upcoming">Upcoming</option><option value="today">Today (ET)</option></select></label>
+      <label>Market <select id="mb-market"><option value="all">All markets</option><option value="spread">Spreads</option><option value="total">Totals</option><option value="moneyline">Moneylines</option></select></label>
+      <label>Sportsbook <select id="mb-book"><option value="all">All sampled books</option></select></label>
+      <label>Minimum reference gap <select id="mb-min"><option value="0">Any</option><option value="2">At least 2% estimated ROI</option><option value="4">At least 4% estimated ROI</option></select></label>
+      <label class="mb-search">Search teams <input id="mb-search" type="search" autocomplete="off" placeholder="BUF, Bills, matchup…" /></label>
+      <button type="button" id="mb-clear">Clear</button>
+    </div>
+    <div class="mb-body">
+      <div class="mb-main-column">
+        <section class="mb-featured" aria-labelledby="mb-featured-heading">
+          <div class="mb-panel-heading"><h2 id="mb-featured-heading">Featured price differences</h2><span>Market references · not verified picks</span></div>
+          <div id="mb-featured" class="mb-feature-grid"><p>Loading recorded comparisons…</p></div>
+        </section>
+        <section class="mb-board" aria-labelledby="mb-board-heading">
+          <div class="mb-board-top">
+            <div><h2 id="mb-board-heading">Market Board</h2><p>Expand a game to see all available book-by-book prices at their exact lines.</p></div>
+            <div class="mb-board-controls"><label>Sort <select id="mb-sort"><option value="kickoff">Kickoff first</option><option value="gap">Largest reference gap</option><option value="books">Most books</option></select></label></div>
+          </div>
+          <div class="mb-table-head" aria-hidden="true"><span>Matchup</span><span>Spread</span><span>Total</span><span>Moneyline</span><span>Books / Updated</span></div>
+          <div id="mb-rows" class="mb-rows" aria-live="polite"><p>Loading NFL prices…</p></div>
+          <button id="mb-more" type="button" class="mb-more" hidden>View more games</button>
+        </section>
+        <p class="mb-disclaimer">Prices are recorded snapshots and may already have changed. “Best” prices compare the same market and points; other lines are not interchangeable. Reference-price differences are not independently calibrated forecasts or proven +EV. Always verify availability directly with a sportsbook or market provider.</p>
+      </div>
+      <aside class="mb-rail" aria-label="Market research sidebar">
+        <section class="mb-rail-panel"><div class="mb-panel-heading"><h2>Saved Markets</h2><span>Saved in this browser</span></div><div id="mb-saved"><p>No games saved yet. Use the bookmark icon on any matchup.</p></div></section>
+        <section class="mb-rail-panel"><div class="mb-panel-heading"><h2>Recent Quote Updates</h2><span>Not movement alerts</span></div><div id="mb-updates"><p>Checking published timestamps…</p></div></section>
+        <section class="mb-rail-panel"><div class="mb-panel-heading"><h2>Market Insights</h2></div><div id="mb-insights"></div><a class="mb-prediction-link" href="/prediction-model">How a basic prediction model works →</a></section>
+      </aside>
+    </div>
+  </section>
+  <details class="mb-advanced" id="mb-advanced"><summary>Advanced market research · Kalshi contracts, player props and detailed matchup data <span>Expand ↓</span></summary>
+    <div class="mb-advanced-content">
+<section class="intro st-research-intro">
     <div class="st-research-hero-inner">
       <div><span class="st-hero-label">SNAPTHEORY / MARKET WATCH</span>
-        <h1>BETTER RESEARCH.<br><span class="accent">BETTER PRICE CONTEXT.</span></h1>
-        <p>See where a published sportsbook price differs from another market or NFL history. Compare the real break-even rate after vig, then investigate the matchup. Nothing here is a guaranteed win or a validated model edge.</p>
-        <div class="st-research-actions"><a class="btn btn-primary" href="#ef-top-title">Explore price comparisons ↗</a><a class="btn btn-ghost" href="#ef-games-title">Choose a matchup →</a></div>
+        <h1>EVERY GAME.<br><span class="accent">THE BEST AVAILABLE ODDS.</span></h1>
+        <p>See the top sampled sportsbook quote for both sides of every spread, moneyline and game total. Compare Kalshi winner prices without deciphering complicated contracts.</p>
+        <div class="st-research-actions"><a class="btn btn-primary" href="#ef-market-board-title">Compare every game ↗</a><a class="btn btn-ghost" href="#ef-games-title">Explore Kalshi matchups →</a></div>
       </div>
       <div class="st-research-hero-decoration" aria-hidden="true"><span>MARKET</span><strong>WATCH</strong><i></i></div>
     </div>
@@ -65,19 +105,46 @@
   <main class="page st-research-main">
     <div class="st-report-strip"><span class="st-signal"><i></i> RESEARCH SNAPSHOT</span><span class="ef-status" id="ef-status">Checking data freshness…</span><a href="/model">See model accuracy ↗</a></div>
     <div class="ef-summary" id="ef-summary" aria-live="polite"><p class="muted">Loading market summary…</p></div>
+    <section class="st-research-section st-market-board-section" aria-labelledby="ef-market-board-title">
+      <div class="st-section-head">
+        <div><span class="st-kicker">01 / NFL SPORTSBOOKS + KALSHI</span>
+          <h2 id="ef-market-board-title">EVERY GAME. <span>ALL THREE MARKETS.</span></h2>
+          <p>Spread, moneyline and over/under: both sides, the exact quoted number and which sampled sportsbook offers the best price at that line.</p>
+        </div>
+        <a class="st-section-link" href="/odds">Compare all sportsbook offers ↗</a>
+      </div>
+      <div class="st-market-board" id="ef-market-board" aria-live="polite"><div class="st-loading-card">Loading NFL matchup prices…</div></div>
+      <p class="st-market-board-note">Best = highest American payout among sampled sportsbooks at the same consensus spread or total. A different point spread or total is not treated as interchangeable. These are timestamped snapshots—not live guaranteed offers. Verify the quote at the book.</p>
+    </section>
+
+    <section class="st-workflow-choices" aria-label="Market research actions">
+      <a href="#ef-top-title" class="st-workflow-card">
+        <span class="st-workflow-icon" aria-hidden="true">↗</span>
+        <span><b>Find price differences</b><small>See where quoted prices depart from a reference.</small></span>
+      </a>
+      <a href="/odds" class="st-workflow-card">
+        <span class="st-workflow-icon" aria-hidden="true">≋</span>
+        <span><b>Compare sportsbooks</b><small>View the best published moneyline, spread and total.</small></span>
+      </a>
+      <a href="/checker" class="st-workflow-card">
+        <span class="st-workflow-icon" aria-hidden="true">▥</span>
+        <span><b>Analyze your bet</b><small>Enter a book's price and compare it with past outcomes.</small></span>
+      </a>
+    </section>
+
 
     <section class="st-research-section" aria-labelledby="ef-top-title">
       <div class="st-section-head">
-        <div><span class="st-kicker">01 / SPOT THE DISCREPANCIES</span><h2 id="ef-top-title">PRICE <span>COMPARISONS.</span></h2>
+        <div><span class="st-kicker">02 / SPOT THE DISCREPANCIES</span><h2 id="ef-top-title">PRICE <span>COMPARISONS.</span></h2>
           <p>Prices that differ from a reference. Select a market to see the actual offered price, implied reference probability and break-even requirement.</p></div>
       </div>
       <div class="st-research-toolbar">
-        <div class="st-filter-tabs" id="ef-filter" aria-label="Filter market comparisons">
-          <button type="button" data-v="all" class="active" aria-pressed="true">All markets</button>
-          <button type="button" data-v="books" aria-pressed="false">Sportsbooks</button>
-          <button type="button" data-v="kalshi" aria-pressed="false">Kalshi</button>
-          <button type="button" data-v="props" aria-pressed="false">Player props</button>
-        </div>
+        <nav class="st-filter-tabs" id="ef-filter" aria-label="Filter market comparisons">
+          <a href="/edges?market=all#ef-top-title" data-v="all" class="active" aria-current="true">All markets <small data-count="all"></small></a>
+          <a href="/edges?market=books#ef-top-title" data-v="books">Sportsbooks <small data-count="books"></small></a>
+          <a href="/edges?market=kalshi#ef-top-title" data-v="kalshi">Kalshi <small data-count="kalshi"></small></a>
+          <a href="/edges?market=props#ef-top-title" data-v="props">Player props <small data-count="props"></small></a>
+        </nav>
         <span class="st-legend"><i class="ref"></i>Reference estimate <i class="required"></i>Break-even</span>
       </div>
       <div class="edge-grid" id="ef-edges"></div>
@@ -88,7 +155,7 @@
 
     <section class="st-research-section" aria-labelledby="ef-games-title">
       <div class="st-section-head">
-        <div><span class="st-kicker">02 / GAME-BY-GAME INTELLIGENCE</span><h2 id="ef-games-title">MATCHUP <span>EXPLORER.</span></h2><p>Choose any upcoming NFL matchup to examine lines, player projections and the evidence behind an individual comparison.</p></div>
+        <div><span class="st-kicker">03 / GAME-BY-GAME INTELLIGENCE</span><h2 id="ef-games-title">MATCHUP <span>EXPLORER.</span></h2><p>Choose a game to see clear Kalshi YES/NO contracts, sportsbook context, player projections and additional research.</p></div>
         <a class="st-section-link" href="/week">Full game schedule ↗</a>
       </div>
       <div class="chips week-chips st-game-selector" id="ef-games" aria-label="Choose an NFL game"></div>
@@ -98,13 +165,15 @@
     <p class="method muted small">Prices change, and a reference-market discrepancy does not prove true positive expected value. Sportsbook prices may be sampled less frequently than Kalshi's live relay. Sources: Kalshi market data, <span id="ef-odds-src">The Odds API</span>, <a href="https://github.com/nflverse" rel="noopener">nflverse</a> (CC BY 4.0). Published snapshot: <span id="ef-updated"></span>. Review the <a href="/model">independent model's unsuccessful historical backtest</a> before treating any estimate as a prediction.</p>
   </main>
 
+      </div>
+  </details>
   <section class="notes" aria-labelledby="notes-title">
     <details class="notes-fold">
       <summary><h2 id="notes-title">How Market Watch works</h2></summary>
       <div class="notes-grid">
       <div class="note"><h3>Why the vig matters</h3><p>An offered bet must beat its own break-even probability, not merely look close to 50/50. For sportsbooks, the calculation uses the exact quoted payout and refunds on pushes where modeled. For Kalshi, our all-in cost includes the modeled trading fee.</p></div>
-      <div class="note"><h3>How often it updates</h3><p>Kalshi prices refresh every 3 hours, sportsbook prices once a day, and injuries, depth charts and weather every morning. Prices can move between updates, so check the price before you bet.</p></div>
-      <div class="note"><h3>What it can't do</h3><p>Other sportsbooks' prices are benchmarks, not independent predictions. Historical patterns and player projections are not proven betting edges. Quotes may change, and low-liquidity contracts may not fill at the displayed cost. We do not yet have a validated independent model for NFL game-win probabilities.</p></div>
+      <div class="note"><h3>How often it updates</h3><p>Kalshi quotes are fetched when Market Watch opens and refreshed about every minute while the page is visible. The sportsbook feed is a separately timestamped snapshot and may be older. Check each provider before wagering or trading.</p></div>
+      <div class="note"><h3>Reading Kalshi</h3><p>YES means the exact written outcome happens; NO means it does not. A contract pays $1 if it wins. A midpoint is only an indicative market price, not what you can buy for. We show buy quotes separately when available, with an estimated fee.</p></div>
     </div>
     </details>
   </section>
@@ -125,6 +194,7 @@
     </div>
   </footer>
 
+  <script type="module" src="/js/markets-blue.js"></script>
   <script type="module" src="/js/edges.js"></script>
   <script type="module" src="/js/search.js"></script>
   <script type="module" src="/js/site.js"></script>

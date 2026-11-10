@@ -43,7 +43,7 @@ const get = (path, { token, method = 'GET', e = env() } = {}) =>
   worker.fetch(new Request(`https://snaptheory.app${path}`, { method, headers: token ? { Authorization: `Bearer ${token}` } : {} }), e);
 
 test('premium files are never served directly, even to premium users', async () => {
-  for (const path of ['/premium-data/nfl-full.json', '/premium-data/players-history.json', '/premium-data/', '/premium-data/../premium-data/nfl-full.json']) {
+  for (const path of ['/premium-data/nfl-full.json', '/premium-data/players-history.json', '/premium-data/parallel-context.json', '/premium-data/parallel-market-movement.json', '/premium-data/', '/premium-data/../premium-data/nfl-full.json']) {
     const r = await get(path, { token: 'token-premium' });
     assert.equal(r.status, 404, path);
   }
@@ -56,25 +56,55 @@ test('/api/data needs a signed-in account', async () => {
   assert.deepEqual(assetCalls, []);
 });
 
-test('/api/data refuses free accounts and accounts without a profile', async () => {
-  assert.equal((await get('/api/data', { token: 'token-free' })).status, 403);
-  assert.equal((await get('/api/data?set=players', { token: 'token-free' })).status, 403);
-  assert.equal((await get('/api/data', { token: 'token-noprofile' })).status, 403);
-  assert.deepEqual(assetCalls, []);
+test('/api/data refuses free accounts and accounts without a profile for EVERY protected dataset', async () => {
+  for(const set of ['games','players','parallel','movement','kalshireplay','forecastarchive']){
+    const suffix='?set='+set;
+    assert.equal((await get('/api/data'+suffix)).status,401,set+' signed out');
+    assert.equal((await get('/api/data'+suffix,{token:'made-up'})).status,401,set+' invalid token');
+    assert.equal((await get('/api/data'+suffix,{token:'token-free'})).status,403,set+' free plan');
+    assert.equal((await get('/api/data'+suffix,{token:'token-noprofile'})).status,403,set+' missing profile');
+  }
+  assert.deepEqual(assetCalls, [],'unauthorized callers cannot access the asset binding');
 });
 
-test('/api/data serves premium accounts, privately cached', async () => {
+test('/api/data serves premium accounts, never cached', async () => {
   const games = await get('/api/data', { token: 'token-premium' });
   assert.equal(games.status, 200);
   assert.deepEqual(await games.json(), { file: '/premium-data/nfl-full.json' });
   assert.match(games.headers.get('Cache-Control'), /private/);
+  assert.match(games.headers.get('Cache-Control'), /no-store/);
+  assert.equal(games.headers.get('Vary'),'Authorization');
   const players = await get('/api/data?set=players', { token: 'token-premium' });
   assert.deepEqual(await players.json(), { file: '/premium-data/players-history.json' });
+  const parallel = await get('/api/data?set=parallel', { token: 'token-premium' });
+  assert.equal(parallel.status, 200);
+  assert.deepEqual(await parallel.json(), { file: '/premium-data/parallel-context.json' });
+  const movement = await get('/api/data?set=movement', { token: 'token-premium' });
+  assert.equal(movement.status, 200);
+  assert.deepEqual(await movement.json(), { file: '/premium-data/parallel-market-movement.json' });
+  for(const [set,path] of [
+    ['kalshireplay','/premium-data/parallel-kalshi-replay.json'],
+    ['forecastarchive','/premium-data/parallel-forecast-archive.json']
+  ]){
+    const r=await get('/api/data?set='+set,{token:'token-premium'});
+    assert.equal(r.status,200,set);
+    assert.deepEqual(await r.json(),{file:path});
+    assert.match(r.headers.get('Cache-Control'),/no-store/);
+  }
 });
 
-test('/api/data only serves the two known datasets', async () => {
+test('api allows only the six explicitly configured dataset names', async () => {
   for (const set of ['../secrets', 'nfl-full.json', 'GAMES']) assert.equal((await get(`/api/data?set=${encodeURIComponent(set)}`, { token: 'token-premium' })).status, 400, set);
   assert.deepEqual(assetCalls, []);
+});
+
+test('a downgraded Premium account is denied immediately, with no stale entitlement', async () => {
+  USERS['token-premium'].plan='free';
+  try {
+    for(const set of ['games','players','parallel','movement','kalshireplay','forecastarchive'])
+      assert.equal((await get('/api/data?set='+set,{token:'token-premium'})).status,403,set);
+    assert.deepEqual(assetCalls,[]);
+  }finally{USERS['token-premium'].plan='premium';}
 });
 
 test('with accounts not configured, nobody gets premium data', async () => {
@@ -101,7 +131,7 @@ test('robots.txt and sitemap.xml', async () => {
   assert.match(robots, /Disallow: \/premium-data\//);
   assert.match(robots, /Sitemap: https:\/\/snaptheory\.app\/sitemap\.xml/);
   const map = await (await get('/sitemap.xml')).text();
-  for (const p of ['/', '/backtester', '/nfl-key-numbers', '/week', '/props', '/teams/buffalo-bills']) assert.ok(map.includes(`<loc>https://snaptheory.app${p}</loc>`), p);
+  for (const p of ['/', '/backtester', '/parallel', '/nfl-key-numbers', '/week', '/props', '/teams/buffalo-bills']) assert.ok(map.includes(`<loc>https://snaptheory.app${p}</loc>`), p);
   assert.ok(!map.includes('/finder'));
   assert.ok(!map.includes('premium-data'));
 });

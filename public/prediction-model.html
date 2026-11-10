@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+ <meta charset="utf-8">
+ <meta name="viewport" content="width=device-width,initial-scale=1">
+ <title>Prediction Model — NFL Game &amp; Player Prop Forecasts | Snap Theory</title>
+ <meta name="description" content="Read-only experimental NFL game and player prop forecasts based on historical results and available sportsbook odds, with transparent limitations and validation.">
+ <meta name="theme-color" content="#080f1c">
+ <link rel="canonical" href="https://snaptheory.app/prediction-model">
+ <link rel="icon" href="/favicon.svg?v=blue-20261110" type="image/svg+xml">
+ <link rel="manifest" href="/site.webmanifest?v=blue-20261110">
+ <link rel="preconnect" href="https://fonts.googleapis.com">
+ <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+ <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+ <link rel="stylesheet" href="/css/styles.css">
+ <link rel="stylesheet" href="/css/prediction-model.css">
+</head>
+<body class="st-predict-page">
+<header class="topbar">
+ <a class="logo" href="/"><span class="logo-mark">ST</span>Snap Theory</a>
+ <nav class="nav" id="site-nav" aria-label="Main">
+  <a href="/backtester">Backtest</a><a href="/edges">Markets</a><a href="/props">Player Props</a>
+  <a href="/prediction-model" aria-current="page">Prediction Model</a><a href="/tracker">Bet Tracker</a>
+ </nav>
+ <button type="button" class="search-trigger" data-search-open aria-label="Search NFL research"><svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" stroke="currentColor" fill="none" stroke-width="2.4"></circle><path d="M20 20l-4-4" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"></path></svg><span class="st-label">Search</span></button>
+ <button type="button" class="menu-toggle" aria-label="Open menu" aria-expanded="false" aria-controls="site-nav">☰</button>
+ <div id="account-slot"></div>
+</header>
+<main class="pm-shell">
+ <header class="pm-intro">
+  <div>
+   <span class="pm-kicker">SNAP THEORY · NFL FORECAST LAB</span>
+   <h1>Prediction <span>Model</span></h1>
+   <p>Every NFL game, every published prop scenario. Transparent pregame forecasts, the side our models lean toward, and its difference from the recorded sportsbook price.</p>
+   <p class="pm-warning"><strong>Experimental research, not verified +EV.</strong> The existing game moneyline model has not beaten the market on held-out seasons. Positive estimated returns are hypotheses—not proven advantages or guaranteed outcomes.</p>
+  </div>
+  <div class="pm-status">
+   <span class="pm-status-label">Model settings</span><strong><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="10" width="14" height="11" rx="2"></rect><path d="M8 10V7a4 4 0 018 0v3"></path></svg> Locked &amp; read-only</strong>
+   <small>Predictions are calculated automatically. No sliders, thresholds or user-adjustable model settings.</small>
+   <span id="pm-updated" class="pm-updated">Loading source timestamps…</span>
+  </div>
+ </header>
+ <div id="pm-load" class="pm-load" role="status" aria-live="polite">Reading the NFL score, game model, player history and latest recorded odds snapshots…</div>
+ <section class="pm-overview" aria-label="Prediction coverage">
+  <div class="pm-metric"><span>Upcoming games</span><strong id="pm-game-count">—</strong><small>With source data</small></div>
+  <div class="pm-metric"><span>Market leans</span><strong id="pm-market-count">—</strong><small>Moneyline · spreads · totals</small></div>
+  <div class="pm-metric"><span>Player scenarios</span><strong id="pm-prop-count">—</strong><small>Four supported stat categories</small></div>
+  <div class="pm-metric"><span>Fresh priced candidates</span><strong id="pm-priced-count">—</strong><small>Price snapshot 6 hours or newer</small></div>
+ </section>
+ <section class="pm-top" aria-labelledby="pm-top-title">
+  <div class="pm-section-head"><div><span class="pm-kicker">01 / RANKED COMPARISONS</span><h2 id="pm-top-title">Top model-versus-price gaps</h2><p>Ranked by *estimated* return at the quoted odds. These are not verified betting edges. Stale prices are excluded from this ranking.</p></div></div>
+  <div id="pm-top-list" class="pm-top-grid"><p>Calculating comparisons…</p></div>
+ </section>
+ <section class="pm-grid" aria-label="Full model coverage">
+  <div class="pm-section pm-games">
+   <div class="pm-section-head"><div><span class="pm-kicker">02 / GAME FORECASTS</span><h2>Every upcoming game</h2><p>Moneyline, spread and total leans at actual published prices and point values. Expand any matchup for both quoted sides.</p></div></div>
+   <div id="pm-games-list" class="pm-game-list"><p>Loading games…</p></div>
+  </div>
+  <div class="pm-section pm-props">
+   <div class="pm-section-head"><div><span class="pm-kicker">03 / PLAYER PROPS</span><h2>Player-prop scenarios</h2><p>Uses existing player forecasts and historical volatility. A reference line without real sportsbook odds is <strong>not</strong> a priced pick.</p></div></div>
+   <div id="pm-prop-alert" class="pm-prop-alert">Checking for recorded player-prop prices…</div>
+   <div id="pm-props-list" class="pm-prop-list"><p>Loading player projections…</p></div>
+   <button type="button" id="pm-props-more" class="pm-more" hidden>Show more scenarios</button>
+  </div>
+ </section>
+ <section class="pm-method" id="model-method" aria-labelledby="pm-method-title">
+  <div class="pm-section-head"><div><span class="pm-kicker">04 / METHODOLOGY &amp; AUDIT</span><h2 id="pm-method-title">How the model works</h2><p>Fully automated, transparent, and fixed by the site. No user-adjustable parameters.</p></div></div>
+  <div class="pm-method-grid">
+   <article><span class="pm-method-number">01</span><h3>Moneyline</h3><p>An independently trained logistic model uses opponent-adjusted past score margin, recent form, venue and rest. Trained on 2021–2023; audited on untouched 2024–2025 games. Odds are compared only after prediction.</p></article>
+   <article><span class="pm-method-number">02</span><h3>Spreads &amp; totals</h3><p>Recent offense and defense, prior-season regression, and home field produce expected points. Uncertainty comes from 2021–2023 pregame residuals. The exact offered point line is used for win/push probabilities, not as a prediction input.</p></article>
+   <article><span class="pm-method-number">03</span><h3>Player props</h3><p>SnapTheory's existing training-era player projection estimates each mean from recent production, opponent tendencies, game context and available weather. A distribution blends that player's historical volatility with position peers. Absent prices are never invented.</p></article>
+   <article><span class="pm-method-number">04</span><h3>Expected return</h3><p>Estimated ROI = win probability × profit per unit − loss probability. Pushes refund. Each side is evaluated using its real book, odds and point value. Prices can be stale, unavailable or inaccessible by the time someone checks.</p></article>
+  </div>
+  <div class="pm-audit">
+   <h3>Historical validation</h3>
+   <div id="pm-game-audit"><p>Loading independently checked game model…</p></div>
+   <div id="pm-score-audit"><p>Evaluating the score model on later seasons…</p></div>
+   <div id="pm-prop-audit"><p>Loading player-model test results…</p></div>
+   <p class="pm-audit-foot">Predictions are observational research. Historical closing prices are not guaranteed executable prices. Injuries and changing rosters can invalidate assumptions; scores and player statistics are included only when recorded. The displayed rankings are exploratory and have not passed a prospective profitability test.</p>
+  </div>
+ </section>
+</main>
+<script type="module" src="/js/prediction-model.js"></script>
+<script type="module" src="/js/search.js"></script>
+<script type="module" src="/js/site.js"></script>
+</body>
+</html>

@@ -1,0 +1,92 @@
+/* Prediction Model: locked experimental research in SnapTheory's blue palette. */
+.st-predict-page{background:radial-gradient(ellipse 60% 31% at 70% -8%,#163b6299,transparent),#080f1c;color:#edf7ff}
+.pm-shell{width:calc(100% - 36px);max-width:1540px;margin:0 auto;padding:25px 0 80px;font-family:Inter,system-ui,sans-serif}
+.pm-shell *{box-sizing:border-box}
+.pm-kicker{font-size:10px;font-weight:800;color:#72caff;letter-spacing:.12em}
+.pm-intro{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;padding:25px;background:linear-gradient(115deg,#142d4e,#091a31);border:1px solid #38608b;border-radius:14px;margin-bottom:18px}
+.pm-intro>div:first-child{max-width:800px}
+.pm-intro h1{font-size:clamp(29px,3.5vw,49px);font-weight:800;letter-spacing:-.04em;line-height:1.1;margin:7px 0 12px;color:#f7fbff}
+.pm-intro h1 span{color:#7ecfff}
+.pm-intro p{color:#bdd3ea;font-size:13px;line-height:1.65;margin:0 0 10px}
+.pm-intro .pm-warning{font-size:12px;background:#102744;border-left:3px solid #38acff;border-radius:5px;padding:10px 12px}
+.pm-warning strong{color:#9dddff}
+.pm-status{display:flex;flex-direction:column;gap:8px;flex:0 0 240px;background:#0e233d;border:1px solid #375a7c;border-radius:10px;padding:16px}
+.pm-status-label{color:#91b3d4;font-size:10px;text-transform:uppercase;font-weight:700}
+.pm-status strong{display:flex;gap:7px;align-items:center;font-size:14px;color:#f1f9ff}
+.pm-status small,.pm-updated{color:#a4c0dc;font-size:10px;line-height:1.6}
+.pm-updated{border-top:1px solid #34516d;padding-top:9px}
+.pm-load{background:#132e4b;color:#c1e0ff;border:1px solid #376184;padding:12px 15px;border-radius:9px;font-size:12px;margin:12px 0}
+.pm-load[hidden]{display:none}
+.pm-overview{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:0 0 22px}
+.pm-metric{background:linear-gradient(140deg,#193655,#102137);border:1px solid #395777;border-radius:11px;padding:15px;display:flex;flex-direction:column;gap:7px}
+.pm-metric span{font-size:11px;color:#b7cfe7;font-weight:650}
+.pm-metric strong{font-size:29px;line-height:1.1;color:#81d0ff;font-weight:800}
+.pm-metric small{font-size:10px;color:#89b1d2}
+.pm-top,.pm-section,.pm-method{background:linear-gradient(145deg,#112a47,#0d1b2e);border:1px solid #375779;border-radius:12px;padding:17px;margin-bottom:17px;min-width:0;box-shadow:0 6px 23px #0003}
+.pm-section-head{margin-bottom:14px}
+.pm-section-head h2{color:#f2f9ff;font-size:20px;font-weight:800;letter-spacing:-.02em;margin:5px 0}
+.pm-section-head p{font-size:11px;line-height:1.5;color:#a9c4df;margin:0}
+.pm-top-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.pm-top-card{border:1px solid #326b9e;border-radius:9px;background:#112f50;padding:13px;display:flex;flex-direction:column;gap:7px}
+.pm-top-card .pm-type-tag{font-size:10px;color:#92d6ff;text-transform:uppercase;font-weight:800}
+.pm-top-card h3{margin:0;color:#f5faff;font-size:14px;line-height:1.4}
+.pm-top-card p,.pm-top-card small{font-size:11px;color:#afcde6;line-height:1.5;margin:0}
+.pm-top-card strong{font-size:24px;color:#76caff}
+.pm-top-card .pm-price-note{border-top:1px solid #315b83;padding-top:9px;margin-top:auto;font-size:10px}
+.pm-grid{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);gap:16px;align-items:start}
+.pm-game-list,.pm-prop-list{display:grid;gap:9px}
+.pm-game{border:1px solid #31567c;background:#112841;border-radius:10px;overflow:hidden}
+.pm-game[open]{border-color:#55a9e8}
+.pm-game>summary{display:flex;align-items:center;justify-content:space-between;gap:10px;cursor:pointer;list-style:none;padding:13px;background:#183654}
+.pm-game>summary::-webkit-details-marker{display:none}
+.pm-game>summary:after{content:'▾';color:#87d6ff}
+.pm-game[open]>summary:after{content:'▴'}
+.pm-teams{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.pm-teams b{font-size:13px;color:#ecf7ff}
+.pm-team-logo{width:28px;height:28px;object-fit:contain;background:#163b60;border-radius:50%;padding:3px}
+.pm-teams .pm-at{font-size:11px;color:#8db0d0}
+.pm-game-time{font-size:10px;color:#b3cde7;white-space:nowrap}
+.pm-game-leans{padding:12px;display:grid;gap:9px}
+.pm-market-line{display:grid;grid-template-columns:73px minmax(0,1fr) auto;gap:8px;align-items:center;border-bottom:1px solid #2b4b6c;padding-bottom:8px}
+.pm-market-line:last-child{border:0;padding:0}
+.pm-market-line>span{font-size:10px;color:#7fcaff;font-weight:750;text-transform:uppercase}
+.pm-market-line b,.pm-market-line strong{font-size:12px;color:#ebf6ff}
+.pm-market-line strong{color:#80d0ff}
+.pm-market-line small{display:block;font-size:10px;color:#96b5d1}
+.pm-side-details{padding:0 13px 10px}
+.pm-side-details>summary{color:#76caff;cursor:pointer;font-size:11px;font-weight:700}
+.pm-side-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}
+.pm-side-quote{padding:9px;border:1px solid #315477;background:#0b2038;border-radius:7px;display:grid;gap:6px}
+.pm-side-quote b{font-size:12px;color:#eff9ff}
+.pm-side-quote span,.pm-side-quote small{font-size:10px;color:#b7d0e6}
+.pm-game-note{font-size:10px;line-height:1.5;color:#94b8d5;padding:0 13px 10px;margin:0}
+.pm-prop{display:flex;align-items:center;justify-content:space-between;gap:11px;background:#102940;border:1px solid #31577d;padding:12px;border-radius:9px}
+.pm-prop-person{display:flex;align-items:center;gap:9px;min-width:0}
+.pm-prop-photo{width:42px;height:44px;object-fit:contain;background:#173c61;border:1px solid #31567b;border-radius:7px;flex:0 0 42px}
+.pm-prop-details{display:grid;gap:4px;min-width:0}
+.pm-prop-details b{font-size:12px;color:#eff8ff;line-height:1.4}
+.pm-prop-details span,.pm-prop-details small{font-size:10px;color:#adcce8;line-height:1.5}
+.pm-prop-team{display:inline-flex;align-items:center;gap:4px}
+.pm-prop-team img{width:19px;height:19px;object-fit:contain}
+.pm-prop-lean{flex:0 0 115px;display:flex;align-items:end;flex-direction:column;gap:5px;text-align:right}
+.pm-prop-lean b{font-size:12px;color:#7ecfff}
+.pm-prop-lean strong{font-size:18px;color:#f3faff}
+.pm-prop-lean small{font-size:10px;color:#a5c2e0;line-height:1.4}
+.pm-empty,.pm-prop-alert{font-size:11px;line-height:1.6;color:#b3cde7;background:#112c4b;border:1px solid #335c83;padding:12px;border-radius:8px}
+.pm-prop-alert{margin-bottom:12px}
+.pm-more{display:block;margin:14px auto 0;padding:10px 15px;border:1px solid #397eaf;background:#163e66;border-radius:7px;color:#91d7ff;cursor:pointer;font-weight:750;font-size:12px}
+.pm-more[hidden]{display:none}
+.pm-method-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.pm-method-grid article{background:#102b47;border:1px solid #315779;border-radius:9px;padding:13px}
+.pm-method-grid h3{font-size:14px;color:#f2f9ff;margin:9px 0}
+.pm-method-grid p{font-size:11px;line-height:1.7;color:#b0cce5}
+.pm-method-number{color:#78c9ff;font-size:11px;font-weight:800;letter-spacing:.08em}
+.pm-audit{margin-top:15px;padding:16px;border:1px solid #365c80;border-radius:9px;background:#0d2238}
+.pm-audit h3{color:#f1f9ff;font-size:15px;margin:0 0 10px}
+.pm-audit-row{display:flex;justify-content:space-between;gap:18px;padding:9px 0;border-bottom:1px solid #2b4964;font-size:11px;line-height:1.45;color:#abc8e1}
+.pm-audit-row b{color:#dfedff;text-align:right}
+.pm-audit-foot{font-size:10px;line-height:1.6;color:#a6bdd4;margin:12px 0 0}
+.pm-not-validated{color:#ffb1ab}
+@media(max-width:1160px){.pm-top-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.pm-method-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:900px){.pm-intro{flex-direction:column;align-items:stretch}.pm-status{flex:initial}.pm-grid{grid-template-columns:1fr}}
+@media(max-width:620px){.pm-shell{width:calc(100% - 22px)}.pm-intro{padding:17px}.pm-overview{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.pm-metric{padding:12px}.pm-metric strong{font-size:24px}.pm-top-grid,.pm-method-grid{grid-template-columns:1fr}.pm-game>summary{align-items:start}.pm-game-time{white-space:normal}.pm-prop{gap:7px}.pm-prop-lean{flex-basis:90px}.pm-prop-photo{width:34px;height:38px;flex-basis:34px}}

@@ -1,22 +1,51 @@
 // Shared by every page: who is signed in, their plan, the account menu, and dataset loading.
 import { getSupabase, getConfig, $, esc } from './core.js';
 import { unpack } from './engine.js';
+import { accountTierBadge } from './account-tier.js';
 
 /** Returns { sb, session, profile, premium }. Works (signed out) when accounts aren't configured. */
 export async function initSession() {
-  const s = { sb: null, session: null, profile: null, premium: false };
-  if ((await getConfig()).devPremium) {
+  const s = { sb: null, session: null, profile: null, premium: false, ownerComplimentary: false };
+  if ((await getConfig()).devPremium && ['localhost', '127.0.0.1'].includes(location.hostname)) {
     // Local preview only (DEV_PREMIUM=1 npm run dev): act as a signed-in premium user.
     return { ...s, premium: true, session: { access_token: 'dev', user: { id: 'dev', email: 'dev@localhost' } }, profile: { plan: 'premium' } };
   }
   s.sb = await getSupabase().catch(() => null);
   if (!s.sb) return s;
-  const { data } = await s.sb.auth.getSession();
-  s.session = data.session;
-  if (s.session) {
-    const { data: p } = await s.sb.from('profiles').select('*').eq('id', s.session.user.id).maybeSingle();
-    s.profile = p;
-    s.premium = p?.plan === 'premium';
+  // Authentication/network errors must not prevent public research tools from loading.
+  try {
+    const { data, error } = await s.sb.auth.getSession();
+    if (error) return s;
+    s.session = data?.session ?? null;
+    if (s.session) {
+      // Fetch the verified server entitlement first. This picks up the unique
+      // owner complimentary grant even if the Supabase profile is still Free
+      // or hasn't propagated to this tab. No user-editable metadata grants it.
+      const check = await fetch('/api/entitlement', {
+        cache: 'no-store',
+        headers: { Authorization: `Bearer ${s.session.access_token}` },
+      }).catch(() => null);
+      if (check?.ok) {
+        const entitlement = await check.json().catch(() => null);
+        s.premium = entitlement?.premium === true;
+        s.ownerComplimentary = entitlement?.ownerComplimentary === true;
+      } else if (check?.status === 401 || check?.status === 403) {
+        // Expired session, revoked, or server refusal: fail closed.
+        s.premium = false;
+      } else {
+        // Older deployments may not have the endpoint yet. Keep the existing
+        // profile-based display temporarily; every paid API still checks the
+        // plan server-side and never trusts this browser value.
+        const { data: p, error: profileError } = await s.sb.from('profiles')
+          .select('*').eq('id', s.session.user.id).maybeSingle();
+        if (!profileError) {
+          s.profile = p;
+          s.premium = p?.plan === 'premium';
+        }
+      }
+    }
+  } catch {
+    s.session = null;
   }
   return s;
 }
@@ -28,17 +57,17 @@ export async function initSession() {
 export function renderAccountMenu(s, slot = $('#account-slot')) {
   if (!slot) return;
   if (!s.session) {
-    slot.innerHTML = s.sb ? `<a class="btn btn-ghost btn-sm" href="/backtester#signin">Sign in</a>` : '';
+    slot.innerHTML = s.sb ? `<a class="btn btn-ghost btn-sm" href="/tracker">Sign in</a>` : '';
     return;
   }
-  const email = s.session.user.email;
+  const email = s.session.user?.email || 'Your account';
   slot.innerHTML = `
     <details class="menu">
       <summary aria-label="Account"><span class="avatar">${esc(email[0].toUpperCase())}</span></summary>
       <div class="menu-pop">
         <p class="muted small">${esc(email)}</p>
-        <p class="plan">${s.premium ? '<span class="pro-tag">Premium</span>' : 'Free plan · <a href="/pricing">Go Premium</a>'}</p>
-        <a class="menu-item" href="/backtester#mine">My strategies &amp; alerts</a>
+        <p class="plan">${accountTierBadge(s)}${!s.premium ? ' <a href="/pricing">Explore Premium</a>' : ''}</p>
+        <a class="menu-item" href="/backtester#bt-mine">My strategies &amp; alerts</a>
         <button class="menu-item" type="button" data-signout>Sign out</button>
       </div>
     </details>`;
@@ -51,8 +80,12 @@ export function renderAccountMenu(s, slot = $('#account-slot')) {
 /** Premium-only dataset via the gated API. Returns null (and the caller falls back) if refused. */
 async function premiumSet(s, set) {
   if (!s.premium || !s.session) return null;
-  const r = await fetch(`api/data?set=${set}`, { headers: { Authorization: `Bearer ${s.session.access_token}` } }).catch(() => null);
-  return r?.ok ? r.json() : null;
+  const r = await fetch(`/api/data?set=${encodeURIComponent(set)}`, {
+    cache: 'no-store',
+    headers: { Authorization: `Bearer ${s.session.access_token}` }
+  }).catch(() => null);
+  if (!r?.ok) return null;
+  return r.json().catch(() => null);
 }
 
 /** Games: every season since 1999 for premium, recent seasons (core fields) for everyone else. */
@@ -60,7 +93,9 @@ export async function loadGames(s) {
   let ds = await premiumSet(s, 'games');
   if (!ds) {
     if (s.premium) s.premium = false; // token expired or plan changed: fall back to free
-    ds = await (await fetch('data/nfl-free.json')).json();
+    const response = await fetch('/data/nfl-free.json');
+    if (!response.ok) throw new Error('Historical NFL games are unavailable.');
+    ds = await response.json();
   }
   return { meta: { from: ds.from, to: ds.to, updated: ds.updated, tier: ds.tier }, games: unpack(ds) };
 }
@@ -70,7 +105,10 @@ export async function loadGames(s) {
  * Returns { players: Map(id -> {id, name, pos, team, img}), rows: [{p, s, w, t, g, tm, op, ...stats}], from, to, updated }.
  */
 export async function loadPlayers(s) {
-  const [recent, history] = await Promise.all([fetch('data/players-free.json').then((r) => r.json()), premiumSet(s, 'players')]);
+  const [recent, history] = await Promise.all([fetch('/data/players-free.json').then((r) => { if (!r.ok) throw new Error('Player statistics are unavailable.'); return r.json(); }), premiumSet(s, 'players')]);
+  // A stale profile is not proof of an active Premium entitlement. If the
+  // authenticated data API denies this request, lock paid controls again.
+  if (s.premium && !history) s.premium = false;
   const players = new Map();
   const rows = [];
   for (const ds of [history, recent]) {
@@ -93,7 +131,10 @@ export async function loadPlayers(s) {
 // ---------- Small shared formatters ----------
 /** Today's date (YYYY-MM-DD) in the visitor's time zone. Games dated before this are over,
  *  even when the data source hasn't posted the final score yet. */
-export const localToday = () => new Date().toLocaleDateString('en-CA');
+export const localToday = () => {
+  const d = new Date();
+  return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+};
 export const fmtOdds = (o) => (o == null ? '—' : o > 0 ? `+${o}` : `${o}`);
 export const fmtDate = (d) => new Date(d + 'T12:00:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: '2-digit' });
 export const fmtDay = (d) => new Date(d + 'T12:00:00').toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });

@@ -24,13 +24,16 @@ test('homepage has accessible live-prices and odds sections', () => {
   assert.doesNotMatch(home,/id="home-model"/);
 });
 
-test('single main navigation leads with Market Watch; no injury/weather or Model Lab main tabs', () => {
-  const nav=shell.slice(shell.indexOf('const links ='),shell.indexOf('const extra ='));
-  for(const route of ['/backtester','/edges','/checker','/odds','/props'])assert.ok(nav.includes(route));
-  assert.ok(nav.indexOf('/edges')<nav.indexOf('/backtester'));
-  assert.doesNotMatch(nav,/\['\/(?:injuries|weather|model)'/);
+test('main navigation includes Prediction Model between Player Props and Bet Tracker', () => {
+  const nav=shell.slice(shell.indexOf('const groups ='),shell.indexOf('const active ='));
+  for(const route of ['/backtester','/edges','/props','/prediction-model','/tracker'])assert.ok(nav.includes(`href: '${route}'`));
+  assert.equal((nav.match(/href: '\//g)||[]).length,5);
+  assert.ok(nav.indexOf('/backtester')<nav.indexOf('/edges'));
+  assert.doesNotMatch(nav,/href: '\/(?:injuries|weather|model|checker|odds)'/);
   assert.match(shell,/mobile-dock/);
   assert.match(css,/prefers-reduced-motion:reduce/);
+  assert.match(edgeHTML,/href="\/odds"/);
+  assert.match(edgeHTML,/href="\/checker"/);
 });
 
 test('actual price comparison has a dedicated accessible UI and a no-fabrication fallback', () => {

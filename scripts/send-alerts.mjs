@@ -5,7 +5,8 @@
 // Optional: SITE_URL (for links), ALERT_DAYS (how far ahead to look, default 7).
 // Without the required settings it prints a note and exits successfully, so the daily workflow never fails because of it.
 import fs from 'node:fs';
-import { unpack, runBacktest, encodeConfig, normalizeConfig } from '../public/js/engine.js';
+import { unpack, encodeConfig, normalizeConfig } from '../public/js/engine.js';
+import { enrichHistory, runQuotedBacktest, upcomingMatches } from '../public/js/backtest-lab.js';
 
 const DRY = process.argv.includes('--dry-run');
 const { SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY: KEY, RESEND_API_KEY, ALERT_FROM } = process.env;
@@ -29,7 +30,8 @@ const db = async (path, opts = {}) => {
   return r.status === 204 || r.status === 201 ? null : r.json();
 };
 
-const games = unpack(JSON.parse(fs.readFileSync(new URL('../public/premium-data/nfl-full.json', import.meta.url))));
+const games = enrichHistory(unpack(JSON.parse(fs.readFileSync(new URL('../public/premium-data/nfl-full.json', import.meta.url)))));
+const edgeFeed = JSON.parse(fs.readFileSync(new URL('../public/data/edges.json', import.meta.url)));
 const today = new Date().toISOString().slice(0, 10);
 const until = new Date(Date.now() + DAYS * 864e5).toISOString().slice(0, 10);
 
@@ -46,8 +48,15 @@ const sent = new Set((await db(`/rest/v1/alerts_sent?select=strategy_id,game_id&
 const byUser = new Map();
 for (const s of strategies) {
   const premium = plans.get(s.user_id) === 'premium';
-  const res = runBacktest(games, s.config, { premium });
-  const plays = res.upcoming.filter((u) => u.g.d >= today && u.g.d <= until && !sent.has(`${s.id}:${u.g.id}`));
+  const config = normalizeConfig(s.config, premium);
+  // Current alerts must use observed, timestamped sportsbook quotes at the EXACT
+  // strategy line. The historical engine can otherwise supply default -110 odds.
+  const res = runQuotedBacktest(games, config);
+  const plays = upcomingMatches(games, edgeFeed, config, { now: Date.now(), limit: 100 })
+    .filter((m) => !m.stale && m.game.d >= today && m.game.d <= until &&
+      !sent.has(`${s.id}:${m.game.id}`))
+    .map((m) => ({ g: m.game, label: m.bet.label, odds: m.quote.price,
+      book: m.quote.book, updated: m.quote.updated }));
   if (!plays.length) continue;
   if (!byUser.has(s.user_id)) byUser.set(s.user_id, []);
   byUser.get(s.user_id).push({ s, premium, summary: res.summary, plays });
@@ -57,7 +66,7 @@ let ok = 0, failed = 0;
 for (const [uid, items] of byUser) {
   try {
     const user = await db(`/auth/v1/admin/users/${uid}`);
-    if (!user?.email) continue;
+    if (!user?.email || !user.email_confirmed_at) continue;
     const n = items.reduce((a, x) => a + x.plays.length, 0);
     const subject = `${n} new play${n === 1 ? '' : 's'} from your Snap Theory strateg${items.length === 1 ? 'y' : 'ies'}`;
     const html = email(items);
@@ -94,7 +103,7 @@ function email(items) {
   const blocks = items.map(({ s, premium, summary: m, plays }) => {
     const open = link(`backtester#s=${encodeConfig(normalizeConfig(s.config, premium))}`);
     const rows = plays
-      .map((p) => `<tr><td style="padding:6px 10px 6px 0;color:#8a94a3">${day(p.g.d)}</td><td style="padding:6px 10px 6px 0">${esc(p.g.a)} @ ${esc(p.g.h)}</td><td style="padding:6px 10px 6px 0"><b>${esc(p.label)}</b></td><td style="padding:6px 0;font-family:monospace">${odds(p.odds)}</td></tr>`)
+      .map((p) => `<tr><td style="padding:6px 10px 6px 0;color:#8a94a3">${day(p.g.d)}</td><td style="padding:6px 10px 6px 0">${esc(p.g.a)} @ ${esc(p.g.h)}</td><td style="padding:6px 10px 6px 0"><b>${esc(p.label)}</b><br><small>${esc(p.book || 'Sportsbook')} · quote ${esc(p.updated || 'timestamp unavailable')}</small></td><td style="padding:6px 0;font-family:monospace">${odds(p.odds)}</td></tr>`)
       .join('');
     return `
       <h2 style="font:700 18px Arial,sans-serif;margin:24px 0 4px">${open ? `<a href="${open}" style="color:#11140a">${esc(s.name)}</a>` : esc(s.name)}</h2>
@@ -104,12 +113,12 @@ function email(items) {
   return `
     <div style="max-width:560px;margin:0 auto;font:14px/1.5 Arial,sans-serif;color:#11140a">
       <p style="font:800 22px Arial,sans-serif;margin:0 0 4px">Snap Theory</p>
-      <p style="margin:0;color:#555">Upcoming games that fit your saved strategies, at current lines:</p>
+      <p style="margin:0;color:#555">Upcoming games matching your saved strategies at recorded sportsbook quote snapshots. Check prices again before betting:</p>
       ${blocks.join('')}
       ${SITE ? `<p style="margin:24px 0 0"><a href="${link('week')}">See this week's games →</a></p>` : ''}
       <p style="margin:24px 0 0;color:#8a94a3;font-size:12px">
         Past results don't guarantee future results. 21+. Gambling problem? Call 1-800-GAMBLER.<br>
-        You get this because alerts are on for these strategies.${SITE ? ` <a href="${link('backtester#mine')}" style="color:#8a94a3">Turn alerts off</a>.` : ' Turn them off under My strategies.'}
+        You get this because alerts are on for these strategies.${SITE ? ` <a href="${link('backtester#bt-mine')}" style="color:#8a94a3">Turn alerts off</a>.` : ' Turn them off under My strategies.'}
       </p>
     </div>`;
 }

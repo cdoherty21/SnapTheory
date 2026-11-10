@@ -7,18 +7,50 @@ import { MARKETS } from './project.js';
 import { allEdges, edgeCard, pct, when, fmtOdds } from './edgelist.js';
 import { startLive } from './kalshi-live.js';
 import { propReason, verifiedPropContext } from './context-reason.js';
+import { renderMarketGameCard, renderKalshiGame } from './market-game-board.js';
+import { renderAdvancedMatchup } from './nfl-advanced-view.js';
 
-const S = { data: null, report: null, experimental: null, experimentReport: null, filter: 'all', showAll: false, game: null, tab: 'overview' };
+const FILTERS = new Set(['all', 'books', 'kalshi', 'props']);
+const requestedFilter = new URLSearchParams(location.search).get('market');
+const S = { data: null, report: null, experimental: null, experimentReport: null, advanced: null,
+  filter: FILTERS.has(requestedFilter) ? requestedFilter : 'all',
+  showAll: false, game: null, tab: 'overview' };
 const TOP = 6;
+
+// Initialize category navigation before loading games or the matchup renderer.
+// Normal anchor navigation is the fallback, even if any JavaScript fails.
+const filterNav = $('#ef-filter');
+function syncFilterLinks() {
+  filterNav?.querySelectorAll('a[data-v]').forEach((link) => {
+    const selected = link.dataset.v === S.filter;
+    link.classList.toggle('active', selected);
+    if (selected) link.setAttribute('aria-current', 'true');
+    else link.removeAttribute('aria-current');
+  });
+}
+syncFilterLinks();
+filterNav?.addEventListener('click', (event) => {
+  const link = event.target.closest('a[data-v]');
+  if (!link || !filterNav.contains(link) || !FILTERS.has(link.dataset.v)) return;
+  if (!S.data) return; // Let the browser follow the link if data has not loaded.
+  event.preventDefault();
+  S.filter = link.dataset.v;
+  S.showAll = false;
+  syncFilterLinks();
+  const url = new URL(link.href);
+  history.replaceState(null, '', url.pathname + url.search + url.hash);
+  renderEdges();
+});
 
 (async function boot() {
   getConfig().then(async () => { const sess = await initSession(); renderAccountMenu(sess); initAds({ premium: sess.premium }); });
   try {
-    [S.data, S.report, S.experimental, S.experimentReport] = await Promise.all([
+    [S.data, S.report, S.experimental, S.experimentReport, S.advanced] = await Promise.all([
       fetch('/data/edges.json').then((r) => { if (!r.ok) throw new Error('Edge feed not found'); return r.json(); }),
       fetch('/data/model-report.json').then((r) => r.ok ? r.json() : null).catch(() => null),
       fetch('/data/game-model.json').then((r) => r.ok ? r.json() : null).catch(() => null),
       fetch('/data/game-model-report.json').then((r) => r.ok ? r.json() : null).catch(() => null),
+      fetch('/data/nfl-advanced.json').then((r) => r.ok ? r.json() : null).catch(() => null),
     ]);
   } catch {
     $('#ef-edges').innerHTML = '<p class="muted">The Edge Finder couldn’t load. Refresh to try again.</p>';
@@ -27,26 +59,57 @@ const TOP = 6;
   }
   const fromHash = /^#g=(.+)$/.exec(location.hash)?.[1];
   S.game = S.data.games.find((g) => g.id === decodeURIComponent(fromHash || ''))?.id || S.data.games[0]?.id;
+  if(fromHash && S.filter==='kalshi')S.tab='kalshi';
   $('#ef-updated').textContent = when(S.data.kalshiUpdated || S.data.updated);
   renderStatus();
   renderEdges();
-  renderGames();
+  try { renderBoard(); }
+  catch (err) {
+    console.error('Market Watch price board failed',err);
+    $('#ef-market-board').innerHTML='<p class="muted">The best-offer board is unavailable. You can still use game research and market comparisons.</p>';
+  }
+  // A broken matchup renderer must never disable the price comparison filters.
+  try { renderGames(); }
+  catch (err) {
+    console.error('Market Watch matchup renderer failed', err);
+    $('#ef-game').innerHTML = '<p class="muted">Matchup details are unavailable. Price filters are still usable.</p>';
+  }
   document.body.removeAttribute('data-loading');
   // live Kalshi prices: refresh every minute while the page is open
-  if (S.data.games.some((g) => g.kalshi)) startLive(S.data, (data, err) => { S.liveError = err; renderStatus(); renderEdges(); if (S.tab === 'kalshi' || S.tab === 'overview') renderGames(); });
+  if (S.data.games.some((g) => g.kalshi)) startLive(S.data, (data, err) => {
+    S.liveError = err;
+    renderStatus(); renderEdges();
+    renderBoard();
+    if (S.tab === 'kalshi' || S.tab === 'overview') renderGames();
+  });
   setInterval(renderStatus, 15000); // keep "updated Xs ago" honest
   if (fromHash) $('#ef-games-title').scrollIntoView();
 
-  $('#ef-filter').addEventListener('click', (e) => { const b = e.target.closest('[data-v]'); if (!b) return; S.filter = b.dataset.v; S.showAll = false; $('#ef-filter button').forEach((x) => { x.classList.toggle('active', x === b); x.setAttribute('aria-pressed', String(x === b)); }); renderEdges(); });
   $('#ef-more').addEventListener('click', () => { S.showAll = !S.showAll; renderEdges(); });
   $('#ef-games').addEventListener('click', (e) => { const b = e.target.closest('[data-g]'); if (!b) return; S.game = b.dataset.g; history.replaceState(null, '', `#g=${S.game}`); renderGames(); });
+  $('#ef-market-board').addEventListener('click', (e) => {
+    const button=e.target.closest('button[data-market-game]');
+    if(!button)return;
+    S.game=button.dataset.marketGame;
+    S.tab=button.dataset.marketTab==='kalshi'?'kalshi':'overview';
+    history.replaceState(null,'','#g='+encodeURIComponent(S.game));
+    renderGames();
+    $('#ef-games-title').scrollIntoView({behavior:'smooth',block:'start'});
+  });
   $('#ef-game').addEventListener('click', (e) => { const b = e.target.closest('[data-tab]'); if (!b) return; S.tab = b.dataset.tab; renderGames(); });
   // a card for the game already shown just switches the view below instead of reloading
   $('#ef-edges').addEventListener('click', (e) => {
     const a = e.target.closest('a.edge-card'); if (!a) return;
     e.preventDefault();
-    S.game = decodeURIComponent(a.getAttribute('href').split('#g=')[1]); S.tab = 'overview';
-    history.replaceState(null, '', `#g=${S.game}`); renderGames(); $('#ef-games-title').scrollIntoView({ behavior: 'smooth' });
+    S.game = decodeURIComponent(a.getAttribute('href').split('#g=')[1]);
+    const kalshiCard=a.classList.contains('st-kalshi-simple-card');
+    S.tab = kalshiCard ? 'kalshi' : 'overview';
+    if(kalshiCard) {
+      S.filter='kalshi';syncFilterLinks();
+      history.replaceState(null, '', '/edges?market=kalshi#g='+encodeURIComponent(S.game));
+      renderEdges();
+    } else history.replaceState(null, '', '#g='+encodeURIComponent(S.game));
+    renderGames(); $('#ef-games-title').scrollIntoView({ behavior: 'smooth' });
   });
 })();
 
@@ -62,9 +125,15 @@ function renderStatus() {
 
 function renderEdges() {
   const all = allEdges(S.data);
+  const counts = { all: all.length, books: 0, kalshi: 0, props: 0 };
+  for (const edge of all) if (Object.hasOwn(counts, edge.kind)) counts[edge.kind]++;
+  filterNav?.querySelectorAll('[data-count]').forEach((slot) => {
+    slot.textContent = String(counts[slot.dataset.count] ?? 0);
+  });
   const list = all.filter((e) => S.filter === 'all' || e.kind === S.filter);
   const timestamp = S.data.oddsUpdated || S.data.updated;
-  const old = !timestamp || Date.now() - new Date(timestamp).getTime() > 12 * 60 * 60 * 1000;
+  const age = timestamp ? Date.now() - Date.parse(timestamp) : Infinity;
+  const old = !Number.isFinite(age) || age < -5 * 60000 || age > 12 * 60 * 60 * 1000;
   const marketQuotes = S.data.games.reduce((n, g) => n + (g.lines?.books || 0), 0);
   $('#ef-summary').innerHTML = [
     ['Games tracked', String(S.data.games.length)],
@@ -75,13 +144,23 @@ function renderEdges() {
   const show = S.showAll ? list : list.slice(0, TOP);
   $('#ef-edges').innerHTML = show.length
     ? show.map(edgeCard).join('')
-    : `<p class="muted ef-empty">${S.filter === 'books' && !S.data.oddsConnected ? 'Sportsbook comparisons require the price feed.' : 'No qualifying price comparisons right now. Not every market offers value.'}</p>`;
+    : `<div class="st-empty-state ef-filter-empty"><h3>No matching price differences</h3><p>${S.filter === 'books' && !S.data.oddsConnected ? 'Sportsbook comparisons require the price feed.' : 'No qualifying price differences were found for this category in the current snapshot.'}</p><a href="${S.filter === 'props' ? '/props' : S.filter === 'books' ? '/odds' : '#ef-games-title'}">${S.filter === 'props' ? 'Browse player stats' : S.filter === 'books' ? 'Compare sportsbook prices' : 'Explore game markets'} →</a></div>`;
   const freshness = old ? ' • Sportsbook quotes may be stale; verify current prices' : '';
   const stamp = $('#ef-updated');
   stamp.textContent = `${when(timestamp)}${freshness}`;
   const more = $('#ef-more');
   more.hidden = list.length <= TOP;
   more.textContent = S.showAll ? 'Show fewer' : `Show all ${list.length}`;
+}
+
+// All six sportsbook outcomes are displayed together, ahead of research gaps.
+function renderBoard() {
+  const now=Date.now();
+  const games=(S.data?.games||[])
+    .filter(g=>!g.ko||!Number.isFinite(Date.parse(g.ko))||Date.parse(g.ko)>=now-30*60000)
+    .sort((a,b)=>Date.parse(a.ko||'')-Date.parse(b.ko||''));
+  $('#ef-market-board').innerHTML=games.length?games.map(renderMarketGameCard).join(''):
+    '<div class="st-empty-state"><h3>No upcoming NFL games in this feed.</h3><p>New odds will appear after the next published data refresh.</p></div>';
 }
 
 // ---------------------------------------------------------------- one game
@@ -140,6 +219,7 @@ function overviewTab(g) {
         <small>${esc(e.note)}</small></div>`).join('')}</div>`
       : '<p class="st-game-no-gap">No qualifying price gaps in this snapshot. An absence of opportunities is useful information too.</p>'}
     ${notes}
+    ${renderAdvancedMatchup(S.advanced,g)}
     <div class="st-game-actions"><a class="btn btn-primary btn-sm" href="/checker">Analyze a quoted price ↗</a><a class="btn btn-ghost btn-sm" href="/props">Research player props →</a></div>
     <p class="hint">Vig is included in the offered-price break-even hurdle. Market and historical comparisons are not independently validated win probabilities. Verify quotes before use.</p>
   </div>`;
@@ -165,26 +245,7 @@ function experimentalTab(g, forecast) {
 }
 
 function kalshiTab(g) {
-  const k = g.kalshi;
-  const winner = Object.entries(k.winner).map(([t, w]) => `<div class="ef-kw"><span class="muted">${esc(t)} wins</span><b>${w.mid != null ? pct(w.mid) : '—'}</b><small class="muted">${w.fair != null ? `sportsbooks: ${pct(w.fair)}` : ''}</small></div>`).join('');
-  const ladder = (rows, label) => {
-    const use = rows.filter((r) => r.mid != null && r.fair >= 0.15 && r.fair <= 0.85);
-    if (!use.length) return '';
-    return `<div class="ef-ladder"><p class="ef-ladtitle">${label}</p><div class="ef-ladder-chart">${use.map((r) => {
-      const name = r.team ? `by ${Math.ceil(r.over)}+` : `${Math.ceil(r.over)}+ pts`;
-      const reference = Math.max(0, Math.min(100, r.fair * 100));
-      const midpoint = Math.max(0, Math.min(100, r.mid * 100));
-      return `<div class="ec-visual" role="img" aria-label="${esc(name)}: historical ${pct(r.fair)}, Kalshi midpoint ${pct(r.mid)}">
-        <b class="small">${esc(name)}</b>
-        <div class="ec-meter-row"><span>History</span><b class="mono">${pct(r.fair)}</b></div><div class="ec-track"><i class="ec-fill ec-fill-ref" style="width:${reference.toFixed(1)}%"></i></div>
-        <div class="ec-meter-row"><span>Market midpoint</span><b class="mono">${pct(r.mid)}</b></div><div class="ec-track"><i class="ec-fill ec-fill-need" style="width:${midpoint.toFixed(1)}%"></i></div>
-      </div>`;
-    }).join('')}</div></div>`;
-  };
-  return `<div class="ef-kwin">${winner}</div>
-    <p class="ef-legend"><i class="ref"></i>NFL historical frequency &nbsp; <i class="required"></i>Kalshi midpoint (before trading fee)</p>
-    <div class="ef-ladders">${ladder(k.spread.filter((r) => r.team === g.h), `${esc(g.h)} wins by…`)}${ladder(k.spread.filter((r) => r.team === g.a), `${esc(g.a)} wins by…`)}${ladder(k.total, 'Total points')}</div>
-    <p class="hint">The midpoint is a market quote, not the price you can necessarily buy at. Actual Kalshi purchase cost includes the ask and fee. Historical outcomes are context, not a matchup prediction; inspect the price cards for all-in cost calculations.</p>`;
+  return renderKalshiGame(g,S.data.kalshiLive||g.kalshi?.updated||S.data.kalshiUpdated);
 }
 
 function playersTab(g) {

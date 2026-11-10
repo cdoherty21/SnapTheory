@@ -4,7 +4,17 @@
 import { getUser, json } from '../../lib/auth.js';
 
 const PRICES = ['$5', '$10', '$15', '$20', '$30+', 'Free only'];
-const FEATURES = ['Every season since 1999', 'Situational filters', 'Strategy finder', 'Player prop splits', 'Email alerts', 'No ads', 'More sports'];
+// Accept current NFL-focused pricing-page selections; retain earlier poll values
+// so historic submissions and older cached pages remain compatible.
+const FEATURES = [
+  'Extended historical NFL games', 'Parallel referee and weather research',
+  'Archived Kalshi hourly replay', 'Player prop situation splits',
+  'Unlimited saved strategies', 'Strategy email alerts', 'Ad-free browsing',
+  'Every season since 1999', 'Situational filters', 'Strategy finder',
+  'Player prop splits', 'Email alerts', 'No ads', 'More sports',
+  'Backtests back to 1999', 'Prop situation splits',
+  'Saved strategies and alerts', 'Live line-move alerts'
+];
 const SPORTS = ['NBA', 'MLB', 'NHL', 'College football', 'College basketball', 'Just NFL'];
 const HEARD = ['Search', 'Reddit', 'X / Twitter', 'TikTok', 'YouTube', 'A friend', 'Other'];
 const pick = (v, list) => (list.includes(v) ? v : '');

@@ -4,19 +4,19 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>NFL Player Prop Hit Rates, Game Logs &amp; Trends | Snap Theory</title>
-  <meta name="description" content="Free NFL player prop research: hit rates over any line, game logs, medians, fair odds and how the opponent defends the position, and how his numbers change when a teammate sits out." />
+  <meta name="description" content="Free NFL player prop research with actual sportsbook Over/Under quotes, quote timestamps, recorded-game hit rates, matchup trends and transparent sample limitations." />
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="Snap Theory" />
   <meta property="og:title" content="NFL Player Prop Hit Rates, Game Logs &amp; Trends | Snap Theory" />
-  <meta property="og:description" content="Free NFL player prop research: hit rates over any line, game logs, medians, fair odds and how the opponent defends the position, and how his numbers change when a teammate sits out." />
+  <meta property="og:description" content="Free NFL player prop research with actual sportsbook Over/Under quotes, quote timestamps, recorded-game hit rates, matchup trends and transparent sample limitations." />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:site" content="@snaptheoryapp" />
   <meta name="twitter:image" content="https://snaptheory.app/og.png" />
-  <meta name="theme-color" content="#0b0d10" />
-  <link rel="icon" href="/favicon.ico" sizes="48x48" />
-  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
-  <link rel="manifest" href="/site.webmanifest" />
+  <meta name="theme-color" content="#080f1c" />
+  <link rel="icon" href="/favicon.ico?v=blue-20261110" sizes="48x48" />
+  <link rel="icon" href="/favicon.svg?v=blue-20261110" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png?v=blue-20261110" />
+  <link rel="manifest" href="/site.webmanifest?v=blue-20261110" />
   <link rel="canonical" href="https://snaptheory.app/props" />
   <meta property="og:url" content="https://snaptheory.app/props" />
   <meta property="og:image" content="https://snaptheory.app/og.png" />
@@ -26,11 +26,12 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="css/styles.css" />
+  <link rel="stylesheet" href="/css/props-design-four.css" />
   <meta name="google-adsense-account" content="ca-pub-8456905317672132" />
   <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8456905317672132" crossorigin="anonymous"></script>
-  <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "Organization", "@id": "https://snaptheory.app/#org", "name": "Snap Theory", "url": "https://snaptheory.app/", "logo": {"@type": "ImageObject", "url": "https://snaptheory.app/icons/icon-512.png", "width": 512, "height": 512}, "email": "snaptheory@myprojectmail.com", "sameAs": ["https://x.com/snaptheoryapp"]}, {"@type": "WebApplication", "name": "Snap Theory Player Prop Research", "url": "https://snaptheory.app/props", "description": "NFL player prop hit rates, game logs, fair odds and matchup ranks.", "applicationCategory": "SportsApplication", "operatingSystem": "Any (web browser)", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "featureList": ["Prop hit rates over any line", "Game logs and medians", "Fair odds and value at your price", "Defense vs position ranks", "With and without a teammate"], "publisher": {"@id": "https://snaptheory.app/#org"}}]}</script>
+  <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "Organization", "@id": "https://snaptheory.app/#org", "name": "Snap Theory", "url": "https://snaptheory.app/", "logo": {"@type": "ImageObject", "url": "https://snaptheory.app/icons/icon-512.png", "width": 512, "height": 512}, "email": "snaptheory@myprojectmail.com", "sameAs": ["https://x.com/snaptheoryapp"]}, {"@type": "WebApplication", "name": "Snap Theory Player Prop Research", "url": "https://snaptheory.app/props", "description": "NFL player prop odds snapshots, recorded-game hit rates, game logs and matchup context with honest sample limitations.", "applicationCategory": "SportsApplication", "operatingSystem": "Any (web browser)", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "featureList": ["Prop hit rates over any line", "Game logs and medians", "Historical hit-rate comparison to your quoted odds", "Defense vs position ranks", "Exploratory teammate stat-row comparisons"], "publisher": {"@id": "https://snaptheory.app/#org"}}]}</script>
 </head>
-<body data-loading>
+<body class="st-props-4" data-loading>
   <header class="topbar">
     <a class="logo" href="/"><span class="logo-mark">ST</span>Snap Theory</a>
     <nav class="nav" id="site-nav" aria-label="Main">
@@ -55,20 +56,153 @@
   <section class="intro st-research-intro">
     <div class="st-research-hero-inner">
       <div><span class="st-hero-label">SNAPTHEORY / PLAYER PROP RESEARCH</span>
-        <h1>FOLLOW THE FORM.<br><span class="accent">CHECK THE LINE.</span></h1>
-        <p>Search a player, choose a stat and compare recent results against the number your sportsbook offers. Visual trends, honest sample sizes and vig-aware break-even math.</p>
-        <div class="st-research-actions"><a class="btn btn-primary" href="#prop-builder">Research a player ↗</a><a class="btn btn-ghost" href="/edges">See market comparisons →</a></div>
+        <h1>FIND THE PROP.<br><span class="accent">CHECK EVERY NUMBER.</span></h1>
+        <p>Browse upcoming NFL player props in one place, compare the best recorded Over and Under sportsbook prices, and investigate L5, L10 and season results before choosing a side.</p>
+        <div class="st-research-actions"><a class="btn btn-primary" href="#prop-slate">Explore the prop board ↗</a><a class="btn btn-ghost" href="#prop-builder">Search one player →</a></div>
       </div>
       <div class="st-research-hero-decoration" aria-hidden="true"><span>PLAYER</span><strong>PROPS</strong><i></i></div>
     </div>
   </section>
   <div class="st-prop-flow st-shell" aria-label="How to explore a player prop">
-    <div><span>01</span><b>Pick your player</b><small>Search by name</small></div>
-    <div><span>02</span><b>Enter your line</b><small>Use the actual odds you can get</small></div>
-    <div><span>03</span><b>Read the results</b><small>See recent games vs break-even</small></div>
+    <div><span>01</span><b>Browse the slate</b><small>Search players and games</small></div>
+    <div><span>02</span><b>Compare the books</b><small>Best recorded Over / Under</small></div>
+    <div><span>03</span><b>Study the history</b><small>Open full game logs</small></div>
   </div>
 
-  <div class="workspace">
+  <section class="pp4-intro st-shell" aria-label="NFL player props">
+    <div><span class="pp4-kicker">SNAPTHEORY / NFL PLAYER PROPS</span>
+      <h1>Player Props</h1>
+      <p>Browse NFL player-prop markets, compare recorded bookmaker quotes, and study historical hit rates. Price comparisons are not verified predictions.</p></div>
+    <div id="pp4-coverage" class="pp4-coverage" aria-live="polite"><span>Loading coverage…</span></div>
+  </section>
+  <div class="pp4-layout st-shell" id="pp4-dashboard">
+    <aside class="pp4-sidebar" aria-label="Find props">
+      <div class="pp4-sidebar-title"><span aria-hidden="true">▽</span><h2>Find Props</h2></div>
+      <div id="pp4-filter-slot"></div>
+      <button type="button" id="pp4-apply" class="btn btn-primary pp4-apply">Apply Filters</button>
+      <button type="button" id="pp4-reset" class="pp4-reset">↻ Reset all</button>
+      <p class="pp4-sidebar-note">Filtering changes which recorded props appear. Missing sportsbook prices are not filled in.</p>
+    </aside>
+    <div class="pp4-center">
+      <section class="pp4-game-slate" aria-label="NFL game slate">
+        <div class="pp4-panel-head"><h2>Game Slate</h2><span id="pp4-game-count">Upcoming NFL games</span></div>
+        <div id="pp4-game-tiles" class="pp4-game-tiles"><p>Loading upcoming games…</p></div>
+      </section>
+      <nav class="pp4-board-tabs" id="pp4-tabs" aria-label="Player prop board views">
+        <button type="button" data-pp4-view="all" class="active" aria-pressed="true">Prop Board</button>
+        <button type="button" data-pp4-view="quoted" aria-pressed="false">Quoted Props</button>
+        <button type="button" data-pp4-view="trends" aria-pressed="false">Historical Trends</button>
+        <button type="button" data-pp4-view="research" aria-pressed="false">My Research</button>
+      </nav>
+  <section class="st-prop-slate st-shell" id="prop-slate" aria-labelledby="ps-heading">
+    <header class="ps-heading-row">
+      <div><span class="st-hero-label">NFL / UPCOMING PLAYER PROP BOARD</span>
+        <h2 id="ps-heading">Every game. <span class="accent">Every available prop.</span></h2>
+        <p>Real sportsbook snapshots, both sides at the same posted line, and historical hit rates—without calling a past result a future prediction.</p>
+      </div>
+      <div class="ps-kpis" id="ps-kpis" aria-label="Upcoming player prop coverage"><span>Loading available markets…</span></div>
+    </header>
+    <div class="ps-controls" role="group" aria-label="Filter NFL player props">
+      <label class="ps-search-field">Find player, team or market
+        <input id="ps-search" type="search" autocomplete="off" placeholder="Search player or team…" />
+      </label>
+      <label>Game
+        <select id="ps-game"><option value="">All games</option></select>
+      </label>
+      <label>Prop market
+        <select id="ps-market">
+          <option value="">All four markets</option>
+          <option value="player_pass_yds">Passing yards</option>
+          <option value="player_rush_yds">Rushing yards</option>
+          <option value="player_reception_yds">Receiving yards</option>
+          <option value="player_receptions">Receptions</option>
+        </select>
+      </label>
+      <label>Position
+        <select id="ps-position"><option value="">All positions</option><option>QB</option><option>RB</option><option>WR</option><option>TE</option><option>FB</option></select>
+      </label>
+      <label>Book availability
+        <select id="ps-availability"><option value="all">All props</option><option value="quoted">Quoted only</option><option value="unquoted">No quoted line</option></select>
+      </label>
+      <label>Sort by
+        <select id="ps-sort"><option value="kickoff">Game / quoted first</option><option value="name">Player A–Z</option><option value="last5">Last 5 hit rate</option><option value="last10">Last 10 hit rate</option><option value="season">Season hit rate</option></select>
+      </label>
+    </div>
+    <div class="ps-toolbar">
+      <div class="ps-side-control" role="group" aria-label="Which side's historical hit rates to compare">
+        <span>History for:</span>
+        <button type="button" data-ps-side="over" class="active" aria-pressed="true">Over</button>
+        <button type="button" data-ps-side="under" aria-pressed="false">Under</button>
+      </div>
+      <span id="ps-result-count" class="ps-result-count" aria-live="polite">Loading upcoming props…</span>
+    </div>
+    <div class="ps-table-scroll" tabindex="0" aria-label="NFL player prop board; scroll horizontally on smaller screens">
+      <table class="ps-table">
+        <thead><tr><th scope="col">Player / Game</th><th scope="col">Market / Line</th>
+          <th scope="col">Best Over</th><th scope="col">Best Under</th>
+          <th scope="col">Last 5</th><th scope="col">Last 10</th><th scope="col">Season</th>
+          <th scope="col">Injury report / Research</th></tr></thead>
+        <tbody id="ps-rows"><tr><td colspan="8">Loading current NFL props…</td></tr></tbody>
+      </table>
+    </div>
+    <div class="ps-pagination"><button type="button" class="btn btn-ghost" id="ps-more" hidden>Show more props</button></div>
+    <p class="ps-disclaimer">Best price = highest American odds among sampled sportsbooks at the exact same prop line. Offers have individual timestamps and may be unavailable or older. A missing injury report does not mean a player is healthy. L5 / L10 / season rates include only retained NFL weekly stat rows, not verified appearances; unquoted props have no sportsbook-line hit rate. No row is a betting recommendation.</p>
+  </section>
+
+    </div>
+    <aside class="pp4-right" aria-label="Prop research highlights">
+      <section class="pp4-side-panel" aria-labelledby="pp4-featured-title">
+        <h2 id="pp4-featured-title">Featured Prop Research</h2>
+        <div id="pp4-featured" aria-live="polite"><p>Loading recorded prop information…</p></div>
+      </section>
+      <section class="pp4-side-panel" aria-labelledby="pp4-odds-title">
+        <h2 id="pp4-odds-title">Best Recorded Prices</h2>
+        <div id="pp4-odds" aria-live="polite"></div>
+      </section>
+      <section class="pp4-side-panel" aria-labelledby="pp4-context-title">
+        <h2 id="pp4-context-title">Matchup &amp; Context</h2>
+        <div id="pp4-context" aria-live="polite"></div>
+      </section>
+    </aside>
+  </div>
+
+  <section class="st-shell pr-replay" id="prop-replay" aria-labelledby="pr-replay-title">
+    <div class="pr-replay-heading">
+      <div><span class="st-hero-label">SNAPTHEORY / PROSPECTIVE EVIDENCE</span>
+        <h2 id="pr-replay-title">Prop Replay <span class="pro-tag">Premium</span></h2>
+        <p>Travel back to a real pregame sportsbook quote, inspect the model forecast that was actually saved then, and see what happened afterward.</p>
+      </div>
+      <span class="pr-replay-status">Actual captures only · no backfilled odds</span>
+    </div>
+    <div id="pr-replay-lock" class="pr-replay-lock">
+      <p><b>Know what SnapTheory knew before kickoff.</b> View recorded prop prices, archived forecasts and verified results. See where the model got it wrong—not just its best calls.</p>
+      <button type="button" class="btn btn-primary" data-upsell>🔒 Unlock Premium Prop Replay</button>
+    </div>
+    <div id="pr-replay-app" hidden>
+      <div id="pr-replay-summary" aria-live="polite"></div>
+      <div class="pr-replay-controls">
+        <label>Search player or team<input id="pr-replay-query" type="search" autocomplete="off" placeholder="Find an archived prop…" /></label>
+        <label>Market<select id="pr-replay-market">
+          <option value="">All markets</option>
+          <option value="player_pass_yds">Passing yards</option>
+          <option value="player_rush_yds">Rushing yards</option>
+          <option value="player_reception_yds">Receiving yards</option>
+          <option value="player_receptions">Receptions</option>
+        </select></label>
+        <label>Result<select id="pr-replay-status">
+          <option value="all">All captures</option>
+          <option value="graded">Verified results</option>
+          <option value="pending">Awaiting result</option>
+          <option value="missing">Participation unverified</option>
+        </select></label>
+      </div>
+      <div id="pr-replay-results" aria-live="polite"><p class="muted">Loading authenticated archived research…</p></div>
+      <div class="pr-replay-pagination"><button id="pr-replay-more" type="button" class="btn btn-ghost" hidden>Load more recorded props</button></div>
+      <p class="pr-replay-disclaimer">These are prospective, timestamped paper observations—not historical backfilled prices, actual placed bets, or verified profit opportunities. An archived model score is not proof of predictive value. Missing player-stat rows never count as an Under winner.</p>
+    </div>
+  </section>
+
+  <div class="workspace" id="prop-detail">
     <aside class="builder card" id="prop-builder">
       <div class="group">
         <div class="field">
@@ -136,9 +270,9 @@
             <span class="label">Teammate</span>
             <div class="grid2">
               <select data-f="mate"><option value="">Any</option></select>
-              <div class="seg seg-sm" data-f="mateIn"><button data-v="with" class="active">With</button><button data-v="without">Without</button></div>
+              <div class="seg seg-sm" data-f="mateIn"><button data-v="with" class="active">Has stats</button><button data-v="without">No stat row</button></div>
             </div>
-            <p class="hint">"Without" = games where the teammate recorded no stats (usually out).</p>
+            <p class="hint">“No stat row” means there is no retained weekly stat record for the teammate; this does NOT confirm he was inactive or injured. Participation is unverified.</p>
           </div>
           <div class="field">
             <span class="label">Game total</span>
@@ -177,6 +311,34 @@
         </div>
       </div>
 
+      <section class="card prop-quote-card" id="prop-quote-card" aria-labelledby="prop-quote-heading">
+        <div class="card-head"><h3 id="prop-quote-heading">Best sampled sportsbook prices</h3><span class="muted small" id="prop-quote-time">Checking available quotes…</span></div>
+        <div id="prop-quote-body"><p class="muted small">Loading published prop prices…</p></div>
+        <p class="hint">Click a quoted Over or Under to apply its actual line and odds to the analysis. These are snapshots, not guaranteed offers or proven edges. Confirm the number at the sportsbook.</p>
+      </section>
+
+      <section class="card nfladv-player-card" id="p-ngs" aria-labelledby="p-ngs-title">
+        <div class="card-head"><h3 id="p-ngs-title">Next Gen Stats <span class="nfladv-free-label">FREE</span></h3>
+          <span class="muted small">Official tracking-derived weekly metrics via nflverse</span></div>
+        <div id="p-ngs-content" aria-live="polite"><p class="muted small">Loading qualified weekly player statistics…</p></div>
+      </section>
+
+      <section class="card ps-stress-panel" id="prop-stress" aria-labelledby="stress-title">
+        <div class="ps-stress-header">
+          <div><span class="st-hero-label">SNAPTHEORY / PREMIUM RESEARCH</span>
+            <h3 id="stress-title">Prop Stress Test <span class="pro-tag">Premium</span></h3>
+            <p>Find out how fragile a historical prop result is when the line, price, usage, opponent, weather or available injury evidence changes.</p>
+          </div>
+          <span class="ps-stress-status" id="stress-status">Research · not a prediction</span>
+        </div>
+        <div id="stress-body" aria-live="polite"><p class="muted small">Checking Premium access…</p></div>
+        <div id="stress-actions" class="ps-stress-actions" hidden>
+          <button type="button" class="btn btn-primary" id="run-stress">Run Stress Test</button>
+          <span class="muted small">Uses the selected player, prop, line, side and actual or manually entered American odds. Runs only when requested.</span>
+        </div>
+      </section>
+
+      <p class="prop-sample-disclosure" id="prop-sample-disclosure">Historical hit rates use retained NFL player-stat records—not verified game appearances. Games with no retained stat row may be excluded, potentially overstating an over hit rate. No-stats rows are not proof of an injury.</p>
       <div id="p-verdict" class="verdict"></div>
       <div id="p-prob-visual" class="ck-visual-guide" aria-live="polite" hidden></div>
       <div class="tiles" id="p-tiles"></div>
@@ -187,9 +349,9 @@
       </section>
 
       <section class="card" id="mates-card" hidden>
-        <div class="card-head"><h3>When a teammate sits out</h3><span class="muted small" id="mates-sub"></span></div>
+        <div class="card-head"><h3>Teammate stat-recording comparison</h3><span class="muted small" id="mates-sub"></span></div>
         <div class="table-wrap" id="mates-wrap"></div>
-        <p class="hint">"Out" means the teammate didn't record a stat that game, usually because he was injured or inactive. Only teammates who play a real role are listed. Two or three games is a small sample, so treat big swings as a lead, not a fact.</p>
+        <p class="hint">“No stat row” does not prove a teammate was out. These are exploratory records-based comparisons, not verified injury or participation effects. Small samples and missing zero-stat games can substantially bias differences.</p>
       </section>
 
       <section class="card chart-card">
@@ -210,7 +372,7 @@
       </details>
 
       <p class="method muted small">
-        Hit rate counts overs (or unders) out of games he recorded a stat, pushes excluded. "Fair odds" is the price that hit rate would justify; it is not a projection.
+        Hit rates count published nonempty weekly player-stat rows, with pushes excluded; games without a retained player row may be missing from the denominator. “Historical rate odds” only converts that observed frequency to American odds and is not a future win-probability prediction.
         Small samples swing a lot: 7 of 10 is a hint, not proof. Data: <a href="https://github.com/nflverse" rel="noopener">nflverse</a> weekly player stats, through <span id="p-updated"></span>.
       </p>
     </main>
@@ -221,9 +383,11 @@
     <form method="dialog" class="modal-x"><button aria-label="Close">×</button></form>
     <h2>Unlock <span class="accent">Premium</span></h2>
     <ul class="ticks">
-      <li><b>Player stats back to 1999</b> (free covers this season and last)</li>
+      <li><b>Prop Stress Test</b>: line fragility, historical sample bands, recorded usage and matchup scenarios, retrospective weather and verified current injury context</li>
+      <li><b>Prop Replay</b>: genuine archived pregame prop odds, experimental model forecasts, later verified outcomes and an honest first-capture accuracy scorecard</li>
+      <li><b>Extended player stat history</b> (free covers this season and last)</li>
       <li><b>Situation filters and splits</b>: home/away, favored/underdog, vs an opponent, game total, weather</li>
-      <li><b>Backtester extras</b>: every season since 1999 and situational filters</li>
+      <li><b>Backtester extras</b>: extended historical seasons and situational filters</li>
       <li><b>Unlimited saved strategies and alerts</b>, and no ads</li>
     </ul>
     <a class="btn btn-primary btn-block" href="/pricing#waitlist">Get early access</a>
@@ -233,9 +397,9 @@
       <summary><h2 id="notes-title">How NFL player prop research works</h2></summary>
       <div class="notes-grid">
       <div class="note"><h3>Hit rate</h3><p>How often the player went over (or under) the line in the games you selected, with pushes left out. Last 5 and last 10 show form; the full season is a steadier guide. <a href="/learn-player-props">Prop research guide</a>.</p></div>
-      <div class="note"><h3>Fair odds and value</h3><p>We turn the hit rate into the price at which betting it would break even. Enter the odds your book offers to see the value at that price, if the hit rate held. <a href="/learn-break-even">Break-even explained</a>.</p></div>
-      <div class="note"><h3>Matchup</h3><p>How many of this stat the next opponent allows per game to the player’s position this season, ranked against the league. A soft matchup is a reason to look closer, not a guarantee.</p></div>
-      <div class="note"><h3>Data</h3><p>Weekly player stats from the open-source nflverse project. A game appears in a player’s log when he recorded at least one stat, which can slightly flatter overs for low-usage players.</p></div>
+      <div class="note"><h3>Historical odds comparison</h3><p>We convert the sample hit rate into illustrative American odds and compare it with the offered price. It is not a future probability forecast or independently validated expected value. <a href="/learn-break-even">Break-even explained</a>.</p></div>
+      <div class="note"><h3>Matchup</h3><p>How many of this stat the next opponent allows per game to the player’s position this season, ranked against the league. A soft matchup is a reason to look closer, not a guarantee. Missing teammate stat rows do not establish actual injury absences.</p></div>
+      <div class="note"><h3>Data &amp; sportsbook prices</h3><p>Weekly stats come from nflverse. Player-games with no retained stat row are missing, which can materially bias hit rates for low-usage players. Sportsbook prices are sampled close to kickoff when the monthly quota allows; each displayed quote has its own timestamp or an explicit unknown-age warning.</p></div>
     </div>
     </details>
   </section>

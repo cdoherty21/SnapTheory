@@ -4,6 +4,8 @@
 //   node scripts/validate-data.mjs        (compares against the last committed version with git when available)
 import fs from 'node:fs';
 import { execSync } from 'node:child_process';
+import { validateForecastLedger } from './parallel-forecast-core.mjs';
+import { validateReplayLedger,replayView } from './prop-replay-core.mjs';
 
 const PUB = new URL('../public/', import.meta.url);
 const problems = [];
@@ -43,6 +45,49 @@ const freeRows = rows(free);
 check(freeRows.length >= 1000, `nfl-free.json has only ${freeRows.length} games`);
 check(free.to === full.to, 'nfl-free.json and nfl-full.json end in different seasons');
 
+// ---------- free advanced nflverse play-by-play / NGS / officials ----------
+const advPath=new URL('data/nfl-advanced.json',PUB);
+if(fs.existsSync(advPath)){
+  const adv=read('data/nfl-advanced.json');
+  const advGames=adv.pbp?.games||[];
+  const advanceCount=Object.keys(adv.ngs?.players||{}).length;
+  const crewCount=adv.officials?.games?.length||0;
+  check(adv.version===1&&adv.pbp?.to===thisSeason,
+    'Advanced NFL game research has wrong version or NFL season');
+  check(advGames.length>=100,
+    `Advanced NFL PBP has just ${advGames.length} completed games`);
+  check(advanceCount>=100,
+    `Advanced NFL NGS has just ${advanceCount} qualified player IDs`);
+  check(crewCount>=1000,
+    `Advanced NFL historical officials have just ${crewCount} game crews`);
+  const ids=new Set();
+  for(const g of advGames){
+    check(!ids.has(g.gameId),`Duplicate advanced game ${g.gameId}`);
+    ids.add(g.gameId);
+    const game=games.find(x=>x.id===g.gameId);
+    check(!!game&&game.hs!=null,`Unplayed or unknown advanced game ${g.gameId}`);
+    check(g.date===game?.d,`Advanced game date mismatch ${g.gameId}`);
+    for(const team of [g.away,g.home]){
+      const m=g.teams?.[team];
+      check(m?.plays>=12&&m.passRate>=0&&m.passRate<=1&&
+        (m.successRate==null||(m.successRate>=0&&m.successRate<=1)),
+        `Malformed team efficiency for ${g.gameId} ${team}`);
+    }
+  }
+  for(const [id,form] of Object.entries(adv.matchup||{})){
+    const target=games.find(g=>g.id===id);
+    check(!!target&&target.hs==null&&target.s===thisSeason,
+      `Advanced pregame context includes an already completed game: ${id}`);
+    for(const team of target?[target.a,target.h]:[]){
+      const r=form[team];
+      check(!r?.latestCompleted||r.latestCompleted<target.d,
+        `Advanced NFL context includes target/future-game data ${id} ${team}`);
+    }
+  }
+}
+// In PR CI this file does not yet exist; the main data-update workflow
+// creates it BEFORE this validation. A failed first download then fails here.
+
 // ---------- players ----------
 const pf = read('data/players-free.json');
 check(pf.rows.length >= 5000, `players-free.json has only ${pf.rows.length} rows`);
@@ -50,6 +95,19 @@ check(pf.to >= thisSeason, `players-free.json ends in ${pf.to}`);
 for (const f of ['p', 's', 'w', 'g', 'tm', 'op', 'py', 'ruy', 'rey', 'rec', 'tgt', 'fp']) check(pf.fields.includes(f), `players-free.json is missing "${f}"`);
 const ph = read('premium-data/players-history.json');
 check(ph.rows.length >= 100000, `players-history.json has only ${ph.rows.length} rows`);
+// The daily data job generates this separate protected stress index. CI may run
+// before the first generation; when present, it must never be empty or malformed.
+const stressFile=new URL('premium-data/prop-stress-index.json',PUB);
+if(fs.existsSync(stressFile)){
+  const stress=read('premium-data/prop-stress-index.json');
+  check(stress.version===1&&stress.to===pf.to&&stress.from>=pf.to-5,
+    'Premium player prop stress index has invalid version or season coverage');
+  check(stress.playerGames>=5000&&Object.keys(stress.players||{}).length>=300,
+    'Premium player prop stress index is empty or incomplete');
+  check(Array.isArray(stress.fields)&&stress.fields.includes('wind')&&stress.fields.includes('tgt'),
+    'Premium player prop stress index lacks weather or usage fields');
+}
+
 
 // ---------- line tables ----------
 const L = read('data/lines.json');
@@ -63,6 +121,25 @@ const ctxData = read('data/context.json');
 check(Object.keys(ctxData.depth || {}).length >= 28, `context.json has depth charts for only ${Object.keys(ctxData.depth || {}).length} teams`);
 const edges = read('data/edges.json');
 check(Array.isArray(edges.games), 'edges.json is malformed');
+// Public prop quotes expose ONLY best derived prices at one identical market
+// line. Reject malformed odds or a fabricated future timestamp before deploy.
+for(const g of edges.games || []) for(const p of g.props || []) {
+  const q=p.quote;
+  if(!q)continue; // book markets are not necessarily available for all players
+  check(Number.isFinite(q.line) && Number.isInteger(q.books) && q.books>=1,
+    `bad best-offer prop market for ${g.id}: ${p.name}`);
+  for(const side of ['over','under']){
+    const o=q[side];
+    check(o && typeof o.book==='string' && o.book.trim().length>0 &&
+      typeof o.price==='number' && (o.price<=-100 || o.price>=100),
+      `invalid ${side} prop quote for ${g.id}: ${p.name}`);
+    const ts=o?.updated;
+    check(ts==null || Number.isFinite(Date.parse(ts)),
+      `invalid ${side} quote timestamp for ${g.id}: ${p.name}`);
+  }
+  check(q.capturedAt==null || Number.isFinite(Date.parse(q.capturedAt)),
+    `invalid capture timestamp for ${g.id}: ${p.name}`);
+}
 const report = read('data/model-report.json');
 check(Object.keys(report.markets || {}).length === 4, 'model-report.json is missing markets');
 for (const [k, m] of Object.entries(report.markets || {})) check(m.cases > 1000 && m.maeModel > 0, `model-report ${k} looks wrong`);
@@ -102,6 +179,51 @@ for (const [gameId, v] of Object.entries(injuryHistory?.games || {})) {
   for (const side of ['home', 'away']) if (v[side]) {
     check(Number.isFinite(Date.parse(v[side].latestModifiedAt)), `injury history ${gameId} has invalid last-published timestamp`);
     check(v[side].reportPlayers > 0, `injury history ${gameId} treats missing injuries as zero`);
+  }
+}
+
+// ---------- genuine pre-kickoff NWS forecast archive ----------
+const forecastReport = read('data/parallel-forecast-evidence.json');
+const forecastArchive = read('premium-data/parallel-forecast-archive.json');
+const persistedForecastArchive = JSON.parse(fs.readFileSync(new URL('../cache/parallel-forecast-ledger.json',import.meta.url),'utf8'));
+for(const [source,ledger] of [['premium',forecastArchive],['persisted',persistedForecastArchive]]) {
+  try { validateForecastLedger(ledger); } catch(e) { check(false, source+' pregame forecast archive failed integrity checks: '+e.message); }
+}
+check(JSON.stringify(forecastArchive)===JSON.stringify(persistedForecastArchive),
+  'Protected pregame forecast archive differs from the append-only cache');
+check(forecastReport.hasHistoricalBackfill===false&&forecastReport.issuedAtKnown===false,
+  'Pregame forecast evidence must not imply inferred historical forecasts or known NWS issue timestamps');
+check(forecastReport.snapshots===forecastArchive.snapshots.length,
+  'Published NWS forecast count does not match archived evidence');
+check(forecastReport.games===new Set(forecastArchive.snapshots.map(s=>s.gameId)).size,
+  'Published NWS forecast game count does not match archived evidence');
+
+// ---------- prospective player-prop replay integrity ----------
+// Local development may not have produced the first ledger yet. Daily workflow
+// MUST create the cache and the protected report in the same run.
+const replayCache=new URL('../cache/prop-replay-ledger.json',import.meta.url);
+const replayProtected=new URL('premium-data/prop-replay.json',PUB);
+const replayPublic=new URL('data/prop-replay-evidence.json',PUB);
+if(fs.existsSync(replayCache)||fs.existsSync(replayProtected)||fs.existsSync(replayPublic)){
+  check(fs.existsSync(replayCache)&&fs.existsSync(replayProtected)&&fs.existsSync(replayPublic),
+    'Prop Replay cache/protected report/public summary must all exist together');
+  if(fs.existsSync(replayCache)&&fs.existsSync(replayProtected)&&fs.existsSync(replayPublic)){
+    try{
+      const ledger=JSON.parse(fs.readFileSync(replayCache,'utf8'));
+      validateReplayLedger(ledger);
+      const protectedData=JSON.parse(fs.readFileSync(replayProtected,'utf8'));
+      const evidence=JSON.parse(fs.readFileSync(replayPublic,'utf8'));
+      const expected=replayView(ledger,protectedData.summary.updated);
+      check(JSON.stringify(expected)===JSON.stringify(protectedData),
+        'Protected Prop Replay differs from signed immutable pregame archive');
+      check(JSON.stringify(protectedData.summary)===JSON.stringify(evidence),
+        'Public aggregate Prop Replay evidence differs from protected scorecard');
+      check(protectedData.summary.statisticallyValidated===false&&
+        protectedData.summary.modelRealMoneyReady===false,
+        'Experimental Prop Replay cannot be marketed as proven profitable');
+      check(new Set(ledger.observations.map(x=>x.id)).size===ledger.observations.length,
+        'Duplicate prop replay observations');
+    }catch(e){check(false,'Prop Replay integrity failure: '+e.message);}
   }
 }
 

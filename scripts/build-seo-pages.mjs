@@ -1,6 +1,6 @@
 // Builds the data-driven SEO pages from the full dataset. Run after build-data.mjs (the daily workflow does).
-//   public/systems.html          records of popular NFL betting systems since 1999
-//   public/nfl-ats-records.html  every team's ATS and over/under record, this season and since 1999
+//   public/systems.html          records of popular NFL betting systems across historical seasons
+//   public/nfl-ats-records.html  every team's ATS and over/under record, this season and across historical seasons
 //   public/nfl-teams.html        index of the team pages
 //   public/teams/<team>.html     one page per team: ATS/over-under records, splits, every season, game log, next game
 //   public/nfl-key-numbers.html  how often games land on each margin, push chart, what a half point is worth
@@ -95,7 +95,7 @@ const sysRows = SYSTEMS.map(([name, blurb, cfg]) => {
 
 const profitable = sysRows.filter((r) => r.s.units > 0).length;
 const sysTable = `<div class="table-wrap"><table class="tbl seo-tbl">
-      <thead><tr><th>System</th><th>Record since 1999</th><th>Win %</th><th>Units</th><th>ROI</th><th>Luck check</th><th>Last 6 seasons</th><th>Winning seasons</th></tr></thead>
+      <thead><tr><th>System</th><th>Historical record</th><th>Win %</th><th>Units</th><th>ROI</th><th>Luck check</th><th>Last 6 seasons</th><th>Winning seasons</th></tr></thead>
       <tbody>${sysRows.map((r) => `
         <tr><td><a href="${r.link}"><b>${esc(r.name)}</b></a>${r.premium ? ' <span class="pro-tag">Premium filter</span>' : ''}<br><span class="muted small">${esc(r.blurb)}</span></td>
         <td class="mono">${rec(r.s)}</td><td class="mono">${pct(r.s.winPct)}</td><td class="mono ${cls(r.s.units)}">${signed(r.s.units)}</td><td class="mono ${cls(r.s.roi)}">${r.s.roi > 0 ? '+' : ''}${pct(r.s.roi)}</td>
@@ -103,8 +103,8 @@ const sysTable = `<div class="table-wrap"><table class="tbl seo-tbl">
       </tbody></table></div>`;
 const best = sysRows[0];
 const systemsMain = `    <p class="crumbs small"><a href="/">Home</a> / NFL betting systems</p>
-    <h1>NFL betting systems: records since 1999</h1>
-    <p class="lead">How well-known NFL betting systems have actually done against the closing line, from 1999 through ${updatedText}. Every bet is graded at the real closing spread or total and, from 2006, the real closing odds. Updated automatically every day.</p>
+    <h1>NFL betting systems: historical records</h1>
+    <p class="lead">How well-known NFL betting systems have actually done against the closing line, across historical seasons through ${updatedText}. Every bet is graded at the real closing spread or total and, from 2006, the real closing odds. Updated automatically every day.</p>
     <p>Of the ${sysRows.length} systems below, <b>${profitable}</b> made money over the full sample. The best performer is <b>${esc(best.name.toLowerCase())}</b> at ${rec(best.s)} (${pct(best.s.winPct)}), ${signed(best.s.units)} units. Click any system to open it in the <a href="/backtester">backtester</a>, see every bet, and change the filters.</p>
 ${sysTable}
     <h2>How to read this table</h2>
@@ -118,7 +118,7 @@ ${sysTable}
     <h2>Why most popular NFL betting systems lose</h2>
     <p>Many classic systems sound convincing but lose money once the sportsbook's margin is included. Underdogs, for example, cover the spread slightly more often than favorites over the long run, but rarely by enough to clear the 52.4% bar. The systems that hold up tend to have a physical reason behind them, like wind reducing scoring, rather than a story about public betting. Even then, past results don't guarantee future ones.</p>
     <h2>Test your own system</h2>
-    <p>The <a href="/backtester">NFL betting backtester</a> tests any idea against every game since 1999: spreads, totals or moneylines, with filters for teams, opponents, line ranges, weather, rest, divisional games and previous results.</p>
+    <p>The <a href="/backtester">NFL betting backtester</a> tests any idea against historical games: spreads, totals or moneylines, with filters for teams, opponents, line ranges, weather, rest, divisional games and previous results.</p>
     <h2>A better use of your time than systems</h2>
     <p>Since few systems beat the margin, the more reliable edge for most bettors is price: getting the better number, knowing when a half point is worth buying, and only teasing through 3 and 7. The <a href="/checker">bet checker</a> shows what any bet has been worth at its exact number, and <a href="/nfl-key-numbers">NFL key numbers</a> lays out how often games land on each margin.</p>
     <p class="small muted">Data: <a href="https://github.com/nflverse" rel="noopener">nflverse</a>. Spread and total bets before 2006 are graded at -110. Snap Theory is a research site; we don't take bets or sell picks. 21+.</p>`;
@@ -182,15 +182,15 @@ const lead = (x, single, many) => cap(x.teams.length === 1 ? `${list(x.teams)} $
 const summary = atsBest ? `<p>${lead(atsBest, `have the best ATS record this season at ${atsBest.rec} (${pct(atsBest.r)})`, `are tied for the best ATS record this season at ${atsBest.rec} (${pct(atsBest.r)})`)}. ${lead(atsWorst, `have the worst at ${atsWorst.rec}`, `are tied for the worst at ${atsWorst.rec}`)}. ${lead(mostOver, `games have gone over the most, ${mostOver.rec}`, `games have gone over the most, ${mostOver.rec} each`)}.</p>` : '';
 const atsMain = `    <p class="crumbs small"><a href="/">Home</a> / NFL ATS records</p>
     <h1>NFL ATS records ${SEASON}: every team against the spread</h1>
-    <p class="lead">Every NFL team's record against the spread (ATS) and over/under in the ${SEASON} season, plus every season since 1999. Graded against closing lines and updated automatically every day. Games through ${updatedText}.</p>
+    <p class="lead">Every NFL team's record against the spread (ATS) and over/under in the ${SEASON} season, plus historical seasons. Graded against closing lines and updated automatically every day. Games through ${updatedText}.</p>
     ${summary}
     <nav class="team-jump small">${Object.keys(TEAM).map((t) => `<a href="#${t.toLowerCase()}">${t}</a>`).join(' ')}</nav>
     <h2>${SEASON} season ATS records</h2>
 ${atsTable(cur, '')}
     <details class="fold">
-      <summary>ATS records since 1999</summary>
+      <summary>ATS historical records</summary>
       <div class="fold-body">
-    <p>Every regular season and playoff game since 1999. Relocated teams are counted with their current franchise (Oakland with Las Vegas, San Diego with the Chargers, St. Louis with the Rams).</p>
+    <p>Every regular season and playoff game across historical seasons. Relocated teams are counted with their current franchise (Oakland with Las Vegas, San Diego with the Chargers, St. Louis with the Rams).</p>
 ${atsTable(allTime, 'all-')}
       </div>
     </details>
@@ -207,10 +207,10 @@ ${atsTable(allTime, 'all-')}
 const notFound = `    <h1>Page not found</h1>
     <p class="lead">That page doesn't exist, or it moved. Here's where to go instead:</p>
     <ul>
-      <li><a href="/backtester"><b>NFL betting backtester</b></a>: test any betting system against closing lines since 1999</li>
+      <li><a href="/backtester"><b>NFL betting backtester</b></a>: test any betting system against closing lines across historical seasons</li>
       <li><a href="/week"><b>This Week</b></a>: lines, ATS trends and system plays</li>
       <li><a href="/props"><b>Player Props</b></a>: hit rates, game logs and fair odds</li>
-      <li><a href="/systems"><b>NFL betting systems</b></a>: records of popular systems since 1999</li>
+      <li><a href="/systems"><b>NFL betting systems</b></a>: records of popular systems across historical seasons</li>
       <li><a href="/nfl-ats-records"><b>NFL ATS records</b></a>: every team against the spread</li>
       <li><a href="/learn"><b>Learn</b></a>: guides to betting research</li>
     </ul>`;
@@ -265,7 +265,7 @@ const L = JSON.parse(fs.readFileSync(new URL('data/lines.json', PUB)));
     path: '/nfl-key-numbers', wide: true, main,
     title: `NFL Key Numbers & Push Chart: How Often Games Land on 3 and 7 | Snap Theory`,
     desc: `How often NFL games end by exactly 3, 7 and every other margin since ${L.from}, the push chart for every spread, and what buying half a point is really worth. Updated daily.`,
-    ld: [crumbs(['/nfl-key-numbers', 'NFL key numbers']), { '@type': 'Dataset', name: 'NFL final margin frequencies and push rates', description: `How often NFL games ended by each margin and pushed at each closing spread, ${L.from} to ${L.to}.`, url: `${SITE}/nfl-key-numbers`, creator: { '@id': `${SITE}/#org` }, temporalCoverage: `${L.from}/${L.to}`, isAccessibleForFree: true }],
+    ld: [crumbs(['/nfl-key-numbers', 'NFL key numbers']), { '@type': 'Dataset', name: 'NFL final margin frequencies and push rates', description: 'Historical NFL final margins and push rates against closing spreads', url: `${SITE}/nfl-key-numbers`, creator: { '@id': `${SITE}/#org` }, isAccessibleForFree: true }],
   }));
 }
 
@@ -274,9 +274,9 @@ out('systems.html', `<!doctype html><html lang="en"><head><meta charset="utf-8">
 out('nfl-ats-records.html', page({
   path: '/nfl-ats-records', wide: true,
   title: `NFL ATS Records ${SEASON}: Every Team vs the Spread | Snap Theory`,
-  desc: `Every NFL team's ${SEASON} record against the spread and over/under, home and away, as favorite and underdog, plus ATS records since 1999. Updated daily.`,
+  desc: `Every NFL team's ${SEASON} record against the spread and over/under, home and away, as favorite and underdog, plus ATS historical records. Updated daily.`,
   main: atsMain,
-  ld: [{ '@type': 'Dataset', name: `NFL ATS records ${SEASON}`, description: `Every NFL team's record against the spread and over/under, ${SEASON} season and since 1999, graded against closing lines.`, url: `${SITE}/nfl-ats-records`, dateModified: UPDATED, temporalCoverage: `1999/${SEASON + 1}`, creator: { '@id': `${SITE}/#org` }, license: 'https://creativecommons.org/licenses/by/4.0/', isBasedOn: 'https://github.com/nflverse/nfldata' }, crumbs(['/nfl-ats-records', 'NFL ATS records'])],
+  ld: [{ '@type': 'Dataset', name: `NFL ATS records ${SEASON}`, description: `Every NFL team's record against the spread and over/under, ${SEASON} season and across historical seasons, graded against closing lines.`, url: `${SITE}/nfl-ats-records`, dateModified: UPDATED, creator: { '@id': `${SITE}/#org` }, license: 'https://creativecommons.org/licenses/by/4.0/', isBasedOn: 'https://github.com/nflverse/nfldata' }, crumbs(['/nfl-ats-records', 'NFL ATS records'])],
 }));
 out('404.html', page({ path: '/404', title: 'Page not found | Snap Theory', desc: 'This page could not be found.', main: notFound, noindex: true }));
 console.log(`systems: ${sysRows.length} (${profitable} profitable) · ATS: ${Object.keys(cur).length} teams ${SEASON}, ${Object.keys(allTime).length} all-time · data through ${UPDATED}`);
@@ -348,16 +348,16 @@ function teamPage(T) {
   const parts = [];
   if (S.n) parts.push(`The ${name} are <b>${wl(S.su)}</b> straight up and <b>${wl(S.ats)}</b> against the spread (${atsPct(S.ats)}) in ${SEASON}, and the over is ${wl(S.ou)} in their games.`);
   else parts.push(`The ${name} haven't played a ${SEASON} game yet in our data.`);
-  parts.push(`Since 1999, the ${nick(T)} are <b>${wl(A.ats)}</b> ATS (${atsPct(A.ats)}): ${wl(home.ats)} at home, ${wl(fav.ats)} as a favorite and ${wl(dog.ats)} as an underdog.`);
+  parts.push(`Across historical seasons, the ${nick(T)} are <b>${wl(A.ats)}</b> ATS (${atsPct(A.ats)}): ${wl(home.ats)} at home, ${wl(fav.ats)} as a favorite and ${wl(dog.ats)} as an underdog.`);
   const bestSeason = [...new Set(all.map((x) => x.g.s))].map((y) => [y, splits(all.filter((x) => x.g.s === y))]).filter(([, r]) => r.n).sort((a, b) => (rate(b[1].ats) ?? 0) - (rate(a[1].ats) ?? 0))[0];
   if (bestSeason) parts.push(`Their best ATS season was ${bestSeason[0]} at ${wl(bestSeason[1].ats)}.`);
 
-  // head-to-head with the next opponent, since 1999
+  // head-to-head with the next opponent, across historical seasons
   let h2hText = '';
   if (next) {
     const vs = splits(all.filter((x) => x.opp === next.opp));
     const lastMeet = all.filter((x) => x.opp === next.opp && x.done).at(-1);
-    if (vs.n) h2hText = `<br><span class="muted">Since 1999 the ${esc(nick(T))} are ${wl(vs.su)} straight up and <b>${wl(vs.ats)}</b> ATS against the ${esc(nick(next.opp))}${lastMeet ? `; last meeting ${res(lastMeet.su)} ${lastMeet.pf}–${lastMeet.pa} (${new Date(lastMeet.g.d + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'short', year: 'numeric', timeZone: 'UTC' })})` : ''}.</span>`;
+    if (vs.n) h2hText = `<br><span class="muted">Across historical seasons the ${esc(nick(T))} are ${wl(vs.su)} straight up and <b>${wl(vs.ats)}</b> ATS against the ${esc(nick(next.opp))}${lastMeet ? `; last meeting ${res(lastMeet.su)} ${lastMeet.pf}–${lastMeet.pa} (${new Date(lastMeet.g.d + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'short', year: 'numeric', timeZone: 'UTC' })})` : ''}.</span>`;
   }
   const nextHtml = next ? `
     <div class="callout next-game"><b>Next game:</b> ${next.home ? 'vs' : '@'} <a href="${teamUrl(next.opp)}">${esc(TEAM[next.opp])}</a>, ${fmtLong(next.g.d)}${next.g.tm ? `, ${fmtTime(next.g.tm)}` : ''}. ${next.spread != null ? `${esc(nick(T))} ${spreadTxt(next.spread)}, total ${next.g.tl ?? '—'}.` : 'Line not posted yet.'}
@@ -365,7 +365,7 @@ ${h2hText}
     <a href="${backtest({ side: next.home ? 'home' : 'away', opps: [next.opp] })}">Backtest ${esc(nick(T))} ${next.home ? 'at home' : 'on the road'} vs ${esc(nick(next.opp))} →</a></div>` : '';
 
   const splitTable = `<div class="table-wrap"><table class="tbl seo-tbl">
-      <thead><tr><th>Situation</th><th>${SEASON} ATS</th><th>${SEASON} O/U</th><th>Since 1999 ATS</th><th>ATS %</th><th>Since 1999 O/U</th></tr></thead>
+      <thead><tr><th>Situation</th><th>${SEASON} ATS</th><th>${SEASON} O/U</th><th>Historical ATS</th><th>ATS %</th><th>Historical O/U</th></tr></thead>
       <tbody>${SPLITS.map(([label, s, a]) => `
         <tr><td>${label}</td><td class="mono">${s.n ? wl(s.ats) : '—'}</td><td class="mono">${s.n ? wl(s.ou) : '—'}</td><td class="mono"><b>${a.n ? wl(a.ats) : '—'}</b></td><td class="mono ${rate(a.ats) >= 0.5 ? 'pos' : 'neg'}">${a.n ? atsPct(a.ats) : '—'}</td><td class="mono">${a.n ? wl(a.ou) : '—'}</td></tr>`).join('')}
       </tbody></table></div>`;
@@ -393,7 +393,7 @@ ${logTable}
     <h2>${esc(nick(T))} against the spread by situation</h2>
 ${splitTable}
     <details class="fold">
-      <summary>${esc(name)} ATS record by season since 1999</summary>
+      <summary>${esc(name)} ATS record by season</summary>
       <div class="fold-body">
 ${seasonsTable}
       </div>
@@ -406,7 +406,7 @@ ${seasonsTable}
   return page({
     path, wide: true, main, active: '/nfl-teams',
     title: `${name} ATS Record ${SEASON} & Betting Trends | Snap Theory`,
-    desc: `${name} against the spread: ${S.n ? `${wl(S.ats)} ATS and ${wl(S.ou)} over/under in ${SEASON}, ` : ''}home/away and favorite/underdog splits, game log and every season since 1999. Updated daily.`,
+    desc: `${name} against the spread: ${S.n ? `${wl(S.ats)} ATS and ${wl(S.ou)} over/under in ${SEASON}, ` : ''}home/away and favorite/underdog splits, game log and historical seasons. Updated daily.`,
     ld: [{ '@type': 'SportsTeam', name, sport: 'American football', url: `${SITE}${path}`, memberOf: { '@type': 'SportsOrganization', name: 'National Football League', alternateName: 'NFL' } }, crumbs(['/nfl-teams', 'NFL teams'], [path, name])],
   });
 }
@@ -423,10 +423,10 @@ const idxRows = Object.keys(TEAM).sort((a, b) => TEAM[a].localeCompare(TEAM[b]))
 out('nfl-teams.html', page({
   path: '/nfl-teams', wide: true, active: '/nfl-teams',
   title: `NFL Team Betting Records & ATS Trends ${SEASON} | Snap Theory`,
-  desc: `Betting records for all 32 NFL teams: ${SEASON} ATS and over/under records, splits and every season since 1999. Pick a team for its full trends page.`,
+  desc: `Betting records for all 32 NFL teams: ${SEASON} ATS and over/under records, splits and historical seasons. Pick a team for its full trends page.`,
   main: `    <p class="crumbs small"><a href="/">Home</a> / NFL teams</p>
     <h1>NFL team betting records &amp; ATS trends</h1>
-    <p class="lead">Pick a team for its full betting profile: record against the spread and the total this season and since 1999, home/away and favorite/underdog splits, game log and next game. Updated daily. Games through ${updatedText}.</p>
+    <p class="lead">Pick a team for its full betting profile: record against the spread and the total this season and across historical seasons, home/away and favorite/underdog splits, game log and next game. Updated daily. Games through ${updatedText}.</p>
     <div class="table-wrap"><table class="tbl seo-tbl">
       <thead><tr><th>Team</th><th>${SEASON} straight up</th><th>${SEASON} ATS</th><th>${SEASON} over–under</th><th></th></tr></thead>
       <tbody>${idxRows}
@@ -450,7 +450,7 @@ console.log(`teams: ${Object.keys(TEAM).length} pages + index`);
     const s = splits(teamGames(T).filter((x) => x.g.s === SEASON));
     return [T, TEAM[T], teamUrl(T), s.n ? `${wl(s.su)} · ${wl(s.ats)} ATS` : ''];
   });
-  const systems = sysRows.map((r) => [r.name, r.link, `${rec(r.s)} since 1999 · ${signed(r.s.units)}u`, r.premium ? 1 : 0]);
+  const systems = sysRows.map((r) => [r.name, r.link, `${rec(r.s)} across historical seasons · ${signed(r.s.units)}u`, r.premium ? 1 : 0]);
   const pages = [
     ['Edge Finder: best odds vs the market', '/edges', 'Book prices vs consensus, projections, injuries, weather'],
     ['Bet checker: what is my bet worth?', '/checker', 'Win and push odds, fair price for any spread, total, moneyline or teaser'],
@@ -460,7 +460,8 @@ console.log(`teams: ${Object.keys(TEAM).length} pages + index`);
     ['NFL key numbers and push chart', '/nfl-key-numbers', 'How often games land on 3, 7 and every margin'],
     ['NFL betting backtester', '/backtester', 'Test any spread, total or moneyline system'],
     ['Player prop hit rates', '/props', 'Hit rates, game logs, teammate-out splits'],
-    ['NFL betting systems', '/systems', 'Popular systems and their records since 1999'],
+    ['NFL Prediction Model', '/prediction-model', 'Read-only NFL game moneyline, spread, total and player prop forecasts with model testing'],
+    ['NFL betting systems', '/systems', 'Popular systems and their historical records'],
     ['NFL ATS records', '/nfl-ats-records', 'Every team against the spread'],
     ['NFL team pages', '/nfl-teams', 'Betting trends for all 32 teams'],
     ['How to backtest a betting strategy', '/learn-backtesting', 'Guide'],

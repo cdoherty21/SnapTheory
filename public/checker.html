@@ -12,11 +12,11 @@
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:site" content="@snaptheoryapp" />
   <meta name="twitter:image" content="https://snaptheory.app/og.png" />
-  <meta name="theme-color" content="#0b0d10" />
-  <link rel="icon" href="/favicon.ico" sizes="48x48" />
-  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
-  <link rel="manifest" href="/site.webmanifest" />
+  <meta name="theme-color" content="#080f1c" />
+  <link rel="icon" href="/favicon.ico?v=blue-20261110" sizes="48x48" />
+  <link rel="icon" href="/favicon.svg?v=blue-20261110" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png?v=blue-20261110" />
+  <link rel="manifest" href="/site.webmanifest?v=blue-20261110" />
   <link rel="canonical" href="https://snaptheory.app/checker" />
   <meta property="og:url" content="https://snaptheory.app/checker" />
   <meta property="og:image" content="https://snaptheory.app/og.png" />
@@ -80,7 +80,10 @@
         <div><small>Past hit rate</small><strong id="bp-historical">—</strong></div>
         <div><small>Win rate needed</small><strong id="bp-break-even">—</strong></div>
       </div>
+      <div class="bp-bar-label"><span>Past win rate (decided bets)</span><b id="bp-past-label">—</b></div>
       <div class="bp-meter"><i id="bp-past-bar"></i></div>
+      <div class="bp-bar-label"><span>Win rate needed at these odds</span><b id="bp-need-label">—</b></div>
+      <div class="bp-meter"><i class="bp-need-bar" id="bp-need-bar"></i></div>
       <small class="bp-preview-note" id="bp-evidence">Choose a bet. Past results are not a prediction.</small>
     </section>
     <details class="bp-detailed"><summary>Adjust odds or see detailed analysis <span aria-hidden="true">⌄</span></summary>
