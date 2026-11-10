@@ -67,6 +67,8 @@
     const selectors=['.st-team-mark','.st-odds-comparison-head h3 > span',
       '.st-mk-head h3','.st-matchup-chip strong','.mb-match strong',
       '.ef-gamehead h3','.st-matchup-team-name .st-team-mark',
+      '.mb-feature>span','.mb-rail-line b','#stb-game-rows td:nth-child(2)',
+      '.st-mk-k-team>span',
       '#p-desc','.st-gamehub-card .st-team-mark'];
     const candidates=[];
     for(const selector of selectors){
@@ -75,7 +77,7 @@
     }
     for(const el of new Set(candidates)){
       if(el.dataset.stLogoAdded==='1')continue;
-      if(el.matches('.st-team-mark,.st-odds-comparison-head h3 > span')){
+      if(el.matches('.st-team-mark,.st-odds-comparison-head h3 > span,.st-mk-k-team>span')){
         const code=normalize(el.textContent);
         if(code)addBefore(el,code);
       }else if(el.id==='p-desc'){
