@@ -19,7 +19,8 @@
     "backtester:evidence": "node scripts/build-backtester-evidence.mjs",
     "props:stress-index": "node scripts/build-prop-stress-index.mjs",
     "props:replay": "node scripts/build-prop-replay.mjs",
-    "nflverse:advanced": "node scripts/build-nflverse-advanced.mjs"
+    "nflverse:advanced": "node scripts/build-nflverse-advanced.mjs",
+    "model:epa": "node scripts/build-epa-study.mjs"
   },
   "engines": {
     "node": ">=20.10"
