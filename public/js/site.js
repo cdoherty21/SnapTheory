@@ -1,6 +1,49 @@
 // One primary navigation for the three actions people come to SnapTheory to do.
 // The odds board, odds analyzer and other deeper research pages remain accessible
 // from their parent page and the footer, rather than competing as top-level tabs.
+// Install the shared visual system everywhere this common site shell loads.
+if (!document.querySelector('link[data-site-blue]')) {
+  const theme = document.createElement('link');
+  theme.rel = 'stylesheet';
+  theme.href = '/css/site-blue.css';
+  theme.dataset.siteBlue = 'true';
+  document.head.appendChild(theme);
+}
+// Keep the real site-search action, but show a visible icon and the word "Search"
+// rather than the slash keyboard shortcut.
+for (const trigger of document.querySelectorAll('.topbar .search-trigger[data-search-open]')) {
+  let magnifier = trigger.querySelector('svg');
+  if (!magnifier) {
+    const svgNS = 'http://www.w3.org/2000/svg';
+    magnifier = document.createElementNS(svgNS, 'svg');
+    magnifier.setAttribute('width', '17');
+    magnifier.setAttribute('height', '17');
+    magnifier.setAttribute('viewBox', '0 0 24 24');
+    magnifier.setAttribute('fill', 'none');
+    magnifier.setAttribute('stroke', 'currentColor');
+    magnifier.setAttribute('stroke-width', '2.3');
+    magnifier.setAttribute('aria-hidden', 'true');
+    const circle = document.createElementNS(svgNS, 'circle');
+    circle.setAttribute('cx', '11');circle.setAttribute('cy', '11');circle.setAttribute('r', '7');
+    const line = document.createElementNS(svgNS, 'path');
+    line.setAttribute('d', 'M20 20l-4-4');
+    magnifier.append(circle, line);
+  }
+  const label = document.createElement('span');
+  label.className = 'st-label';
+  label.textContent = 'Search';
+  trigger.replaceChildren(magnifier,label);
+  trigger.setAttribute('aria-label', 'Search');
+}
+// Display official team marks where a matchup or player-team label is present.
+// A failed image uses the abbreviation; the enhancer does not affect calculations.
+if (!document.querySelector('script[data-team-logos]')) {
+  const logos = document.createElement('script');
+  logos.src = '/js/team-logos.js';
+  logos.dataset.teamLogos = 'true';
+  document.body.appendChild(logos);
+}
+
 const nav = document.getElementById('site-nav');
 const btn = document.querySelector('.menu-toggle');
 const path = location.pathname.replace(/\/$/, '') || '/';
