@@ -14,6 +14,7 @@
   '<article class="stb-step stb-step-active"><div class="stb-step-top"><span class="stb-number">1</span><div><h2>Build Strategy</h2><p>Define your betting market and team selection.</p></div><span class="stb-step-icon" aria-hidden="true">◎</span></div>',
    '<div class="stb-step-body"><div id="stb-market-slot"></div><div class="stb-duo"><div id="stb-team-slot"></div><div id="stb-opp-slot"></div></div><div id="stb-side-slot"></div>',
    '<div class="stb-duo"><div id="stb-line-min-slot"></div><div id="stb-line-max-slot"></div></div>',
+   '<div class="stb-duo"><label class="stb-field">Minimum closing odds<input id="stb-odds-min" type="number" placeholder="-150" step="1"></label><label class="stb-field">Maximum closing odds<input id="stb-odds-max" type="number" placeholder="+150" step="1"></label></div>',
    '<details class="stb-inline-more"><summary>Exact away/home matchup</summary><div id="stb-matchup-slot"></div></details>',
    '<div class="stb-presets"><button type="button" data-stb-preset="bills">Bills ATS</button><button type="button" data-stb-preset="primetime">Primetime under</button><button type="button" data-stb-preset="home-dogs">Home dogs</button></div>',
    '</div></article>',
@@ -120,6 +121,8 @@
  });
  const selectIds=['stb-epa','stb-success'];
  selectIds.forEach(id=>byId(id).addEventListener('change',rerun));
+ for(const id of ['stb-odds-min','stb-odds-max'])byId(id).addEventListener('change',rerun);
+ byId('bt-run').textContent='▶ Run Backtest';
  flow.querySelectorAll('[data-stb-preset]').forEach(btn=>btn.addEventListener('click',()=>{
   const source=byId('bt-presets')?.querySelector('[data-preset="'+btn.dataset.stbPreset+'"]');
   if(source)source.click();
