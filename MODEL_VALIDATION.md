@@ -27,6 +27,12 @@ requests. The daily data workflow runs the same builders.
   history rolls forward. It publishes coefficients and aggregate evidence,
   not protected historical game rows.
 
+Moneyline win probabilities are conditional on no tie. Refund-on-tie EV uses
+the unconditional win/push probabilities, with a fixed regular-season tie prior
+of 3/815 (0.3681%) fitted on 2021–23 only; postseason ties have probability zero.
+The constant regular-season prior is an approximation, not a matchup-specific
+tie model.
+
 ## Observed results
 
 | Measure | Original / baseline | Revised | Interpretation |

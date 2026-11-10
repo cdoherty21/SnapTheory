@@ -5,6 +5,7 @@
 import fs from 'node:fs';
 import { execSync } from 'node:child_process';
 import { validateForecastLedger } from './parallel-forecast-core.mjs';
+import { validateProspectiveReport } from './prospective-integrity.mjs';
 import { validateReplayLedger,replayView } from './prop-replay-core.mjs';
 
 const PUB = new URL('../public/', import.meta.url);
@@ -156,7 +157,7 @@ const locked = (() => { try { return JSON.parse(fs.readFileSync(new URL('../cach
 check(audit && audit.dataMode === 'frozen pregame snapshots, no backfilled results', 'prospective report is missing or incorrectly labeled');
 check(locked?.version === 1 && Array.isArray(locked?.observations), 'prospective audit ledger missing or invalid');
 const captures = locked?.observations || [];
-check(audit.lockedGames === captures.length, 'public prospective record count disagrees with immutable lock ledger');
+for (const problem of validateProspectiveReport(audit, captures)) check(false, problem);
 check(audit.validatedForPicks === false, 'experimental paper audit must not automatically unlock real-money picks');
 check(new Set(captures.map((x) => x.id)).size === captures.length, 'duplicate locked prospective game ids');
 for (const s of captures) {

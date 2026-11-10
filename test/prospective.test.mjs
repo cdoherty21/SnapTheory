@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { validateProspectiveReport } from '../scripts/prospective-integrity.mjs';
 import { captureNewObservations, settleObservations, summarizeProspective, modelEvidenceSpecification } from '../public/js/prospective.js';
 
 const game = (o = {}) => ({ id: '2026_09_CIN_ATL', s: 2026, t: 'R', w: 9, d: '2026-11-08',
@@ -146,4 +147,26 @@ test('prospective fingerprint specification includes rating configuration and po
   assert.equal(a.version, 'v2');
   assert.equal(a.paperRule.minEV, .08);
   assert.equal(a.paperRule.minEdge, .05);
+});
+
+
+test('public report integrity replays the active model without losing legacy ledger accounting', () => {
+  const original = capture().observations[0];
+  const revised = { ...original, id: 'v2-game', model: { ...original.model, version: 'v2', fingerprint: 'v2' } };
+  const ledger = [original, revised];
+  const before = JSON.stringify(ledger);
+  const active = summarizeProspective(ledger, now, revised.model);
+  assert.equal(active.lockedGames, 1);
+  assert.equal(active.allModelLockedGames, 2);
+  assert.deepEqual(validateProspectiveReport(active, ledger), []);
+  assert.deepEqual(validateProspectiveReport({ lockedGames: 2 }, ledger), [], 'legacy whole-ledger count still accepted');
+  assert.equal(validateProspectiveReport({ lockedGames: 1 }, ledger).length, 1, 'legacy count check is preserved');
+  for (const field of ['lockedGames', 'allModelLockedGames', 'excludedOtherModelGames', 'settledGames', 'evidenceGatePassed']) {
+    assert.ok(validateProspectiveReport({ ...active, [field]: 999 }, ledger).length, field);
+  }
+  const noCurrentRecords = summarizeProspective([original], now, revised.model);
+  assert.equal(noCurrentRecords.lockedGames, 0);
+  assert.deepEqual(validateProspectiveReport(noCurrentRecords, [original]), []);
+  assert.ok(validateProspectiveReport({ ...active, modelIdentity: null }, ledger).length);
+  assert.equal(JSON.stringify(ledger), before);
 });

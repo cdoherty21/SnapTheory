@@ -15,9 +15,12 @@ const data=unpack(read('public/premium-data/nfl-full.json'));
 const current=Math.max(...data.map(g=>g.s));
 let previous=null;
 try{previous=read(FNAME)}catch(e){if(e.code!=='ENOENT')throw e;}
+const offline=process.argv.includes('--offline');
+if(offline&&!previous)throw Error('Offline advanced rebuild requires retained source summaries');
 const now=new Date().toISOString();
 const warnings=[];
 const getStream=async url=>{
+  if(offline)throw Error('Offline: retaining prior source summaries and timestamps');
   const r=await fetch(url,{headers:{'User-Agent':'SnapTheory/1.0 (+https://snaptheory.app; NFL research)'},signal:AbortSignal.timeout(120000)});
   if(!r.ok||!r.body)throw Error('HTTP '+r.status+' from '+url.split('/').slice(-2).join('/'));
   return Readable.fromWeb(r.body).pipe(createGunzip());
