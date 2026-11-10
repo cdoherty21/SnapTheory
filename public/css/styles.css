@@ -327,7 +327,7 @@ details.menu > summary::-webkit-details-marker { display: none; }
 .pricing-table tbody tr:last-child th, .pricing-table tbody tr:last-child td { border-bottom: 0; }
 .pricing-table tbody tr:nth-child(even) { background: rgba(255,255,255,.025); }
 .pricing-comparison .pricing-note { margin-top: .9rem; color: #acbdb6; font-size: .77rem; line-height: 1.6; }
-.pricing-faq details { margin-top: .65rem; padding: 1rem 1.1rem; border: 1px solid var(--line); border-radius: 12px; background: #17201f; }
+.pricing-faq details { margin-top: .65rem; padding: 1rem 1.1rem; border: 1px solid var(--line); border-radius: 12px; background: #101f34; }
 .pricing-faq summary { font-weight: 750; cursor: pointer; line-height: 1.4; }
 .pricing-faq details p { margin: .8rem 0 0; color: #c3d1cd; line-height: 1.62; }
 .pricing .waitlist { max-width: 730px; margin-top: 2.4rem; }
@@ -1037,7 +1037,7 @@ a:focus-visible,button:focus-visible,summary:focus-visible,[role=button]:focus-v
 .intro:before {content:'NFL  /  SNAPTHEORY RESEARCH';display:block;margin:0 0 1.15rem;color:var(--accent);font:800 .73rem var(--body);letter-spacing:.18em;}
 .st-shell {width:min(100% - clamp(2rem,7vw,6rem),1360px);margin-inline:auto;}
 .st-kicker {display:block;color:var(--accent);font-size:.68rem;font-weight:800;letter-spacing:.17em;text-transform:uppercase;margin-bottom:.75rem;}
-.st-market-strip {background:#161d1c;border-bottom:1px solid #212a33;}
+.st-market-strip {background:#111e32;border-bottom:1px solid #212a33;}
 .st-strip-inner {min-height:39px;display:flex;align-items:center;gap:1.1rem;color:#bac7c3;font-size:.72rem;font-weight:600;}
 .st-signal {display:flex;align-items:center;gap:.4rem;color:var(--accent);font-size:.68rem;letter-spacing:.11em;white-space:nowrap;font-weight:800;}
 .st-signal i,.st-dot {display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--accent);box-shadow:0 0 13px rgba(30,142,255,.6);flex:none;}
@@ -1151,7 +1151,7 @@ a:focus-visible,button:focus-visible,summary:focus-visible,[role=button]:focus-v
 .st-odds-action strong {font-size:.78rem;color:var(--accent);}
 .st-context-note {font-size:.76rem;color:#8fa0af;line-height:1.6;margin:.9rem 0 0;}
 .st-props-grid {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1.05rem;}
-.st-prop-card {display:flex;flex-direction:column;min-width:0;border:1px solid #2f3941;border-radius:15px;background:linear-gradient(155deg,#1b2322,#12171d 75%);padding:1.25rem;text-decoration:none!important;color:var(--text);transition:transform .22s,border-color .22s;}
+.st-prop-card {display:flex;flex-direction:column;min-width:0;border:1px solid #2f3941;border-radius:15px;background:linear-gradient(155deg,#122338,#12171d 75%);padding:1.25rem;text-decoration:none!important;color:var(--text);transition:transform .22s,border-color .22s;}
 .st-prop-card:hover {transform:translateY(-4px);border-color:#436c96;}
 .st-prop-top {display:flex;justify-content:space-between;gap:.6rem;font-size:.7rem;color:#abb9bd;}
 .st-prop-position {color:var(--accent);font-weight:800;letter-spacing:.08em;}
@@ -1195,7 +1195,7 @@ a:focus-visible,button:focus-visible,summary:focus-visible,[role=button]:focus-v
 .st-proof-disclaimer {color:#9eabb4;display:block;font-size:.71rem;line-height:1.6;margin-bottom:1rem;}
 .st-destination-grid {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.8rem;}
 .st-destination {display:flex;justify-content:space-between;gap:.85rem;align-items:center;padding:1.2rem 1rem;background:#171d21;border:1px solid #2d3740;border-radius:12px;color:var(--text);text-decoration:none!important;transition:background .2s,border-color .2s,transform .2s;}
-.st-destination:hover {background:#202a29;border-color:#3f5f7e;transform:translateY(-2px);}
+.st-destination:hover {background:#152c45;border-color:#3f5f7e;transform:translateY(-2px);}
 .st-destination-mark {width:36px;height:36px;border:1px solid #344454;border-radius:9px;display:grid;place-items:center;font:800 .82rem var(--mono);color:var(--accent);flex:none;}
 .st-destination>span:nth-child(2) {flex:1;min-width:0;display:flex;flex-direction:column;gap:.15rem;}
 .st-destination b {font:800 1.15rem var(--st-display);text-transform:uppercase;}
@@ -1381,7 +1381,7 @@ a:focus-visible,button:focus-visible,summary:focus-visible,[role=button]:focus-v
 .st-game-insight-head h4 {font:800 clamp(1.5rem,2.5vw,2.25rem) var(--st-display);text-transform:uppercase;}
 .st-game-insight-head span {font-size:.72rem;color:#a6b5bd;}
 .st-game-insight-list {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.85rem;}
-.st-game-insight-list>div {display:flex;flex-direction:column;gap:.45rem;min-width:0;border:1px solid #2a3540;border-radius:11px;background:#192322;padding:1rem;}
+.st-game-insight-list>div {display:flex;flex-direction:column;gap:.45rem;min-width:0;border:1px solid #2a3540;border-radius:11px;background:#102136;padding:1rem;}
 .st-game-insight-list strong {font:800 1.55rem var(--st-display);text-transform:uppercase;}
 .st-game-insight-list p {font-size:.8rem;color:#e3ede3;margin:0;}
 .st-game-insight-list small {font-size:.72rem;color:#a9b9b1;line-height:1.55;}
@@ -1550,7 +1550,7 @@ a:focus-visible,button:focus-visible,summary:focus-visible,[role=button]:focus-v
 .checker-page .ck-tabs button {font-size:.9rem;padding:.75rem 1rem;}
 .checker-page .ck-form,.checker-page .ck-out {border-radius:13px;}
 .checker-page #ck-out .tiles .tile {border-color:#2c3742;}
-.checker-page .ec-visual {padding:1rem;background:#182221;}
+.checker-page .ec-visual {padding:1rem;background:#102237;}
 .checker-page .ck-visual-guide .ec-track {height:12px;}
 .model-page {max-width:1320px;gap:1.3rem;}
 .model-page .model-alert {border-radius:15px;padding:1.3rem 1.5rem;}
@@ -1562,7 +1562,7 @@ a:focus-visible,button:focus-visible,summary:focus-visible,[role=button]:focus-v
 .model-roi {letter-spacing:-.035em;}
 .model-bar-track {height:15px;}
 .model-cal-row {background:#192027;border-color:#2c3945;}
-.model-game {background:linear-gradient(150deg,#202928,#151b21);padding:1.25rem;border-radius:13px;}
+.model-game {background:linear-gradient(150deg,#15283d,#151b21);padding:1.25rem;border-radius:13px;}
 .model-game-top strong {font:800 1.4rem var(--st-display);text-transform:uppercase;}
 .model-season {border-color:#2c3843;}
 .model-season:first-of-type {border-top:1px solid #2c3843;}
@@ -2062,7 +2062,7 @@ html,body{max-width:100%;overflow-x:clip}
 
 /* Phase 2: full, professional NFL player prop slate with accessible mobile rows. */
 .st-prop-slate {width:100%;max-width:1460px;margin:1.2rem auto 1.8rem;padding:clamp(.9rem,2vw,1.55rem);
-  border:1px solid #2d3a47;border-radius:16px;background:linear-gradient(160deg,#1a2524,#11191d);
+  border:1px solid #2d3a47;border-radius:16px;background:linear-gradient(160deg,#11263d,#11191d);
   scroll-margin-top:86px;min-width:0;}
 .ps-heading-row {display:flex;justify-content:space-between;gap:1.2rem;align-items:flex-start;flex-wrap:wrap;margin-bottom:1rem;}
 .ps-heading-row h2 {font:800 clamp(1.65rem,3vw,2.45rem)/1.04 var(--st-display);text-transform:uppercase;margin:.25rem 0 .5rem;}
@@ -2108,7 +2108,7 @@ html,body{max-width:100%;overflow-x:clip}
 .ps-no-price {font-size:.72rem;color:#a7b9af;font-style:italic;}
 .ps-hit-pct {display:block;font:800 1rem var(--mono);color:#e9f4e5;}
 .ps-hit-sample {display:block;font-size:.67rem;color:#abbdaf;margin-top:.17rem;white-space:nowrap;}
-.ps-hit-track {display:block;height:5px;margin-top:.35rem;border-radius:4px;background:#394e4b;min-width:62px;overflow:hidden;}
+.ps-hit-track {display:block;height:5px;margin-top:.35rem;border-radius:4px;background:#28415e;min-width:62px;overflow:hidden;}
 .ps-hit-track i {display:block;height:100%;background:#8fc88b;border-radius:4px;}
 .ps-missing,.ps-unknown {color:#9fb3a6;font-size:.72rem;}
 .ps-status {display:block;line-height:1.4;min-width:118px;}
