@@ -44,6 +44,13 @@ if (!document.querySelector('script[data-team-logos]')) {
   document.body.appendChild(logos);
 }
 
+// One accessible help icon per feature section; generated content is handled too.
+if (!document.querySelector('script[data-feature-help]')) {
+  const help=document.createElement('script');
+  help.src='/js/feature-help.js';
+  help.dataset.featureHelp='true';
+  document.body.appendChild(help);
+}
 const nav = document.getElementById('site-nav');
 const btn = document.querySelector('.menu-toggle');
 const path = location.pathname.replace(/\/$/, '') || '/';
