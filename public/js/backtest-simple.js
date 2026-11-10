@@ -88,6 +88,7 @@ function preset(type) {
   loadedRuleOverride=null;
   for (const id of ['bt-team','bt-opp','bt-matchup-away','bt-matchup-home','bt-week','bt-line-min','bt-line-max','bt-roof','bt-wind-min','bt-wind-max','bt-temp-min','bt-temp-max']) el(id).value='';
   refereePicker.setValue('');
+  for(const id of ['stb-odds-min','stb-odds-max'])if(el(id))el(id).value='';
   el('bt-weather-source').value='auto';el('bt-precip').value='any';
   for (const id of ['bt-condition','bt-time','bt-div','bt-rest','bt-prev','bt-venue']) el(id).value='any';
   el('bt-market').value='spread';renderSideOptions('team');
@@ -112,6 +113,7 @@ function toConfig() {
   c.wind=['bt-wind-min','bt-wind-max'].map(id=>el(id).value===''?null:Number(el(id).value));
   c.temp=['bt-temp-min','bt-temp-max'].map(id=>el(id).value===''?null:Number(el(id).value));
   c.line=[el('bt-line-min').value === '' ? null : Number(el('bt-line-min').value),el('bt-line-max').value === '' ? null : Number(el('bt-line-max').value)];
+  c.oddsRange=['stb-odds-min','stb-odds-max'].map(id=>el(id)?.value===''||!el(id)?null:Number(el(id).value));
   c.weeks=el('bt-week').value ? [Number(el('bt-week').value),Number(el('bt-week').value)] : [null,null];
   c.seasons=[Number(el('bt-from').value),Number(el('bt-to').value)];
   c.primetime=el('bt-time').value;
@@ -245,6 +247,7 @@ function loadCfg(c) {
   set('bt-prev',c.prevSU||'any');set('bt-rest',c.bye==='team'?'team':c.bye==='opp'?'opp':c.shortWeek==='team'?'short':'any');
   set('bt-from',c.seasons?.[0]??meta.from);set('bt-to',c.seasons?.[1]??meta.to);
   set('bt-week',c.weeks?.[0]??'');
+  set('stb-odds-min',c.oddsRange?.[0]??'');set('stb-odds-max',c.oddsRange?.[1]??'');
   set('bt-line-min',c.line?.[0]??'');set('bt-line-max',c.line?.[1]??'');
   refereePicker.setValue(c.headRef||'');set('bt-weather-source',c.weatherSource||'auto');
   set('bt-precip',c.weatherCondition||'any');set('bt-roof',c.roof?.[0]||'');
@@ -264,6 +267,12 @@ function run() {
   if(cfg.line[0]!=null && cfg.line[1]!=null && cfg.line[0]>cfg.line[1]){
     el('bt-conclusion').textContent='Minimum line must be at or below the maximum.';
     return;
+  }
+  if(cfg.oddsRange?.[0]!=null && cfg.oddsRange?.[1]!=null && cfg.oddsRange[0]>cfg.oddsRange[1]){
+    el('bt-conclusion').textContent='Minimum American odds must not exceed maximum odds.';return;
+  }
+  if(cfg.oddsRange?.some(n=>n!=null&&!(n<=-100||n>=100))){
+    el('bt-conclusion').textContent='Enter valid American prices (−100 or lower, +100 or higher).';return;
   }
   if(cfg.seasons[0]>cfg.seasons[1]) {el('bt-conclusion').textContent='The first season must come before the final season.';return;}
   for(const [name,range] of [['Temperature',cfg.temp],['Wind',cfg.wind]]){
