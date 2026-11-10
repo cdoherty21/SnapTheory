@@ -3,10 +3,11 @@ const el=id=>document.getElementById(id);
 const fmt=n=>n==null||!Number.isFinite(n)?'—':(100*n).toFixed(1)+'%';
 const delta=n=>n==null||!Number.isFinite(n)?'—':(n>=0?'+':'')+(n*100).toFixed(1)+' pp';
 let games=[];
-const ids=['epa-season','epa-group','epa-team','epa-side','epa-market-min'];
+const ids=['epa-season','epa-group','epa-team','epa-side','epa-market-min','epa-success','epa-odds-min','epa-odds-max'];
 const value=id=>el(id)?.value||'all';
 const options=()=>({season:value('epa-season'),group:value('epa-group'),
- team:value('epa-team'),perspective:value('epa-side'),marketMin:value('epa-market-min')});
+ team:value('epa-team'),perspective:value('epa-side'),marketMin:value('epa-market-min'),
+ success:value('epa-success'),oddsMin:el('epa-odds-min').value,oddsMax:el('epa-odds-max').value});
 function render(){
  const opts=options(),s=compareEPA(games,opts);
  el('epa-games').textContent=String(s.games);
@@ -35,6 +36,7 @@ async function boot(){
   const teams=[...new Set(games.flatMap(g=>[g.home,g.away]))].sort();
   for(const team of teams){const o=document.createElement('option');o.value=team;o.textContent=team;el('epa-team').append(o);}
   for(const id of ids)el(id).addEventListener('change',render);
+  for(const id of ['epa-odds-min','epa-odds-max'])el(id).addEventListener('input',render);
   el('epa-source').textContent='nflverse play-by-play · updated '+new Date(data.generatedAt).toLocaleDateString('en-US')+
     ' · 2025 historical check / 2026 observed results';
   render();
