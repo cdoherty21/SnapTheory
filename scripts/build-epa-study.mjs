@@ -21,11 +21,16 @@ export function buildEPARows(games,pbp,{lookback=5,minHistory=4}={}){
     const home=history(g.h),away=history(g.a);
     const hEPA=mean(home.map(p=>p.teams[g.h].epaPerPlay));
     const aEPA=mean(away.map(p=>p.teams[g.a].epaPerPlay));
+    const hSuccess=mean(home.map(p=>p.teams[g.h].successRate).filter(finite));
+    const aSuccess=mean(away.map(p=>p.teams[g.a].successRate).filter(finite));
     const eligible=home.length>=minHistory&&away.length>=minHistory;
     const market=removeVig(g.hml,g.aml);
     return {id:g.id,season:g.s,date:g.d,home:g.h,away:g.a,
       historyHome:home.length,historyAway:away.length,
-      difference:eligible?round(hEPA-aEPA):null,homeWon:g.hs>g.as?1:g.hs<g.as?0:null,
+      difference:eligible?round(hEPA-aEPA):null,
+      successDifference:eligible&&finite(hSuccess)&&finite(aSuccess)?round(hSuccess-aSuccess):null,
+      homeWinOdds:finite(g.hml)?g.hml:null,awayWinOdds:finite(g.aml)?g.aml:null,
+      homeWon:g.hs>g.as?1:g.hs<g.as?0:null,
       marketHome:market?.a??null,hasOwnPBP:byId.has(g.id)};
   });
 }
@@ -62,6 +67,10 @@ export function runStudy(gameDataset,advanced){
   const output=summarizeEPA(rows);
   output.sourceRetrievedAt=advanced.pbp.sourceRetrievedAt??null;
   output.generatedAt=new Date().toISOString();
+  // Publish only free-era research rows. Never export the older Premium game archive.
+  output.freeRows=rows.filter(r=>r.season>=2025&&r.season<=2026&&finite(r.difference))
+    .map(({id,season,date,home,away,difference,successDifference,homeWinOdds,awayWinOdds,homeWon,marketHome,historyHome,historyAway})=>
+      ({id,season,date,home,away,difference,successDifference,homeWinOdds,awayWinOdds,homeWon,marketHome,historyHome,historyAway}));
   return output;
 }
 if(process.argv[1]&&fileURLToPath(import.meta.url)===process.argv[1]){
