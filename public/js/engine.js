@@ -17,6 +17,7 @@ export const DEFAULT_CONFIG = {
   seasons: [null, null],
   types: 'all', // all | R | P
   line: [null, null], // bet team's spread (neg = favored) or the total, for total bets
+  oddsRange: [null, null], // selected side's documented American closing odds
   teams: [], // team abbreviations (bet team; either team for totals)
   opps: [], // opponent abbreviations (the team bet against; ignored for totals)
   matchupAway: null, // optional team code: must be the historical AWAY team
@@ -136,6 +137,8 @@ function matches(g, b, c) {
     if ((c.venue === 'home') !== b.home) return false;
   }
   if (rangeSet(c.line) && !inRange(isTotal ? g.tl : b.spread, c.line)) return false;
+  if (rangeSet(c.oddsRange || [null,null]) && (!Number.isFinite(b.odds) ||
+      !(b.odds <= -100 || b.odds >= 100) || !inRange(b.odds, c.oddsRange))) return false;
   if (c.teams.length) {
     if (isTotal ? !(c.teams.includes(g.h) || c.teams.includes(g.a)) : !c.teams.includes(b.team)) return false;
   }
