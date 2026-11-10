@@ -96,14 +96,14 @@
  const fmtPp=n=>Number.isFinite(n)?(n>=0?'+':'')+(100*n).toFixed(1)+' pp':'—';
  const units=n=>Number.isFinite(n)?(n>=0?'+':'')+n.toFixed(2)+'u':'—';
  const fmtOdds=n=>Number.isFinite(n)?(n>0?'+':'')+String(n):'—';
- function hasResearchFilters(){return byId('stb-epa').value!=='any'||byId('stb-success').value!=='any';}
- function filterGames(all){
-  if(!hasResearchFilters())return all;
+ function hasResearchFilters(cfg=null){return (cfg?.epaGroup??byId('stb-epa').value)!=='any'||(cfg?.successGroup??byId('stb-success').value)!=='any';}
+ function filterGames(all,cfg=null){
+  if(!hasResearchFilters(cfg))return all;
   if(!Array.isArray(state.epa))return [];
   const mp=new Map(state.epa.map(r=>[r.id,r]));
   return all.filter(g=>{
     const r=mp.get(g.id);if(!r||!Number.isFinite(r.difference))return false;
-    const e=byId('stb-epa').value,v=byId('stb-success').value;
+    const e=cfg?.epaGroup??byId('stb-epa').value,v=cfg?.successGroup??byId('stb-success').value;
     if(e==='home'&&r.difference<.10)return false;
     if(e==='away'&&r.difference>-.10)return false;
     if(e==='even'&&Math.abs(r.difference)>=.10)return false;
@@ -244,7 +244,7 @@
  function renderValidation(bets){
   const el=byId('stb-validation-content');
   el.replaceChildren();
-  const isEPA=hasResearchFilters();
+  const isEPA=hasResearchFilters(state.current?.config);
   const train=isEPA?period(bets,2025,2025):period(bets,2021,2023);
   const hold=isEPA?period(bets,2026,2026):period(bets,2024,2025);
   const rows=[
