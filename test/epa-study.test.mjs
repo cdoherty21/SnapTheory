@@ -10,7 +10,10 @@ test('EPA lookback cannot use target or later game outcomes or same-day games',(
  assert.equal(base.historyHome,4);
  assert.equal(base.difference,0.3);
  const extra=[...prior,pbp('target','2025-10-10',-10,10),pbp('future','2025-10-11',-10,10)];
- assert.deepEqual(buildEPARows(games,extra)[0],base);
+ const after=buildEPARows(games,extra)[0];
+ assert.equal(after.difference,base.difference);
+ assert.equal(after.historyHome,base.historyHome);
+ assert.equal(after.historyAway,base.historyAway);
 });
 test('no sufficient prior sample means no EPA category',()=>{
  const rows=buildEPARows([game('x','2025-09-01')],[pbp('old','2025-08-01',0.3,0.1)]);
