@@ -9,6 +9,7 @@ import { renderReplaySummary,renderReplayRows,renderReplayDetail } from './prop-
 import { buildPropSlate,filterPropSlate,propSlateCounts,renderPropSlateRows,SLATE_MARKETS } from './prop-slate.js';
 import { renderAdvancedPlayer } from './nfl-advanced-view.js';
 import { initPropDesignFour, renderPropDesignFour } from './props-design-four.js';
+import {createPropOverlays} from './prediction-integration.js';
 
 // ---------- Stats people bet ----------
 const STATS = [
@@ -43,7 +44,7 @@ const S = {
   sess: null, data: null, advanced: null, games: new Map(), upcoming: [], byPlayer: new Map(), byGame: new Map(),
   pid: null, stat: 'py', line: null, side: 'over', price: null, window: '10',
   seasons: [null, null], f: structuredClone(FILTERS0),
-  marketFeed: null, propQuote: null, slateRows: [],
+  marketFeed: null, propQuote: null, slateRows: [], predictions: new Map(),
   stressGameId: null, stress: { key:'', report:null, pending:false, error:'' },
   replay: {query:'',market:'',status:'all',offset:0,rows:[],total:0,seq:0,detail:null,loading:false},
   slate: { query:'',game:'',market:'',pos:'',availability:'all',sort:'kickoff',side:'over',visible:50 },
@@ -89,6 +90,10 @@ const S = {
     S.slateRows=buildPropSlate(S.marketFeed,S.byPlayer,S.data.players,S.data.to);
     buildSlateGameOptions();
     renderSlate();
+    void createPropOverlays(S.marketFeed).then(models=>{
+      S.predictions=models;
+      renderSlate();
+    }).catch(err=>console.warn('Prop predictions unavailable:',err));
     if(S.pid){renderPropQuotes();renderStressPanel();}
   });
 })();
@@ -337,8 +342,8 @@ function renderSlate(){
     <span><strong>${all.quoted}</strong> with quoted lines</span>
     <span><strong>${all.games}</strong> upcoming games</span>`;
   count.textContent=`Showing ${visible.length} of ${filtered.length} matching props · ${all.quoted} of ${all.all} have recorded sportsbook quotes`;
-  container.innerHTML=renderPropSlateRows(visible,S.slate.side);
-  renderPropDesignFour(S.marketFeed,S.slateRows,filtered,S.slate,S.data.players);
+  container.innerHTML=renderPropSlateRows(visible,S.slate.side,Date.now(),S.predictions);
+  renderPropDesignFour(S.marketFeed,S.slateRows,filtered,S.slate,S.data.players,S.predictions);
   const more=$('#ps-more');
   more.hidden=filtered.length<=visible.length;
   if(!more.hidden)more.textContent=`Show more props (${filtered.length-visible.length} remaining)`;
