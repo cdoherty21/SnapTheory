@@ -2,6 +2,7 @@
 // reference comparisons; does not label historical or market gaps as predictions.
 import {esc} from './core.js';
 import {TEAMS} from './teams.js';
+import {createGameOverlays,overlaySelection,overlayStatus,percent,american,point} from './prediction-integration.js';
 import {boardComparisons,filterMarketGames,quotedBooks,bestOffers,booksSummary,latestQuotedAt,isRecentQuote,american,point} from './markets-blue-core.js';
 const $=id=>document.getElementById(id);
 const root=$('mb-markets');
@@ -12,7 +13,7 @@ if(root){
  const stored=()=>{try{const a=JSON.parse(localStorage.getItem(STORE)||'[]');return Array.isArray(a)?a.filter(x=>typeof x==='string').slice(0,80):[];}catch{return [];}};
  const save=a=>{try{localStorage.setItem(STORE,JSON.stringify(a));}catch{}};
  let saved=new Set(stored());
- const state={data:null,visible:12,expanded:new Set()};
+ const state={data:null,visible:12,expanded:new Set(),models:new Map(),request:0};
  const name=t=>TEAMS[t]||t;
  const timestamp=iso=>iso&&Number.isFinite(Date.parse(iso))
    ?new Date(iso).toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit',timeZoneName:'short'}):'Not timestamped';
@@ -47,20 +48,34 @@ if(root){
  }
  function currentFilters(){return {term:$('mb-search').value,window:$('mb-window').value,market:$('mb-market').value,
    book:$('mb-book').value,minGap:$('mb-min').value,sort:$('mb-sort').value};}
+ const modelLabel=o=>o.market==='total'?o.side+' '+o.point:o.market==='spread'?o.side+' '+point(o.point):o.side+' ML';
+ const modelCell=(o,g)=>o?'<div class="mb-model-line"><b>'+esc(modelLabel(o))+'</b><span>'+percent(o.win)+' forecast</span><small>'+
+  (o.odds==null?'Unpriced':american(o.odds)+' · '+esc(o.book)+' · Est. ROI '+percent(o.estimatedEV))+
+  '</small><small>'+esc(overlayStatus(o))+'</small></div>':
+  '<div class="mb-model-line mb-model-unavailable"><b>No supported forecast</b></div>';
+ const modelDetails=g=>{
+  const m=state.models.get(g.id);
+  if(!m)return '<div class="mb-model-loading">Calculating SnapTheory leans…</div>';
+  return '<section class="mb-model-panel"><div class="mb-model-panel-head"><h4>SnapTheory Predicts</h4><a href="/prediction-model">Full model →</a></div>'+
+    '<div class="mb-model-columns">'+['moneyline','spread','total'].map(k=>
+    '<div><span>'+esc(k==='moneyline'?'Moneyline':k==='spread'?'Spread':'Total')+'</span>'+modelCell(overlaySelection(m,k),g)+'</div>').join('')+
+    '</div><button type="button" class="st-info-trigger" data-help-text="Model percentages are experimental. The current moneyline model has not beaten the sportsbook benchmark in held-out tests. Estimated ROI uses each listed book price, is not validated expected value, and a recorded quote may be stale." aria-label="About SnapTheory predictions" aria-expanded="false">i</button></section>';
+ };
  function card(g){
   const fav=saved.has(g.id),expanded=state.expanded.has(g.id),books=quotedBooks(g);
   const recent=latestQuotedAt(g);
   const market=currentFilters().market;
+  const modeled=state.models.get(g.id),primary=modeled?.markets?.moneyline||modeled?.markets?.spread||modeled?.markets?.total;
   const cells=(market==='all'||market==='spread'?'<div class="mb-best-group" data-market="spread"><b>Spread</b>'+bestBrief(g,'spread')+'</div>':'')+
     (market==='all'||market==='total'?'<div class="mb-best-group" data-market="total"><b>Total</b>'+bestBrief(g,'total')+'</div>':'')+
     (market==='all'||market==='moneyline'?'<div class="mb-best-group" data-market="moneyline"><b>Moneyline</b>'+bestBrief(g,'moneyline')+'</div>':'');
   return '<article class="mb-market-row'+(expanded?' is-expanded':'')+'" data-game="'+esc(g.id)+'">'+
     '<div class="mb-row-summary"><button type="button" class="mb-expand-toggle" data-expand="'+esc(g.id)+'" aria-expanded="'+expanded+'" aria-controls="mb-detail-'+esc(g.id)+'">'+
-    '<span class="mb-chevron" aria-hidden="true">'+(expanded?'▾':'▸')+'</span><span class="mb-match"><strong>'+esc(name(g.a))+' <span>@</span> '+esc(name(g.h))+'</strong><small>'+esc(clock(g.ko))+'</small></span>'+
+    '<span class="mb-chevron" aria-hidden="true">'+(expanded?'▾':'▸')+'</span><span class="mb-match"><strong>'+esc(name(g.a))+' <span>@</span> '+esc(name(g.h))+'</strong><small>'+esc(clock(g.ko))+'</small>'+(primary?'<span class="mb-model-badge">ST: '+esc(modelLabel(primary))+' · '+percent(primary.win)+'</span>':'')+'</span>'+
     '<span class="mb-summary-quotes">'+cells+'</span><span class="mb-book-meta"><strong>'+books.length+' books</strong><small>'+esc(timestamp(recent))+'</small></span></button>'+
     '<button type="button" class="mb-bookmark'+(fav?' is-saved':'')+'" data-save="'+esc(g.id)+'" aria-label="'+(fav?'Remove saved ':'Save ')+esc(g.a+' at '+g.h)+'" aria-pressed="'+fav+'">'+(fav?'★':'☆')+'</button></div>'+
     (expanded?'<div class="mb-expanded" id="mb-detail-'+esc(g.id)+'"><div class="mb-expanded-intro"><div><strong>Book-by-book pricing</strong><p>Every point and price below belongs to the named book; compare different points separately.</p></div><button type="button" data-full="'+esc(g.id)+'">Open full matchup research →</button></div>'+
-      bookTable(g)+'</div>':'')+'</article>';
+      modelDetails(g)+bookTable(g)+'</div>':'')+'</article>';
  }
  function renderBoard(){
   if(!state.data)return;
@@ -84,6 +99,15 @@ if(root){
   select.value=books.includes(prior)?prior:'all';
  }
  function renderFeatured(){
+  const modeled=[...state.models.values()].flatMap(g=>Object.values(g.markets||{}).filter(Boolean).map(o=>({...o,id:g.id,home:g.home,away:g.away})))
+   .filter(o=>o.estimatedEV!=null&&o.estimatedEV>0&&overlayStatus(o)==='Recent snapshot')
+   .sort((a,b)=>b.estimatedEV-a.estimatedEV).slice(0,3);
+  if(modeled.length){
+   $('mb-featured-heading').textContent='SnapTheory model leans';
+   $('mb-featured').innerHTML=modeled.map(x=>'<article class="mb-feature"><span>'+esc(x.away+' @ '+x.home)+'</span><strong>'+esc(modelLabel(x))+'</strong><div><b>'+percent(x.win)+' win</b><small>Est. ROI '+percent(x.estimatedEV)+'</small></div><small>'+esc(x.book)+' '+american(x.odds)+' · experimental</small><button type="button" data-full="'+esc(x.id)+'">Inspect matchup →</button></article>').join('');
+   return;
+  }
+  $('mb-featured-heading').textContent='Featured price differences';
   const comps=boardComparisons(state.data).slice(0,3);
   $('mb-featured').innerHTML=comps.length?comps.map(x=>
     '<article class="mb-feature"><span>'+esc(x.game)+'</span><strong>'+esc(x.label)+'</strong>'+
@@ -152,7 +176,12 @@ if(root){
    const data=await resp.json();
    if(!Array.isArray(data.games))throw Error('Missing NFL games');
    state.data=data;
+   state.models=new Map();
+   const request=++state.request;
    renderAll();
+   void createGameOverlays(data).then(models=>{
+    if(request===state.request){state.models=models;renderBoard();renderFeatured();}
+   }).catch(err=>console.warn('Prediction overlay unavailable:',err));
   }catch(error){
    $('mb-status').textContent='Price feed unavailable';
    if(!state.data)$('mb-rows').textContent='Unable to load published NFL prices. Refresh to retry.';
