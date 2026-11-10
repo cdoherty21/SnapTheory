@@ -30,7 +30,7 @@ test('Markets predictions use the exact read-only Forecast engine and book lines
   const map=await createGameOverlays({games:[game]},now);
   const p=map.get(game.id);
   assert.ok(p);assert.equal(p.markets.moneyline.market,'moneyline');
-  assert.equal(p.offers.find(x=>x.side==='BUF'&&x.market==='moneyline').win,.59);
+  assert.ok(Math.abs(p.offers.find(x=>x.side==='BUF'&&x.market==='moneyline').win-.59)<1e-10);
   assert.equal(p.offers.find(x=>x.side==='MIA'&&x.market==='spread').point,3);
   assert.equal(p.offers.find(x=>x.side==='Over').point,47);
   assert.equal(overlaySelection(p,'spread').market,'spread');
