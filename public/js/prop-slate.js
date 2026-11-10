@@ -116,9 +116,20 @@ const statusMarkup=r=>r.injury?
   '<span class="ps-unknown">No injury update listed</span>';
 
 /** Semantic desktop table; CSS transforms rows to readable cards at phone sizes. */
-export function renderPropSlateRows(rows,side='over',now=Date.now()){
-  if(!rows.length)return '<tr class="ps-empty"><td colspan="8">No props match those filters. Try another team, market, or availability setting.</td></tr>';
+export function renderPropSlateRows(rows,side='over',now=Date.now(),predictions=null){
+  if(!rows.length)return '<tr class="ps-empty"><td colspan="9">No props match those filters. Try another team, market, or availability setting.</td></tr>';
   const which=side==='under'?'under':'over';
+  const modelCell=r=>{
+    const p=predictions?.get(r.gameId+'|'+r.playerId+'|'+r.marketKey);
+    if(!p?.selected||p.selected.win==null)return '<span class="ps-no-price">Not rated</span>';
+    const o=p.selected;
+    const chance=(o.win*100).toFixed(1)+'%';
+    const priced=p.priced&&o.estimatedEV!=null;
+    return '<div class="ps-model-lean"><strong>ST '+escapeHtml(o.side)+' '+escapeHtml(p.line)+'</strong>'+
+      '<small>'+chance+' model chance</small>'+
+      '<small>'+(priced?'Est. ROI '+(o.estimatedEV*100).toFixed(1)+'%':'No book odds')+'</small>'+
+      '</div>';
+  };
   return rows.map(r=>`<tr class="ps-slate-row" data-player-row="${r.index}">
     <td data-label="Player"><div class="ps-player-inline">${r.img?.startsWith("https://static.www.nfl.com/image/upload/")?`<img class="ps-player-photo" loading="lazy" decoding="async" src="${escapeHtml(r.img)}" alt="" onerror="this.hidden=true">`:""}<div><strong class="ps-player-name">${escapeHtml(r.name)}</strong>
       <span class="ps-player-meta">${escapeHtml(r.pos)} · ${TEAMS[r.team]?`<img class="ps-team-logo" loading="lazy" alt="" src="https://a.espncdn.com/i/teamlogos/nfl/500/${r.team==="LA"?"lar":r.team==="WAS"?"wsh":r.team.toLowerCase()}.png">`:""} ${escapeHtml(r.team)} vs ${escapeHtml(r.opp)}</span></div></div>
@@ -126,6 +137,7 @@ export function renderPropSlateRows(rows,side='over',now=Date.now()){
     <td data-label="Prop"><strong>${escapeHtml(r.market.short)}</strong>
       <span class="ps-line">${r.quote?'Line '+escapeHtml(r.quote.line):'Line not quoted'}</span>
       ${r.quote?'<small>'+r.quote.books+' sampled book'+(r.quote.books===1?'':'s')+'</small>':''}</td>
+    <td data-label="SnapTheory">${modelCell(r)}</td>
     <td data-label="Best Over">${quoteMarkup(r,'over',now)}</td>
     <td data-label="Best Under">${quoteMarkup(r,'under',now)}</td>
     <td data-label="Last 5">${hitMarkup(r.breakdown[which].last5)}</td>

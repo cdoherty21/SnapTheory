@@ -60,7 +60,7 @@ export function initPropDesignFour(openRow){
   if(row){openRow(Number(row.dataset.pp4Open),'over');return;}
  });
 }
-export function renderPropDesignFour(feed,rows,filtered,selection,players){
+export function renderPropDesignFour(feed,rows,filtered,selection,players,predictions=new Map()){
  const counts={all:rows.length,quoted:rows.filter(r=>r.quote).length,players:new Set(rows.map(r=>r.playerId)).size};
  $('pp4-coverage').innerHTML='<div><small>Props researched</small><strong>'+counts.all+'</strong></div>'+
   '<div><small>Quoted lines</small><strong>'+counts.quoted+'</strong></div>'+
@@ -84,12 +84,14 @@ export function renderPropDesignFour(feed,rows,filtered,selection,players){
    $('pp4-context').innerHTML='<p class="pp4-no-data">Choose a game or loosen the filters to see a matchup.</p>';
  }else{
    const player=players?.get(r.playerId)||{name:r.name},sample=r.breakdown?.over?.last10;
+   const prediction=predictions.get(r.gameId+'|'+r.playerId+'|'+r.marketKey);
+   const predicted=prediction?.selected?.win!=null?'<div class="pp4-model-pick"><div class="pp4-model-label"><strong>SnapTheory Predicts</strong><a href="/prediction-model">Model ↗</a></div><b>'+esc(prediction.selected.side)+' '+esc(prediction.line)+'</b><span>'+pct(prediction.selected.win)+' modeled chance</span><small>'+(prediction.priced?'Est. ROI '+pct(prediction.selected.estimatedEV)+' · '+esc(prediction.selected.book||''):'No executable sportsbook odds')+'</small><button type="button" class="st-info-trigger" data-help-text="These are experimental estimates from SnapTheory’s player-prop forecast and historical volatility distribution. Missing bookmaker odds cannot support an expected-return claim. The model is not proven profitable." aria-label="About this model prediction" aria-expanded="false">i</button></div>':'';
    const rate=sample?.rate!=null&&sample?.n?pct(sample.rate)+' ('+sample.w+'/'+(sample.w+sample.l)+')':'Unavailable';
    const match=(feed.games||[]).find(g=>g.id===r.gameId);
    $('pp4-featured').innerHTML='<div class="pp4-feature-player">'+avatar(player)+
      '<div><strong>'+esc(r.name)+'</strong><small>'+esc(r.pos)+' · '+logo(r.team)+' '+esc(r.team)+'</small></div></div>'+
      '<div class="pp4-feature-market">'+esc(r.market.label)+' · '+(r.quote?'Line '+r.quote.line:'No line posted')+'</div>'+
-     '<div class="pp4-feature-metrics"><div><small>Last 10 recorded rows</small><b>'+rate+'</b></div>'+
+     predicted+'<div class="pp4-feature-metrics"><div><small>Last 10 recorded rows</small><b>'+rate+'</b></div>'+
      '<div><small>Best Over</small><b>'+odd(r.quote?.over?.price)+'</b></div></div>'+
      '<p class="pp4-notice">Historical hit rate, not a forecast or verified expected value. Sample excludes missing stat rows.</p>'+
      '<button type="button" data-pp4-open="'+r.index+'">Analyze this prop →</button>';
