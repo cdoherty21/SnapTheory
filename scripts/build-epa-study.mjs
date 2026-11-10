@@ -60,6 +60,12 @@ export function runStudy(gameDataset,advanced){
   const games=unpackNFL(gameDataset);
   const rows=buildEPARows(games,advanced.pbp.games);
   const output=summarizeEPA(rows);
+  // Public research covers only recent free seasons; no older Premium game index
+  // or restricted wager archive is exposed to the browser.
+  output.games=rows.filter(r=>r.season>=2025&&r.season<=2026&&
+    finite(r.difference)&&r.homeWon!=null)
+    .map(({id,season,date,home,away,difference,homeWon,marketHome})=>
+      ({id,season,date,home,away,difference,homeWon,marketHome}));
   output.sourceRetrievedAt=advanced.pbp.sourceRetrievedAt??null;
   output.generatedAt=new Date().toISOString();
   return output;
