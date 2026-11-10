@@ -47,7 +47,7 @@
       '<div class="stb-kpi"><span>Historical ROI</span><strong id="stb-kpi-roi">—</strong><small id="stb-kpi-units">Net units</small></div>',
       '<div class="stb-kpi"><span>Vs. break-even rate</span><strong id="stb-kpi-gap">—</strong><small>Observed − average required</small></div></div>',
     '<div class="stb-lower"><article class="stb-panel stb-game-panel"><div class="stb-panel-head"><div><h3>Game Log <span class="stb-muted">(Preview)</span></h3><p>Every row comes from a graded historical bet.</p></div><button type="button" id="stb-more-games">View more games</button></div>',
-      '<div class="stb-scroll-table"><table><thead><tr><th>Date</th><th>Matchup</th><th>Selection</th><th>Odds</th><th>Result</th><th>P/L</th></tr></thead><tbody id="stb-game-rows"><tr><td colspan="6">Run a backtest to load games.</td></tr></tbody></table></div></article>',
+      '<label class="stb-search-wrap">Search game log <input id="stb-game-search" type="search" placeholder="Team, date or selection" autocomplete="off"></label><div class="stb-scroll-table"><table><thead><tr><th>Date</th><th>Matchup</th><th>Selection</th><th>Odds</th><th>Result</th><th>P/L</th></tr></thead><tbody id="stb-game-rows"><tr><td colspan="6">Run a backtest to load games.</td></tr></tbody></table></div></article>',
     '<article class="stb-panel stb-chart-panel"><div class="stb-panel-head"><div><h3>Cumulative Profit <span class="stb-muted">(1 unit/bet)</span></h3><p>Real historical outcomes at recorded closing prices.</p></div><span id="stb-chart-label" class="stb-chart-total">—</span></div>',
      '<svg id="stb-profit-chart" viewBox="0 0 620 270" role="img" aria-label="Cumulative historical profit in units"></svg><div class="stb-chart-axis"><span>Earlier games</span><span>Later games</span></div></article></div>',
     '<article class="stb-panel stb-split-panel"><div class="stb-panel-head"><div><h3>Performance by Condition</h3><p>Breakdowns of the exact same graded bets, including pushes.</p></div></div><div class="stb-scroll-table"><table><thead><tr><th>Split</th><th id="stb-size-head">Bets</th><th id="stb-hit-head">Hit rate</th><th id="stb-roi-head">ROI</th><th id="stb-base-head">Vs. overall ROI</th></tr></thead><tbody id="stb-splits-rows"><tr><td colspan="5">No results yet.</td></tr></tbody></table></div></article>',
@@ -71,6 +71,7 @@
  byId('stb-matchup-slot').append(byId('bt-matchup-field'));
  byId('stb-wx-detail').append(byId('bt-evidence-controls'));
  byId('stb-extra-slot').append(byId('bt-more'));
+ byId('bt-more').open=true; // Parent disclosure controls advanced filter visibility.
  byId('stb-run-slot').append(byId('bt-run'));
  byId('stb-reset-slot').append(byId('bt-reset'));
  byId('stb-date-slot').append(byId('bt-data-date'));
@@ -128,6 +129,7 @@
  byId('stb-top-save').addEventListener('click',save);
  byId('stb-share').addEventListener('click',()=>byId('bt-share')?.click());
  byId('stb-more-games').addEventListener('click',()=>{state.show+=30;if(state.current)renderLog(state.current.result.bets);});
+ byId('stb-game-search').addEventListener('input',()=>{state.show=7;if(state.current)renderLog(state.current.result.bets);});
  const controls=['stb-split','stb-secondary','stb-baseline','stb-show-roi','stb-show-hit','stb-show-size'];
  controls.forEach(id=>byId(id).addEventListener('change',()=>{if(state.current)renderSplits(state.current.result.bets);}));
  const rate=bets=>{
@@ -175,7 +177,9 @@
  function renderLog(bets){
   const tbody=byId('stb-game-rows');tbody.replaceChildren();
   const sorted=[...bets].sort((a,b)=>String(b.g.d).localeCompare(String(a.g.d))||String(b.g.id).localeCompare(String(a.g.id)));
-  const showing=sorted.slice(0,state.show);
+  const search=byId('stb-game-search').value.trim().toLowerCase();
+  const matching=search?sorted.filter(b=>[b.g.d,b.g.a,b.g.h,b.label,b.kind].some(v=>String(v||'').toLowerCase().includes(search))):sorted;
+  const showing=matching.slice(0,state.show);
   if(!showing.length){const tr=doc.createElement('tr');cell(tr,'No games match this strategy');tbody.append(tr);}
   for(const b of showing){
    const tr=doc.createElement('tr');
@@ -187,8 +191,8 @@
    cell(tr,units(b.units),b.units>0?'stb-positive':b.units<0?'stb-negative':'');
    tbody.append(tr);
   }
-  byId('stb-more-games').disabled=state.show>=sorted.length;
-  byId('stb-more-games').textContent=state.show>=sorted.length?'Showing all '+sorted.length:'View more ('+sorted.length+' total)';
+  byId('stb-more-games').disabled=state.show>=matching.length;
+  byId('stb-more-games').textContent=state.show>=matching.length?'Showing all '+matching.length:'View more ('+matching.length+' matches)';
  }
  function chart(bets){
   const svg=byId('stb-profit-chart');
