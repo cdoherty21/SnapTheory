@@ -99,7 +99,7 @@ if(root){
   select.value=books.includes(prior)?prior:'all';
  }
  function renderFeatured(){
-  const modeled=[...state.models.values()].flatMap(g=>Object.values(g.markets||{}).filter(Boolean).map(o=>({...o,id:g.id,home:g.home,away:g.away})))
+  const modeled=[...state.models.values()].filter(g=>g.score?.sufficientHistory).flatMap(g=>Object.values(g.markets||{}).filter(Boolean).map(o=>({...o,id:g.id,home:g.home,away:g.away})))
    .filter(o=>o.estimatedEV!=null&&o.estimatedEV>0&&overlayStatus(o)==='Recent snapshot')
    .sort((a,b)=>b.estimatedEV-a.estimatedEV).slice(0,3);
   if(modeled.length){
