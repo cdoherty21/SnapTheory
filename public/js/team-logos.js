@@ -103,6 +103,13 @@
   };
   const observer=new MutationObserver(list=>{
     for(const mutation of list)for(const added of mutation.addedNodes){
+      // Team labels may be updated via textContent (for example, player props).
+      // Schedule the containing label when a text node appears.
+      if(added.nodeType===3){
+        const host=mutation.target;
+        if(host?.nodeType===1&&!host.closest?.('.st-nfl-logo'))enqueue(host);
+        continue;
+      }
       // Never trigger another pass for logos that this module created.
       if(added.nodeType===1&&!added.classList?.contains('st-nfl-logo')&&!added.closest?.('.st-nfl-logo'))
         enqueue(added);
