@@ -193,40 +193,6 @@
       </section>
     </div>
     </section>
-    <section id="bt-epa" class="lab-section epa-section" aria-labelledby="epa-title">
-      <div class="lab-head"><div><span class="st-kicker">03 / HISTORICAL EFFICIENCY RESEARCH</span>
-        <h2 id="epa-title">EPA vs. the sportsbook</h2>
-        <p>Test how a team's <strong>prior five-game EPA per play</strong> relates to historical wins. Compare the observed result against the closing no-vig market expectation on the same games.</p></div></div>
-      <div class="epa-filters">
-        <label class="bt-field"><span>Season</span><select id="epa-season"><option value="all">2025 + 2026</option><option value="2025">2025 holdout</option><option value="2026">2026 observed</option></select></label>
-        <label class="bt-field"><span>EPA condition</span><select id="epa-group"><option value="all">Any EPA difference</option><option value="home">Home EPA advantage ≥ 0.10</option><option value="close">EPA difference under 0.10</option><option value="away">Away EPA advantage ≥ 0.10</option></select></label>
-        <label class="bt-field"><span>Team involved</span><select id="epa-team"><option value="all">All teams</option></select></label>
-        <label class="bt-field"><span>Outcome to measure</span><select id="epa-side"><option value="home">Home team wins</option><option value="away">Away team wins</option></select></label>
-        <label class="bt-field"><span>Closing no-vig implied chance</span><select id="epa-market-min"><option value="all">Any price</option><option value="0.5">At least 50%</option><option value="0.6">At least 60%</option><option value="0.7">At least 70%</option></select></label>
-        <label class="bt-field"><span>Prior success-rate advantage</span><select id="epa-success"><option value="all">Any success rate</option><option value="ahead">Selected side +5 percentage points</option><option value="behind">Selected side −5 percentage points</option></select></label>
-        <label class="bt-field"><span>Minimum closing American odds</span><input id="epa-odds-min" type="number" step="1" placeholder="Any (e.g. -150)" /></label>
-        <label class="bt-field"><span>Maximum closing American odds</span><input id="epa-odds-max" type="number" step="1" placeholder="Any (e.g. +200)" /></label>
-      </div>
-      <div class="epa-metrics" aria-live="polite">
-        <div class="bt-metric"><small>Qualified games</small><strong id="epa-games">—</strong><span id="epa-record">Waiting for study</span></div>
-        <div class="bt-metric"><small>Historical win rate</small><strong id="epa-hit">—</strong><span>All selected completed games</span></div>
-        <div class="bt-metric"><small>Closing market expected</small><strong id="epa-market">—</strong><span id="epa-paired">Only paired prices</span></div>
-        <div class="bt-metric"><small>Observed − expected</small><strong id="epa-delta">—</strong><span>Percentage points, not ROI</span></div>
-      </div>
-      <p id="epa-warning" class="lab-footnote" role="status">Loading verified EPA comparisons…</p>
-      <p id="epa-count-note" class="lab-footnote"></p>
-      <p id="epa-source" class="lab-footnote"></p>
-      <div class="lab-line-panel" id="epa-validation-panel" aria-labelledby="epa-validation-title">
-        <h3 id="epa-validation-title">Unseen-season strategy audit</h3>
-        <p class="lab-footnote">Four fixed, transparent rules are compared without adjusting thresholds to fit 2026 outcomes. 2025 is the earlier discovery period; completed 2026 games are the later, still-developing check. Bets are modeled at documented historical closing moneyline prices, one hypothetical unit per qualified game.</p>
-        <div id="epa-validation-status" class="lab-status" role="status">Preparing out-of-sample audit…</div>
-        <div class="bt-ref-overflow"><table class="bt-ref-table epa-validation-table">
-          <thead><tr><th>Fixed strategy</th><th>2025 bets / ROI</th><th>2026 bets / ROI</th><th>2026 95% ROI interval</th><th>Assessment</th></tr></thead>
-          <tbody id="epa-validation-rows"></tbody></table></div>
-        <p class="lab-footnote">Uncertainty intervals use an approximate game-level standard error; team and season dependence can make them optimistic. Missing real prices exclude games. Historical closing prices may not have been available at the time a bet could be placed. This does not constitute a proven live edge, and these four rules are not optimized against 2026 results.</p>
-      </div>
-      <p class="lab-footnote">Source: nflverse derived play-by-play and historical closing moneylines. Only games completed strictly before kickoff day enter the EPA history. Differences can reflect team strength, injuries, opponents and selection effects. Results are descriptive—not proof of referee bias, predictability, or positive expected value. More filtered combinations increase overfitting risk.</p>
-    </section>
     <section id="bt-next-games" class="lab-section" aria-labelledby="lab-upcoming-title">
       <div class="lab-head"><div><span class="st-kicker">03 / FORTHCOMING MATCHUPS</span><h2 id="lab-upcoming-title">Upcoming game matches</h2><p>When the currently selected strategy matches a listed game, see the exact posted odds and how old that quote is.</p></div>
       <span class="lab-status-pill">Not a betting recommendation</span></div>
@@ -295,7 +261,6 @@
   </style>
   <script src="/js/backtest-blue-layout.js"></script>
   <script type="module" src="/js/backtest-simple.js"></script>
-  <script type="module" src="/js/backtest-epa-ui.js"></script>
   <script type="module" src="/js/backtest-lab-ui.js"></script>
   <script type="module" src="/js/search.js"></script><script type="module" src="/js/site.js"></script>
 </body></html>
