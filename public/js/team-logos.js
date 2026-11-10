@@ -46,7 +46,8 @@
     if(!node||node.dataset.stLogoAdded==='1')return;
     const mark=logo(code);if(!mark)return;
     node.dataset.stLogoAdded='1';node.classList.add('st-team-with-logo');
-    node.prepend(mark);
+    if(node.classList.contains('st-team-mark'))node.replaceChildren(mark);
+    else node.prepend(mark);
   }
   function bothTeams(node){
     if(node.dataset.stLogoAdded==='1')return;
