@@ -114,6 +114,8 @@ body.st-props-4{background:radial-gradient(ellipse at 72% 0,#0c3051 0,transparen
 .st-props-4 #prop-detail .prop-quote-option.active{background:#133f6b;border-color:#4cb7ff}
 .st-props-4 #prop-detail .link-btn,.st-props-4 .ps-table a{color:#83cdff}
 /* The historical outcome chart deliberately keeps its red and green bars. */
+.st-props-4 #p-chart .bar-W{fill:#43dd9b}
+.st-props-4 #p-chart .bar-L{fill:#ff7d8a}
 .st-props-4 #p-chart .bar.win,.st-props-4 #p-chart .bar.hit{background:#33d58e}
 .st-props-4 #p-chart .bar.loss,.st-props-4 #p-chart .bar.miss{background:#ff6c7b}
 @media(max-width:1350px){
