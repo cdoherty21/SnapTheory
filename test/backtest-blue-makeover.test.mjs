@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {execFileSync} from 'node:child_process';
 import {runQuotedBacktest} from '../public/js/backtest-lab.js';
-import {runBacktest} from '../public/js/engine.js';
+import {runBacktest,encodeConfig,decodeConfig} from '../public/js/engine.js';
 
 const read=p=>fs.readFileSync(new URL('../'+p,import.meta.url),'utf8');
 const game=(id,odds,season=2025)=>({
@@ -62,4 +62,16 @@ test('new dashboard never substitutes a fake quote for missing paired historical
  const data=runQuotedBacktest(rows,cfg('moneyline',[null,null]));
  assert.equal(data.bets.length,1);
  assert.equal(data.bets[0].g.id,'priced');
+});
+
+test('blue EPA, success and closing-odds filters persist in shareable strategy configs',()=>{
+ const saved={...cfg('spread',[-150,125]),epaGroup:'home',successGroup:'away'};
+ const recovered=decodeConfig(encodeConfig(saved));
+ assert.equal(recovered.epaGroup,'home');
+ assert.equal(recovered.successGroup,'away');
+ assert.deepEqual(recovered.oddsRange,[-150,125]);
+ const simple=read('public/js/backtest-simple.js');
+ assert.match(simple,/c\.epaGroup=el\('stb-epa'\)/);
+ assert.match(simple,/set\('stb-epa',c\.epaGroup/);
+ assert.match(simple,/window\.stBlueFilterGames\(games,cfg\)/);
 });
