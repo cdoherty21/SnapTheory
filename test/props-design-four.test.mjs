@@ -45,7 +45,7 @@ test('prop slate uses existing real player photos and team logos with visible na
 test('existing props workflow and premium boundaries are unchanged',()=>{
  const code=read('public/js/props.js');
  assert.match(code,/initPropDesignFour\(openSlateProp\)/);
- assert.match(code,/renderPropDesignFour\(S\.marketFeed,S\.slateRows,filtered,S\.slate,S\.data\.players\)/);
+ assert.match(code,/renderPropDesignFour\\(S\\.marketFeed,S\\.slateRows,filtered,S\\.slate,S\\.data\\.players,S\\.predictions\\)/);
  assert.match(code,/renderReplayRows/);
  assert.match(code,/\/api\/prop-replay/);
  assert.match(code,/if\(!S\.sess\?\.premium\)/);
