@@ -215,6 +215,15 @@
       <p id="epa-warning" class="lab-footnote" role="status">Loading verified EPA comparisons…</p>
       <p id="epa-count-note" class="lab-footnote"></p>
       <p id="epa-source" class="lab-footnote"></p>
+      <div class="lab-line-panel" id="epa-validation-panel" aria-labelledby="epa-validation-title">
+        <h3 id="epa-validation-title">Unseen-season strategy audit</h3>
+        <p class="lab-footnote">Four fixed, transparent rules are compared without adjusting thresholds to fit 2026 outcomes. 2025 is the earlier discovery period; completed 2026 games are the later, still-developing check. Bets are modeled at documented historical closing moneyline prices, one hypothetical unit per qualified game.</p>
+        <div id="epa-validation-status" class="lab-status" role="status">Preparing out-of-sample audit…</div>
+        <div class="bt-ref-overflow"><table class="bt-ref-table epa-validation-table">
+          <thead><tr><th>Fixed strategy</th><th>2025 bets / ROI</th><th>2026 bets / ROI</th><th>2026 95% ROI interval</th><th>Assessment</th></tr></thead>
+          <tbody id="epa-validation-rows"></tbody></table></div>
+        <p class="lab-footnote">Uncertainty intervals use an approximate game-level standard error; team and season dependence can make them optimistic. Missing real prices exclude games. Historical closing prices may not have been available at the time a bet could be placed. This does not constitute a proven live edge, and these four rules are not optimized against 2026 results.</p>
+      </div>
       <p class="lab-footnote">Source: nflverse derived play-by-play and historical closing moneylines. Only games completed strictly before kickoff day enter the EPA history. Differences can reflect team strength, injuries, opponents and selection effects. Results are descriptive—not proof of referee bias, predictability, or positive expected value. More filtered combinations increase overfitting risk.</p>
     </section>
     <section id="bt-next-games" class="lab-section" aria-labelledby="lab-upcoming-title">
