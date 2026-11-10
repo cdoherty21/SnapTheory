@@ -195,8 +195,9 @@ export function predictPropScenario(game,p,playersData,now=Date.now(),ownWeight=
  const market=SLATE_MARKETS[p.market];
  if(!market||!F(p.mean)||p.mean<=0)return null;
  const player=playersData.playersById?.get(p.id)||{id:p.id,name:p.name||'Unknown',pos:p.pos,team:p.team,img:null};
- const last=(playersData.byPlayer.get(p.id)||[]).filter(r=>Number.isFinite(r[market.stat])&&r.s>=seasonOf(game)-1
-   &&r.id!==game.id).slice(-10).map(r=>r[market.stat]);
+ const targetSeason=seasonOf(game),targetWeek=Number(/^\d{4}_(\d{2})_/.exec(game.id)?.[1]||0);
+ const last=(playersData.byPlayer.get(p.id)||[]).filter(r=>Number.isFinite(r[market.stat])&&r.s>=targetSeason-1&&
+   (r.s<targetSeason||(r.s===targetSeason&&Number.isFinite(targetWeek)&&r.w<targetWeek))).slice(-10).map(r=>r[market.stat]);
  const own=ratios(last),pool=playersData.positionPools.get(player.pos+'|'+market.stat)||[];
  const q=p.quote&&F(p.quote.line)?p.quote:null;
  const ref=F(p.kalshi?.line)?{line:p.kalshi.line,kind:'Kalshi reference line (no executable quote)'}:
