@@ -40,7 +40,8 @@ const disabledReason=()=>!user?.sb||!user.session||user.session.user?.id==='dev'
 
 function renderValidation(config){
  if(!games.length)return;
- const report=evidenceReport(games,config);activeReport=report;
+ const researchGames=typeof window.stBlueFilterGames==='function'?window.stBlueFilterGames(games):games;
+ const report=evidenceReport(researchGames,config);activeReport=report;
  const x=report.training,y=report.check,ci=report.checkCI;
  const satisfactory=report.status==='positive-in-validation';
  const detail=report.status==='insufficient-discovery'?'Not enough discovery bets to assess.' :
@@ -134,6 +135,10 @@ async function scan(){
  finally{$('lab-scan').disabled=false;}
 }
 function renderUpcoming(config){
+ if(window.stBlueHasResearchFilters?.()){
+  note('lab-upcoming-summary','Pregame EPA and success-rate research requires observed earlier games; this page does not infer missing upcoming NFL evidence.');
+  $('lab-upcoming-games').textContent='No prospective matches claimed for this historical-only filter.';return;
+ }
  if(!edges||!games.length){note('lab-upcoming-summary','Live matchup data unavailable; no current odds are inferred.');return;}
  const matches=upcomingMatches(games,edges,config,{limit:12});
  const date=edges.oddsUpdated||edges.updated;
