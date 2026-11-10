@@ -1,15 +1,15 @@
 /* Snap Theory — styles (base) */
 :root {
-  --bg: #0b0d10;
-  --panel: #13161b;
-  --panel-2: #1a1e25;
-  --line: #262c35;
-  --text: #edf0f4;
-  --muted: #aeb8c6; /* secondary text: kept bright enough to read easily on the dark background */
-  --accent: #c6ff3a;
-  --accent-ink: #11140a;
-  --pos: #4be08a;
-  --neg: #ff6262;
+  --bg: #080f1c;
+  --panel: #102137;
+  --panel-2: #152b44;
+  --line: #33516f;
+  --text: #eff7ff;
+  --muted: #adc4dd; /* secondary text: kept bright enough to read easily on the dark background */
+  --accent: #39aaff;
+  --accent-ink: #041728;
+  --pos: #43dd9b;
+  --neg: #ff7d8a;
   --warn: #ffc24b;
   --radius: 14px;
   --display: 'Barlow Condensed', 'Arial Narrow', system-ui, sans-serif;
