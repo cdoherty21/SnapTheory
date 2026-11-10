@@ -91,3 +91,25 @@ table td,.tbl td{border-color:#2b4765}
 .st-team-mark.st-team-with-logo{display:inline-flex!important;justify-content:center;align-items:center;padding:4px}
 .st-team-mark .st-nfl-logo{width:100%!important;height:100%!important;flex-basis:auto!important;border:0;background:transparent;box-shadow:none}
 .st-kc-winner-head .st-nfl-logo,.stb-game-rows .st-nfl-logo{width:22px;height:22px;flex-basis:22px}
+
+/* Compact, accessible explanations: click or keyboard-activate a circled i. */
+.st-info-trigger{display:inline-flex!important;align-items:center!important;justify-content:center!important;
+  width:19px;height:19px;min-width:19px;padding:0;margin:0 0 0 6px;vertical-align:middle;
+  color:#a5dfff!important;background:#113657!important;border:1px solid #4a8dbb!important;
+  border-radius:50%!important;font:800 12px/1 Inter,system-ui,sans-serif!important;
+  cursor:pointer;box-shadow:none!important;letter-spacing:0!important}
+.st-info-trigger:hover,.st-info-trigger:focus-visible{background:#1b689c!important;color:#fff!important;border-color:#72cfff!important}
+.st-help-dialog{width:min(520px,calc(100vw - 30px));max-height:76vh;overflow:auto;
+  background:#0d2035;color:#eaf6ff;border:1px solid #4b85b3;border-radius:13px;
+  box-shadow:0 28px 90px #000a;padding:0}
+.st-help-dialog::backdrop{background:#030b17bd;backdrop-filter:blur(2px)}
+.st-help-dialog header{display:flex;align-items:center;justify-content:space-between;gap:16px;
+  padding:14px 18px;background:#143454;border-bottom:1px solid #37658d}
+.st-help-dialog header strong{font:750 15px/1.35 Inter,system-ui,sans-serif;color:#f5faff}
+.st-help-dialog .st-help-close{background:#1a4a70;border:1px solid #4d80a7;border-radius:7px;
+  color:#e5f6ff;font-size:21px;width:32px;height:32px;cursor:pointer}
+.st-help-body{padding:17px 20px;font:400 13px/1.65 Inter,system-ui,sans-serif;color:#c4daf0}
+.st-help-body .st-help-copy{margin:0 0 12px;font:inherit!important;color:inherit!important;display:block!important}
+.st-help-body .st-help-copy:last-child{margin-bottom:0}
+.st-help-body a{color:#86d3ff}
+.st-help-body button{cursor:pointer}
