@@ -202,6 +202,9 @@
         <label class="bt-field"><span>Team involved</span><select id="epa-team"><option value="all">All teams</option></select></label>
         <label class="bt-field"><span>Outcome to measure</span><select id="epa-side"><option value="home">Home team wins</option><option value="away">Away team wins</option></select></label>
         <label class="bt-field"><span>Closing no-vig implied chance</span><select id="epa-market-min"><option value="all">Any price</option><option value="0.5">At least 50%</option><option value="0.6">At least 60%</option><option value="0.7">At least 70%</option></select></label>
+        <label class="bt-field"><span>Prior success-rate advantage</span><select id="epa-success"><option value="all">Any success rate</option><option value="ahead">Selected side +5 percentage points</option><option value="behind">Selected side −5 percentage points</option></select></label>
+        <label class="bt-field"><span>Minimum closing American odds</span><input id="epa-odds-min" type="number" step="1" placeholder="Any (e.g. -150)" /></label>
+        <label class="bt-field"><span>Maximum closing American odds</span><input id="epa-odds-max" type="number" step="1" placeholder="Any (e.g. +200)" /></label>
       </div>
       <div class="epa-metrics" aria-live="polite">
         <div class="bt-metric"><small>Qualified games</small><strong id="epa-games">—</strong><span id="epa-record">Waiting for study</span></div>

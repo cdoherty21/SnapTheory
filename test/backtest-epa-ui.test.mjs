@@ -35,3 +35,17 @@ test('no matching data yields null metrics rather than synthetic 50%',()=>{
  assert.equal(s.marketExpected,null);
  assert.equal(s.delta,null);
 });
+
+test('trailing success advantage is selected from the requested side only',()=>{
+ const enriched=[
+  {season:2025,home:'BUF',away:'MIA',difference:.2,successDifference:.08,homeWon:1,marketHome:.6,homeWinOdds:-145,awayWinOdds:125},
+  {season:2025,home:'MIA',away:'BUF',difference:-.2,successDifference:-.08,homeWon:0,marketHome:.4,homeWinOdds:125,awayWinOdds:-145},
+  {season:2025,home:'NE',away:'NYJ',difference:.1,successDifference:null,homeWon:1,marketHome:.5,homeWinOdds:null,awayWinOdds:null},
+ ];
+ assert.equal(filterEPAGames(enriched,{success:'ahead',perspective:'home'}).length,1);
+ assert.equal(filterEPAGames(enriched,{success:'ahead',perspective:'away'}).length,1);
+ assert.equal(filterEPAGames(enriched,{success:'ahead',perspective:'home',oddsMin:-150,oddsMax:-140}).length,1);
+ assert.equal(filterEPAGames(enriched,{success:'ahead',perspective:'away',oddsMin:-150,oddsMax:-140}).length,1);
+ assert.equal(filterEPAGames(enriched,{oddsMin:100,oddsMax:-100}).length,0);
+ assert.equal(filterEPAGames(enriched,{oddsMin:-150}).length,2);
+});

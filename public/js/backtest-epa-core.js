@@ -11,11 +11,22 @@ export const EPA_GROUPS={
  away:r=>r.difference<=-0.10
 };
 export function filterEPAGames(rows,opts={}){
- const {season='all',group='all',team='all',perspective='home',marketMin='all'}=opts;
+ const {season='all',group='all',team='all',perspective='home',marketMin='all',success='all',oddsMin='',oddsMax=''}=opts;
  const selected=EPA_GROUPS[group]||EPA_GROUPS.all;
+ const side=perspective==='away'?'away':'home',direction=side==='away'?-1:1;
+ const lower=oddsMin===''||oddsMin==null?null:Number(oddsMin);
+ const upper=oddsMax===''||oddsMax==null?null:Number(oddsMax);
+ if((lower!==null&&!finite(lower))||(upper!==null&&!finite(upper))||
+    (lower!==null&&upper!==null&&lower>upper))return [];
  return (Array.isArray(rows)?rows:[]).filter(r=>
   [2025,2026].includes(r.season)&&finite(r.difference)&&[0,1].includes(r.homeWon)&&
   (season==='all'||String(r.season)===String(season))&&selected(r)&&
+  (success==='all'||(finite(r.successDifference)&&
+    (success==='ahead'?r.successDifference*direction>=0.05:
+     success==='behind'?r.successDifference*direction<=-0.05:false)))&&
+  ((lower===null&&upper===null)||(finite(side==='home'?r.homeWinOdds:r.awayWinOdds)&&
+    (lower===null||(side==='home'?r.homeWinOdds:r.awayWinOdds)>=lower)&&
+    (upper===null||(side==='home'?r.homeWinOdds:r.awayWinOdds)<=upper)))&&
   (team==='all'||team===r.home||team===r.away)&&
   (marketMin==='all'||(finite(r.marketHome)&&
     ((perspective==='away'?1-r.marketHome:r.marketHome)>=Number(marketMin))))

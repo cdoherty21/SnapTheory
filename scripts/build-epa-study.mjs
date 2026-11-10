@@ -21,11 +21,15 @@ export function buildEPARows(games,pbp,{lookback=5,minHistory=4}={}){
     const home=history(g.h),away=history(g.a);
     const hEPA=mean(home.map(p=>p.teams[g.h].epaPerPlay));
     const aEPA=mean(away.map(p=>p.teams[g.a].epaPerPlay));
+    const hSuccess=mean(home.map(p=>p.teams[g.h].successRate).filter(finite));
+    const aSuccess=mean(away.map(p=>p.teams[g.a].successRate).filter(finite));
     const eligible=home.length>=minHistory&&away.length>=minHistory;
     const market=removeVig(g.hml,g.aml);
     return {id:g.id,season:g.s,date:g.d,home:g.h,away:g.a,
       historyHome:home.length,historyAway:away.length,
-      difference:eligible?round(hEPA-aEPA):null,homeWon:g.hs>g.as?1:g.hs<g.as?0:null,
+      difference:eligible?round(hEPA-aEPA):null,
+      successDifference:eligible&&finite(hSuccess)&&finite(aSuccess)?round(hSuccess-aSuccess):null,
+      homeWinOdds:finite(g.hml)?g.hml:null,awayWinOdds:finite(g.aml)?g.aml:null,homeWon:g.hs>g.as?1:g.hs<g.as?0:null,
       marketHome:market?.a??null,hasOwnPBP:byId.has(g.id)};
   });
 }
@@ -64,8 +68,8 @@ export function runStudy(gameDataset,advanced){
   // or restricted wager archive is exposed to the browser.
   output.games=rows.filter(r=>r.season>=2025&&r.season<=2026&&
     finite(r.difference)&&r.homeWon!=null)
-    .map(({id,season,date,home,away,difference,homeWon,marketHome})=>
-      ({id,season,date,home,away,difference,homeWon,marketHome}));
+    .map(({id,season,date,home,away,difference,successDifference,homeWinOdds,awayWinOdds,homeWon,marketHome})=>
+      ({id,season,date,home,away,difference,successDifference,homeWinOdds,awayWinOdds,homeWon,marketHome}));
   output.sourceRetrievedAt=advanced.pbp.sourceRetrievedAt??null;
   output.generatedAt=new Date().toISOString();
   return output;
