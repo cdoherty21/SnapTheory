@@ -81,3 +81,18 @@ test('accessible microcopy supports click and keyboard and preserves critical co
  for(const path of ['public/js/feature-help.js','public/js/prediction-integration.js','public/js/markets-blue.js','public/js/props.js','public/js/props-design-four.js','public/js/site.js'])
   assert.doesNotThrow(()=>execFileSync(process.execPath,['--check',new URL('../'+path,import.meta.url).pathname],{stdio:'pipe'}),path);
 });
+
+test('help icons hide explanatory text in place and never detach nodes page scripts write to',()=>{
+ const js=read('public/js/feature-help.js');
+ // Removing these paragraphs took #ef-updated, #p-updated and #data-updated out of the page,
+ // which crashed Markets, Player Props and Games on load.
+ assert.doesNotMatch(js,/node\.remove\(\)/);
+ assert.match(js,/node\.hidden=true/);
+ assert.match(js,/removeAttribute\('id'\)/);
+ for(const [page,id] of [['edges','ef-updated'],['props','p-updated'],['week','data-updated']])
+  assert.match(read('public/'+page+'.html'),new RegExp('id="'+id+'"'),page);
+});
+test('page scripts use the multi-element selector helper before calling array methods',()=>{
+ for(const name of ['props','pricing','edges','week','tracker','checker','backtest-simple','markets-blue','prediction-model'])
+  assert.doesNotMatch(read('public/js/'+name+'.js'),/(^|[^$\w])\$\([^()]*\)\.(forEach|map|filter)\(/m,name);
+});

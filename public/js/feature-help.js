@@ -51,7 +51,6 @@
   if(!node.textContent||node.textContent.trim().length<22)return;
   const heading=labelFor(node);
   if(heading?.closest('.st-help-dialog'))return;
-  const content=node.cloneNode(true);content.classList.add('st-help-copy');
   const title=headingText(heading);
   let button=heading&&byHeading.get(heading);
   if(!button){
@@ -59,8 +58,20 @@
    if(heading){heading.append(' ',button);byHeading.set(heading,button);}
    else node.insertAdjacentElement('beforebegin',button);
   }
-  byButton.get(button).items.push(content);
-  node.dataset.stHelpMoved='true';node.remove();
+  // Hide the paragraph in place; never detach it. Page scripts still write
+  // dates and counts into ids inside these paragraphs after load, and a
+  // removed node made every one of those writes throw and left pages stuck.
+  byButton.get(button).items.push(node);
+  node.dataset.stHelpMoved='true';node.hidden=true;
+  node.style.setProperty('display','none','important');
+ }
+ // A fresh copy of the live paragraph each time, so late-loaded values show.
+ function copyOf(node){
+  const content=node.cloneNode(true);
+  content.hidden=false;content.style.removeProperty('display');
+  content.removeAttribute('data-st-help-moved');content.classList.add('st-help-copy');
+  for(const el of [content,...content.querySelectorAll('[id]')])el.removeAttribute('id');
+  return content;
  }
  function scan(root){
   if(root.nodeType!==1||root===dialog||root.closest?.('.st-help-dialog'))return;
@@ -76,7 +87,10 @@
    const title=data?.title||trigger.getAttribute('aria-label')||'About this feature';
    document.getElementById('st-help-title').textContent=title;
    const body=dialog.querySelector('.st-help-body');body.replaceChildren();
-   if(data)for(const item of data.items)body.append(item.cloneNode(true));
+   if(data){
+    const live=data.items.filter(n=>n.isConnected);
+    for(const item of live.length?live:data.items.slice(-1))body.append(copyOf(item));
+   }
    else {const p=document.createElement('p');p.textContent=text||'No further explanation available.';body.append(p);}
    close();trigger.setAttribute('aria-expanded','true');
    if(typeof dialog.showModal==='function')dialog.showModal();
