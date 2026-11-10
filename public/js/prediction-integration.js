@@ -25,7 +25,7 @@ export function loadPlayerInputs(){
 }
 export async function createGameOverlays(feed,now=Date.now()){
  const {context,moneyline}=await loadGameInputs();
- if(!context&&!moneyline.size)return new Map();
+ if(!context)return new Map(); // Without score history, do not silently invent spread/total forecasts.
  return new Map((feed?.games||[]).filter(g=>Date.parse(g.ko||'')>=now-30*60000).map(g=>[
   g.id,predictGame(g,context,moneyline.get(g.id),now)
  ]));
