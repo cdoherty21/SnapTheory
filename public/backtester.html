@@ -30,7 +30,7 @@
        </div>
       <nav class="lab-jump" aria-label="Backtester sections">
         <a href="#bt-discover"><span>01</span> Find patterns</a>
-        <a href="#bt-custom"><span>02</span> Test a strategy</a>
+        <a href="#bt-efficiency"><span>02</span> EPA research</a><a href="#bt-custom"><span>03</span> Test a strategy</a>
         <a href="#bt-next-games"><span>03</span> Upcoming games</a>
         <a href="#bt-props"><span>04</span> Player props</a>
         <a href="#bt-mine"><span>05</span> Saved &amp; monitored</a>
@@ -46,6 +46,29 @@
       <p class="lab-footnote">Discovery examines a predefined set of rules — not every possible combination. Several candidate patterns will appear profitable by chance. There is no verified +EV claim here; out-of-sample checks and current price are required.</p>
     </section>
 
+    <section class="lab-section" id="bt-efficiency" aria-labelledby="bt-efficiency-title">
+      <div class="lab-head"><div><span class="st-kicker">NFLVERSE / EFFICIENCY RESEARCH</span><h2 id="bt-efficiency-title">EPA &amp; success-rate research</h2>
+        <p>Analyze games using each team's preceding five same-season games. Explore outcomes against the market's closing win probabilities — never future game statistics.</p></div></div>
+      <div class="bt-epa-controls">
+        <label class="bt-field" for="bt-epa-season"><span>Research season</span><select id="bt-epa-season"><option value="2025">2025 historical test</option><option value="2026">2026 current season</option></select></label>
+        <label class="bt-field" for="bt-epa-team"><span>Team</span><select id="bt-epa-team"><option value="">All teams</option></select></label>
+        <label class="bt-field" for="bt-epa-side"><span>Betting side</span><select id="bt-epa-side"><option value="home">Home team</option><option value="away">Away team</option></select></label>
+        <label class="bt-field" for="bt-epa-diff"><span>EPA advantage</span><select id="bt-epa-diff"><option value="any">Any EPA difference</option><option value="ahead">Selected side +0.10 or more</option><option value="even">Within ±0.10</option><option value="behind">Selected side −0.10 or worse</option></select></label>
+        <label class="bt-field" for="bt-epa-success"><span>Success-rate advantage</span><select id="bt-epa-success"><option value="any">Any / not available</option><option value="ahead">Selected side +5 pts or more</option><option value="behind">Selected side −5 pts or worse</option></select></label>
+        <label class="bt-field" for="bt-epa-odds-min"><span>Minimum closing American odds</span><input id="bt-epa-odds-min" type="number" step="1" placeholder="Any (e.g. -150)" /></label>
+        <label class="bt-field" for="bt-epa-odds-max"><span>Maximum closing American odds</span><input id="bt-epa-odds-max" type="number" step="1" placeholder="Any (e.g. +200)" /></label>
+        <div class="bt-field bt-epa-button"><button type="button" class="btn btn-primary" id="bt-epa-run">Compare historical evidence</button></div>
+      </div>
+      <div id="bt-epa-status" class="lab-status" role="status" aria-live="polite">Loading free NFL efficiency evidence…</div>
+      <div class="bt-epa-summary" id="bt-epa-summary" hidden>
+        <div class="bt-metric"><small>Matching completed games</small><strong id="bt-epa-count">—</strong></div>
+        <div class="bt-metric"><small>Selected-side win rate</small><strong id="bt-epa-win">—</strong></div>
+        <div class="bt-metric"><small>Market-implied win rate (no vig)</small><strong id="bt-epa-market">—</strong></div>
+        <div class="bt-metric"><small>Observed − market</small><strong id="bt-epa-gap">—</strong></div>
+      </div>
+      <div id="bt-epa-table-wrap" class="bt-ref-overflow" hidden><table class="bt-ref-table"><thead><tr><th>Date</th><th>Game</th><th>EPA diff</th><th>Success diff</th><th>Closing odds</th><th>Result</th></tr></thead><tbody id="bt-epa-rows"></tbody></table></div>
+      <p class="lab-footnote">The reference market is de-vigged historical closing moneyline, not a contemporaneous bet opportunity. The observed-minus-market gap is <strong>not expected value</strong> or a calibrated prediction. Filters are exploratory, potentially overlapping, and small samples are especially unreliable. At least four previous games per team are needed; missing success rates and odds are not fabricated. No refereeing, injury or weather causation is asserted.</p>
+    </section>
     <section class="lab-section lab-custom" id="bt-custom" aria-labelledby="lab-custom-title">
       <div class="lab-head"><div><span class="st-kicker">02 / CREATE YOUR OWN SYSTEM</span><h2 id="lab-custom-title">Test my strategy</h2><p>Enter NFL conditions and see real historical results, statistical uncertainty and held-out seasons.</p></div>
       <button type="button" class="lab-save-btn" id="lab-save-from-custom">Save this strategy</button></div>
@@ -250,7 +273,9 @@
     .bt-ref-table button{background:none;border:0;color:var(--accent);cursor:pointer;text-align:left;font:inherit;padding:5px 0;text-decoration:underline}
     .bt-ref-research{margin-top:20px}
     @media(max-width:650px){.bt-ref-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.bt-ref-table{font-size:12px}}
+  .bt-epa-controls{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:16px 0}.bt-epa-controls .bt-field{min-width:0}.bt-epa-controls select,.bt-epa-controls input{width:100%;min-width:0}.bt-epa-button{display:flex;align-items:end}.bt-epa-button button{width:100%;min-height:44px}.bt-epa-summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:16px 0}.bt-epa-summary .bt-metric{min-width:0}.bt-epa-summary strong{font-size:clamp(20px,3vw,31px)}@media(max-width:900px){.bt-epa-controls{grid-template-columns:repeat(2,minmax(0,1fr))}.bt-epa-summary{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:500px){.bt-epa-controls{grid-template-columns:1fr}.bt-epa-summary{gap:8px}.bt-epa-summary .bt-metric{padding:10px}}
   </style>
+  <script type="module" src="/js/backtest-epa-ui.js"></script>
   <script type="module" src="/js/backtest-simple.js"></script>
   <script type="module" src="/js/backtest-lab-ui.js"></script>
   <script type="module" src="/js/search.js"></script><script type="module" src="/js/site.js"></script>
