@@ -17,11 +17,11 @@ for (const group of $$('#waitlist-form [data-q]')) {
       const on = !b.classList.contains('active');
       $$('button', group).forEach((x) => x.classList.toggle('active', on && x === b));
       answers[q] = on ? b.dataset.v : '';
-      $('button', group).forEach(x => x.setAttribute('aria-pressed', String(on && x === b)));
+      $$('button', group).forEach(x => x.setAttribute('aria-pressed', String(on && x === b)));
     } else {
       b.classList.toggle('active');
       b.setAttribute('aria-pressed', String(b.classList.contains('active')));
-      answers[q] = $('button.active', group).map((x) => x.dataset.v);
+      answers[q] = $$('button.active', group).map((x) => x.dataset.v);
     }
   });
 }
@@ -54,7 +54,7 @@ $('#waitlist-form').addEventListener('submit', async (e) => {
     msg.className = 'form-msg ok';
     msg.textContent = "You're on the waitlist. Thanks! We'll email you when there is a Premium update. No payment was taken.";
     f.reset();
-    $('#waitlist-form [data-q] button').forEach((b) => {
+    $$('#waitlist-form [data-q] button').forEach((b) => {
       b.classList.remove('active');
       b.setAttribute('aria-pressed', 'false');
     });
