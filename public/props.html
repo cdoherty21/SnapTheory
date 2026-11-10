@@ -12,7 +12,7 @@
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:site" content="@snaptheoryapp" />
   <meta name="twitter:image" content="https://snaptheory.app/og.png" />
-  <meta name="theme-color" content="#0b0d10" />
+  <meta name="theme-color" content="#080f1c" />
   <link rel="icon" href="/favicon.ico" sizes="48x48" />
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
   <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
@@ -26,6 +26,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="css/styles.css" />
+  <link rel="stylesheet" href="/css/props-design-four.css" />
   <meta name="google-adsense-account" content="ca-pub-8456905317672132" />
   <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8456905317672132" crossorigin="anonymous"></script>
   <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "Organization", "@id": "https://snaptheory.app/#org", "name": "Snap Theory", "url": "https://snaptheory.app/", "logo": {"@type": "ImageObject", "url": "https://snaptheory.app/icons/icon-512.png", "width": 512, "height": 512}, "email": "snaptheory@myprojectmail.com", "sameAs": ["https://x.com/snaptheoryapp"]}, {"@type": "WebApplication", "name": "Snap Theory Player Prop Research", "url": "https://snaptheory.app/props", "description": "NFL player prop odds snapshots, recorded-game hit rates, game logs and matchup context with honest sample limitations.", "applicationCategory": "SportsApplication", "operatingSystem": "Any (web browser)", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "featureList": ["Prop hit rates over any line", "Game logs and medians", "Historical hit-rate comparison to your quoted odds", "Defense vs position ranks", "Exploratory teammate stat-row comparisons"], "publisher": {"@id": "https://snaptheory.app/#org"}}]}</script>
@@ -68,6 +69,31 @@
     <div><span>03</span><b>Study the history</b><small>Open full game logs</small></div>
   </div>
 
+  <section class="pp4-intro st-shell" aria-label="NFL player props">
+    <div><span class="pp4-kicker">SNAPTHEORY / NFL PLAYER PROPS</span>
+      <h1>Player Props</h1>
+      <p>Browse NFL player-prop markets, compare recorded bookmaker quotes, and study historical hit rates. Price comparisons are not verified predictions.</p></div>
+    <div id="pp4-coverage" class="pp4-coverage" aria-live="polite"><span>Loading coverage…</span></div>
+  </section>
+  <div class="pp4-layout st-shell" id="pp4-dashboard">
+    <aside class="pp4-sidebar" aria-label="Find props">
+      <div class="pp4-sidebar-title"><span aria-hidden="true">▽</span><h2>Find Props</h2></div>
+      <div id="pp4-filter-slot"></div>
+      <button type="button" id="pp4-apply" class="btn btn-primary pp4-apply">Apply Filters</button>
+      <button type="button" id="pp4-reset" class="pp4-reset">↻ Reset all</button>
+      <p class="pp4-sidebar-note">Filtering changes which recorded props appear. Missing sportsbook prices are not filled in.</p>
+    </aside>
+    <div class="pp4-center">
+      <section class="pp4-game-slate" aria-label="NFL game slate">
+        <div class="pp4-panel-head"><h2>Game Slate</h2><span id="pp4-game-count">Upcoming NFL games</span></div>
+        <div id="pp4-game-tiles" class="pp4-game-tiles"><p>Loading upcoming games…</p></div>
+      </section>
+      <nav class="pp4-board-tabs" id="pp4-tabs" aria-label="Player prop board views">
+        <button type="button" data-pp4-view="all" class="active" aria-pressed="true">Prop Board</button>
+        <button type="button" data-pp4-view="quoted" aria-pressed="false">Quoted Props</button>
+        <button type="button" data-pp4-view="trends" aria-pressed="false">Historical Trends</button>
+        <button type="button" data-pp4-view="research" aria-pressed="false">My Research</button>
+      </nav>
   <section class="st-prop-slate st-shell" id="prop-slate" aria-labelledby="ps-heading">
     <header class="ps-heading-row">
       <div><span class="st-hero-label">NFL / UPCOMING PLAYER PROP BOARD</span>
@@ -122,6 +148,23 @@
     <div class="ps-pagination"><button type="button" class="btn btn-ghost" id="ps-more" hidden>Show more props</button></div>
     <p class="ps-disclaimer">Best price = highest American odds among sampled sportsbooks at the exact same prop line. Offers have individual timestamps and may be unavailable or older. A missing injury report does not mean a player is healthy. L5 / L10 / season rates include only retained NFL weekly stat rows, not verified appearances; unquoted props have no sportsbook-line hit rate. No row is a betting recommendation.</p>
   </section>
+
+    </div>
+    <aside class="pp4-right" aria-label="Prop research highlights">
+      <section class="pp4-side-panel" aria-labelledby="pp4-featured-title">
+        <h2 id="pp4-featured-title">Featured Prop Research</h2>
+        <div id="pp4-featured" aria-live="polite"><p>Loading recorded prop information…</p></div>
+      </section>
+      <section class="pp4-side-panel" aria-labelledby="pp4-odds-title">
+        <h2 id="pp4-odds-title">Best Recorded Prices</h2>
+        <div id="pp4-odds" aria-live="polite"></div>
+      </section>
+      <section class="pp4-side-panel" aria-labelledby="pp4-context-title">
+        <h2 id="pp4-context-title">Matchup &amp; Context</h2>
+        <div id="pp4-context" aria-live="polite"></div>
+      </section>
+    </aside>
+  </div>
 
   <section class="st-shell pr-replay" id="prop-replay" aria-labelledby="pr-replay-title">
     <div class="pr-replay-heading">
