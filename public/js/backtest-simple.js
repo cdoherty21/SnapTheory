@@ -89,6 +89,7 @@ function preset(type) {
   for (const id of ['bt-team','bt-opp','bt-matchup-away','bt-matchup-home','bt-week','bt-line-min','bt-line-max','bt-roof','bt-wind-min','bt-wind-max','bt-temp-min','bt-temp-max']) el(id).value='';
   refereePicker.setValue('');
   for(const id of ['stb-odds-min','stb-odds-max'])if(el(id))el(id).value='';
+  if(el('stb-epa'))el('stb-epa').value='any';if(el('stb-success'))el('stb-success').value='any';
   el('bt-weather-source').value='auto';el('bt-precip').value='any';
   for (const id of ['bt-condition','bt-time','bt-div','bt-rest','bt-prev','bt-venue']) el(id).value='any';
   el('bt-market').value='spread';renderSideOptions('team');
@@ -114,6 +115,7 @@ function toConfig() {
   c.temp=['bt-temp-min','bt-temp-max'].map(id=>el(id).value===''?null:Number(el(id).value));
   c.line=[el('bt-line-min').value === '' ? null : Number(el('bt-line-min').value),el('bt-line-max').value === '' ? null : Number(el('bt-line-max').value)];
   c.oddsRange=['stb-odds-min','stb-odds-max'].map(id=>el(id)?.value===''||!el(id)?null:Number(el(id).value));
+  c.epaGroup=el('stb-epa')?.value||'any';c.successGroup=el('stb-success')?.value||'any';
   c.weeks=el('bt-week').value ? [Number(el('bt-week').value),Number(el('bt-week').value)] : [null,null];
   c.seasons=[Number(el('bt-from').value),Number(el('bt-to').value)];
   c.primetime=el('bt-time').value;
@@ -248,6 +250,7 @@ function loadCfg(c) {
   set('bt-from',c.seasons?.[0]??meta.from);set('bt-to',c.seasons?.[1]??meta.to);
   set('bt-week',c.weeks?.[0]??'');
   set('stb-odds-min',c.oddsRange?.[0]??'');set('stb-odds-max',c.oddsRange?.[1]??'');
+  set('stb-epa',c.epaGroup||'any');set('stb-success',c.successGroup||'any');
   set('bt-line-min',c.line?.[0]??'');set('bt-line-max',c.line?.[1]??'');
   refereePicker.setValue(c.headRef||'');set('bt-weather-source',c.weatherSource||'auto');
   set('bt-precip',c.weatherCondition||'any');set('bt-roof',c.roof?.[0]||'');
@@ -278,7 +281,7 @@ function run() {
   for(const [name,range] of [['Temperature',cfg.temp],['Wind',cfg.wind]]){
     if(range[0]!=null&&range[1]!=null&&range[0]>range[1]){el('bt-conclusion').textContent=name+' minimum must not exceed its maximum.';return;}
   }
-  const eligible=typeof window.stBlueFilterGames==='function'?window.stBlueFilterGames(games):games;
+  const eligible=typeof window.stBlueFilterGames==='function'?window.stBlueFilterGames(games,cfg):games;
   const result=runQuotedBacktest(eligible,cfg);
   latestConfig=cfg;
   render(result);
