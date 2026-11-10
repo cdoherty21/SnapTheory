@@ -14,7 +14,7 @@
   '<article class="stb-step stb-step-active"><div class="stb-step-top"><span class="stb-number">1</span><div><h2>Build Strategy</h2><p>Define your betting market and team selection.</p></div><span class="stb-step-icon" aria-hidden="true">◎</span></div>',
    '<div class="stb-step-body"><div id="stb-market-slot"></div><div class="stb-duo"><div id="stb-team-slot"></div><div id="stb-opp-slot"></div></div><div id="stb-side-slot"></div>',
    '<div class="stb-duo"><div id="stb-line-min-slot"></div><div id="stb-line-max-slot"></div></div>',
-   '<div class="stb-duo"><label class="stb-field">Minimum closing odds<input id="stb-odds-min" type="number" placeholder="-150" step="1"></label><label class="stb-field">Maximum closing odds<input id="stb-odds-max" type="number" placeholder="+150" step="1"></label></div>',
+   '<div class="stb-duo"><label class="stb-field">Minimum closing odds<input id="stb-odds-min" type="number" placeholder="-150" step="1"></label><label class="stb-field">Maximum closing odds<input id="stb-odds-max" type="number" placeholder="+150" step="1"></label></div><p id="stb-odds-error" class="stb-field-error" role="alert"></p>',
    '<details class="stb-inline-more"><summary>Exact away/home matchup</summary><div id="stb-matchup-slot"></div></details>',
    '<div class="stb-presets"><button type="button" data-stb-preset="bills">Bills ATS</button><button type="button" data-stb-preset="primetime">Primetime under</button><button type="button" data-stb-preset="home-dogs">Home dogs</button></div>',
    '</div></article>',
@@ -58,6 +58,12 @@
    '</div><p class="stb-disclaimer">Past trends and filtered ROI are descriptive. Selecting strategies after seeing outcomes can overfit. No guaranteed returns, proven referee bias, or validated positive expected value is implied.</p></section>'
  ].join('');
  main.insertBefore(flow,byId('bt-discover'));
+ const hero=main.querySelector('.bt-intro.lab-hero');
+ if(hero){
+  const shortcuts=doc.createElement('div');shortcuts.className='stb-hero-actions';
+  shortcuts.innerHTML='<a href="#stb-flow">How it works</a><a href="#bt-mine">Saved Strategies</a>';
+  hero.append(shortcuts);
+ }
  const mount=(id,slot)=>{
   const target=byId(slot),item=byId(id);
   if(!item||!target)return;
@@ -108,7 +114,15 @@
  }
  window.stBlueHasResearchFilters=hasResearchFilters;
  window.stBlueFilterGames=filterGames;
- const rerun=()=>{if(typeof window.stBlueRunBacktest==='function')window.stBlueRunBacktest();};
+ const rerun=()=>{
+  const min=byId('stb-odds-min').value,max=byId('stb-odds-max').value;
+  const valid=x=>x===''||Number.isFinite(Number(x))&&(Number(x)<=-100||Number(x)>=100);
+  const error=!valid(min)||!valid(max)?'Enter valid American odds (−100 or lower / +100 or higher).':
+   min!==''&&max!==''&&Number(min)>Number(max)?'Minimum odds must not exceed maximum odds.':'';
+  byId('stb-odds-error').textContent=error;
+  if(error){byId('stb-verdict').textContent='Correct the closing-odds range';return;}
+  if(typeof window.stBlueRunBacktest==='function')window.stBlueRunBacktest();
+ };
  fetch('/data/advanced-epa-study.json').then(r=>{if(!r.ok)throw Error('Unavailable');return r.json();}).then(data=>{
   if(!Array.isArray(data.games))throw Error('Missing per-game research');
   state.epa=data.games.filter(r=>[2025,2026].includes(r.season));
