@@ -27,6 +27,7 @@ on:
       - "scripts/prop-replay-core.mjs"
       - "functions/api/prop-replay.js"
       - "scripts/build-nflverse-advanced.mjs"
+      - "scripts/build-epa-study.mjs"
       - "scripts/nflverse-advanced-core.mjs"
       - "public/js/nfl-advanced-view.js"
       - ".github/workflows/update-data.yml"
@@ -47,6 +48,8 @@ jobs:
       - run: node scripts/build-data.mjs
       - name: Free nflverse play-by-play efficiency, qualified Next Gen and historical crews
         run: npm run nflverse:advanced
+      - name: Leakage-safe retrospective EPA comparison
+        run: npm run model:epa
       - run: node scripts/build-lines.mjs
       - name: Independent NFL win-model and evaluation
         run: npm run model
