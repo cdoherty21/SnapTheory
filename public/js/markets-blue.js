@@ -2,7 +2,7 @@
 // reference comparisons; does not label historical or market gaps as predictions.
 import {esc} from './core.js';
 import {TEAMS} from './teams.js';
-import {createGameOverlays,overlaySelection,overlayStatus,percent,american,point} from './prediction-integration.js';
+import {createGameOverlays,overlaySelection,overlayStatus,percent} from './prediction-integration.js';
 import {boardComparisons,filterMarketGames,quotedBooks,bestOffers,booksSummary,latestQuotedAt,isRecentQuote,american,point} from './markets-blue-core.js';
 const $=id=>document.getElementById(id);
 const root=$('mb-markets');
