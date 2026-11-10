@@ -48,6 +48,9 @@
  };
  function enhance(node){
   if(!node.matches?.(descriptive)||node.dataset.stHelpMoved||node.id||node.closest(ignored.join(',')))return;
+  // Paragraphs can contain live data targets (for example p-updated and
+  // ef-updated). Detaching them races the async page boot and loses updates.
+  if(node.querySelector('[id],[aria-live],[role="status"],[role="alert"],input,select,textarea,button'))return;
   if(!node.textContent||node.textContent.trim().length<22)return;
   const heading=labelFor(node);
   if(heading?.closest('.st-help-dialog'))return;

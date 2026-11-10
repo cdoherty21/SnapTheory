@@ -2,6 +2,7 @@
 import { getConfig, initAds, esc } from './core.js';
 import { initSession, renderAccountMenu } from './session.js';
 import { TEAMS } from './teams.js';
+import { isPregame, overlayStatus } from './prediction-integration.js';
 import { createScoreContext, scoreAudit, predictGame, decodePlayers,
   predictPropScenario, rankCandidateGaps, MARKET_NAMES } from './prediction-engine.js';
 const $=id=>document.getElementById(id);
@@ -26,7 +27,7 @@ function gameCard(g){
   if(!o)return '<div class="pm-market-line"><span>'+E(name)+'</span><div><b>No quoted line / insufficient data</b><small>No outcome or price invented</small></div><strong>—</strong></div>';
   return '<div class="pm-market-line"><span>'+E(name)+'</span><div><b>'+E(label(o))+'</b><small>'+price(o)+'</small></div><strong>'+E(chance(o))+'</strong></div>';
  }).join('');
- const quotes=g.offers.length?g.offers.map(o=>'<div class="pm-side-quote"><b>'+E(label(o))+'</b><span>Estimated chance '+E(chance(o))+'</span><span>'+price(o)+'</span><small>Est. ROI '+E(roi(o))+(o.push?' · Push '+pct(o.push):'')+'</small></div>').join(''):
+ const quotes=g.offers.length?g.offers.map(o=>'<div class="pm-side-quote"><b>'+E(label(o))+'</b><span>Estimated chance '+E(chance(o))+'</span><span>'+price(o)+'</span><small>Est. ROI '+E(roi(o))+(o.push?' · Push '+pct(o.push):'')+'</small><small>'+E(overlayStatus({...o,kickoff:g.kickoff}))+' · '+E(stamp(o.updated))+'</small></div>').join(''):
  '<p class="pm-empty">No market quotations with a supported pregame estimate.</p>';
  const note=g.score?'Projected points: '+g.home+' '+fmt(g.score.homePoints)+', '+g.away+' '+fmt(g.score.awayPoints)+
   ' · '+g.score.homeGames+'/'+g.score.awayGames+' current-season games sampled':'No score projection available';
@@ -44,7 +45,7 @@ function propCard(p){
   '<span class="pm-prop-team">'+logo(p.team)+' '+E(p.team)+' · '+E(p.label)+'</span>'+
   '<small>Mean '+E(fmt(p.mean))+' · '+E(p.reference)+' · '+p.historyGames+' previous games</small></div></div>'+
   '<div class="pm-prop-lean"><b>'+E(direction)+'</b><strong>'+E(chance(m))+'</strong>'+
-  '<small>'+E(p.priced?price(m):'No executable odds')+'</small></div></article>';
+  '<small>'+(p.priced?price(m):'No executable odds')+'</small>'+(p.priced?'<small>'+E(overlayStatus({...m,kickoff:p.kickoff}))+'</small>':'')+'</div></article>';
 }
 function topCards(games,props,now){
  const ranked=rankCandidateGaps(games,props,now);
@@ -60,30 +61,43 @@ function topCards(games,props,now){
 }
 function audit(report,score,prop){
  const rows=items=>items.map(([k,v])=>'<div class="pm-audit-row"><span>'+E(k)+'</span><b>'+E(v)+'</b></div>').join('');
+ const metric=n=>finite(n)?String(n):'Unavailable';
  if(report?.holdout){
   const h=report.holdout;
   $('pm-game-audit').innerHTML=rows([
-   ['Independent moneyline train / test',report.trainingSeasons+' / '+report.holdoutSeasons],
-   ['Held-out games',h.games],
-   ['Model / market Brier · lower is better',h.model.brier+' / '+h.market.brier],
+   ['Independent moneyline train / evaluation',report.trainingSeasons+' / '+report.holdoutSeasons],
+   ['Retrospective evaluated games',h.games],
+   ['Model / market Brier · same quoted games',metric('pairedBrier' in h.model?h.model.pairedBrier:h.model.brier)+' / '+metric(h.market.brier)],
+   ['Games with market comparison',h.withMarket],
    ['Model / market accuracy',pct(h.model.accuracy)+' / '+pct(h.market.accuracy)],
    ['Closing-price hypothetical ROI',pct(h.bets.roi)+' ('+h.bets.count+' historical selections)'],
-   ['Validated positive betting edge',report.validation?.beatMarketByStrictEvidenceGate?'Requires review':'NO — threshold not met']
-  ]);
+   ['Validated positive betting edge',report.validation?.beatMarketByStrictEvidenceGate?'Requires review':'NO — threshold not met'],
+   ...(report.selection?[
+    ['Training-only walk-forward games',report.selection.validationGames],
+    ['Training validation Brier · revised / legacy',metric(report.selection.developmentBrier)+' / '+metric(report.selection.legacyDevelopmentBrier)],
+    ['Legacy model retrospective Brier',metric(report.legacyBenchmark?.holdout?.model?.brier)],
+    ['New prospective record begins',date(report.selection.prospectiveLock)]
+   ]:[])
+  ])+(report.selection?'<p class="pm-audit-foot">'+E(report.selection.status)+'</p>':'');
  }else $('pm-game-audit').innerHTML='<p class="pm-empty">Independent moneyline test results unavailable.</p>';
  if(score)$('pm-score-audit').innerHTML=rows([
-  ['Pregame score model test window',score.seasons+' · '+score.games+' games'],
-  ['Model / closing spread margin RMSE',score.marginRMSE+' / '+score.closingSpreadRMSE],
-  ['Model / closing total RMSE',score.totalRMSE+' / '+score.closingTotalRMSE]
- ])+'<p class="pm-audit-foot">Dispersion estimated on training years only. Retrospective closing lines are not executable pregame quotes.</p>';
+  ['Pregame score model retrospective window',score.seasons+' · '+score.games+' games'],
+  ...(score.method?[['Score model',score.method]]:[]),
+  ...(score.margin?[['Margin RMSE · revised / recent-form baseline',metric(score.margin.modelRMSE)+' / '+metric(score.margin.baselineRMSE)]]:[]),
+  ['Margin RMSE · model / market on same games',metric(score.margin?score.margin.modelPairedRMSE:score.marginRMSE)+' / '+metric(score.margin?score.margin.closingRMSE:score.closingSpreadRMSE)],
+  ...(score.margin?[['Games with closing spreads',score.margin.pairedGames]]:[]),
+  ...(score.total?[['Total RMSE · revised / recent-form baseline',metric(score.total.modelRMSE)+' / '+metric(score.total.baselineRMSE)]]:[]),
+  ['Total RMSE · model / market on same games',metric(score.total?score.total.modelPairedRMSE:score.totalRMSE)+' / '+metric(score.total?score.total.closingRMSE:score.closingTotalRMSE)],
+  ...(score.total?[['Games with closing totals',score.total.pairedGames]]:[])
+ ])+'<p class="pm-audit-foot">Model selection and uncertainty calibration use training years only. Revised-model historical results are retrospective; a new prospective record is needed. Closing lines are not executable pregame quotes.</p>';
  else $('pm-score-audit').innerHTML='<p class="pm-empty">Score model audit unavailable.</p>';
  if(prop?.markets){
   const vals=Object.values(prop.markets),improvements=vals.map(v=>v.improvement).filter(finite);
   $('pm-prop-audit').innerHTML=rows([
    ['Player model train / test',prop.trainSeasons+' / '+prop.testSeasons],
    ['Holdout player-stat examples',vals.reduce((a,v)=>a+(v.cases||0),0)],
-   ['Error improvement against baseline',improvements.length?Math.min(...improvements).toFixed(1)+'–'+Math.max(...improvements).toFixed(1)+'%':'Unavailable']
-  ]);
+   ['Projection error improvement against baseline',improvements.length?Math.min(...improvements).toFixed(1)+'–'+Math.max(...improvements).toFixed(1)+'%':'Unavailable']
+  ])+'<p class="pm-audit-foot">This measures error in projected player statistics. It does not establish calibration of the displayed over/under probabilities or profitable returns at sportsbook prices.</p>';
  }else $('pm-prop-audit').innerHTML='<p class="pm-empty">Player model test results unavailable.</p>';
 }
 const state={props:[],show:25};
@@ -98,7 +112,7 @@ async function loadJson(path){const r=await fetch(path);if(!r.ok)throw Error('HT
 async function boot(){
  getConfig().then(async()=>{const sess=await initSession();renderAccountMenu(sess);initAds({premium:sess.premium});}).catch(()=>{});
  const now=Date.now(),paths=['/data/edges.json','/data/nfl-free.json','/data/game-model.json',
-  '/data/game-model-report.json','/data/players-free.json','/data/model-report.json'];
+  '/data/game-model-report.json','/data/players-free.json','/data/model-report.json','/data/score-model.json'];
  const results=await Promise.allSettled(paths.map(loadJson));
  const get=i=>results[i].status==='fulfilled'?results[i].value:null;
  const feed=get(0),history=get(1),moneyline=get(2),report=get(3),playersJSON=get(4),propReport=get(5);
@@ -109,8 +123,8 @@ async function boot(){
   return;
  }
  try{
-  const ctx=createScoreContext(history),forecast=new Map((moneyline?.games||[]).map(g=>[g.id,g]));
-  const upcoming=feed.games.filter(g=>Number.isFinite(Date.parse(g.ko))&&Date.parse(g.ko)>=now-30*60000);
+  const ctx=createScoreContext(history,get(6)),forecast=new Map((moneyline?.games||[]).map(g=>[g.id,g]));
+  const upcoming=feed.games.filter(g=>isPregame(g,now));
   const games=upcoming.map(g=>predictGame(g,ctx,forecast.get(g.id),now)).sort((a,b)=>Date.parse(a.kickoff)-Date.parse(b.kickoff));
   const players=playersJSON?decodePlayers(playersJSON):null;
   const props=players?upcoming.flatMap(g=>(g.props||[]).map(p=>predictPropScenario(g,p,players,now)).filter(Boolean)):[];

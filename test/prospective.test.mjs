@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { captureNewObservations, settleObservations, summarizeProspective } from '../public/js/prospective.js';
+import { validateProspectiveReport } from '../scripts/prospective-integrity.mjs';
+import { captureNewObservations, settleObservations, summarizeProspective, modelEvidenceSpecification } from '../public/js/prospective.js';
 
 const game = (o = {}) => ({ id: '2026_09_CIN_ATL', s: 2026, t: 'R', w: 9, d: '2026-11-08',
   tm: '13:00', a: 'CIN', h: 'ATL', as: null, hs: null, n: 0, ...o });
@@ -108,4 +109,64 @@ test('no hypothetical wager when the model chance cannot overcome the quoted vig
 test('duplicate frozen games are rejected, not silently overwritten', () => {
   const x = capture().observations[0];
   assert.throws(() => capture({ observations: [x, x] }), /Duplicate frozen game/);
+});
+
+
+test('model revisions cannot pool legacy snapshots into a new prospective evidence gate', () => {
+  const original = capture().observations[0];
+  const old = Array.from({ length: 500 }, (_, i) => ({ ...original, id: 'old-' + i, season: i % 2 ? 2025 : 2026,
+    settled: { tie: false, modelBrier: .01, marketBrier: .25, paperUnits: 1 } }));
+  const revised = { ...original, id: 'new', model: { ...original.model, version: 'v2', fingerprint: 'new-hash' } };
+  const mixed = [...old, revised];
+  const before = JSON.stringify(mixed);
+  const report = summarizeProspective(mixed, now, revised.model);
+  assert.equal(report.lockedGames, 1);
+  assert.equal(report.excludedOtherModelGames, 500);
+  assert.equal(report.settledGames, 0);
+  assert.equal(report.evidenceGatePassed, false);
+  assert.equal(report.modelBrier, null);
+  assert.equal(JSON.stringify(mixed), before);
+  assert.equal(summarizeProspective(mixed, now).lockedGames, 1, 'default also isolates most recent fingerprint');
+  assert.equal(summarizeProspective(old, now, revised.model).lockedGames, 0);
+});
+
+test('new revision forecasts cannot be captured or counted before its prospective lock', () => {
+  const model = { version: 'v2', fingerprint: 'new', lockedAt: '2026-11-07T12:01:00Z' };
+  assert.equal(capture({ model }).captured, 0);
+  assert.equal(capture({ model: { ...model, lockedAt: 'invalid' } }).captured, 0);
+  const old = { ...capture().observations[0], model };
+  assert.equal(summarizeProspective([old], now, model).lockedGames, 0);
+});
+
+test('prospective fingerprint specification includes rating configuration and policy', () => {
+  const report = { trainingSeasons: '2021–2023', model: { weights: [.1, .2], features: ['h', 'rating'], config: { ratingK: .08 } },
+    validation: { revision: 'v2', prospectiveLock: '2026-11-10T15:45:00Z' } };
+  const a = modelEvidenceSpecification(report);
+  const b = modelEvidenceSpecification({ ...report, model: { ...report.model, config: { ratingK: .18 } } });
+  assert.notDeepEqual(a, b);
+  assert.equal(a.version, 'v2');
+  assert.equal(a.paperRule.minEV, .08);
+  assert.equal(a.paperRule.minEdge, .05);
+});
+
+
+test('public report integrity replays the active model without losing legacy ledger accounting', () => {
+  const original = capture().observations[0];
+  const revised = { ...original, id: 'v2-game', model: { ...original.model, version: 'v2', fingerprint: 'v2' } };
+  const ledger = [original, revised];
+  const before = JSON.stringify(ledger);
+  const active = summarizeProspective(ledger, now, revised.model);
+  assert.equal(active.lockedGames, 1);
+  assert.equal(active.allModelLockedGames, 2);
+  assert.deepEqual(validateProspectiveReport(active, ledger), []);
+  assert.deepEqual(validateProspectiveReport({ lockedGames: 2 }, ledger), [], 'legacy whole-ledger count still accepted');
+  assert.equal(validateProspectiveReport({ lockedGames: 1 }, ledger).length, 1, 'legacy count check is preserved');
+  for (const field of ['lockedGames', 'allModelLockedGames', 'excludedOtherModelGames', 'settledGames', 'evidenceGatePassed']) {
+    assert.ok(validateProspectiveReport({ ...active, [field]: 999 }, ledger).length, field);
+  }
+  const noCurrentRecords = summarizeProspective([original], now, revised.model);
+  assert.equal(noCurrentRecords.lockedGames, 0);
+  assert.deepEqual(validateProspectiveReport(noCurrentRecords, [original]), []);
+  assert.ok(validateProspectiveReport({ ...active, modelIdentity: null }, ledger).length);
+  assert.equal(JSON.stringify(ledger), before);
 });

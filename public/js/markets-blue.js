@@ -65,7 +65,7 @@ if(root){
   const fav=saved.has(g.id),expanded=state.expanded.has(g.id),books=quotedBooks(g);
   const recent=latestQuotedAt(g);
   const market=currentFilters().market;
-  const modeled=state.models.get(g.id),primary=modeled?.markets?.moneyline||modeled?.markets?.spread||modeled?.markets?.total;
+  const modeled=state.models.get(g.id),primary=overlaySelection(modeled,'moneyline')||overlaySelection(modeled,'spread')||overlaySelection(modeled,'total');
   const cells=(market==='all'||market==='spread'?'<div class="mb-best-group" data-market="spread"><b>Spread</b>'+bestBrief(g,'spread')+'</div>':'')+
     (market==='all'||market==='total'?'<div class="mb-best-group" data-market="total"><b>Total</b>'+bestBrief(g,'total')+'</div>':'')+
     (market==='all'||market==='moneyline'?'<div class="mb-best-group" data-market="moneyline"><b>Moneyline</b>'+bestBrief(g,'moneyline')+'</div>':'');
@@ -99,7 +99,7 @@ if(root){
   select.value=books.includes(prior)?prior:'all';
  }
  function renderFeatured(){
-  const modeled=[...state.models.values()].filter(g=>g.score?.sufficientHistory).flatMap(g=>Object.values(g.markets||{}).filter(Boolean).map(o=>({...o,id:g.id,home:g.home,away:g.away})))
+  const modeled=[...state.models.values()].flatMap(g=>['moneyline','spread','total'].map(m=>overlaySelection(g,m)).filter(Boolean).map(o=>({...o,id:g.id,home:g.home,away:g.away,kickoff:g.kickoff})))
    .filter(o=>o.estimatedEV!=null&&o.estimatedEV>0&&overlayStatus(o)==='Recent snapshot')
    .sort((a,b)=>b.estimatedEV-a.estimatedEV).slice(0,3);
   if(modeled.length){

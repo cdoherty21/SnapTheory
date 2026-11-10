@@ -4,7 +4,8 @@
 //
 // 1. Every past player-game since 2021 becomes a test case: what we'd have projected with only the
 //    information available before kickoff (his earlier games, the opponent so far that season, the closing
-//    line, teammates who didn't play, the wind), next to what actually happened.
+//    line and wind), next to what actually happened. Teammate absence is excluded:
+//    missing postgame stat rows do not establish a pregame injury/inactive status.
 // 2. The model's few settings are picked on 2021–2023 games, then scored on 2024+ games it never saw.
 // 3. The same model projects this week's players. If sportsbook prop odds were collected (fetch-odds.mjs),
 //    each prop is compared with the market's own consensus and with our projection.
@@ -108,28 +109,6 @@ function features(id, prior, g, tm, opp, absent) {
   return out;
 }
 
-/** Regular teammates (same team, real volume) who didn't play this game, from the team's recent games. */
-function teammateAbsence(id, prior, g, tm) {
-  const recentGames = [...new Set(prior.filter((r) => r.tm === tm && r.s === g.s).slice(-4).map((r) => r.g))];
-  if (!recentGames.length) return [];
-  const playing = new Set((byGameTeam.get(`${g.id}|${tm}`) || []).map((r) => r.p));
-  const vol = {};
-  for (const gid of recentGames) for (const r of byGameTeam.get(`${gid}|${tm}`) || []) {
-    if (r.p === id) continue;
-    const v = (vol[r.p] ||= { tgt: 0, ru: 0, n: 0 });
-    v.tgt += r.tgt; v.ru += r.ru; v.n++;
-  }
-  const absent = [], presentVolume = { tgt: 0, ru: 0 };
-  for (const [pid, v] of Object.entries(vol)) {
-    if (v.n < Math.min(2, recentGames.length)) continue; // must be a regular
-    const volume = { tgt: v.tgt / v.n, ru: v.ru / v.n };
-    if (volume.tgt < 3 && volume.ru < 4) continue;
-    if (playing.has(pid)) { presentVolume.tgt += volume.tgt; presentVolume.ru += volume.ru; } else absent.push({ id: pid, volume });
-  }
-  absent.presentVolume = presentVolume;
-  return absent;
-}
-
 const OFF = new Set((process.env.ABLATE || '').split(',')); // for checking each adjustment's effect
 function project(f, st, params, wind) {
   const s = f.stats[st];
@@ -156,7 +135,9 @@ const cases = []; // { s, pos, st, f, actual, base }
       const g = games.get(r.g), pos = posOf(r.p);
       if (!g || !pos || g.sl == null) continue;
       const prior = seen.get(r.p) || [];
-      const f = features(r.p, prior, g, r.tm, r.op, teammateAbsence(r.p, prior, g, r.tm));
+      // No timestamped pregame inactive history is available. Target-game stat
+      // appearances would leak postgame information, so never infer absences here.
+      const f = features(r.p, prior, g, r.tm, r.op, null);
       if (!f) continue;
       for (const [mk, m] of Object.entries(P.MARKETS)) {
         if (!m.pos.includes(pos)) continue;
@@ -175,7 +156,9 @@ const windTrain = windFactors(TEST_FROM - 1);
 const train = cases.filter((c) => c.s < TEST_FROM), test = cases.filter((c) => c.s >= TEST_FROM);
 const mae = (set, params, wind) => set.reduce((a, c) => a + Math.abs(project(c.f, c.st, params, wind) - c.actual), 0) / set.length;
 let best = null;
-for (const decay of [0.75, 0.85, 0.95]) for (const oppShrink of [3, 6, 12, 1e9]) for (const envPower of [0, 0.5, 1]) for (const boostShare of [0, 0.25, 0.5, 1]) {
+// Keep the absence adjustment disabled in fitting AND serving until a source
+// can prove each historical status was known before that game's kickoff.
+for (const decay of [0.75, 0.85, 0.95]) for (const oppShrink of [3, 6, 12, 1e9]) for (const envPower of [0, 0.5, 1]) for (const boostShare of [0]) {
   const params = { ...P.PARAMS, decay, oppShrink, envPower, boostShare };
   const score = Object.keys(P.MARKETS).reduce((a, mk) => { const set = train.filter((c) => c.mk === mk); return a + mae(set, params, windTrain) / (set.reduce((x, c) => x + c.actual, 0) / set.length); }, 0);
   if (!best || score < best.score) best = { params, score };
@@ -188,6 +171,16 @@ const pools = {};
 for (const c of train) { const pr = project(c.f, c.st, params, windTrain); if (pr > 0) (pools[`${c.pos}|${c.st}`] ||= []).push(c.actual / pr); }
 
 const report = { updated: new Date().toISOString(), trainSeasons: `${FROM}–${TEST_FROM - 1}`, testSeasons: `${TEST_FROM}–${SEASON}`, params: { decay: params.decay, oppShrink: params.oppShrink === 1e9 ? 'none' : params.oppShrink, envPower: params.envPower, boostShare: params.boostShare, ownWeight: OWN_WEIGHT }, wind: windTrain, markets: {} };
+report.methodology = {
+  absenceAdjustment:'Disabled: historical pregame inactive/role evidence is unavailable; missing postgame statistics are not pregame evidence.',
+  postgameAbsenceUsed:false,
+  probabilityOverlayValidated:false,
+  calibration:'Source projection residual probabilities at synthetic recent-median half-point lines, not historical executable sportsbook quotes.',
+  dashboardOverlay:'The Prediction Model dashboard uses descriptive, pre-target recent-stat ratio scenarios around supplied means; this report does not validate those probabilities.',
+  limitations:['Recorded player-stat rows do not prove complete appearances, including zero-stat games.',
+    'Mean error improvement alone does not establish calibrated probabilities or profitable betting returns.',
+    'The 2024+ test window has been inspected during development and is not a new prospective test.']
+};
 for (const [mk, m] of Object.entries(P.MARKETS)) {
   const set = test.filter((c) => c.mk === mk);
   if (!set.length) continue;

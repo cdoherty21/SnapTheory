@@ -2,7 +2,7 @@
 // IMPORTANT: Live projections are frozen BEFORE kickoff; later runs cannot revise them.
 // No backfilled hypothetical paper bets are accepted as prospective evidence.
 import { validAmerican, removeVig, breakEvenChance, expectedReturn } from './price-value.js';
-import { selectClosingBet } from './game-model.js';
+import { selectClosingBet, BET_MIN_EV, BET_MIN_EDGE, MIN_SEASON_GAMES } from './game-model.js';
 import { kickoffUtc } from './stadiums.js';
 
 export const LOCK_MIN_HOURS = 12;
@@ -34,9 +34,23 @@ function findQuote(game, odds, now) {
     quotedOverround: market.overround };
 }
 
+// Fingerprint every declared probability and paper-selection setting, not weights alone.
+export function modelEvidenceSpecification(report) {
+  return {
+    version: report?.validation?.revision || 'independent-v1',
+    train: report?.trainingSeasons, weights: report?.model?.weights, features: report?.model?.features,
+    config: report?.model?.config || null,
+    prospectiveLock: report?.validation?.prospectiveLock || null,
+    paperRule: { minEV: BET_MIN_EV, minEdge: BET_MIN_EDGE, minSeasonGames: MIN_SEASON_GAMES },
+  };
+}
+
 export function captureNewObservations({ observations = [], predictions, games, model, odds, context, nowISO }) {
   if (!isISO(nowISO)) throw new Error('Valid capture time required');
   const now = Date.parse(nowISO);
+  if (model?.lockedAt != null && (!isISO(model.lockedAt) || now < Date.parse(model.lockedAt))) {
+    return { observations: [...observations], captured: 0 };
+  }
   const stored = new Map();
   for (const snap of observations) {
     if (stored.has(snap.id)) throw new Error('Duplicate frozen game: ' + snap.id);
@@ -75,7 +89,8 @@ export function captureNewObservations({ observations = [], predictions, games, 
       id: g.id, season: g.s, kickoffAt: kickoff.toISOString(), capturedAt: nowISO,
       leadHours: rounded(leadHours, 2),
       model: { version: model?.version || 'independent-v1', trainedSeasons: '2021-2023',
-        fingerprint: model?.fingerprint || null, homeProbability: p.homeWin, awayProbability: p.awayWin,
+        fingerprint: model?.fingerprint || null, lockedAt: model?.lockedAt || null, homeProbability: p.homeWin, awayProbability: p.awayWin,
+        probabilityConvention: p.probabilityConvention || 'conditional-on-no-tie', tieProbability: p.tieProbability ?? null,
         sufficientHistory: !!p.sufficientHistory },
       quote, // exactly one time-stamped two-way book quote, for privately audited paper settlement
       context: { acquiredAt: ctxTime, injuriesAcquiredAt: injuryTime, weatherAcquiredAt: weatherTime,
@@ -130,7 +145,11 @@ const CI = (items) => {
   return s == null ? null : [rounded(m - 1.96 * s), rounded(m + 1.96 * s)];
 };
 
-export function summarizeProspective(observations, nowISO) {
+export function summarizeProspective(allObservations, nowISO, activeModel = null) {
+  const identity = activeModel || allObservations.at(-1)?.model || {};
+  const key = model => JSON.stringify([model?.version || null, model?.fingerprint || null]);
+  const observations = allObservations.filter(o => key(o.model) === key(identity) &&
+    (!identity.lockedAt || (isISO(identity.lockedAt) && isISO(o.capturedAt) && Date.parse(o.capturedAt) >= Date.parse(identity.lockedAt))));
   const locked = observations.length;
   const settled = observations.filter((x) => x.settled && !x.settled.tie);
   const paper = settled.filter((x) => x.paperRule);
@@ -141,10 +160,12 @@ export function summarizeProspective(observations, nowISO) {
   // Predeclared statistical gate: years of prospective evidence, enough bets,
   // and *both* price and probability improvements with conservative intervals.
   // A positive metric with small N must never trigger a success label.
-  const validated = settled.length >= 500 && paper.length >= 150 && distinctSeasons >= 2 &&
+  const validated = !!identity.fingerprint && settled.length >= 500 && paper.length >= 150 && distinctSeasons >= 2 &&
     scoreDiff95?.[1] < 0 && roi95?.[0] > 0;
   return {
-    updated: nowISO, status: validated ? 'Review required: prospective evidence gate passed' : 'Not enough prospective evidence to claim an edge',
+    updated: nowISO, modelIdentity: { version: identity.version || null, fingerprint: identity.fingerprint || null, lockedAt: identity.lockedAt || null },
+    allModelLockedGames: allObservations.length, excludedOtherModelGames: allObservations.length - observations.length,
+    status: validated ? 'Review required: prospective evidence gate passed' : 'Not enough prospective evidence to claim an edge',
     validatedForPicks: false, // never enable automated picks without manual independent audit
     evidenceGatePassed: !!validated, dataMode: 'frozen pregame snapshots, no backfilled results',
     lockWindowHours: [LOCK_MIN_HOURS, LOCK_MAX_HOURS], maxBookQuoteAgeMinutes: MAX_BOOK_QUOTE_AGE_MINUTES,
@@ -155,7 +176,8 @@ export function summarizeProspective(observations, nowISO) {
     hypotheticalNetUnits: rounded(returns.reduce((s, n) => s + n, 0), 3),
     hypotheticalROI: rounded(avg(returns)),
     hypotheticalROI95: roi95, seasonsObserved: distinctSeasons,
-    notes: ['No wagers are executed; simulated stakes only', 'Historical closing-price backtest is separate and not included in this prospective sample',
+    notes: ['Each model fingerprint is evaluated separately; older model records are preserved and excluded from the active sample',
+      'No wagers are executed; simulated stakes only', 'Historical closing-price backtest is separate and not included in this prospective sample',
       'Book quotes must have explicit provider timestamps within three hours of collection; a quote is not proof the price was executable',
       'Injury and weather data are captured at collection time, not retrospectively added to a past prediction',
       'Past injury reports might be incomplete or released after the selected lock time',

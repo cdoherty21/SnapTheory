@@ -4,6 +4,7 @@ import {esc} from './core.js';
 import {TEAMS} from './teams.js';
 import {quoteFreshness} from './prop-quotes.js';
 import {validAmerican} from './price-value.js';
+import {overlayStatus} from './forecast-quote-status.js';
 const $=id=>document.getElementById(id);
 const teamCodes={LA:'lar',WAS:'wsh'};
 const logo=(code)=>code&&TEAMS[code]?'<img loading="lazy" decoding="async" alt="" width="29" height="29" src="https://a.espncdn.com/i/teamlogos/nfl/500/'+(teamCodes[code]||code.toLowerCase())+'.png">':'';
@@ -85,7 +86,7 @@ export function renderPropDesignFour(feed,rows,filtered,selection,players,predic
  }else{
    const player=players?.get(r.playerId)||{name:r.name},sample=r.breakdown?.over?.last10;
    const prediction=predictions.get(r.gameId+'|'+r.playerId+'|'+r.marketKey);
-   const predicted=prediction?.selected?.win!=null?'<div class="pp4-model-pick"><div class="pp4-model-label"><strong>SnapTheory Predicts</strong><a href="/prediction-model">Model ↗</a></div><b>'+esc(prediction.selected.side)+' '+esc(prediction.line)+'</b><span>'+pct(prediction.selected.win)+' modeled chance</span><small>'+(prediction.priced?'Est. ROI '+pct(prediction.selected.estimatedEV)+' · '+esc(prediction.selected.book||''):'No executable sportsbook odds')+'</small><button type="button" class="st-info-trigger" data-help-text="These are experimental estimates from SnapTheory’s player-prop forecast and historical volatility distribution. Missing bookmaker odds cannot support an expected-return claim. The model is not proven profitable." aria-label="About this model prediction" aria-expanded="false">i</button></div>':'';
+   const predicted=prediction?.selected?.win!=null?'<div class="pp4-model-pick"><div class="pp4-model-label"><strong>SnapTheory Predicts</strong><a href="/prediction-model">Model ↗</a></div><b>'+esc(prediction.selected.side)+' '+esc(prediction.line)+'</b><span>'+pct(prediction.selected.win)+' modeled chance</span><small>'+(prediction.priced?'Est. ROI '+pct(prediction.selected.estimatedEV)+' · '+esc(prediction.selected.book||''):'No executable sportsbook odds')+'</small>'+(prediction.priced?'<small>'+esc(overlayStatus({...prediction.selected,kickoff:prediction.kickoff}))+'</small>':'')+'<button type="button" class="st-info-trigger" data-help-text="These are experimental estimates from SnapTheory’s player-prop forecast and historical volatility distribution. Missing bookmaker odds cannot support an expected-return claim. The model is not proven profitable." aria-label="About this model prediction" aria-expanded="false">i</button></div>':'';
    const rate=sample?.rate!=null&&sample?.n?pct(sample.rate)+' ('+sample.w+'/'+(sample.w+sample.l)+')':'Unavailable';
    const match=(feed.games||[]).find(g=>g.id===r.gameId);
    $('pp4-featured').innerHTML='<div class="pp4-feature-player">'+avatar(player)+
