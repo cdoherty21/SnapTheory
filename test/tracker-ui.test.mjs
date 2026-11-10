@@ -24,7 +24,7 @@ test('header and mobile tab include bet tracker, without a More menu',()=>{
  for(const path of ['/backtester','/edges','/props','/prediction-model','/tracker'])assert.ok(nav.includes(path));
  assert.equal((nav.match(/href: '\//g)||[]).length,5);
  assert.doesNotMatch(nav,/nav-more|More <span/);
- assert.match(read('public/css/styles.css'),/\.mobile-dock \{grid-template-columns:repeat\(5,minmax\(0,1fr\)\)/);
+ assert.match(read('public/css/styles.css'),/\.mobile-dock \{[^}]*grid-template-columns:repeat\(5,minmax\(0,1fr\)\)/);
 });
 test('account data separated and no import from private user Google sheets',()=>{
  const sql=read('supabase/bet-tracker.sql');
