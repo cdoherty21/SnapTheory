@@ -18,6 +18,8 @@ export const DEFAULT_CONFIG = {
   types: 'all', // all | R | P
   line: [null, null], // bet team's spread (neg = favored) or the total, for total bets
   oddsRange: [null, null], // selected side's documented American closing odds
+  epaGroup: 'any', // public pregame research subset (2025–26 when available)
+  successGroup: 'any', // prior success-rate research subset
   teams: [], // team abbreviations (bet team; either team for totals)
   opps: [], // opponent abbreviations (the team bet against; ignored for totals)
   matchupAway: null, // optional team code: must be the historical AWAY team
