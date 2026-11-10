@@ -89,7 +89,7 @@ test('props use site player samples and real quote or honest unpriced reference'
  assert.equal(unpriced.reference,'Model reference line (not an offer)');
  assert.equal(unpriced.priced,false);
  assert.equal(unpriced.selected.estimatedEV,null);
- assert.equal(unpriced.historyGames,10);
+ assert.equal(unpriced.historyGames,9); // The target game cannot count as pregame history.
  const priced=predictPropScenario(g,{...p,quote:{
   line:241.5,capturedAt:'2026-11-20T14:00:00Z',
   over:{price:-108,book:'Book A',updated:'2026-11-20T14:00:00Z'},
@@ -97,7 +97,7 @@ test('props use site player samples and real quote or honest unpriced reference'
  }},data,referenceTime);
  assert.equal(priced.priced,true);
  assert.equal(priced.line,241.5);
- assert.equal(priced.historyGames,10);
+ assert.equal(priced.historyGames,9);
  assert.ok(priced.over.estimatedEV!=null);
  assert.ok(priced.under.estimatedEV!=null);
  assert.ok(Math.abs(priced.over.win+priced.under.win+priced.over.push-1)<1e-9);
