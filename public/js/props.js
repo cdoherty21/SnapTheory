@@ -8,6 +8,7 @@ import { renderStressReport } from './prop-stress-view.js';
 import { renderReplaySummary,renderReplayRows,renderReplayDetail } from './prop-replay-view.js';
 import { buildPropSlate,filterPropSlate,propSlateCounts,renderPropSlateRows,SLATE_MARKETS } from './prop-slate.js';
 import { renderAdvancedPlayer } from './nfl-advanced-view.js';
+import { initPropDesignFour, renderPropDesignFour } from './props-design-four.js';
 
 // ---------- Stats people bet ----------
 const STATS = [
@@ -74,6 +75,7 @@ const S = {
   if (!S.pid) S.pid = topPlayer();
   pickPlayer(S.pid, { keepStat: new URLSearchParams(location.hash.slice(1)).has('st'), keepLine: S.line != null });
   wire();
+  initPropDesignFour(openSlateProp);
   initPropReplay();
   document.body.removeAttribute('data-loading');
   fetch('/data/nfl-advanced.json').then(r=>r.ok?r.json():null).catch(()=>null).then(data=>{
@@ -336,6 +338,7 @@ function renderSlate(){
     <span><strong>${all.games}</strong> upcoming games</span>`;
   count.textContent=`Showing ${visible.length} of ${filtered.length} matching props · ${all.quoted} of ${all.all} have recorded sportsbook quotes`;
   container.innerHTML=renderPropSlateRows(visible,S.slate.side);
+  renderPropDesignFour(S.marketFeed,S.slateRows,filtered,S.slate,S.data.players);
   const more=$('#ps-more');
   more.hidden=filtered.length<=visible.length;
   if(!more.hidden)more.textContent=`Show more props (${filtered.length-visible.length} remaining)`;
