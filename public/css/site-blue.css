@@ -86,3 +86,8 @@ table td,.tbl td{border-color:#2b4765}
  .st-matchup-chip .st-nfl-logo,.mb-match .st-nfl-logo{width:20px;height:20px;flex-basis:20px}
 }
 @media(prefers-reduced-motion:reduce){.topbar .search-trigger,.btn-primary{transition:none}}
+
+.st-team-mark{background:linear-gradient(145deg,#173c61,#112139)!important;border-color:#4176a6!important;color:#9adaff!important}
+.st-team-mark.st-team-with-logo{display:inline-flex!important;justify-content:center;align-items:center;padding:4px}
+.st-team-mark .st-nfl-logo{width:100%!important;height:100%!important;flex-basis:auto!important;border:0;background:transparent;box-shadow:none}
+.st-kc-winner-head .st-nfl-logo,.stb-game-rows .st-nfl-logo{width:22px;height:22px;flex-basis:22px}
