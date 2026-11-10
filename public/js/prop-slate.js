@@ -5,6 +5,7 @@ import { gradeProp, summarizeValues } from './propmath.js';
 import { quoteFreshness } from './prop-quotes.js';
 import { validAmerican } from './price-value.js';
 import { TEAMS } from './teams.js';
+import {overlayStatus} from './forecast-quote-status.js';
 
 export const SLATE_MARKETS={
   player_pass_yds:{stat:'py',label:'Passing yards',short:'Pass yards'},
@@ -128,6 +129,7 @@ export function renderPropSlateRows(rows,side='over',now=Date.now(),predictions=
     return '<div class="ps-model-lean"><strong>ST '+escapeHtml(o.side)+' '+escapeHtml(p.line)+'</strong>'+
       '<small>'+chance+' model chance</small>'+
       '<small>'+(priced?'Est. ROI '+(o.estimatedEV*100).toFixed(1)+'%':'No book odds')+'</small>'+
+      (priced?'<small>'+escapeHtml(overlayStatus({...o,kickoff:p.kickoff},now))+'</small>':'')+
       '</div>';
   };
   return rows.map(r=>`<tr class="ps-slate-row" data-player-row="${r.index}">

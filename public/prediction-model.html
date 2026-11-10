@@ -32,7 +32,7 @@
    <span class="pm-kicker">SNAP THEORY · NFL FORECAST LAB</span>
    <h1>Prediction <span>Model</span></h1>
    <p>Every NFL game, every published prop scenario. Transparent pregame forecasts, the side our models lean toward, and its difference from the recorded sportsbook price.</p>
-   <p class="pm-warning"><strong>Experimental research, not verified +EV.</strong> The existing game moneyline model has not beaten the market on held-out seasons. Positive estimated returns are hypotheses—not proven advantages or guaranteed outcomes.</p>
+   <p class="pm-warning"><strong>Experimental research, not verified +EV.</strong> The game moneyline model has not beaten the market in historical evaluation. Positive estimated returns are hypotheses—not proven advantages or guaranteed outcomes.</p>
   </div>
   <div class="pm-status">
    <span class="pm-status-label">Model settings</span><strong><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="10" width="14" height="11" rx="2"></rect><path d="M8 10V7a4 4 0 018 0v3"></path></svg> Locked &amp; read-only</strong>
@@ -66,9 +66,9 @@
  <section class="pm-method" id="model-method" aria-labelledby="pm-method-title">
   <div class="pm-section-head"><div><span class="pm-kicker">04 / METHODOLOGY &amp; AUDIT</span><h2 id="pm-method-title">How the model works</h2><p>Fully automated, transparent, and fixed by the site. No user-adjustable parameters.</p></div></div>
   <div class="pm-method-grid">
-   <article><span class="pm-method-number">01</span><h3>Moneyline</h3><p>An independently trained logistic model uses opponent-adjusted past score margin, recent form, venue and rest. Trained on 2021–2023; audited on untouched 2024–2025 games. Odds are compared only after prediction.</p></article>
-   <article><span class="pm-method-number">02</span><h3>Spreads &amp; totals</h3><p>Recent offense and defense, prior-season regression, and home field produce expected points. Uncertainty comes from 2021–2023 pregame residuals. The exact offered point line is used for win/push probabilities, not as a prediction input.</p></article>
-   <article><span class="pm-method-number">03</span><h3>Player props</h3><p>SnapTheory's existing training-era player projection estimates each mean from recent production, opponent tendencies, game context and available weather. A distribution blends that player's historical volatility with position peers. Absent prices are never invented.</p></article>
+   <article><span class="pm-method-number">01</span><h3>Moneyline</h3><p>An independently trained model uses past results, venue and rest. Model selection uses training-era seasons only; the audit below identifies the training and retrospective evaluation windows. Revised models need a new prospective record. Odds are compared only after prediction.</p></article>
+   <article><span class="pm-method-number">02</span><h3>Spreads &amp; totals</h3><p>Past scoring, prior-season regression, opponent strength and home field produce expected points. Model selection and uncertainty calibration use training-era games only. The exact offered point line is used for win/push probabilities, not as a prediction input.</p></article>
+   <article><span class="pm-method-number">03</span><h3>Player props</h3><p>SnapTheory's player projection estimates each mean from recent production, opponent tendencies, game context and available weather. A separate experimental distribution blends the player's earlier-game volatility with position peers. Projection error is audited below; over/under probability calibration is not yet established. Absent prices are never invented.</p></article>
    <article><span class="pm-method-number">04</span><h3>Expected return</h3><p>Estimated ROI = win probability × profit per unit − loss probability. Pushes refund. Each side is evaluated using its real book, odds and point value. Prices can be stale, unavailable or inaccessible by the time someone checks.</p></article>
   </div>
   <div class="pm-audit">

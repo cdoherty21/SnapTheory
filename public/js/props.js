@@ -347,7 +347,7 @@ function renderSlate(){
   const more=$('#ps-more');
   more.hidden=filtered.length<=visible.length;
   if(!more.hidden)more.textContent=`Show more props (${filtered.length-visible.length} remaining)`;
-  $('[data-ps-side]').forEach(button=>{
+  $$('[data-ps-side]').forEach(button=>{
     const active=button.dataset.psSide===S.slate.side;
     button.classList.toggle('active',active);
     button.setAttribute('aria-pressed',String(active));
