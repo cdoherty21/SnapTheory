@@ -8,12 +8,14 @@ const page = (name) => read('public/' + name + '.html');
 const script = (name) => read('public/js/' + name + '.js');
 const css = read('public/css/styles.css');
 
-test('global navigation has four core tools and older tools remain discoverable', () => {
+test('global navigation has five core tools and older tools remain discoverable', () => {
   const nav=script('site');
   const primary=nav.slice(nav.indexOf('const groups ='),nav.indexOf('const active ='));
-  for(const url of ['/backtester','/edges','/props','/tracker'])assert.ok(primary.includes(`href: '${url}'`),url);
-  assert.equal((primary.match(/href: '\//g)||[]).length,4,'exactly four primary destinations');
+  for(const url of ['/backtester','/edges','/props','/prediction-model','/tracker'])assert.ok(primary.includes(`href: '${url}'`),url);
+  assert.equal((primary.match(/href: '\//g)||[]).length,5,'exactly five primary destinations');
   assert.ok(primary.indexOf('/backtester') < primary.indexOf('/edges'));
+  assert.ok(primary.indexOf('/props') < primary.indexOf('/prediction-model'));
+  assert.ok(primary.indexOf('/prediction-model') < primary.indexOf('/tracker'));
   assert.doesNotMatch(nav,/nav-more|More <span|const extra =/);
   for(const url of ['/odds','/checker','/week','/learn','/model'])assert.ok(nav.includes(url),url);
   assert.match(nav,/mobile-dock/);

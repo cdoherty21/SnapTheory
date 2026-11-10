@@ -51,6 +51,7 @@ const groups = [
   { href: '/backtester', label: 'Backtest', paths: ['/backtester', '/systems'] },
   { href: '/edges', label: 'Markets', paths: ['/edges', '/odds', '/checker', '/week', '/daily-report', '/model'] },
   { href: '/props', label: 'Player Props', paths: ['/props'] },
+  { href: '/prediction-model', label: 'Prediction Model', paths: ['/prediction-model'] },
   { href: '/tracker', label: 'Bet Tracker', paths: ['/tracker'] },
 ];
 const active = (group) => group.paths.includes(path);
@@ -92,7 +93,7 @@ if (nav && btn) {
 // Keep utility pages discoverable without putting every page in the main menu.
 // Consolidate the old six-link tool footer across legacy and current pages.
 const toolFooter = document.querySelector('.site-footer nav[aria-label="Tools"]');
-if (toolFooter) toolFooter.innerHTML = '<b>Tools</b><a href="/backtester">Backtest</a><a href="/edges">Markets</a><a href="/props">Player Props</a><a href="/tracker">Bet Tracker</a>';
+if (toolFooter) toolFooter.innerHTML = '<b>Tools</b><a href="/backtester">Backtest</a><a href="/edges">Markets</a><a href="/props">Player Props</a><a href="/prediction-model">Prediction Model</a><a href="/tracker">Bet Tracker</a>';
 const companyFooter = document.querySelector('.site-footer nav[aria-label="Company"]');
 if (companyFooter && !companyFooter.querySelector('a[href="/pricing"]')) {
   companyFooter.insertAdjacentHTML('beforeend', '<a href="/pricing">Premium waitlist</a>');
@@ -107,6 +108,7 @@ const icons = [
   '<path d="M4 19V5m0 14h17M8 15l4-5 3 2 5-7"/>',
   '<path d="M3 19h18M5 16l4-5 4 3 6-8"/><path d="M16 6h3v3"/>',
   '<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>',
+  '<path d="M3 19l5-6 4 2 6-10 3 2"/><path d="M3 3v18h18"/>',
   '<path d="M4 5h16M4 10h16M4 15h16M4 20h10"/><path d="M18 17l2 2-2 2"/>',
 ];
 dock.innerHTML = groups.map((group, i) =>

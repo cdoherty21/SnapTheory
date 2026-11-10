@@ -56,15 +56,18 @@ test('starter model returns symmetric and bounded Elo-like chances',()=>{
  assert.ok(Math.abs(p+(predictHomeWin(1490,1580,-35))-1)<1e-10);
  assert.throws(()=>predictHomeWin(NaN,1500),TypeError);
 });
-test('Prediction Model page contains only starter code and explanation, not fake forecasts',()=>{
- const html=read('public/prediction-model.html'),js=read('public/js/basic-prediction-model.js');
- assert.match(html,/id="model-example-code"/);
- assert.match(html,/id="model-explainer"/);
- assert.match(html,/homeAdvantage = 55/);
- assert.match(html,/not trained or validated/);
- assert.match(html,/\/model">Model Lab/);
- assert.match(js,/export function predictHomeWin/);
- assert.doesNotMatch(html,/Top Bet|Tonight.s Picks|Live Prediction|Guaranteed/);
+test('Prediction Model evolves from starter to read-only NFL markets and player forecasts',()=>{
+ const html=read('public/prediction-model.html');
+ const code=read('public/js/basic-prediction-model.js');
+ assert.match(html,/id="pm-top-list"/);
+ assert.match(html,/id="pm-games-list"/);
+ assert.match(html,/id="pm-props-list"/);
+ assert.match(html,/id="model-method"/);
+ assert.match(html,/not verified \+EV/);
+ assert.match(html,/\/js\/prediction-model\.js/);
+ assert.doesNotMatch(html,/<input\b|<select\b|<textarea\b/);
+ assert.match(code,/export function predictHomeWin/);
+ assert.doesNotMatch(html,/Guaranteed Profit|100% Accuracy/);
 });
 test('all added JavaScript files parse',()=>{
  for(const path of ['public/js/markets-blue.js','public/js/markets-blue-core.js','public/js/basic-prediction-model.js'])

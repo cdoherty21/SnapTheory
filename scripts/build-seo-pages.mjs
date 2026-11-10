@@ -460,6 +460,7 @@ console.log(`teams: ${Object.keys(TEAM).length} pages + index`);
     ['NFL key numbers and push chart', '/nfl-key-numbers', 'How often games land on 3, 7 and every margin'],
     ['NFL betting backtester', '/backtester', 'Test any spread, total or moneyline system'],
     ['Player prop hit rates', '/props', 'Hit rates, game logs, teammate-out splits'],
+    ['NFL Prediction Model', '/prediction-model', 'Read-only NFL game moneyline, spread, total and player prop forecasts with model testing'],
     ['NFL betting systems', '/systems', 'Popular systems and their historical records'],
     ['NFL ATS records', '/nfl-ats-records', 'Every team against the spread'],
     ['NFL team pages', '/nfl-teams', 'Betting trends for all 32 teams'],
