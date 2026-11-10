@@ -4,6 +4,7 @@
 import { gradeProp, summarizeValues } from './propmath.js';
 import { quoteFreshness } from './prop-quotes.js';
 import { validAmerican } from './price-value.js';
+import { TEAMS } from './teams.js';
 
 export const SLATE_MARKETS={
   player_pass_yds:{stat:'py',label:'Passing yards',short:'Pass yards'},
@@ -48,6 +49,7 @@ export function buildPropSlate(feed,byPlayer,players,season,now=Date.now()){
       out.push({
         index:out.length,gameId:game.id,kickoff,gameLabel:`${game.a} @ ${game.h}`,
         playerId:prop.id,name:prop.name||player?.name||'Unknown player',
+        img:player?.img||'',
         team:prop.team||player?.team||'',opp:prop.opp||'',
         pos:prop.pos||player?.pos||'',marketKey:prop.market,market,
         quote,hasHistory:history.length>0,historyCount:history.length,
@@ -118,8 +120,8 @@ export function renderPropSlateRows(rows,side='over',now=Date.now()){
   if(!rows.length)return '<tr class="ps-empty"><td colspan="8">No props match those filters. Try another team, market, or availability setting.</td></tr>';
   const which=side==='under'?'under':'over';
   return rows.map(r=>`<tr class="ps-slate-row" data-player-row="${r.index}">
-    <td data-label="Player"><strong class="ps-player-name">${escapeHtml(r.name)}</strong>
-      <span class="ps-player-meta">${escapeHtml(r.pos)} · ${escapeHtml(r.team)} vs ${escapeHtml(r.opp)}</span>
+    <td data-label="Player"><div class="ps-player-inline">${r.img?.startsWith("https://static.www.nfl.com/image/upload/")?`<img class="ps-player-photo" loading="lazy" decoding="async" src="${escapeHtml(r.img)}" alt="" onerror="this.hidden=true">`:""}<div><strong class="ps-player-name">${escapeHtml(r.name)}</strong>
+      <span class="ps-player-meta">${escapeHtml(r.pos)} · ${TEAMS[r.team]?`<img class="ps-team-logo" loading="lazy" alt="" src="https://a.espncdn.com/i/teamlogos/nfl/500/${r.team==="LA"?"lar":r.team==="WAS"?"wsh":r.team.toLowerCase()}.png">`:""} ${escapeHtml(r.team)} vs ${escapeHtml(r.opp)}</span></div></div>
       <small>${escapeHtml(r.gameLabel)} · ${escapeHtml(date(new Date(r.kickoff).toISOString()))}</small></td>
     <td data-label="Prop"><strong>${escapeHtml(r.market.short)}</strong>
       <span class="ps-line">${r.quote?'Line '+escapeHtml(r.quote.line):'Line not quoted'}</span>
