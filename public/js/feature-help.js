@@ -5,7 +5,8 @@
  'use strict';
  const toolPaths=new Set(['/', '/index','/edges','/props','/backtester','/odds','/checker','/week','/tracker',
   '/parallel','/model','/prediction-model','/pricing','/daily-report','/nfl-teams','/nfl-ats-records','/nfl-key-numbers']);
- if(!toolPaths.has(location.pathname.replace(new RegExp('/||'/'))return;
+ const path=location.pathname.endsWith('/') ? location.pathname.slice(0,-1) : location.pathname;
+ if(!toolPaths.has(path||'/'))return;
  const ignored=['.site-footer','.notes','.legal','.policy','.pm-method','.pm-audit',
   '[aria-live]','[role="status"]','[role="alert"]','#upsell-dialog',
   '.st-age-warning','.st-responsible-gambling'];
