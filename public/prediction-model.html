@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Basic NFL Prediction Model — How It Works | Snap Theory</title>
+  <meta name="description" content="A simple NFL game prediction model example: code and a clear explanation of Elo-style home-win probabilities." />
+  <meta name="theme-color" content="#080f1c" />
+  <link rel="canonical" href="https://snaptheory.app/prediction-model" />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/styles.css" />
+  <link rel="stylesheet" href="/css/markets-blue.css" />
+</head>
+<body class="st-basic-prediction">
+  <header class="topbar">
+    <a class="logo" href="/"><span class="logo-mark">ST</span>Snap Theory</a>
+    <nav class="nav" id="site-nav" aria-label="Main"><a href="/edges">Markets</a><a href="/odds">Odds Board</a><a href="/props">Player Props</a><a href="/backtester">Backtester</a><a href="/prediction-model" class="active" aria-current="page">Prediction Model</a><a href="/tracker">Bet Tracker</a></nav>
+    <button type="button" class="search-trigger" data-search-open aria-label="Search NFL research">Search</button>
+    <button type="button" class="menu-toggle" aria-label="Open menu" aria-expanded="false" aria-controls="site-nav">☰</button>
+    <div id="account-slot"></div>
+  </header>
+  <main class="mb-model-shell">
+    <span class="mb-model-kicker">SNAP THEORY / EDUCATIONAL STARTER</span>
+    <h1>Basic NFL Prediction Model</h1>
+    <p>This is an example of a simple Elo-style model that turns two pregame team-strength ratings into an estimated home-team win probability. It demonstrates the logic behind a prediction model; it does not use live odds, injuries, player stats, or trained parameters.</p>
+    <section class="mb-model-panel" aria-labelledby="model-example-code">
+      <h2 id="model-example-code">Starter JavaScript code</h2>
+      <pre><code>// homeRating and awayRating are pregame Elo ratings.
+// 55 is an illustrative home-field rating adjustment.
+function predictHomeWin(homeRating, awayRating, homeAdvantage = 55) {
+  const ratingGap = homeRating + homeAdvantage - awayRating;
+  return 1 / (1 + Math.pow(10, -ratingGap / 400));
+}
+
+// Example with hypothetical ratings:
+const homeWinChance = predictHomeWin(1530, 1500);
+console.log((homeWinChance * 100).toFixed(1) + "%");</code></pre>
+      <p>The reusable implementation is available in <a href="/js/basic-prediction-model.js">basic-prediction-model.js</a>.</p>
+    </section>
+    <section class="mb-model-panel" aria-labelledby="model-explainer">
+      <h2 id="model-explainer">What the code does</h2>
+      <p><strong>1.</strong> Takes two team ratings that should be calculated using games completed before the matchup.</p>
+      <p><strong>2.</strong> Adds an illustrative home-field advantage to the home team's rating, then compares the two strengths.</p>
+      <p><strong>3.</strong> Converts the rating difference into a number between 0 and 1. Multiply by 100 to express the estimated home win probability as a percentage. The away probability is the remainder.</p>
+      <p>A useful production model would need a documented method for updating ratings over time, an empirically fitted home-field factor, independent historical validation, and proper probability calibration.</p>
+    </section>
+    <p class="mb-model-warning">Educational example only. The 55-point adjustment is illustrative, not trained or validated. This code does not power SnapTheory's Market Watch and is not evidence of a profitable bet or a reliable game forecast. For the existing independently tested model and its actual historical limitations, see the <a href="/model">Model Lab</a>.</p>
+  </main>
+  <script type="module" src="/js/search.js"></script>
+  <script type="module" src="/js/site.js"></script>
+</body>
+</html>
