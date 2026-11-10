@@ -168,7 +168,7 @@ export function predictGame(g,ctx,mlForecast,now=Date.now()){
 }
 export function decodePlayers(ds){
  const players=new Map(),byPlayer=new Map();
- if(!Array.isArray(ds?.players)||!Array.isArray(ds?.fields))return {players,byPlayer,positionPools:new Map()};
+ if(!Array.isArray(ds?.players)||!Array.isArray(ds?.fields))return {players,playersById:new Map(),byPlayer,positionPools:new Map()};
  const field=Object.fromEntries(ds.fields.map((x,i)=>[x,i]));
  ds.players.forEach((row,i)=>players.set(i,{id:row[0],name:row[1],pos:row[2],team:row[3],img:row[4]?ds.headshotPrefix+row[4]:null}));
  for(const row of ds.rows||[]){
@@ -181,7 +181,7 @@ export function decodePlayers(ds){
  for(const list of byPlayer.values())list.sort((a,b)=>a.s-b.s||a.w-b.w);
  const positionPools=new Map();
  for(const p of players.values())for(const m of Object.values(SLATE_MARKETS)){
-  if(!byPlayer.has(p.id)||!m)return;
+  if(!byPlayer.has(p.id)||!m)continue;
   const recent=byPlayer.get(p.id).filter(r=>F(r[m.stat])).slice(-10);
   if(recent.length<5)continue;
   const mean=average(recent.map(r=>r[m.stat]));
@@ -189,12 +189,12 @@ export function decodePlayers(ds){
   const key=p.pos+'|'+m.stat;if(!positionPools.has(key))positionPools.set(key,[]);
   positionPools.get(key).push(...ratios(recent.map(r=>r[m.stat])));
  }
- return {players,byPlayer,positionPools};
+ return {players,playersById:new Map([...players.values()].map(p=>[p.id,p])),byPlayer,positionPools};
 }
 export function predictPropScenario(game,p,playersData,now=Date.now(),ownWeight=30){
  const market=SLATE_MARKETS[p.market];
  if(!market||!F(p.mean)||p.mean<=0)return null;
- const player=[...playersData.players.values()].find(row=>row.id===p.id)||{id:p.id,name:p.name||'Unknown',pos:p.pos,team:p.team,img:null};
+ const player=playersData.playersById?.get(p.id)||{id:p.id,name:p.name||'Unknown',pos:p.pos,team:p.team,img:null};
  const last=(playersData.byPlayer.get(p.id)||[]).filter(r=>Number.isFinite(r[market.stat])&&r.s>=seasonOf(game)-1
    &&r.id!==game.id).slice(-10).map(r=>r[market.stat]);
  const own=ratios(last),pool=playersData.positionPools.get(player.pos+'|'+market.stat)||[];
