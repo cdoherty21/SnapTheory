@@ -24,7 +24,7 @@ test('The new blue dashboard loads before the original engine and preserves its 
   assert.ok(html.includes('id="'+id+'"'),'preserve '+id);
  for(const id of ['stb-flow','stb-run-slot','stb-split','stb-game-rows','stb-profit-chart','stb-validation-content'])
   assert.ok(js.includes(id),'render '+id);
- assert.match(js,/window\.stBlueFilterGames=filterGames/);
+ assert.doesNotMatch(js,/stb-epa|stb-success|stBlueFilterGames|advanced-epa-study/);
  assert.match(js,/window\.addEventListener\('st-backtest-result'/);
  assert.match(css,/grid-template-columns:repeat\(4,minmax\(0,1fr\)\)/);
  assert.match(css,/@media\(max-width:680px\)/);
@@ -64,14 +64,13 @@ test('new dashboard never substitutes a fake quote for missing paired historical
  assert.equal(data.bets[0].g.id,'priced');
 });
 
-test('blue EPA, success and closing-odds filters persist in shareable strategy configs',()=>{
- const saved={...cfg('spread',[-150,125]),epaGroup:'home',successGroup:'away'};
+test('closing-odds filters persist, but no standalone EPA controls remain',()=>{
+ const saved={...cfg('spread',[-150,125])};
  const recovered=decodeConfig(encodeConfig(saved));
- assert.equal(recovered.epaGroup,'home');
- assert.equal(recovered.successGroup,'away');
  assert.deepEqual(recovered.oddsRange,[-150,125]);
  const simple=read('public/js/backtest-simple.js');
- assert.match(simple,/c\.epaGroup=el\('stb-epa'\)/);
- assert.match(simple,/set\('stb-epa',c\.epaGroup/);
- assert.match(simple,/window\.stBlueFilterGames\(games,cfg\)/);
+ const layout=read('public/js/backtest-blue-layout.js');
+ assert.match(simple,/runQuotedBacktest\(games,cfg\)/);
+ assert.doesNotMatch(simple,/stb-epa|stb-success|stBlueFilterGames/);
+ assert.doesNotMatch(layout,/stb-epa|stb-success|stBlueFilterGames|advanced-epa-study/);
 });

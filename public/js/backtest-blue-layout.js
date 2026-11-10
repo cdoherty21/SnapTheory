@@ -22,10 +22,6 @@
    '<div class="stb-step-body"><div class="stb-duo"><div id="stb-from-slot"></div><div id="stb-to-slot"></div></div>',
    '<div class="stb-duo"><div id="stb-condition-slot"></div><div id="stb-venue-slot"></div></div>',
    '<div class="stb-duo"><div id="stb-weather-slot"></div><div id="stb-ref-slot"></div></div>',
-   '<div class="stb-duo">',
-    '<label class="stb-field">Prior EPA advantage<select id="stb-epa" disabled><option value="any">Any EPA</option><option value="home">Home ≥ +0.10</option><option value="away">Away ≥ +0.10</option><option value="even">Within ±0.10</option></select></label>',
-    '<label class="stb-field">Prior success rate<select id="stb-success" disabled><option value="any">Any success rate</option><option value="home">Home ≥ +5 pp</option><option value="away">Away ≥ +5 pp</option></select></label>',
-   '</div><p id="stb-research-note" class="stb-tiny">EPA filters need verified game-level research data (2025–26 only).</p>',
    '<details class="stb-inline-more"><summary>Weather thresholds &amp; advanced filters</summary><div id="stb-wx-detail"></div><div id="stb-extra-slot"></div></details>',
    '</div></article>',
   '<article class="stb-step"><div class="stb-step-top"><span class="stb-number">3</span><div><h2>Analyze Performance Splits</h2><p>See how the selected strategy varies by game context.</p></div><span class="stb-step-icon" aria-hidden="true">▥</span></div>',
@@ -91,29 +87,11 @@
  original.parentNode.insertBefore(disclosure,original);
  disclosure.append(original);
  // The full original panels remain active for deep research, saving and existing tests.
- const state={current:null,show:7,epa:null,researchError:''};
+ const state={current:null,show:7};
  const fmtPct=n=>Number.isFinite(n)?(100*n).toFixed(1)+'%':'—';
  const fmtPp=n=>Number.isFinite(n)?(n>=0?'+':'')+(100*n).toFixed(1)+' pp':'—';
  const units=n=>Number.isFinite(n)?(n>=0?'+':'')+n.toFixed(2)+'u':'—';
  const fmtOdds=n=>Number.isFinite(n)?(n>0?'+':'')+String(n):'—';
- function hasResearchFilters(cfg=null){return (cfg?.epaGroup??byId('stb-epa').value)!=='any'||(cfg?.successGroup??byId('stb-success').value)!=='any';}
- function filterGames(all,cfg=null){
-  if(!hasResearchFilters(cfg))return all;
-  if(!Array.isArray(state.epa))return [];
-  const mp=new Map(state.epa.map(r=>[r.id,r]));
-  return all.filter(g=>{
-    const r=mp.get(g.id);if(!r||!Number.isFinite(r.difference))return false;
-    const e=cfg?.epaGroup??byId('stb-epa').value,v=cfg?.successGroup??byId('stb-success').value;
-    if(e==='home'&&r.difference<.10)return false;
-    if(e==='away'&&r.difference>-.10)return false;
-    if(e==='even'&&Math.abs(r.difference)>=.10)return false;
-    if(v==='home'&&!(Number.isFinite(r.successDifference)&&r.successDifference>=.05))return false;
-    if(v==='away'&&!(Number.isFinite(r.successDifference)&&r.successDifference<=-.05))return false;
-    return true;
-  });
- }
- window.stBlueHasResearchFilters=hasResearchFilters;
- window.stBlueFilterGames=filterGames;
  const rerun=()=>{
   const min=byId('stb-odds-min').value,max=byId('stb-odds-max').value;
   const valid=x=>x===''||Number.isFinite(Number(x))&&(Number(x)<=-100||Number(x)>=100);
@@ -123,18 +101,6 @@
   if(error){byId('stb-verdict').textContent='Correct the closing-odds range';return;}
   if(typeof window.stBlueRunBacktest==='function')window.stBlueRunBacktest();
  };
- fetch('/data/advanced-epa-study.json').then(r=>{if(!r.ok)throw Error('Unavailable');return r.json();}).then(data=>{
-  if(!Array.isArray(data.games))throw Error('Missing per-game research');
-  state.epa=data.games.filter(r=>[2025,2026].includes(r.season));
-  for(const id of ['stb-epa','stb-success'])byId(id).disabled=!state.epa.length;
-  byId('stb-research-note').textContent=state.epa.length+' verified completed-game EPA observations (2025–26). Filters apply to the main backtest, and older games are excluded.';
-  if(hasResearchFilters())rerun();
- }).catch(()=>{
-  state.researchError='EPA research temporarily unavailable.';
-  byId('stb-research-note').textContent=state.researchError+' Other filters still work.';
- });
- const selectIds=['stb-epa','stb-success'];
- selectIds.forEach(id=>byId(id).addEventListener('change',rerun));
  for(const id of ['stb-odds-min','stb-odds-max'])byId(id).addEventListener('change',rerun);
  byId('bt-run').textContent='▶ Run Backtest';
  flow.querySelectorAll('[data-stb-preset]').forEach(btn=>btn.addEventListener('click',()=>{
@@ -244,12 +210,11 @@
  function renderValidation(bets){
   const el=byId('stb-validation-content');
   el.replaceChildren();
-  const isEPA=hasResearchFilters(state.current?.config);
-  const train=isEPA?period(bets,2025,2025):period(bets,2021,2023);
-  const hold=isEPA?period(bets,2026,2026):period(bets,2024,2025);
+  const train=period(bets,2021,2023);
+  const hold=period(bets,2024,2025);
   const rows=[
-   ['Earlier / discovery',isEPA?'2025':'2021–2023',train,'stb-period-blue'],
-   ['Later / separate check',isEPA?'2026 YTD':'2024–2025',hold,'stb-period-purple']
+   ['Earlier / discovery','2021–2023',train,'stb-period-blue'],
+   ['Later / separate check','2024–2025',hold,'stb-period-purple']
   ];
   for(const [name,years,part,klass] of rows){
    const block=doc.createElement('div');block.className='stb-validation-block '+klass;
