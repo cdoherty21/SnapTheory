@@ -3,6 +3,9 @@
 // validation warnings and learning articles remain visible.
 (() => {
  'use strict';
+ const toolPaths=new Set(['/', '/index','/edges','/props','/backtester','/odds','/checker','/week','/tracker',
+  '/parallel','/model','/prediction-model','/pricing','/daily-report','/nfl-teams','/nfl-ats-records','/nfl-key-numbers']);
+ if(!toolPaths.has(location.pathname.replace(/\\/$/,'')||'/'))return;
  const ignored=['.site-footer','.notes','.legal','.policy','.pm-method','.pm-audit',
   '[aria-live]','[role="status"]','[role="alert"]','#upsell-dialog',
   '.st-age-warning','.st-responsible-gambling'];
@@ -15,7 +18,12 @@
   '.stb-tiny','.hint:not(:has([data-upsell]))','.pr-replay-disclaimer',
   '.pm-section-head p','.pm-game-note',
   '.st-panel-header p','.st-section-head p',
-  '.st-hero p','.st-research-head p'
+  '.st-hero p','.st-research-head p',
+  'main>section>header p:not([id])','main section .section-heading p:not([id])',
+  'main p.muted.small:not([id])','main p.method:not([id])',
+  'main p.ck-more','main p.trk-hint:not([id])',
+  'main p.trk-tier-hint:not([id])','main p.plan-copy',
+  'main p.pa-footnote','main p.pricing-copy'
  ].join(',');
  const byButton=new WeakMap(),byHeading=new WeakMap();
  const dialog=document.createElement('dialog');dialog.className='st-help-dialog';
