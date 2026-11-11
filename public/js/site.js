@@ -56,10 +56,10 @@ const btn = document.querySelector('.menu-toggle');
 const path = location.pathname.replace(/\/$/, '') || '/';
 const groups = [
   { href: '/backtester', label: 'Backtest', paths: ['/backtester', '/systems'] },
-  { href: '/edges', label: 'Markets', paths: ['/edges', '/odds', '/checker', '/week', '/daily-report', '/model'] },
-  { href: '/props', label: 'Player Props', paths: ['/props'] },
-  { href: '/prediction-model', label: 'Prediction Model', paths: ['/prediction-model'] },
-  { href: '/tracker', label: 'Bet Tracker', paths: ['/tracker'] },
+  { href: '/edges', label: 'Markets', paths: ['/edges', '/odds', '/checker', '/week', '/daily-report'] },
+  { href: '/props', label: 'Player Props', short: 'Props', paths: ['/props'] },
+  { href: '/prediction-model', label: 'Prediction Model', short: 'Model', paths: ['/prediction-model', '/model'] },
+  { href: '/tracker', label: 'Bet Tracker', short: 'Tracker', paths: ['/tracker'] },
 ];
 const active = (group) => group.paths.includes(path);
 const link = (group) =>
@@ -106,7 +106,7 @@ if (companyFooter && !companyFooter.querySelector('a[href="/pricing"]')) {
   companyFooter.insertAdjacentHTML('beforeend', '<a href="/pricing">Premium waitlist</a>');
 }
 const researchFooter = document.querySelector('.site-footer nav[aria-label="Research"]');
-if (researchFooter) researchFooter.innerHTML = '<b>Explore</b><a href="/odds">Compare odds</a><a href="/checker">Analyze a bet</a><a href="/week">NFL games</a><a href="/learn">Learn</a><a href="/model">Model accuracy</a>';
+if (researchFooter) researchFooter.innerHTML = '<b>Explore</b><a href="/odds">Compare odds</a><a href="/checker">Analyze a bet</a><a href="/week">NFL games</a><a href="/learn">Learn</a><a href="/prediction-model#model-method">Model record</a>';
 
 const dock = document.createElement('nav');
 dock.className = 'mobile-dock';
@@ -119,6 +119,6 @@ const icons = [
   '<path d="M4 5h16M4 10h16M4 15h16M4 20h10"/><path d="M18 17l2 2-2 2"/>',
 ];
 dock.innerHTML = groups.map((group, i) =>
-  `<a href="${group.href}"${active(group) ? ' class="active" aria-current="page"' : ''}><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icons[i]}</svg><span>${group.label}</span></a>`
+  `<a href="${group.href}"${active(group) ? ' class="active" aria-current="page"' : ''}><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icons[i]}</svg><span>${group.short || group.label}</span></a>`
 ).join('');
 document.body.appendChild(dock);

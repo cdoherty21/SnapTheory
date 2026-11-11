@@ -63,7 +63,8 @@ test('Prediction Model evolves from starter to read-only NFL markets and player 
  assert.match(html,/id="pm-games-list"/);
  assert.match(html,/id="pm-props-list"/);
  assert.match(html,/id="model-method"/);
- assert.match(html,/not verified \+EV/);
+ assert.match(html,/No public model reliably beats the closing line/);
+ assert.match(html,/id="pm-ratings"/);
  assert.match(html,/\/js\/prediction-model\.js/);
  assert.doesNotMatch(html,/<input\b|<select\b|<textarea\b/);
  assert.match(code,/export function predictHomeWin/);

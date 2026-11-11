@@ -140,6 +140,18 @@ for(const g of edges.games || []) for(const p of g.props || []) {
   check(q.capturedAt==null || Number.isFinite(Date.parse(q.capturedAt)),
     `invalid capture timestamp for ${g.id}: ${p.name}`);
 }
+// The Snap game model: forecasts, scorecard and fair-price inputs. A broken build must not reach the site.
+const snap = read('data/snap-model.json');
+check(Array.isArray(snap.games) && Array.isArray(snap.teams) && snap.teams.length === 32, 'snap-model.json is missing forecasts or team ratings');
+check(snap.report?.games >= 1500, 'snap-model scorecard is too small to trust');
+check(snap.report?.miss > 9 && snap.report?.miss < 11, `snap-model average miss looks wrong: ${snap.report?.miss}`);
+check(snap.report?.miss - snap.report?.marketMiss < 0.8, 'snap-model fell far behind the closing line; do not publish');
+check(snap.report?.beatsClosingLine === false, 'snap-model may not claim to beat the closing line without a review');
+for (const k of ['margin', 'total']) check(snap.blend?.[k] >= 0 && snap.blend?.[k] <= 0.3, `snap-model blend weight for ${k} is out of range`);
+for (const k of ['margin', 'total', 'marketMargin', 'marketTotal']) check(snap.sd?.[k] > 10 && snap.sd?.[k] < 16, `snap-model spread of results for ${k} looks wrong`);
+check(snap.keys?.margin?.[3] > 1.5 && snap.keys?.margin?.[7] > 1.2, 'snap-model key numbers are missing 3 and 7');
+for (const g of snap.games) check(Math.abs(g.margin) < 30 && g.total > 25 && g.total < 70 && g.pHome > 0.02 && g.pHome < 0.98, `snap-model forecast out of range for ${g.id}`);
+
 const report = read('data/model-report.json');
 check(Object.keys(report.markets || {}).length === 4, 'model-report.json is missing markets');
 for (const [k, m] of Object.entries(report.markets || {})) check(m.cases > 1000 && m.maeModel > 0, `model-report ${k} looks wrong`);

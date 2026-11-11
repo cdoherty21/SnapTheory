@@ -58,3 +58,12 @@ test('confirmed final scores respect exact selected game and explicit wager',()=
  assert.equal(gradeBet({...bet,game_id:'different'},games,[],now).status,undefined);
  assert.equal(gradeBet({...bet,selection:'Bills ML first half'},games,[],now).status,undefined);
 });
+test('no unlicensed scoreboard feed is called: settlement uses nflverse results',async()=>{
+ const {SCOREBOARD_URL}=await import('../public/js/tracker-finals.js');
+ assert.equal(SCOREBOARD_URL,null);
+ let called=0;
+ assert.equal(await fetchRecentFinals(new Date('2026-11-10T12:00:00Z'),async()=>{called++;return Response.json({events:[]});}),null);
+ assert.equal(called,0);
+ const src=(await import('node:fs')).readFileSync(new URL('../public/js/tracker-finals.js',import.meta.url),'utf8');
+ assert.doesNotMatch(src,/site\.api\.espn\.com/);
+});

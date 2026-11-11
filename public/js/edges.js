@@ -48,8 +48,8 @@ filterNav?.addEventListener('click', (event) => {
     [S.data, S.report, S.experimental, S.experimentReport, S.advanced] = await Promise.all([
       fetch('/data/edges.json').then((r) => { if (!r.ok) throw new Error('Edge feed not found'); return r.json(); }),
       fetch('/data/model-report.json').then((r) => r.ok ? r.json() : null).catch(() => null),
-      fetch('/data/game-model.json').then((r) => r.ok ? r.json() : null).catch(() => null),
-      fetch('/data/game-model-report.json').then((r) => r.ok ? r.json() : null).catch(() => null),
+      fetch('/data/snap-model.json').then((r) => r.ok ? r.json() : null).catch(() => null),
+      null,
       fetch('/data/nfl-advanced.json').then((r) => r.ok ? r.json() : null).catch(() => null),
     ]);
   } catch {
@@ -175,7 +175,7 @@ function renderGames() {
   if (!g) { $('#ef-game').innerHTML = '<p class="muted">No games in the next week.</p>'; return; }
   const fav = g.sl == null ? null : g.sl > 0 ? g.h : g.a;
   const experiment = S.experimental?.games?.find((x) => x.id === g.id);
-  const tabs = [['overview', 'Overview'], ...(g.kalshi ? [['kalshi', 'Kalshi']] : []), ['players', 'Players'], ...(experiment ? [['model', 'Experimental model']] : [])];
+  const tabs = [['overview', 'Overview'], ...(g.kalshi ? [['kalshi', 'Kalshi']] : []), ['players', 'Players'], ...(experiment ? [['model', 'Our model']] : [])];
   if (!tabs.some(([k]) => k === S.tab)) S.tab = 'overview';
   const body = S.tab === 'kalshi' ? kalshiTab(g) : S.tab === 'players' ? playersTab(g) : S.tab === 'model' ? experimentalTab(g, experiment) : overviewTab(g);
   $('#ef-game').innerHTML = `
@@ -226,22 +226,24 @@ function overviewTab(g) {
 }
 
 function experimentalTab(g, forecast) {
-  if (!forecast) return '<p class="muted">No independent forecast available for this game.</p>';
-  const report = S.experimentReport?.holdout;
+  if (!forecast) return '<p class="muted">No forecast available for this game.</p>';
+  const report = S.experimental?.report;
   const frac = (p) => Math.max(0, Math.min(100, p * 100)).toFixed(1);
+  const line = (m) => m == null ? '—' : Math.abs(m) < 0.05 ? 'Pick’em' : `${esc(m > 0 ? g.h : g.a)} −${Math.abs(m).toFixed(1)}`;
+  const market = g.lines?.spread?.home != null ? -g.lines.spread.home : g.sl;
   const noVig = g.lines?.ml?.pHome;
-  const reference = noVig != null ? `<div class="ef-model-ref"><p><b>Separate sportsbook reference</b> (no-vig consensus snapshot): ${esc(g.h)} ${pct(noVig, 1)}, ${esc(g.a)} ${pct(1 - noVig, 1)}. This was not used as a model input and is not necessarily a currently executable quote.</p></div>` : '';
-  return `<div class="ef-experimental-banner"><b>Not validated for betting</b><p>Our independent NFL model failed its locked 2024–2025 test against the sportsbook market. These percentages are experimental, not recommended bets.</p></div>
+  const reference = noVig != null ? `<div class="ef-model-ref"><p><b>The sportsbooks’ view</b> (prices with the vig removed): ${esc(g.h)} ${pct(noVig, 1)}, ${esc(g.a)} ${pct(1 - noVig, 1)}. The model never reads this.</p></div>` : '';
+  return `<div class="ef-experimental-banner"><b>A second opinion, not a pick</b><p>Our line: <b>${line(forecast.margin)}</b>, total ${forecast.total.toFixed(1)}. The market: <b>${line(market)}</b>${g.lines?.total?.pt != null ? `, total ${g.lines.total.pt}` : ''}.</p></div>
     <div class="ef-ladder-chart">
-      <div class="ec-visual" role="img" aria-label="Model home win chance ${pct(forecast.homeWin, 1)}, away win chance ${pct(forecast.awayWin, 1)}">
-        <div class="ec-meter-row"><span>${esc(g.h)} experimental win chance</span><b>${pct(forecast.homeWin, 1)}</b></div><div class="ec-track"><i class="ec-fill ec-fill-ref" style="width:${frac(forecast.homeWin)}%"></i></div>
-        <div class="ec-meter-row"><span>${esc(g.a)} experimental win chance</span><b>${pct(forecast.awayWin, 1)}</b></div><div class="ec-track"><i class="ec-fill ec-fill-need" style="width:${frac(forecast.awayWin)}%"></i></div>
+      <div class="ec-visual" role="img" aria-label="Model home win chance ${pct(forecast.pHome, 1)}, away win chance ${pct(1 - forecast.pHome, 1)}">
+        <div class="ec-meter-row"><span>${esc(g.h)} win chance, our model</span><b>${pct(forecast.pHome, 1)}</b></div><div class="ec-track"><i class="ec-fill ec-fill-ref" style="width:${frac(forecast.pHome)}%"></i></div>
+        <div class="ec-meter-row"><span>${esc(g.a)} win chance, our model</span><b>${pct(1 - forecast.pHome, 1)}</b></div><div class="ec-track"><i class="ec-fill ec-fill-need" style="width:${frac(1 - forecast.pHome)}%"></i></div>
       </div>
     </div>
-    <p class="hint">Model inputs: previous game results, home-field context and rest. Prior-season ratings fade over the offseason. Same-season history: ${forecast.homeGames} games for ${esc(g.h)}, ${forecast.awayGames} for ${esc(g.a)}. No injury or weather probability adjustment has passed historical testing.</p>
+    <p class="hint">Built from play-by-play efficiency since 2006 with a separate quarterback rating. Quarterbacks used: ${esc(g.a)} ${esc(forecast.qb?.a?.name || 'not listed')}, ${esc(g.h)} ${esc(forecast.qb?.h?.name || 'not listed')}.</p>
     ${reference}
-    ${report ? `<p class="hint">Historical holdout Brier (lower is better): model ${report.model.brier}, sportsbook ${report.market.brier}; simulated closing-price betting ROI ${pct(report.bets.roi, 1)} over ${report.bets.count} bets.</p>` : ''}
-    <p><a href="/model">Open the full, transparent model scorecard →</a></p>`;
+    ${report ? `<p class="hint">On ${report.games.toLocaleString('en-US')} games it never saw (${esc(report.testedOn)}), the model missed the margin by ${report.miss.toFixed(1)} points on average; the closing line missed by ${report.marketMiss.toFixed(1)}. It does not beat the closing line on its own.</p>` : ''}
+    <p><a href="/prediction-model">See the full model and its record →</a></p>`;
 }
 
 function kalshiTab(g) {

@@ -123,11 +123,14 @@ export function renderPropSlateRows(rows,side='over',now=Date.now(),predictions=
     const p=predictions?.get(r.gameId+'|'+r.playerId+'|'+r.marketKey);
     if(!p?.selected||p.selected.win==null)return '<span class="ps-no-price">Not rated</span>';
     const o=p.selected;
-    const chance=(o.win*100).toFixed(1)+'%';
     const priced=p.priced&&o.estimatedEV!=null;
+    // Without a sportsbook line there is nothing to be over or under: show the projection, not a percentage.
+    if(!priced)return '<div class="ps-model-lean"><strong>Projection '+escapeHtml(Number(p.mean).toFixed(1))+'</strong>'+
+      '<small>No book line yet</small></div>';
+    const chance=(o.win*100).toFixed(1)+'%',ev=o.estimatedEV*100;
     return '<div class="ps-model-lean"><strong>ST '+escapeHtml(o.side)+' '+escapeHtml(p.line)+'</strong>'+
-      '<small>'+chance+' model chance</small>'+
-      '<small>'+(priced?'Est. ROI '+(o.estimatedEV*100).toFixed(1)+'%':'No book odds')+'</small>'+
+      '<small>'+chance+' fair chance</small>'+
+      '<small>'+(ev>0?'+':ev<0?'−':'')+Math.abs(ev).toFixed(1)+'% vs fair</small>'+
       '</div>';
   };
   return rows.map(r=>`<tr class="ps-slate-row" data-player-row="${r.index}">

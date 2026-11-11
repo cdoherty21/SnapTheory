@@ -1,4 +1,4 @@
-// Public ESPN scoreboard is used only to confirm completed full-game NFL finals.
+// Confirms completed full-game NFL finals from a scoreboard feed, when a licensed one is configured.
 // Missing/malformed/live data never changes a user's settlement. No credentials.
 import {franchise} from './teams.js';
 
@@ -51,14 +51,20 @@ export function mergeConfirmedFinals(games,scoreboard) {
  });
 }
 
-/** Fetch only recent completed games; failure safely falls back to nflverse. */
+// ESPN's scoreboard feed is switched OFF. Its terms do not allow automated access, and DATA_SOURCES.md
+// lists it as a source this site does not use. Bets settle from the nflverse results the rest of the site
+// already uses. The parser above is kept so a properly licensed scoreboard can be plugged in later:
+// pass its URL here and nothing else changes.
+export const SCOREBOARD_URL=null;
+
+/** Fetch only recent completed games; with no licensed feed configured, settle from nflverse. */
 export async function fetchRecentFinals(now=new Date(),fetchFn=fetch) {
+ if(!SCOREBOARD_URL)return null;
  const start=new Date(now.getTime()-14*86400000);
  const compact=d=>dateET(d)?.replace(/-/g,'');
  const range=compact(start)+'-'+compact(now);
  try{
-  const url='https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard?limit=1000&dates='+range;
-  const response=await fetchFn(url,{signal:AbortSignal.timeout(7000)});
+  const response=await fetchFn(SCOREBOARD_URL+range,{signal:AbortSignal.timeout(7000)});
   if(!response.ok)return null;
   return await response.json();
  }catch{return null;}

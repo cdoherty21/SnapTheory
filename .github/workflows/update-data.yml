@@ -19,6 +19,10 @@ on:
       - "scripts/fetch-odds.mjs"
       - "scripts/providers/the-odds-api.mjs"
       - "scripts/build-edges.mjs"
+      - "scripts/build-snap-model.mjs"
+      - "scripts/build-team-epa.mjs"
+      - "scripts/model/snap-model.mjs"
+      - "public/js/snap-fair.js"
       - "public/js/prop-quotes.js"
       - "scripts/build-prop-stress-index.mjs"
       - "public/js/prop-stress-core.js"
@@ -46,6 +50,8 @@ jobs:
         with:
           node-version: 22
       - run: node scripts/build-data.mjs
+      - name: Team and quarterback efficiency from play-by-play (input to the Snap game model)
+        run: node scripts/build-team-epa.mjs
       - name: Free nflverse play-by-play efficiency, qualified Next Gen and historical crews
         run: npm run nflverse:advanced
       - name: Leakage-safe retrospective EPA comparison
@@ -87,6 +93,8 @@ jobs:
         run: npm run track
       - name: Edge Finder (projections, backtest, edges)
         run: node scripts/build-edges.mjs
+      - name: Snap game model (forecasts, scorecard, ratings; freezes this week's forecasts before kickoff)
+        run: node scripts/build-snap-model.mjs
       - name: Freeze actual prop sportsbook quotes and experimental forecasts; grade completed games
         run: npm run props:replay
       # Nothing is committed unless the new data passes its sanity checks and every test passes.
