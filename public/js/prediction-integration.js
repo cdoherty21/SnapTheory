@@ -1,5 +1,5 @@
 // Shared, read-only SnapTheory forecast overlays for Markets and Player Props.
-// Reuses the SAME prediction engine as /prediction-model, not another model.
+// Reuses the SAME prediction engine and published model file as /prediction-model, not another model.
 // All sources are public and the only price comparisons are recorded offers.
 import {createScoreContext,predictGame,decodePlayers,predictPropScenario} from './prediction-engine.js';
 import {validAmerican} from './price-value.js';
@@ -11,12 +11,8 @@ const read=async path=>{
  return response.json();
 };
 export function loadGameInputs(){
- if(!gameInputsPromise)gameInputsPromise=Promise.allSettled([
-  read('/data/nfl-free.json'),read('/data/game-model.json')
- ]).then(([history,model])=>({
-  context:history.status==='fulfilled'?createScoreContext(history.value):null,
-  moneyline:model.status==='fulfilled'?new Map((model.value.games||[]).map(g=>[g.id,g])):new Map()
- }));
+ if(!gameInputsPromise)gameInputsPromise=read('/data/snap-model.json')
+  .then(snap=>({context:createScoreContext(snap)})).catch(()=>({context:null}));
  return gameInputsPromise;
 }
 export function loadPlayerInputs(){
@@ -24,10 +20,10 @@ export function loadPlayerInputs(){
  return playerInputsPromise;
 }
 export async function createGameOverlays(feed,now=Date.now()){
- const {context,moneyline}=await loadGameInputs();
- if(!context)return new Map(); // Without score history, do not silently invent spread/total forecasts.
+ const {context}=await loadGameInputs();
+ if(!context)return new Map(); // Without the published model file, do not invent forecasts.
  return new Map((feed?.games||[]).filter(g=>Date.parse(g.ko||'')>=now-30*60000).map(g=>[
-  g.id,predictGame(g,context,moneyline.get(g.id),now)
+  g.id,predictGame(g,context,null,now)
  ]));
 }
 export async function createPropOverlays(feed,now=Date.now()){

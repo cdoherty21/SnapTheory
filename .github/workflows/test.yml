@@ -23,6 +23,8 @@ jobs:
         run: npm run track
       - name: Rebuild odds summaries and visually featured market data
         run: node scripts/build-edges.mjs
+      - name: Rebuild the Snap game model from the committed play-by-play totals
+        run: node scripts/build-snap-model.mjs
       - name: Rebuild generated team and SEO pages before regression tests
         run: node scripts/build-seo-pages.mjs
       - name: Rebuild deterministic Parallel index without external requests

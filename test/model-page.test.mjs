@@ -20,8 +20,9 @@ test('model is explicitly experimental and exposed with transparent evaluation',
   assert.match(html, /machine-readable evaluation/i);
   assert.match(js, /No validated betting edge/);
   assert.match(js, /Closing/ig);
-  assert.match(edges, /Not validated for betting/);
-  assert.match(edges, /game-model-report\.json/);
+  assert.match(edges, /A second opinion, not a pick/);
+  assert.match(edges, /snap-model\.json/);
+  assert.match(edges, /does not beat the closing line/);
 });
 
 test('forward-only audit is visible without standalone injury or weather navigation', () => {

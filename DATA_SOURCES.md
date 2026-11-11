@@ -67,6 +67,15 @@ ads, so it counts as **commercial use**. Every claim below was checked against t
 
 ### ESPN: not usable
 - Disney's terms forbid accessing or copying their products "using a robot, spider, script, or other automated means ... data mining or web scraping".
+- **Removed 2026-11-10:** the Bet Tracker had been calling ESPN's scoreboard feed (`site.api.espn.com`) to settle bets faster. That call is switched off (`SCOREBOARD_URL = null` in `public/js/tracker-finals.js`); bets settle from nflverse results. A test keeps it off.
+- **Still open, owner's decision:** team logos are loaded from ESPN's image server (`a.espncdn.com`) in `public/js/team-logos.js`, `prop-slate.js`, `props-design-four.js` and `prediction-model.js`. NFL logos are trademarks and the images are hosted by ESPN. Replacing them with plain team badges removes the question.
+
+## The Snap game model (scripts/model/snap-model.mjs)
+- **Inputs:** nflverse play-by-play (CC BY 4.0), reduced to per-game team totals in `cache/team-games.json` by `scripts/build-team-epa.mjs`; nflverse schedules and results; nflverse depth charts and injury reports (for the listed starting quarterback); NWS forecasts (wind and temperature for totals). No sportsbook line is an input.
+- **Method:** opponent-adjusted team ratings for passing, running, turnovers and special teams, a separate rating per quarterback, and a points-based rating; a linear model refitted before each season on earlier seasons turns rating gaps into a margin and a total.
+- **Testing:** settings chosen on 2010-2018, scorecard on 2019 onward, every forecast walk-forward. The scorecard, including the record against the closing spread, is published in `public/data/snap-model.json` and on `/prediction-model`.
+- **Prices:** `public/js/snap-fair.js` prices a bet against a fair line = market consensus moved toward the model by the weight measured on the unseen seasons, minus one standard error of that measurement (never below 0, capped at 30%). The model alone is never used as a price.
+- **Live record:** `cache/snap-ledger.json` stores each forecast before kickoff with a timestamp and is graded after the game. Entries are only written before kickoff.
 
 ## Data we cannot get for free (documented limits)
 - **Historical player-prop lines.** No free source exists, so prop backtests use player stats against a line the user enters, or our own saved snapshots going forward.

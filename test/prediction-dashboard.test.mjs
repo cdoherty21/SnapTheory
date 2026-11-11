@@ -7,17 +7,12 @@ import {
  predictGame,rankCandidateGaps,normalCDF
 } from '../public/js/prediction-engine.js';
 const read=p=>fs.readFileSync(new URL('../'+p,import.meta.url),'utf8');
-const history={
- fields:['id','s','t','w','d','a','h','as','hs','n','sl','tl'],
- rows:[
- ['2021_01_BUF_NYJ',2021,'R',1,'2021-09-01','BUF','NYJ',17,24,0,3,43],
- ['2021_02_NYJ_BUF',2021,'R',2,'2021-09-08','NYJ','BUF',12,28,0,4,40],
- ['2026_01_MIA_BUF',2026,'R',1,'2026-09-01','MIA','BUF',17,27,0,3,42],
- ['2026_02_BUF_NYJ',2026,'R',2,'2026-09-08','BUF','NYJ',21,27,0,3,45],
- ['2026_03_NYJ_MIA',2026,'R',3,'2026-09-15','NYJ','MIA',21,20,0,0,42],
- ['2026_04_MIA_NYJ',2026,'R',4,'2026-09-22','MIA','NYJ',17,14,0,-1,42],
- ['2026_05_BUF_MIA',2026,'R',5,'2026-09-29','BUF','MIA',14,31,0,2,47]
- ]};
+// A minimal copy of /data/snap-model.json: one forecast, the blend weight, spreads and key numbers.
+const snap={games:[{id:'2026_10_MIA_BUF',h:'BUF',a:'MIA',margin:6.5,total:44,pHome:.69,qb:{h:null,a:null},why:{pass:3,home:1.3}}],
+ blend:{margin:.15,total:.13},sd:{margin:13,total:13.3,marketMargin:12.7,marketTotal:13.1},
+ keys:{margin:{0:.2,3:2.4,6:1.3,7:1.6,10:1.1},total:{}},
+ report:{testedOn:'2019-2025',games:1960,miss:10.15,marketMiss:9.82,fairMiss:9.83,totalMiss:10.5,marketTotalMiss:10.4,
+  winners:.645,marketWinners:.663,spreadAll:{w:943,l:974,p:43,rate:.492},totalAll:{w:1003,l:938,p:19,rate:.517},breakEven:.524}};
 const game={id:'2026_10_MIA_BUF',s:2026,d:'2026-11-20',ko:'2026-11-20T18:00:00Z',
  a:'MIA',h:'BUF',n:0,sl:2.5,tl:46.5,
  lines:{best:{
@@ -29,18 +24,15 @@ const game={id:'2026_10_MIA_BUF',s:2026,d:'2026-11-20',ko:'2026-11-20T18:00:00Z'
   totalUnder:{point:46.5,price:-112,book:'Book B',updated:'2026-11-20T14:00:00Z'}
  }}};
 const referenceTime=Date.parse('2026-11-20T15:00:00Z');
-const ml={sufficientHistory:true,homeWin:.62,awayWin:.38};
-test('score model uses no future game scores or current sportsbook lines',()=>{
- const first=createScoreContext(history),p=scorePrediction(first,game);
- const future=structuredClone(history);
- future.rows.push(['2026_12_BUF_NYJ',2026,'R',12,'2026-12-03','BUF','NYJ',80,0,0,99,99]);
- const later=scorePrediction(createScoreContext(future),game);
- assert.equal(p.homePoints,later.homePoints);
- assert.equal(p.awayPoints,later.awayPoints);
- assert.ok(Number.isFinite(p.total));
- assert.ok(first.marginSd>0&&first.totalSd>0);
- const withFakeLines=scorePrediction(first,{...game,sl:99,tl:100});
- assert.equal(p.margin,withFakeLines.margin);
+test('forecast comes only from the published model file, never from the game\'s sportsbook lines',()=>{
+ const ctx=createScoreContext(snap),p=scorePrediction(ctx,game);
+ assert.equal(p.margin,6.5);assert.equal(p.total,44);
+ assert.equal(p.homePoints,25.25);assert.equal(p.awayPoints,18.75);
+ assert.equal(scorePrediction(ctx,{...game,sl:99,tl:100}).margin,p.margin);
+ assert.equal(scorePrediction(ctx,{...game,id:'2026_10_AAA_BBB'}),null); // unknown game: nothing invented
+ assert.equal(createScoreContext(null),null);
+ assert.equal(createScoreContext({games:[]}),null); // incomplete file: no context, no forecasts
+ assert.equal(scoreAudit(ctx).games,1960);
 });
 test('continuous and integer line distributions are proper and handle pushes',()=>{
  assert.ok(Math.abs(normalCDF(0)-.5)<.00001);
@@ -52,7 +44,7 @@ test('continuous and integer line distributions are proper and handle pushes',()
  assert.ok(Math.abs(whole.win+under.win+whole.push-1)<1e-9);
 });
 test('all three markets evaluate exact independently quoted side lines and prices',()=>{
- const result=predictGame(game,createScoreContext(history),ml,referenceTime);
+ const result=predictGame(game,createScoreContext(snap),null,referenceTime);
  assert.equal(result.offers.length,6);
  assert.equal(result.markets.moneyline.market,'moneyline');
  assert.equal(result.markets.spread.market,'spread');
@@ -61,14 +53,32 @@ test('all three markets evaluate exact independently quoted side lines and price
  assert.equal(result.offers.find(o=>o.side==='MIA'&&o.market==='spread').point,2.5);
  assert.equal(result.offers.find(o=>o.side==='Over').point,47.5);
  assert.equal(result.offers.find(o=>o.side==='Under').point,46.5);
- assert.equal(result.offers.find(o=>o.market==='moneyline'&&o.side==='BUF').win,.62);
  assert.equal(result.offers.find(o=>o.market==='moneyline'&&o.side==='BUF').odds,-125);
- assert.ok(result.offers.every(o=>o.estimatedEV!=null&&o.breakEven!=null));
+ assert.ok(result.offers.every(o=>o.estimatedEV!=null&&o.breakEven!=null&&o.win>0&&o.win<1));
+ const home=result.offers.find(o=>o.market==='moneyline'&&o.side==='BUF'),away=result.offers.find(o=>o.market==='moneyline'&&o.side==='MIA');
+ assert.ok(Math.abs(home.win+away.win+home.push-1)<1e-9);
 });
-test('missing moneyline model does not invent moneyline probabilities',()=>{
- const gameResult=predictGame(game,createScoreContext(history),null,referenceTime);
+test('the fair line is the market moved only a little toward the model, so a big disagreement is not a big edge',()=>{
+ const result=predictGame(game,createScoreContext(snap),null,referenceTime);
+ // market: BUF by 2.5. model: BUF by 6.5. fair = 2.5 + 0.15 * 4 = 3.1
+ assert.ok(Math.abs(result.lines.margin.fair-3.1)<1e-9);
+ assert.equal(result.lines.margin.market,2.5);
+ assert.equal(result.lines.gap,4);
+ assert.ok(Math.abs(result.lines.total.fair-(46.5+.13*(44-46.5)))<1e-9);
+ // Nothing here can produce the double-digit "ROI" the old model printed.
+ assert.ok(result.offers.every(o=>Math.abs(o.estimatedEV)<.15),'edges stay realistic');
+ // With no disagreement and a standard -110 on both sides of the market number, neither side is an edge.
+ const flat={...game,lines:{best:{spreadHome:{point:-2.5,price:-110,book:'A',updated:'2026-11-20T14:00:00Z'},
+  spreadAway:{point:2.5,price:-110,book:'B',updated:'2026-11-20T14:00:00Z'}}}};
+ const agree=predictGame(flat,createScoreContext({...snap,games:[{...snap.games[0],margin:2.5}]}),null,referenceTime);
+ assert.equal(agree.offers.length,2);
+ assert.ok(agree.offers.every(o=>o.estimatedEV<0&&Math.abs(o.win-.5)<.01));
+});
+test('a missing model file does not invent probabilities',()=>{
+ const gameResult=predictGame(game,null,null,referenceTime);
  assert.equal(gameResult.markets.moneyline,null);
- assert.equal(gameResult.offers.filter(o=>o.market==='moneyline').length,0);
+ assert.equal(gameResult.offers.length,0);
+ assert.equal(gameResult.lines,null);
 });
 function fixturePlayers(){
  const ids=['p1','p2','p3','p4'];
@@ -101,10 +111,16 @@ test('props use site player samples and real quote or honest unpriced reference'
  assert.ok(priced.over.estimatedEV!=null);
  assert.ok(priced.under.estimatedEV!=null);
  assert.ok(Math.abs(priced.over.win+priced.under.win+priced.over.push-1)<1e-9);
+ // The fair chance sits between the books' number and the raw projection, a quarter of the way toward us.
+ const live=1-priced.over.push,fair=priced.over.win/live,mine=priced.modelOver/live;
+ assert.ok(Math.abs(fair-(priced.marketOver+.25*(mine-priced.marketOver)))<1e-9);
+ const oneSided=predictPropScenario(g,{...p,quote:{line:241.5,capturedAt:'2026-11-20T14:00:00Z',
+  over:{price:-108,book:'Book A',updated:'2026-11-20T14:00:00Z'}}},data,referenceTime);
+ assert.equal(oneSided.priced,false); // one side quoted: the vig cannot be removed, so no edge is claimed
 });
 test('rankings reject stale or non-executable prices',()=>{
- const scores=createScoreContext(history);
- const eligible={...predictGame(game,scores,ml,referenceTime),score:{sufficientHistory:true}};
+ const scores=createScoreContext(snap);
+ const eligible=predictGame(game,scores,null,referenceTime);
  const ranked=rankCandidateGaps([eligible],[],referenceTime);
  assert.ok(ranked.every(o=>o.estimatedEV>0));
  const stale=rankCandidateGaps([eligible],[],referenceTime+48*3600000);
@@ -121,6 +137,8 @@ test('new page is read-only and included between Props and Bet Tracker in deskto
   assert.ok(html.includes('id="'+id+'"'),id);
  assert.ok(js.includes("read('/data/")===false);// loader is centralized
  assert.match(js,/\/data\/edges\.json/);
+ assert.match(js,/\/data\/snap-model\.json/);
+ assert.doesNotMatch(js,/game-model\.json/);
  assert.match(js,/\/data\/players-free\.json/);
  assert.doesNotMatch(js,/\/premium-data\/|Math\.random\(/);
 });

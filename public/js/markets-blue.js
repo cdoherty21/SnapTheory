@@ -49,8 +49,10 @@ if(root){
  function currentFilters(){return {term:$('mb-search').value,window:$('mb-window').value,market:$('mb-market').value,
    book:$('mb-book').value,minGap:$('mb-min').value,sort:$('mb-sort').value};}
  const modelLabel=o=>o.market==='total'?o.side+' '+o.point:o.market==='spread'?o.side+' '+point(o.point):o.side+' ML';
- const modelCell=(o,g)=>o?'<div class="mb-model-line"><b>'+esc(modelLabel(o))+'</b><span>'+percent(o.win)+' forecast</span><small>'+
-  (o.odds==null?'Unpriced':american(o.odds)+' · '+esc(o.book)+' · Est. ROI '+percent(o.estimatedEV))+
+ const vsFair=n=>Number.isFinite(n)?(n>0?'+':n<0?'−':'')+Math.abs(n*100).toFixed(1)+'% vs fair':'';
+ const ourLine=(m,g)=>{const x=m?.lines?.margin?.model;return !Number.isFinite(x)?'':Math.abs(x)<0.05?"Pick'em":(x>0?g.h:g.a)+' −'+Math.abs(x).toFixed(1);};
+ const modelCell=(o,g)=>o?'<div class="mb-model-line"><b>'+esc(modelLabel(o))+'</b><span>'+percent(o.win)+' fair chance</span><small>'+
+  (o.odds==null?'Unpriced':american(o.odds)+' · '+esc(o.book)+' · '+vsFair(o.estimatedEV))+
   '</small><small>'+esc(overlayStatus(o))+'</small></div>':
   '<div class="mb-model-line mb-model-unavailable"><b>No supported forecast</b></div>';
  const modelDetails=g=>{
@@ -59,7 +61,7 @@ if(root){
   return '<section class="mb-model-panel"><div class="mb-model-panel-head"><h4>SnapTheory Predicts</h4><a href="/prediction-model">Full model →</a></div>'+
     '<div class="mb-model-columns">'+['moneyline','spread','total'].map(k=>
     '<div><span>'+esc(k==='moneyline'?'Moneyline':k==='spread'?'Spread':'Total')+'</span>'+modelCell(overlaySelection(m,k),g)+'</div>').join('')+
-    '</div><button type="button" class="st-info-trigger" data-help-text="Model percentages are experimental. The current moneyline model has not beaten the sportsbook benchmark in held-out tests. Estimated ROI uses each listed book price, is not validated expected value, and a recorded quote may be stale." aria-label="About SnapTheory predictions" aria-expanded="false">i</button></section>';
+    '</div><button type="button" class="st-info-trigger" data-help-text="Each bet is priced against a fair line: the sportsbook consensus moved slightly toward the Snap model. The model on its own has not beaten the closing line; its full record is on the Prediction Model page. A recorded price may be gone by the time you check." aria-label="About SnapTheory predictions" aria-expanded="false">i</button></section>';
  };
  function card(g){
   const fav=saved.has(g.id),expanded=state.expanded.has(g.id),books=quotedBooks(g);
@@ -71,7 +73,7 @@ if(root){
     (market==='all'||market==='moneyline'?'<div class="mb-best-group" data-market="moneyline"><b>Moneyline</b>'+bestBrief(g,'moneyline')+'</div>':'');
   return '<article class="mb-market-row'+(expanded?' is-expanded':'')+'" data-game="'+esc(g.id)+'">'+
     '<div class="mb-row-summary"><button type="button" class="mb-expand-toggle" data-expand="'+esc(g.id)+'" aria-expanded="'+expanded+'" aria-controls="mb-detail-'+esc(g.id)+'">'+
-    '<span class="mb-chevron" aria-hidden="true">'+(expanded?'▾':'▸')+'</span><span class="mb-match"><strong>'+esc(name(g.a))+' <span>@</span> '+esc(name(g.h))+'</strong><small>'+esc(clock(g.ko))+'</small>'+(primary?'<span class="mb-model-badge">ST: '+esc(modelLabel(primary))+' · '+percent(primary.win)+'</span>':'')+'</span>'+
+    '<span class="mb-chevron" aria-hidden="true">'+(expanded?'▾':'▸')+'</span><span class="mb-match"><strong>'+esc(name(g.a))+' <span>@</span> '+esc(name(g.h))+'</strong><small>'+esc(clock(g.ko))+'</small>'+(ourLine(modeled,g)?'<span class="mb-model-badge">Our line: '+esc(ourLine(modeled,g))+'</span>':'')+'</span>'+
     '<span class="mb-summary-quotes">'+cells+'</span><span class="mb-book-meta"><strong>'+books.length+' books</strong><small>'+esc(timestamp(recent))+'</small></span></button>'+
     '<button type="button" class="mb-bookmark'+(fav?' is-saved':'')+'" data-save="'+esc(g.id)+'" aria-label="'+(fav?'Remove saved ':'Save ')+esc(g.a+' at '+g.h)+'" aria-pressed="'+fav+'">'+(fav?'★':'☆')+'</button></div>'+
     (expanded?'<div class="mb-expanded" id="mb-detail-'+esc(g.id)+'"><div class="mb-expanded-intro"><div><strong>Book-by-book pricing</strong><p>Every point and price below belongs to the named book; compare different points separately.</p></div><button type="button" data-full="'+esc(g.id)+'">Open full matchup research →</button></div>'+
@@ -99,12 +101,12 @@ if(root){
   select.value=books.includes(prior)?prior:'all';
  }
  function renderFeatured(){
-  const modeled=[...state.models.values()].filter(g=>g.score?.sufficientHistory).flatMap(g=>Object.values(g.markets||{}).filter(Boolean).map(o=>({...o,id:g.id,home:g.home,away:g.away})))
+  const modeled=[...state.models.values()].filter(g=>g.score?.sufficientHistory&&Number.isFinite(g.lines?.margin?.market)).flatMap(g=>Object.values(g.markets||{}).filter(Boolean).map(o=>({...o,id:g.id,home:g.home,away:g.away})))
    .filter(o=>o.estimatedEV!=null&&o.estimatedEV>0&&overlayStatus(o)==='Recent snapshot')
    .sort((a,b)=>b.estimatedEV-a.estimatedEV).slice(0,3);
   if(modeled.length){
-   $('mb-featured-heading').textContent='SnapTheory model leans';
-   $('mb-featured').innerHTML=modeled.map(x=>'<article class="mb-feature"><span>'+esc(x.away+' @ '+x.home)+'</span><strong>'+esc(modelLabel(x))+'</strong><div><b>'+percent(x.win)+' win</b><small>Est. ROI '+percent(x.estimatedEV)+'</small></div><small>'+esc(x.book)+' '+american(x.odds)+' · experimental</small><button type="button" data-full="'+esc(x.id)+'">Inspect matchup →</button></article>').join('');
+   $('mb-featured-heading').textContent='Best prices vs fair value';
+   $('mb-featured').innerHTML=modeled.map(x=>'<article class="mb-feature"><span>'+esc(x.away+' @ '+x.home)+'</span><strong>'+esc(modelLabel(x))+'</strong><div><b>'+esc(vsFair(x.estimatedEV))+'</b><small>'+percent(x.win)+' fair chance</small></div><small>'+esc(x.book)+' '+american(x.odds)+' · fair price '+american(x.fairOdds)+'</small><button type="button" data-full="'+esc(x.id)+'">Inspect matchup →</button></article>').join('');
    return;
   }
   $('mb-featured-heading').textContent='Featured price differences';

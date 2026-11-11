@@ -12,7 +12,7 @@ if(!DB_URL||!KEY){
 const staticGames=unpackGames(JSON.parse(fs.readFileSync(new URL('../public/data/nfl-free.json',import.meta.url),'utf8')));
 const scoreboard=await fetchRecentFinals();
 const games=mergeConfirmedFinals(staticGames,scoreboard);
-console.error(scoreboard?'ESPN confirmed NFL finals checked.':'ESPN final feed unavailable; using published nflverse results.');
+console.error(scoreboard?'Scoreboard finals checked.':'Settling from published nflverse results.');
 const players=unpackPlayers(JSON.parse(fs.readFileSync(new URL('../public/data/players-free.json',import.meta.url),'utf8')));
 const origin=DB_URL.replace(/\/+$/,'');
 async function request(path,method='GET',body){

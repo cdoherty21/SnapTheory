@@ -29,54 +29,64 @@
 <main class="pm-shell">
  <header class="pm-intro">
   <div>
-   <span class="pm-kicker">SNAP THEORY · NFL FORECAST LAB</span>
+   <span class="pm-kicker">SNAP THEORY · NFL GAME MODEL</span>
    <h1>Prediction <span>Model</span></h1>
-   <p>Every NFL game, every published prop scenario. Transparent pregame forecasts, the side our models lean toward, and its difference from the recorded sportsbook price.</p>
-   <p class="pm-warning"><strong>Experimental research, not verified +EV.</strong> The existing game moneyline model has not beaten the market on held-out seasons. Positive estimated returns are hypotheses—not proven advantages or guaranteed outcomes.</p>
+   <p>Our own number for every NFL game, built from every play since 2006, shown next to the sportsbooks' number. Then the part that matters: which book is paying more than a bet is worth.</p>
+   <p class="pm-warning" id="pm-honest"><strong>Read this first.</strong> No public model reliably beats the closing line, and ours has not either. Its record on games it never saw is printed below, wins and losses. The edges on this page are prices that beat a fair line, usually by a percent or two, never a promise.</p>
   </div>
   <div class="pm-status">
    <span class="pm-status-label">Model settings</span><strong><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="10" width="14" height="11" rx="2"></rect><path d="M8 10V7a4 4 0 018 0v3"></path></svg> Locked &amp; read-only</strong>
-   <small>Predictions are calculated automatically. No sliders, thresholds or user-adjustable model settings.</small>
+   <small>Settings were chosen on 2010–2018 and frozen. Nobody can adjust them to make the record look better.</small>
    <span id="pm-updated" class="pm-updated">Loading source timestamps…</span>
   </div>
  </header>
- <div id="pm-load" class="pm-load" role="status" aria-live="polite">Reading the NFL score, game model, player history and latest recorded odds snapshots…</div>
- <section class="pm-overview" aria-label="Prediction coverage">
-  <div class="pm-metric"><span>Upcoming games</span><strong id="pm-game-count">—</strong><small>With source data</small></div>
-  <div class="pm-metric"><span>Market leans</span><strong id="pm-market-count">—</strong><small>Moneyline · spreads · totals</small></div>
-  <div class="pm-metric"><span>Player scenarios</span><strong id="pm-prop-count">—</strong><small>Four supported stat categories</small></div>
-  <div class="pm-metric"><span>Fresh priced candidates</span><strong id="pm-priced-count">—</strong><small>Price snapshot 6 hours or newer</small></div>
+ <div id="pm-load" class="pm-load" role="status" aria-live="polite">Reading the model, the latest sportsbook prices and player history…</div>
+ <section class="pm-overview" aria-label="Model at a glance">
+  <div class="pm-metric"><span>Upcoming games</span><strong id="pm-game-count">—</strong><small>Forecast and priced</small></div>
+  <div class="pm-metric"><span>Winners picked</span><strong id="pm-market-count">—</strong><small id="pm-market-note">On unseen games</small></div>
+  <div class="pm-metric"><span>Average miss</span><strong id="pm-prop-count">—</strong><small id="pm-miss-note">Points per game</small></div>
+  <div class="pm-metric"><span>Prices above fair value</span><strong id="pm-priced-count">—</strong><small>Quoted in the last 6 hours</small></div>
  </section>
  <section class="pm-top" aria-labelledby="pm-top-title">
-  <div class="pm-section-head"><div><span class="pm-kicker">01 / RANKED COMPARISONS</span><h2 id="pm-top-title">Top model-versus-price gaps</h2><p>Ranked by *estimated* return at the quoted odds. These are not verified betting edges. Stale prices are excluded from this ranking.</p></div></div>
-  <div id="pm-top-list" class="pm-top-grid"><p>Calculating comparisons…</p></div>
+  <div class="pm-section-head"><div><span class="pm-kicker">01 / BEST PRICES</span><h2 id="pm-top-title">Where a book is paying more than fair</h2><p>The fair line is the sportsbooks' own consensus, moved toward our model only as far as its record supports. A bet is listed only when one book's price beats that fair line. Prices older than 6 hours are left out.</p></div></div>
+  <div id="pm-top-list" class="pm-top-grid"><p>Pricing this week's games…</p></div>
  </section>
- <section class="pm-grid" aria-label="Full model coverage">
-  <div class="pm-section pm-games">
-   <div class="pm-section-head"><div><span class="pm-kicker">02 / GAME FORECASTS</span><h2>Every upcoming game</h2><p>Moneyline, spread and total leans at actual published prices and point values. Expand any matchup for both quoted sides.</p></div></div>
-   <div id="pm-games-list" class="pm-game-list"><p>Loading games…</p></div>
-  </div>
-  <div class="pm-section pm-props">
-   <div class="pm-section-head"><div><span class="pm-kicker">03 / PLAYER PROPS</span><h2>Player-prop scenarios</h2><p>Uses existing player forecasts and historical volatility. A reference line without real sportsbook odds is <strong>not</strong> a priced pick.</p></div></div>
-   <div id="pm-prop-alert" class="pm-prop-alert">Checking for recorded player-prop prices…</div>
-   <div id="pm-props-list" class="pm-prop-list"><p>Loading player projections…</p></div>
-   <button type="button" id="pm-props-more" class="pm-more" hidden>Show more scenarios</button>
-  </div>
+ <section class="pm-section pm-games pm2-wide" aria-labelledby="pm-games-title">
+  <div class="pm-section-head"><div><span class="pm-kicker">02 / GAME FORECASTS</span><h2 id="pm-games-title">Every upcoming game</h2><p>Our line, the market's line and the gap between them. Open a game for the reasons, the quarterbacks used and both sides of every bet.</p></div></div>
+  <div id="pm-games-list" class="pm-game-list"><p>Loading games…</p></div>
+ </section>
+ <section class="pm-section pm2-wide" aria-labelledby="pm-ratings-title">
+  <div class="pm-section-head"><div><span class="pm-kicker">03 / TEAM RATINGS</span><h2 id="pm-ratings-title">Power ratings</h2><p>Points better or worse than an average team on a neutral field, with this week's listed quarterback. Offense and defense are each compared with the league average.</p></div></div>
+  <div id="pm-ratings" class="pm2-scroll"><p>Loading ratings…</p></div>
+ </section>
+ <section class="pm-section pm-props pm2-wide" aria-labelledby="pm-props-title">
+  <div class="pm-section-head"><div><span class="pm-kicker">04 / PLAYER PROPS</span><h2 id="pm-props-title">Player props with a real price</h2><p>Only props with a recorded sportsbook price are listed. Our player projections for every game are on the Player Props page.</p></div></div>
+  <div id="pm-prop-alert" class="pm-prop-alert">Checking for recorded player-prop prices…</div>
+  <div id="pm-props-list" class="pm-prop-list"></div>
+  <button type="button" id="pm-props-more" class="pm-more" hidden>Show more props</button>
  </section>
  <section class="pm-method" id="model-method" aria-labelledby="pm-method-title">
-  <div class="pm-section-head"><div><span class="pm-kicker">04 / METHODOLOGY &amp; AUDIT</span><h2 id="pm-method-title">How the model works</h2><p>Fully automated, transparent, and fixed by the site. No user-adjustable parameters.</p></div></div>
-  <div class="pm-method-grid">
-   <article><span class="pm-method-number">01</span><h3>Moneyline</h3><p>An independently trained logistic model uses opponent-adjusted past score margin, recent form, venue and rest. Trained on 2021–2023; audited on untouched 2024–2025 games. Odds are compared only after prediction.</p></article>
-   <article><span class="pm-method-number">02</span><h3>Spreads &amp; totals</h3><p>Recent offense and defense, prior-season regression, and home field produce expected points. Uncertainty comes from 2021–2023 pregame residuals. The exact offered point line is used for win/push probabilities, not as a prediction input.</p></article>
-   <article><span class="pm-method-number">03</span><h3>Player props</h3><p>SnapTheory's existing training-era player projection estimates each mean from recent production, opponent tendencies, game context and available weather. A distribution blends that player's historical volatility with position peers. Absent prices are never invented.</p></article>
-   <article><span class="pm-method-number">04</span><h3>Expected return</h3><p>Estimated ROI = win probability × profit per unit − loss probability. Pushes refund. Each side is evaluated using its real book, odds and point value. Prices can be stale, unavailable or inaccessible by the time someone checks.</p></article>
-  </div>
+  <div class="pm-section-head"><div><span class="pm-kicker">05 / THE RECORD</span><h2 id="pm-method-title">How it has done, and how it works</h2><p>Every number below comes from forecasts the model could really have made at the time: ratings built from earlier games only, on seasons its settings were never tuned on.</p></div></div>
   <div class="pm-audit">
-   <h3>Historical validation</h3>
-   <div id="pm-game-audit"><p>Loading independently checked game model…</p></div>
-   <div id="pm-score-audit"><p>Evaluating the score model on later seasons…</p></div>
+   <h3>Scorecard on unseen games</h3>
+   <div id="pm-game-audit"><p>Loading the scorecard…</p></div>
+   <h3 class="pm2-gap">When the model and the market disagree</h3>
+   <div id="pm-score-audit" class="pm2-scroll"><p>Loading…</p></div>
+   <h3 class="pm2-gap">Season by season</h3>
+   <div id="pm-season-audit" class="pm2-scroll"><p>Loading…</p></div>
+   <h3 class="pm2-gap">Are its percentages honest?</h3>
+   <div id="pm-calibration" class="pm2-scroll"><p>Loading…</p></div>
+   <h3 class="pm2-gap">Live record</h3>
+   <div id="pm-live"><p>Loading…</p></div>
+   <h3 class="pm2-gap">Player projections</h3>
    <div id="pm-prop-audit"><p>Loading player-model test results…</p></div>
-   <p class="pm-audit-foot">Predictions are observational research. Historical closing prices are not guaranteed executable prices. Injuries and changing rosters can invalidate assumptions; scores and player statistics are included only when recorded. The displayed rankings are exploratory and have not passed a prospective profitability test.</p>
+   <p class="pm-audit-foot">Past results do not guarantee future results. Closing lines are used for scoring because they are the hardest test; they are not prices you could always have bet. Injuries announced after our daily update are not in the forecast.</p>
+  </div>
+  <div class="pm-method-grid">
+   <article><span class="pm-method-number">01</span><h3>Ratings from every play</h3><p>Each team is rated on passing, running, turnovers and special teams, on offense and defense, from play-by-play efficiency (expected points added). Ratings adjust for the opponent and fade old games.</p></article>
+   <article><span class="pm-method-number">02</span><h3>Quarterbacks rated separately</h3><p>Each quarterback carries his own rating, so a change at quarterback moves the forecast the same day the depth chart changes. A quarterback we have never seen starts below average.</p></article>
+   <article><span class="pm-method-number">03</span><h3>No peeking</h3><p>The model never reads a betting line. Settings were chosen on 2010–2018; the scorecard is 2019 onward. Each season's forecasts use weights fitted on earlier seasons only.</p></article>
+   <article><span class="pm-method-number">04</span><h3>Fair line, then price</h3><p>The fair line is the books' consensus moved toward the model by the weight the model has earned on unseen seasons, taking the cautious end of that measurement. A bet's worth comes from how NFL games actually finish around that line, key numbers like 3 and 7 included.</p></article>
   </div>
  </section>
 </main>

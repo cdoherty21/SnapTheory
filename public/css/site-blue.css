@@ -113,3 +113,20 @@ table td,.tbl td{border-color:#2b4765}
 .st-help-body .st-help-copy:last-child{margin-bottom:0}
 .st-help-body a{color:#86d3ff}
 .st-help-body button{cursor:pointer}
+
+/* Phone header and bottom bar: five tools in one row, and a header that fits a 360px screen. */
+.mobile-dock{grid-template-columns:repeat(5,minmax(0,1fr))!important;padding-inline:max(4px,env(safe-area-inset-left))!important}
+.mobile-dock a{font-size:.69rem!important;min-width:0}
+.mobile-dock a span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+@media(max-width:600px){
+ .topbar .search-trigger{min-width:0!important;padding:8px 10px!important}
+ .topbar .search-trigger .st-label{display:none!important}
+ .topbar .st-premium-cta{padding:7px 10px!important;font-size:12px!important}
+}
+@media(max-width:400px){
+ .topbar{gap:7px!important;padding-inline:10px!important}
+ .topbar .logo{font-size:1.08rem!important;gap:.4rem!important}
+ .topbar .logo-mark{width:28px!important;height:28px!important;font-size:.95rem!important}
+ .topbar .st-premium-cta{padding:7px 8px!important}
+ .topbar .btn.btn-sm{padding-inline:9px!important}
+}
