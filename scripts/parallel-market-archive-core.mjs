@@ -20,8 +20,8 @@ export function archiveMarketSnapshots(ledger,odds,nowISO,{maxQuoteAgeMinutes=18
   const records=[...ledger.snapshots];
   const keys=new Set();
   for(const s of records){
-    if(!s.eventId||!s.bookKey||!iso(s.quotedAt)||!iso(s.capturedAt))throw new Error('Malformed prior market archive');
-    if(Date.parse(s.quotedAt)>Date.parse(s.capturedAt)||Date.parse(s.capturedAt)>=Date.parse(s.commence))throw new Error('Prior archive contains postgame or future quote');
+    if(!s.eventId||!s.bookKey||!iso(s.commence)||!iso(s.quotedAt)||!iso(s.capturedAt)||!normalize(s))throw new Error('Malformed prior market archive');
+    if(Date.parse(s.capturedAt)>captured||Date.parse(s.quotedAt)>Date.parse(s.capturedAt)||Date.parse(s.quotedAt)>=Date.parse(s.commence)||Date.parse(s.capturedAt)>=Date.parse(s.commence))throw new Error('Prior archive contains postgame or future quote');
     const key=s.eventId+'|'+s.bookKey+'|'+s.quotedAt;
     if(keys.has(key))throw new Error('Duplicate quote in prior archive: '+key);
     keys.add(key);
@@ -30,7 +30,7 @@ export function archiveMarketSnapshots(ledger,odds,nowISO,{maxQuoteAgeMinutes=18
   for(const g of odds?.games||[]){
     if(!g.eid||!iso(g.commence)||Date.parse(g.commence)<=captured){skippedAfterKickoff++;continue;}
     for(const [bookKey,book] of Object.entries(g.books||{})){
-      if(!iso(book.updated)||Date.parse(book.updated)>captured||
+      if(!iso(book.updated)||Date.parse(book.updated)>=Date.parse(g.commence)||Date.parse(book.updated)>captured||
          captured-Date.parse(book.updated)>maxQuoteAgeMinutes*60000){skippedStale++;continue;}
       const price=normalize(book);
       if(!price)continue;
