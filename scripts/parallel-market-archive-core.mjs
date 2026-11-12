@@ -19,9 +19,13 @@ export function archiveMarketSnapshots(ledger,odds,nowISO,{maxQuoteAgeMinutes=18
   const captured=Date.parse(nowISO);
   const records=[...ledger.snapshots];
   const keys=new Set();
+  const eventMetadata=new Map();
   for(const s of records){
     if(!s.eventId||!s.bookKey||!iso(s.commence)||!iso(s.quotedAt)||!iso(s.capturedAt)||!normalize(s))throw new Error('Malformed prior market archive');
     if(Date.parse(s.capturedAt)>captured||Date.parse(s.quotedAt)>Date.parse(s.capturedAt)||Date.parse(s.quotedAt)>=Date.parse(s.commence)||Date.parse(s.capturedAt)>=Date.parse(s.commence))throw new Error('Prior archive contains postgame or future quote');
+    const identity=JSON.stringify([s.commence,s.home,s.away]);
+    if(eventMetadata.has(s.eventId)&&eventMetadata.get(s.eventId)!==identity)throw new Error('Conflicting event identity in prior archive');
+    eventMetadata.set(s.eventId,identity);
     const key=s.eventId+'|'+s.bookKey+'|'+s.quotedAt;
     if(keys.has(key))throw new Error('Duplicate quote in prior archive: '+key);
     keys.add(key);
@@ -29,6 +33,8 @@ export function archiveMarketSnapshots(ledger,odds,nowISO,{maxQuoteAgeMinutes=18
   let skippedStale=0,skippedAfterKickoff=0,added=0;
   for(const g of odds?.games||[]){
     if(!g.eid||!iso(g.commence)||Date.parse(g.commence)<=captured){skippedAfterKickoff++;continue;}
+    const identity=JSON.stringify([g.commence,g.home,g.away]);
+    if(eventMetadata.has(g.eid)&&eventMetadata.get(g.eid)!==identity)throw new Error('Incoming event identity conflicts with prior archive');
     for(const [bookKey,book] of Object.entries(g.books||{})){
       if(!iso(book.updated)||Date.parse(book.updated)>=Date.parse(g.commence)||Date.parse(book.updated)>captured||
          captured-Date.parse(book.updated)>maxQuoteAgeMinutes*60000){skippedStale++;continue;}
@@ -37,6 +43,7 @@ export function archiveMarketSnapshots(ledger,odds,nowISO,{maxQuoteAgeMinutes=18
       const key=g.eid+'|'+bookKey+'|'+book.updated;
       if(keys.has(key))continue;
       keys.add(key);
+      eventMetadata.set(g.eid,identity);
       records.push({eventId:g.eid,away:g.away,home:g.home,commence:g.commence,
         bookKey,quotedAt:book.updated,capturedAt:nowISO,...price});
       added++;
