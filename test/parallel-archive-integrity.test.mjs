@@ -20,3 +20,16 @@ test('ignores incoming provider quotes timestamped after kickoff',()=>{
  assert.equal(result.added,0);
  assert.equal(result.skippedStale,1);
 });
+
+test('rejects conflicting kickoff for same archived event',()=>{
+ const different={...base,bookKey:'book-2',commence:'2026-11-12T19:00:00.000Z'};
+ assert.throws(()=>archiveMarketSnapshots({version:1,snapshots:[base,different]},{games:[]},now),/Conflicting event identity/);
+});
+test('rejects incoming event metadata inconsistent with archived evidence',()=>{
+ const incoming={games:[{eid:'game-1',commence,home:'Different home',books:{book2:{updated:quote,ml:[-110,100]}}}]};
+ assert.throws(()=>archiveMarketSnapshots({version:1,snapshots:[base]},incoming,now),/Incoming event identity conflicts/);
+});
+test('accepts consistent event metadata across bookmakers',()=>{
+ const consistent={...base,bookKey:'book-2'};
+ assert.equal(archiveMarketSnapshots({version:1,snapshots:[base,consistent]},{games:[]},now).ledger.snapshots.length,2);
+});
