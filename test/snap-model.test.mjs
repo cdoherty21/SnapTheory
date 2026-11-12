@@ -197,3 +197,17 @@ test('the daily job builds the model inputs before the model, and the model afte
   assert.ok(at('run: node scripts/build-snap-model.mjs') < at('node scripts/validate-data.mjs'));
   assert.match(read('.github/workflows/test.yml'), /build-snap-model\.mjs/);
 });
+
+test('team logos are served from this site, never from ESPN, and every team has one', () => {
+  const dir = new URL('../public/img/teams/', import.meta.url);
+  const files = fs.readdirSync(dir).filter((f) => f.endsWith('.svg'));
+  assert.equal(files.length, 32);
+  for (const f of files) {
+    const svg = fs.readFileSync(new URL(f, dir), 'utf8');
+    assert.match(svg, /<svg/, f);
+    assert.doesNotMatch(svg, /<script|\son\w+=|javascript:/i, f); // artwork only
+  }
+  for (const name of ['team-logos', 'prop-slate', 'props-design-four', 'prediction-model', 'teams'])
+    assert.doesNotMatch(read(`public/js/${name}.js`), /espncdn/, name);
+  assert.match(read('public/img/teams/SOURCES.md'), /trademarks/);
+});

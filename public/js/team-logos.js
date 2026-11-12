@@ -19,7 +19,6 @@
     TEN:'Tennessee Titans',WAS:'Washington Commanders'
   };
   const legacy={OAK:'LV',SD:'LAC',STL:'LA',WSH:'WAS'};
-  const imageKeys={LA:'lar',WAS:'wsh',JAX:'jax',LV:'lv',LAC:'lac',SF:'sf',GB:'gb',NE:'ne',TB:'tb'};
   const normalize=raw=>{
     const value=String(raw||'').trim();
     if(CODES.includes(value))return value;
@@ -38,7 +37,7 @@
     const fallback=document.createElement('span');
     fallback.className='st-nfl-logo-fallback';fallback.textContent=canon;
     img.onerror=()=>wrapper.classList.add('is-fallback');
-    img.src='https://a.espncdn.com/i/teamlogos/nfl/500/'+(imageKeys[canon]||canon.toLowerCase())+'.png';
+    img.src='/img/teams/'+canon+'.svg';
     wrapper.append(img,fallback);
     return wrapper;
   };
