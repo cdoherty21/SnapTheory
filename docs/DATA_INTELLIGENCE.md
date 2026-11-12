@@ -13,6 +13,7 @@ Anything not listed under **Running** is planned, not built.
 | `kalshi_futures` | Kalshi | Markets closing more than 4 days out (championships, awards, season markets) | every 6 h | scheduled |
 | `kalshi_settlements` | Kalshi | Kalshi's own settlement result for sports markets that settled in the last 48 h | every 6 h | scheduled |
 | `archive_quotes` / `archive_markets` | (internal) | Moves old data to compressed cold storage, then verifies it (see below) | daily 02:41 / 03:41 | tested end to end locally; first production run once a partition is 2 days old |
+| `archive_github` | GitHub Actions (`intel-archive.yml`) | Moves verified archive files from Supabase Storage to release assets in this private repo, verifies them, then frees the Supabase space | daily 05:17 | tested end to end locally against the real SQL; first production run after merge (nothing to move before 2026-11-14) |
 | `quality_checks` | (internal) | Stale or failing collectors, implausible prices, interval integrity, overlaps, future timestamps, unreviewed fields, DB size | hourly (:53) | scheduled |
 
 The first core sweep covered **78 leagues** across football, basketball, hockey, soccer, baseball, esports, cricket,
@@ -23,8 +24,9 @@ GitHub Actions minutes. Each call carries a random token stored only in Supabase
 
 ## Where the data lives
 
-- **Postgres schema `intel`** (migrations in `supabase/intel/001…008`). The schema is separate from `public` and is not exposed through the REST API, and every table has RLS with no policies. The only way in from the site is the owner-checked functions `public.intel_admin_*` (migration 006).
-- **Supabase Storage bucket `intel-archive`** (private) holds the cold archive as gzip NDJSON. Each row is self-contained (league, event, market key, selection, prices, timestamps). Each object is recorded in `intel.archive_manifest` with its sha256 and row count.
+- **Postgres schema `intel`** (migrations in `supabase/intel/001…009`). The schema is separate from `public` and is not exposed through the REST API, and every table has RLS with no policies. The only way in from the site is the owner-checked functions `public.intel_admin_*` (migration 006).
+- **Supabase Storage bucket `intel-archive`** (private) is only a staging area for one day or so.
+- **GitHub Releases of this private repo** hold the permanent cold archive as gzip NDJSON, free: `intel-quotes-YYYY-MM`, `intel-markets-YYYY-MM`, plus `intel-archive-catalog`. Each row is self-contained (league, event, market key, selection, prices, timestamps). Each file is recorded in `intel.archive_manifest` with its sha256, row count and GitHub location. Do not edit or delete these releases.
 
 ### Observation model (no overwrites, no interpolation)
 
@@ -71,9 +73,9 @@ Estimates at the current cadences, to be refined once real archive sizes are mea
 | Cold archive (gzip NDJSON) | ~12–20 MB | ~0.5 GB | ~1.5 GB | ~6 GB | ~18 GB | ~30 GB |
 
 - Edge Function calls: about 4 chained calls × 48 core sweeps + props/futures/archive ≈ 7k a month, well under 500k.
-- **The free 1 GB of Storage fills in about 2–3 months.** Before then there are two options:
-  1. Move older archive objects to GitHub Release assets in the private repo. This is free, and I can build it next.
-  2. Supabase Pro at **$25/month** (8 GB database, 100 GB storage). That covers about 5+ years of archive at these rates and allows denser polling. This is within the $50 target but **needs your approval**. It has not been enabled.
+- **Cold archive lives in GitHub Releases (free).** GitHub allows up to 2 GB per file and does not cap total release storage; at ~12–20 MB a day, five years is roughly 30 GB in about 60 monthly releases. Supabase Storage only holds about a day of staging data. GitHub Actions use is about 1 minute a day.
+- Supabase egress: the export's verify downloads plus the daily move total about 1–1.5 GB a month, against the free 5 GB. Pulling hot data into a model also counts, so `quotes()` fetches only days that are not yet archived.
+- Supabase Pro ($25/month) is no longer needed for storage. It would only be needed for denser polling, and **has not been enabled.**
 - Safety: collectors check the database size before every sweep. Props and futures pause above 300 MB and every Kalshi tier pauses above 380 MB. Each pause is logged as a `skipped` run, i.e. a visible gap. This keeps the site's own tables (accounts, bet tracker) away from the free plan's read-only limit.
 
 ## Why not every 30–60 seconds?
@@ -103,13 +105,15 @@ With Pro, the core tier could run every 5 minutes. The cadence is a single row i
 
 1. **Sportsbook odds in the warehouse:** nothing needed for the daily snapshot. For the free all-sports schedules, add `ODDS_API_KEY` as a Supabase Edge Function secret when asked.
 2. **Google Sheets:** a Google Cloud service account with the Sheets API enabled, its JSON key stored as a GitHub secret, and each target spreadsheet shared with that account.
-3. **Storage beyond about 2–3 months:** choose GitHub Release archiving (free) or Supabase Pro ($25/month).
+3. **Archive to GitHub:** built. After merging, open Actions → "Warehouse archive to GitHub" → Run workflow with *selftest* ticked once. It creates, verifies and deletes a temporary release, and confirms the Supabase secrets work. This cloud session is not allowed to create releases, so that check could not run from here.
 
 ## Testing
 
 ```
 npm test                                   # includes test/intel-warehouse.test.mjs
-INTEL_TEST_PG='postgresql://…' npm test    # also runs supabase/intel/tests/*.sql invariants on a scratch DB with 001–008 applied
+INTEL_TEST_PG='postgresql://…' node --test --test-concurrency=1 test/intel-*.test.mjs
+                                           # also runs supabase/intel/tests/*.sql and the Postgres end-to-end archive test
+                                           # on a scratch DB with 001–009 applied
 ```
 The SQL invariant tests cover:
 - an unchanged quote extends its interval;
@@ -121,7 +125,15 @@ The SQL invariant tests cover:
 - point-in-time results with no look-ahead and visible staleness;
 - static metadata versioning, the live flag, and settlement dedup;
 - archive hand-off anchored to real observation times;
-- pruning refused without full verified coverage.
+- pruning refused without full verified coverage;
+- the GitHub location is recorded only with a matching sha256, the Storage copy is deleted only afterwards, and the new functions are service-role only.
+
+`test/intel-offsite.test.mjs` runs the mover and loader against simulated Supabase and GitHub servers. It covers:
+- a corrupted Storage copy, a corrupted GitHub read-back and a conflicting leftover asset all stop the move with nothing deleted;
+- re-runs are idempotent;
+- archive and hot rows join without duplicates;
+- `asOf` leaks nothing from after the requested time;
+- a corrupted cache file is detected and removed.
 
 The Node tests cover the classifier against real ticker patterns, preservation of unknown fields, archive verification (a corrupted read-back aborts) and HTTP retry behavior. They also check that every admin RPC enforces the owner identity and that no migration touches existing `public` tables.
 

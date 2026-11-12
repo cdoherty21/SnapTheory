@@ -1,6 +1,6 @@
 // Data Intelligence warehouse: normalizer, archive verification and SQL invariants.
 // SQL suites (supabase/intel/tests/*.sql) run when INTEL_TEST_PG is set to a psql connection string for a
-// scratch database that already has migrations 001-008 applied (see docs/DATA_INTELLIGENCE.md "Testing").
+// scratch database that already has migrations 001-009 applied (see docs/DATA_INTELLIGENCE.md "Testing").
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
@@ -151,7 +151,7 @@ test('admin RPCs all re-check the owner identity', () => {
 });
 
 const PG = process.env.INTEL_TEST_PG;
-for (const f of ['ingest_test.sql', 'archive_test.sql']) {
+for (const f of ['ingest_test.sql', 'archive_test.sql', 'offsite_test.sql']) {
   test(`SQL invariants: ${f}`, { skip: !PG && 'set INTEL_TEST_PG to run against a scratch Postgres' }, () => {
     const out = execFileSync('psql', [PG, '-q', '-v', 'ON_ERROR_STOP=1', '-f', new URL(`../supabase/intel/tests/${f}`, import.meta.url).pathname],
       { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });

@@ -1,0 +1,35 @@
+name: Warehouse archive to GitHub
+# Moves the data warehouse's verified cold-archive files from Supabase Storage (free 1 GB) to release assets
+# in this private repo, so the archive can grow for years at no cost. Runs after the nightly archive jobs
+# (02:41 and 03:41 UTC inside Supabase). Each file is checked by sha256 before and after the copy, and the
+# Supabase copy is deleted only after GitHub's copy is verified.
+on:
+  schedule:
+    - cron: '17 5 * * *'
+  workflow_dispatch:
+    inputs:
+      selftest:
+        description: 'Only check the setup (create, verify and delete a temporary release); move nothing'
+        type: boolean
+        default: false
+permissions:
+  contents: write   # create releases and upload assets; no code is pushed
+concurrency:
+  group: intel-archive
+  cancel-in-progress: false
+jobs:
+  move:
+    runs-on: ubuntu-latest
+    timeout-minutes: 14
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Move verified archive objects to GitHub Releases
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: node scripts/intel-archive-to-github.mjs ${{ inputs.selftest && '--selftest' || '' }}
