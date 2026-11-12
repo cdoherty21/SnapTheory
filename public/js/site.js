@@ -108,6 +108,15 @@ if (companyFooter && !companyFooter.querySelector('a[href="/pricing"]')) {
 const researchFooter = document.querySelector('.site-footer nav[aria-label="Research"]');
 if (researchFooter) researchFooter.innerHTML = '<b>Explore</b><a href="/odds">Compare odds</a><a href="/checker">Analyze a bet</a><a href="/week">NFL games</a><a href="/learn">Learn</a><a href="/prediction-model#model-method">Model record</a>';
 
+// Team logos are trademarks used only to say which team is which (see public/img/teams/SOURCES.md).
+const footerLegal = document.querySelector('.site-footer');
+if (footerLegal && !footerLegal.querySelector('.st-trademark-note')) {
+  const note = document.createElement('p');
+  note.className = 'st-trademark-note small muted';
+  note.textContent = 'NFL and team names and logos are trademarks of the NFL and its teams, used only to identify teams. Snap Theory is not affiliated with or endorsed by the NFL or any team.';
+  (footerLegal.querySelector('.footer-bottom, .legal') || footerLegal).appendChild(note);
+}
+
 const dock = document.createElement('nav');
 dock.className = 'mobile-dock';
 dock.setAttribute('aria-label', 'Quick navigation');

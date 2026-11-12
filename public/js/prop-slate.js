@@ -135,7 +135,7 @@ export function renderPropSlateRows(rows,side='over',now=Date.now(),predictions=
   };
   return rows.map(r=>`<tr class="ps-slate-row" data-player-row="${r.index}">
     <td data-label="Player"><div class="ps-player-inline">${r.img?.startsWith("https://static.www.nfl.com/image/upload/")?`<img class="ps-player-photo" loading="lazy" decoding="async" src="${escapeHtml(r.img)}" alt="" onerror="this.hidden=true">`:""}<div><strong class="ps-player-name">${escapeHtml(r.name)}</strong>
-      <span class="ps-player-meta">${escapeHtml(r.pos)} · ${TEAMS[r.team]?`<img class="ps-team-logo" loading="lazy" alt="" src="https://a.espncdn.com/i/teamlogos/nfl/500/${r.team==="LA"?"lar":r.team==="WAS"?"wsh":r.team.toLowerCase()}.png">`:""} ${escapeHtml(r.team)} vs ${escapeHtml(r.opp)}</span></div></div>
+      <span class="ps-player-meta">${escapeHtml(r.pos)} · ${TEAMS[r.team]?`<img class="ps-team-logo" loading="lazy" alt="" src="/img/teams/${r.team}.svg" onerror="this.remove()">`:""} ${escapeHtml(r.team)} vs ${escapeHtml(r.opp)}</span></div></div>
       <small>${escapeHtml(r.gameLabel)} · ${escapeHtml(date(new Date(r.kickoff).toISOString()))}</small></td>
     <td data-label="Prop"><strong>${escapeHtml(r.market.short)}</strong>
       <span class="ps-line">${r.quote?'Line '+escapeHtml(r.quote.line):'Line not quoted'}</span>

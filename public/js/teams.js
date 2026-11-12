@@ -11,6 +11,9 @@ export const TEAMS = {
   SF: 'San Francisco 49ers', TB: 'Tampa Bay Buccaneers', TEN: 'Tennessee Titans', WAS: 'Washington Commanders',
 };
 
+/** Team logo hosted on this site (public/img/teams). Sources and licences: public/img/teams/SOURCES.md. */
+export const teamLogo = (abbr) => (TEAMS[franchise(abbr)] ? `/img/teams/${franchise(abbr)}.svg` : null);
+
 /** Relocated teams count toward the current franchise. */
 export const FRANCHISE = { OAK: 'LV', SD: 'LAC', STL: 'LA' };
 export const franchise = (abbr) => FRANCHISE[abbr] || abbr;
