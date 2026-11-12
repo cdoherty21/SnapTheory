@@ -24,7 +24,7 @@ GitHub Actions minutes. Each call carries a random token stored only in Supabase
 
 ## Where the data lives
 
-- **Postgres schema `intel`** (migrations in `supabase/intel/001…009`). The schema is separate from `public` and is not exposed through the REST API, and every table has RLS with no policies. The only way in from the site is the owner-checked functions `public.intel_admin_*` (migration 006).
+- **Postgres schema `intel`** (migrations in `supabase/intel/001…010`). The schema is separate from `public` and is not exposed through the REST API, and every table has RLS with no policies. The only way in from the site is the owner-checked functions `public.intel_admin_*` (migration 006).
 - **Supabase Storage bucket `intel-archive`** (private) is only a staging area for one day or so.
 - **GitHub Releases of this private repo** hold the permanent cold archive as gzip NDJSON, free: `intel-quotes-YYYY-MM`, `intel-markets-YYYY-MM`, plus `intel-archive-catalog`. Each row is self-contained (league, event, market key, selection, prices, timestamps). Each file is recorded in `intel.archive_manifest` with its sha256, row count and GitHub location. Do not edit or delete these releases.
 
@@ -99,7 +99,7 @@ With Pro, the core tier could run every 5 minutes. The cadence is a single row i
 | Tennis (Sackmann) and weather (Meteostat) open datasets | unavailable for commercial use | CC BY-NC. |
 | Exchange depth / max wager at sportsbooks | partial | Kalshi top-of-book size is stored. Sportsbook limits are not published. |
 | Google Sheets exports | not built | Needs an authorized Google service account (see Blockers). |
-| Admin dashboard page | backend only | The owner RPCs are live. The page itself comes next. |
+| Admin dashboard page | built | `/warehouse` (owner account only; noindex, not in the sitemap). It has an overview with collector health and storage, a board by league with 24h change, price-history charts, line moves, a board at a past time, and CSV downloads. Every query is an owner-checked database function (migrations 006 and 010). |
 
 ## Blockers (each needs one action from you)
 

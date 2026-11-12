@@ -140,7 +140,7 @@ test('migrations are additive: no DROP/ALTER/DELETE on existing public tables', 
 });
 
 test('admin RPCs all re-check the owner identity', () => {
-  const sql = fs.readFileSync(new URL('../supabase/intel/006_admin.sql', import.meta.url), 'utf8');
+  const sql = fs.readFileSync(new URL('../supabase/intel/006_admin.sql', import.meta.url), 'utf8') + fs.readFileSync(new URL('../supabase/intel/010_admin_board.sql', import.meta.url), 'utf8');
   const fns = [...sql.matchAll(/create or replace function public\.(intel_admin_\w+)/g)].map((m) => m[1]);
   assert.ok(fns.length >= 5);
   for (const f of fns) {
@@ -158,3 +158,22 @@ for (const f of ['ingest_test.sql', 'archive_test.sql', 'offsite_test.sql']) {
     assert.ok(true, out);
   });
 }
+
+test('owner data page: private, owner-checked RPCs only, readable formatting', async () => {
+  const html = fs.readFileSync(new URL('../public/warehouse.html', import.meta.url), 'utf8');
+  assert.match(html, /<meta name="robots" content="noindex, nofollow"/);
+  const js = fs.readFileSync(new URL('../public/js/warehouse.js', import.meta.url), 'utf8');
+  for (const m of js.matchAll(/rpc\('(\w+)'/g)) assert.match(m[1], /^intel_admin_/, `${m[1]} must be an owner-checked function`);
+  assert.doesNotMatch(js, /service_role|SERVICE_ROLE/);
+  const seo = fs.readFileSync(new URL('../src/seo.js', import.meta.url), 'utf8');
+  assert.doesNotMatch(seo, /warehouse/, 'not listed in the sitemap');
+  const w = await import('../public/js/warehouse-core.js');
+  assert.equal(w.eventLabel('KXNFLGAME-26NOV12WASNYG'), 'WASNYG · Nov 12');
+  assert.equal(w.eventLabel('X', 'Commanders at Giants'), 'Commanders at Giants');
+  assert.equal(w.pct(0.485), '48.5%'); assert.equal(w.american(104), '+104'); assert.equal(w.change(-0.031), '-3.1 pts');
+  assert.equal(w.toCsv([{ a: 'x,y', b: 1 }], [['A', 'a'], ['B', 'b']]), 'A,B\n"x,y",1\n');
+  const svg = w.stepChart(w.groupHistory([
+    { selection: 'Yes', first_seen_at: '2026-11-10T00:00:00Z', last_seen_at: '2026-11-10T01:00:00Z', implied_prob: 0.4 },
+    { selection: 'Yes', first_seen_at: '2026-11-10T12:00:00Z', last_seen_at: '2026-11-10T13:00:00Z', implied_prob: 0.5, after_gap: true }]));
+  assert.equal((svg.match(/M/g) || []).length, 2, 'a gap is drawn as a break, never bridged');
+});
