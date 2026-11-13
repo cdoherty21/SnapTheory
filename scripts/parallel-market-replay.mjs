@@ -10,6 +10,15 @@ export function replayMarketAsOf(ledger, eventId, cutoffISO, {bookKey=null}={}) 
   const validationTime=ledger?.snapshots?.reduce((max,s)=>
     typeof s.capturedAt==='string'&&Date.parse(s.capturedAt)>Date.parse(max)?s.capturedAt:max,cutoffISO)??cutoffISO;
   archiveMarketSnapshots(ledger,{games:[]},validationTime);
+  for(const s of ledger.snapshots) {
+    if(!Number.isFinite(Date.parse(s.commence))||
+      Date.parse(s.quotedAt)>=Date.parse(s.commence)||
+      !(Array.isArray(s.ml)&&s.ml.length===2&&s.ml.every(x=>typeof x==='number'&&Number.isFinite(x)&&(x<=-100||x>=100)) ||
+        Array.isArray(s.spread)&&s.spread.length===2&&s.spread.every(x=>Number.isFinite(x?.pt)&&Number.isFinite(x?.price)&&(x.price<=-100||x.price>=100)) ||
+        s.total&&Number.isFinite(s.total.pt)&&Number.isFinite(s.total.over)&&Number.isFinite(s.total.under))) {
+      throw new Error('Malformed private market archive evidence');
+    }
+  }
   const latest=new Map();
   for(const snapshot of ledger.snapshots) {
     if(snapshot.eventId!==eventId||(bookKey!==null&&snapshot.bookKey!==bookKey))continue;
