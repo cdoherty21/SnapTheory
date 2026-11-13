@@ -7,7 +7,9 @@ export function replayMarketAsOf(ledger, eventId, cutoffISO, {bookKey=null}={}) 
   if(typeof cutoffISO!=='string'||!Number.isFinite(cutoff))throw new TypeError('Valid replay cutoff required');
   if(typeof eventId!=='string'||!eventId.trim())throw new TypeError('Event ID required');
   // Reuse the writer's strict validation; fail closed on corrupted evidence.
-  archiveMarketSnapshots(ledger,{games:[]},cutoffISO);
+  const validationTime=ledger?.snapshots?.reduce((max,s)=>
+    typeof s.capturedAt==='string'&&Date.parse(s.capturedAt)>Date.parse(max)?s.capturedAt:max,cutoffISO)??cutoffISO;
+  archiveMarketSnapshots(ledger,{games:[]},validationTime);
   const latest=new Map();
   for(const snapshot of ledger.snapshots) {
     if(snapshot.eventId!==eventId||(bookKey!==null&&snapshot.bookKey!==bookKey))continue;
