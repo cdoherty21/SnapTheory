@@ -1,38 +1,49 @@
-// Private, point-in-time research only. Never expose raw bookmaker quotes publicly.
-// A replay can only see evidence captured and quoted strictly before its cutoff.
-import {archiveMarketSnapshots} from './parallel-market-archive-core.mjs';
+// Private research only: never publish raw sportsbook quotes or reconstruct missing prices.
+// Fail closed on corrupt archived evidence, including unrelated games.
+const validTime = x => typeof x === 'string' && Number.isFinite(Date.parse(x));
+const american = x => typeof x === 'number' && Number.isFinite(x) && (x <= -100 || x >= 100);
+const validPrice = s =>
+  (Array.isArray(s.ml) && s.ml.length === 2 && s.ml.every(american)) ||
+  (Array.isArray(s.spread) && s.spread.length === 2 &&
+    s.spread.every(x => Number.isFinite(x?.pt) && american(x?.price))) ||
+  (s.total && Number.isFinite(s.total.pt) && american(s.total.over) && american(s.total.under));
 
-export function replayMarketAsOf(ledger, eventId, cutoffISO, {bookKey=null}={}) {
-  const cutoff=Date.parse(cutoffISO);
-  if(typeof cutoffISO!=='string'||!Number.isFinite(cutoff))throw new TypeError('Valid replay cutoff required');
-  if(typeof eventId!=='string'||!eventId.trim())throw new TypeError('Event ID required');
-  // Reuse the writer's strict validation; fail closed on corrupted evidence.
-  const validationTime=ledger?.snapshots?.reduce((max,s)=>
-    typeof s.capturedAt==='string'&&Date.parse(s.capturedAt)>Date.parse(max)?s.capturedAt:max,cutoffISO)??cutoffISO;
-  archiveMarketSnapshots(ledger,{games:[]},validationTime);
-  for(const s of ledger.snapshots) {
-    if(!Number.isFinite(Date.parse(s.commence))||
-      Date.parse(s.quotedAt)>=Date.parse(s.commence)||
-      !(Array.isArray(s.ml)&&s.ml.length===2&&s.ml.every(x=>typeof x==='number'&&Number.isFinite(x)&&(x<=-100||x>=100)) ||
-        Array.isArray(s.spread)&&s.spread.length===2&&s.spread.every(x=>Number.isFinite(x?.pt)&&Number.isFinite(x?.price)&&(x.price<=-100||x.price>=100)) ||
-        s.total&&Number.isFinite(s.total.pt)&&Number.isFinite(s.total.over)&&Number.isFinite(s.total.under))) {
+export function replayMarketAsOf(ledger, eventId, cutoffISO, {bookKey = null} = {}) {
+  if (!validTime(cutoffISO)) throw new TypeError('Valid replay cutoff required');
+  if (typeof eventId !== 'string' || !eventId.trim()) throw new TypeError('Event ID required');
+  if (bookKey !== null && (typeof bookKey !== 'string' || !bookKey.trim())) throw new TypeError('Valid book key required');
+  if (ledger?.version !== 1 || !Array.isArray(ledger.snapshots)) throw new Error('Unrecognized private market archive');
+  const cutoff = Date.parse(cutoffISO);
+  const seen = new Set(), identities = new Map(), latest = new Map();
+  for (const s of ledger.snapshots) {
+    if (typeof s.eventId !== 'string' || !s.eventId.trim() ||
+        typeof s.bookKey !== 'string' || !s.bookKey.trim() ||
+        !validTime(s.commence) || !validTime(s.quotedAt) || !validTime(s.capturedAt) ||
+        typeof s.home !== 'string' || !s.home.trim() ||
+        typeof s.away !== 'string' || !s.away.trim() || !validPrice(s)) {
       throw new Error('Malformed private market archive evidence');
     }
-  }
-  const latest=new Map();
-  for(const snapshot of ledger.snapshots) {
-    if(snapshot.eventId!==eventId||(bookKey!==null&&snapshot.bookKey!==bookKey))continue;
-    const kickoff=Date.parse(snapshot.commence);
-    const quoted=Date.parse(snapshot.quotedAt);
-    const captured=Date.parse(snapshot.capturedAt);
-    if(cutoff>=kickoff||quoted>=cutoff||captured>cutoff)continue;
-    const prior=latest.get(snapshot.bookKey);
-    if(!prior||quoted>Date.parse(prior.quotedAt)||
-      (quoted===Date.parse(prior.quotedAt)&&captured>Date.parse(prior.capturedAt))) {
-      latest.set(snapshot.bookKey,snapshot);
+    const kickoff = Date.parse(s.commence), quoted = Date.parse(s.quotedAt), captured = Date.parse(s.capturedAt);
+    if (quoted > captured || quoted >= kickoff || captured >= kickoff)
+      throw new Error('Post-kickoff or out-of-order market evidence');
+    const identity = JSON.stringify([kickoff, s.home, s.away]);
+    if (identities.has(s.eventId) && identities.get(s.eventId) !== identity)
+      throw new Error('Conflicting event identity in private archive');
+    identities.set(s.eventId, identity);
+    const key = JSON.stringify([s.eventId, s.bookKey, quoted]);
+    if (seen.has(key)) throw new Error('Duplicate quote in private archive');
+    seen.add(key);
+    if (s.eventId !== eventId || (bookKey !== null && s.bookKey !== bookKey)) continue;
+    if (cutoff >= kickoff || quoted >= cutoff || captured > cutoff) continue;
+    const prior = latest.get(s.bookKey);
+    if (!prior || quoted > Date.parse(prior.quotedAt) ||
+        (quoted === Date.parse(prior.quotedAt) && captured > Date.parse(prior.capturedAt))) {
+      latest.set(s.bookKey, s);
     }
   }
-  return [...latest.values()].map(s=>({...s,ml:s.ml?[...s.ml]:null,
-    spread:s.spread?s.spread.map(x=>({...x})):null,
-    total:s.total?{...s.total}:null})).sort((a,b)=>a.bookKey.localeCompare(b.bookKey));
+  return [...latest.values()].map(s => ({
+    ...s, ml: s.ml ? [...s.ml] : null,
+    spread: s.spread ? s.spread.map(x => ({...x})) : null,
+    total: s.total ? {...s.total} : null
+  })).sort((a, b) => a.bookKey.localeCompare(b.bookKey));
 }
