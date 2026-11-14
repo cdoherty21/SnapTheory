@@ -31,3 +31,26 @@ test('invalid cutoff and corrupt evidence fail closed',()=>{
  assert.throws(()=>replayMarketAsOf(ledger,'game','nonsense'),/cutoff/);
  assert.throws(()=>replayMarketAsOf({version:1,snapshots:[{...ledger.snapshots[0],ml:null}]},'game','2026-11-15T17:00:00Z'),/archive|Malformed/i);
 });
+
+test('rejects captures after kickoff even when quoted before kickoff',()=>{
+ const bad={...ledger.snapshots[0],capturedAt:'2026-11-15T18:01:00Z'};
+ assert.throws(()=>replayMarketAsOf({version:1,snapshots:[bad]},'game','2026-11-15T17:00:00Z'),/Post-kickoff/);
+});
+test('rejects provider quotes newer than capture',()=>{
+ const bad={...ledger.snapshots[0],quotedAt:'2026-11-15T16:02:00Z'};
+ assert.throws(()=>replayMarketAsOf({version:1,snapshots:[bad]},'game','2026-11-15T17:00:00Z'),/out-of-order/);
+});
+test('rejects conflicting identity for the same event across books',()=>{
+ const bad={...ledger.snapshots[1],home:'Different Home'};
+ assert.throws(()=>replayMarketAsOf({version:1,snapshots:[ledger.snapshots[0],bad]},'game','2026-11-15T17:00:00Z'),/Conflicting event/);
+});
+test('rejects malformed unrelated evidence rather than silently selecting target game',()=>{
+ const bad={...ledger.snapshots[0],eventId:'other',ml:[-50,100]};
+ assert.throws(()=>replayMarketAsOf({version:1,snapshots:[ledger.snapshots[1],bad]},'game','2026-11-15T17:00:00Z'),/Malformed/);
+});
+test('rejects duplicate quote identity and protects replay output from mutation',()=>{
+ assert.throws(()=>replayMarketAsOf({version:1,snapshots:[ledger.snapshots[0],{...ledger.snapshots[0]}]},'game','2026-11-15T17:00:00Z'),/Duplicate/);
+ const selected=replayMarketAsOf(ledger,'game','2026-11-15T17:00:00Z');
+ selected[0].ml[0]=-999;
+ assert.equal(ledger.snapshots[1].ml[0],-120);
+});
