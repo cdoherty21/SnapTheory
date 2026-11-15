@@ -2,11 +2,17 @@
 // Fail closed on corrupt archived evidence, including unrelated games.
 const validTime = x => typeof x === 'string' && Number.isFinite(Date.parse(x));
 const american = x => typeof x === 'number' && Number.isFinite(x) && (x <= -100 || x >= 100);
-const validPrice = s =>
-  (Array.isArray(s.ml) && s.ml.length === 2 && s.ml.every(american)) ||
-  (Array.isArray(s.spread) && s.spread.length === 2 &&
-    s.spread.every(x => Number.isFinite(x?.pt) && american(x?.price))) ||
-  (s.total && Number.isFinite(s.total.pt) && american(s.total.over) && american(s.total.under));
+// Validate every supplied market, not just one valid market alongside corrupt fields.
+const validPrice = s => {
+  const hasMl = s.ml != null, hasSpread = s.spread != null, hasTotal = s.total != null;
+  if (!hasMl && !hasSpread && !hasTotal) return false;
+  return (!hasMl || (Array.isArray(s.ml) && s.ml.length === 2 && s.ml.every(american))) &&
+    (!hasSpread || (Array.isArray(s.spread) && s.spread.length === 2 &&
+      s.spread.every(x => x !== null && typeof x === 'object' &&
+        Number.isFinite(x.pt) && american(x.price)))) &&
+    (!hasTotal || (typeof s.total === 'object' && !Array.isArray(s.total) &&
+      Number.isFinite(s.total.pt) && american(s.total.over) && american(s.total.under)));
+};
 
 export function replayMarketAsOf(ledger, eventId, cutoffISO, {bookKey = null} = {}) {
   if (!validTime(cutoffISO)) throw new TypeError('Valid replay cutoff required');
