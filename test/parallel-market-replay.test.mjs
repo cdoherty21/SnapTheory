@@ -54,3 +54,16 @@ test('rejects duplicate quote identity and protects replay output from mutation'
  selected[0].ml[0]=-999;
  assert.equal(ledger.snapshots[1].ml[0],-120);
 });
+
+test('rejects a valid moneyline accompanied by a malformed spread',()=>{
+ const bad={...ledger.snapshots[0],spread:[{pt:2.5,price:-110},{pt:2.5,price:-50}]};
+ assert.throws(()=>replayMarketAsOf({version:1,snapshots:[bad]},'game','2026-11-15T17:00:00Z'),/Malformed/);
+});
+test('rejects a valid spread accompanied by a malformed total',()=>{
+ const bad={...ledger.snapshots[0],ml:null,spread:[{pt:2.5,price:-110},{pt:-2.5,price:-110}],total:{pt:42,over:-110,under:0}};
+ assert.throws(()=>replayMarketAsOf({version:1,snapshots:[bad]},'game','2026-11-15T17:00:00Z'),/Malformed/);
+});
+test('accepts complete valid moneyline, spread and total together',()=>{
+ const good={...ledger.snapshots[0],spread:[{pt:2.5,price:-110},{pt:-2.5,price:-110}],total:{pt:42,over:-110,under:-110}};
+ assert.equal(replayMarketAsOf({version:1,snapshots:[good]},'game','2026-11-15T17:00:00Z').length,1);
+});
