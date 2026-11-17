@@ -132,3 +132,5 @@ table td,.tbl td{border-color:#2b4765}
 }
 /* Several team logos are dark navy; a light badge keeps every logo readable on the dark theme. */
 img[src^="/img/teams/"]{background:#e8eff6;border-radius:50%;padding:2px;box-sizing:border-box}
+/* The trademark line sits with the other legal lines and matches them. */
+.sf-legal .st-trademark-note{font-size:inherit;line-height:inherit;color:inherit;margin:.35rem 0 0}

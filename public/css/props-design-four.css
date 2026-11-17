@@ -57,12 +57,12 @@ body.st-props-4{background:radial-gradient(ellipse at 72% 0,#0c3051 0,transparen
 .st-props-4 #prop-slate .ps-side-control button.active{background:#167ce2;border-color:#40bdff;color:#fff}
 .st-props-4 #prop-slate .ps-result-count{font-size:10px;color:#9ebfdf}
 .st-props-4 #prop-slate .ps-table-scroll{overflow:auto;margin:0;border-top:1px solid #284a70;border-radius:0}
-.st-props-4 #prop-slate .ps-table{min-width:890px;width:100%;font:500 11px Inter,system-ui,sans-serif}
-.st-props-4 #prop-slate .ps-table thead th{font:700 10px/1.4 Inter,system-ui,sans-serif;background:#183555;color:#b9d8f6;white-space:nowrap;padding:12px 9px}
+.st-props-4 #prop-slate .ps-table{min-width:0;width:100%;font:500 11px Inter,system-ui,sans-serif}
+.st-props-4 #prop-slate .ps-table thead th{font:700 10px/1.4 Inter,system-ui,sans-serif;background:#183555;color:#b9d8f6;white-space:normal;padding:12px 9px}
 .st-props-4 #prop-slate .ps-table tbody tr{background:#0e2136;border-color:#2e4e71}
 .st-props-4 #prop-slate .ps-table tbody tr:nth-child(even){background:#112b45}
 .st-props-4 #prop-slate .ps-table tbody tr:hover{background:#194167}
-.st-props-4 #prop-slate .ps-table td{padding:10px 8px;border-color:#2c4c6d}
+.st-props-4 #prop-slate .ps-table td{padding:10px 6px;border-color:#2c4c6d}
 .st-props-4 #prop-slate .ps-odds-button{background:#123e6c;border:1px solid #3074ad;border-radius:7px;color:#e4f6ff}
 .st-props-4 #prop-slate .ps-odds-button:hover,.st-props-4 #prop-slate .ps-odds-button:focus-visible{background:#1e6095;border-color:#56c8ff;box-shadow:0 0 0 2px #32a9ff44}
 .st-props-4 #prop-slate .ps-open-button{color:#8fd9ff;background:#163d65;border:1px solid #3673a8;border-radius:6px}
@@ -122,6 +122,12 @@ body.st-props-4{background:radial-gradient(ellipse at 72% 0,#0c3051 0,transparen
  .st-props-4 .pp4-layout{grid-template-columns:minmax(200px,.8fr) minmax(0,2.4fr) minmax(230px,1fr);gap:10px}
  .st-props-4 .pp4-sidebar,.st-props-4 .pp4-side-panel{padding-inline:10px}
  .st-props-4 .pp4-sidebar-title{margin-inline:-10px;padding-inline:10px}
+}
+/* Under 1500px the three-column layout left the props table (890px minimum) in a ~700px column, hiding the
+   hit-rate and status columns behind a sideways scroll. Put the side panels below and give the table the width. */
+@media(max-width:1500px){
+ .st-props-4 .pp4-layout{grid-template-columns:minmax(210px,.8fr) minmax(0,3fr)}
+ .st-props-4 .pp4-right{grid-column:1/-1;grid-row:2;grid-template-columns:repeat(3,minmax(0,1fr))}
 }
 @media(max-width:1100px){
  .st-props-4 .pp4-layout{grid-template-columns:minmax(210px,.8fr) minmax(0,2.3fr)}

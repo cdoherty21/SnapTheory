@@ -3,6 +3,7 @@
 // Kalshi's prices come from the existing live feed (kalshi-live.js) via edges.json's g.kalshi.
 import { mid, impliedLine, impliedSpread, polyFee, costToAmerican } from './polymarket.js';
 import { takerFee as kalshiFee } from './kalshi.js';
+import { contractOdds } from './odds.js';
 
 const num = (x) => { const n = Number(x); return Number.isFinite(n) && n > 0 && n < 1 ? n : null; };
 
@@ -83,4 +84,15 @@ export function kalshiLines(g) {
     spread: impliedSpread({ away: g.a, home: g.h, spread: (k.spread || []).map(toRaw) }),
     total: impliedLine((k.total || []).map((r) => ({ over: r.over, bid: r.mid, ask: r.mid }))),
   };
+}
+
+/**
+ * The cheapest way to back `team` to win on an exchange, from the published snapshot (g.kalshi / g.poly in
+ * edges.json): { venue, american, cost } with the taker fee included, or null. Used where no sportsbook quote exists.
+ */
+export function exchangeMoneyline(g, team) {
+  const offers = [['Kalshi', g?.kalshi?.winner?.[team]?.ask], ['Polymarket', g?.poly?.winner?.[team]?.ask]]
+    .map(([venue, ask]) => { const o = contractOdds(ask, venue); return o && { venue, american: o.american, cost: o.cost }; })
+    .filter(Boolean);
+  return offers.sort((a, b) => a.cost - b.cost)[0] || null;
 }

@@ -1,6 +1,5 @@
 // SnapTheory blue Backtester makeover. Moves the EXISTING live controls rather
 // than cloning inputs, so engine state, authentication and saved-rule handling stay intact.
-import { fmtAmerican } from './odds.js';
 (function(){
  'use strict';
  const doc=document, byId=id=>doc.getElementById(id);
@@ -92,7 +91,8 @@ import { fmtAmerican } from './odds.js';
  const fmtPct=n=>Number.isFinite(n)?(100*n).toFixed(1)+'%':'—';
  const fmtPp=n=>Number.isFinite(n)?(n>=0?'+':'')+(100*n).toFixed(1)+' pp':'—';
  const units=n=>Number.isFinite(n)?(n>=0?'+':'')+n.toFixed(2)+'u':'—';
- const fmtOdds=n=>fmtAmerican(n);
+ // Classic script (no imports): same rules as fmtAmerican in odds.js.
+ const fmtOdds=n=>Number.isFinite(n)&&(n<=-100||n>=100)?(n>0?'+':'')+Math.round(n):'—';
  const rerun=()=>{
   const min=byId('stb-odds-min').value,max=byId('stb-odds-max').value;
   const valid=x=>x===''||Number.isFinite(Number(x))&&(Number(x)<=-100||Number(x)>=100);

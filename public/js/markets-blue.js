@@ -3,6 +3,7 @@
 import {esc} from './core.js';
 import {TEAMS} from './teams.js';
 import {createGameOverlays,overlaySelection,overlayStatus,percent} from './prediction-integration.js';
+import {exchangeMoneyline} from './exchange-live.js';
 import {boardComparisons,filterMarketGames,quotedBooks,bestOffers,booksSummary,latestQuotedAt,isRecentQuote,american,point} from './markets-blue-core.js';
 const $=id=>document.getElementById(id);
 const root=$('mb-markets');
@@ -29,8 +30,10 @@ if(root){
     mark(bestSide(b.spreadHome,'spread'),g.h+' · '+(b.spreadHome?.book||'not quoted'));
   if(type==='total')return mark(bestSide(b.totalOver,'total'),'Over · '+(b.totalOver?.book||'not quoted'))+
     mark(bestSide(b.totalUnder,'total'),'Under · '+(b.totalUnder?.book||'not quoted'));
-  return mark(bestSide(b.away,'moneyline'),g.a+' · '+(b.away?.book||'not quoted'))+
-    mark(bestSide(b.home,'moneyline'),g.h+' · '+(b.home?.book||'not quoted'));
+  // No sportsbook moneyline: the cheapest exchange price, fee included, labelled with the exchange.
+  const ml=(o,team)=>{if(o&&Number.isFinite(o.price))return mark(bestSide(o,'moneyline'),team+' · '+(o.book||'book not listed'));
+   const x=exchangeMoneyline(g,team);return x?mark(american(x.american),team+' · '+x.venue):mark('—',team+' · not quoted');};
+  return ml(b.away,g.a)+ml(b.home,g.h);
  };
  const fmtBook=(piece)=>piece&&Number.isFinite(piece.point)&&Number.isFinite(piece.odds)?
    point(piece.point)+' ('+american(piece.odds)+')':'—';

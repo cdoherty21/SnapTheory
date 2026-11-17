@@ -572,7 +572,8 @@ function attachPolymarket(out, pm) {
     if (!e) continue;
     n++;
     const win = (t) => e.winner?.[t]?.mid ?? null;
-    g.poly = { updated: pm.updated, slug: e.slug, pHome: win(g.h), spread: e.spreadLine, total: e.totalLine };
+    const side = (t) => (e.winner?.[t] ? { ask: e.winner[t].ask ?? null, mid: e.winner[t].mid ?? null } : null);
+    g.poly = { updated: pm.updated, slug: e.slug, pHome: win(g.h), spread: e.spreadLine, total: e.totalLine, winner: { [g.a]: side(g.a), [g.h]: side(g.h) } };
     for (const pr of g.props) {
       const p = e.props?.[`${P.nameKey(pr.name)}|${pr.market}`];
       if (p?.line != null) { pr.poly = { line: p.line, liq: p.liq }; props++; }
