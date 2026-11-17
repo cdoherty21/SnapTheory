@@ -2022,11 +2022,6 @@ html,body{max-width:100%;overflow-x:clip}
   .st-kc-two {grid-template-columns:repeat(2,minmax(0,1fr));}
 }
 
-/* YES / NO tag on exchange contract cards. */
-.ec-side {display:inline-block;vertical-align:.12em;margin-right:.35rem;padding:.1rem .4rem;border-radius:5px;font:800 .66rem Inter,system-ui,sans-serif;letter-spacing:.05em;}
-.ec-side-yes {background:#173f2c;color:#8fe0a8;border:1px solid #2f6b4a;}
-.ec-side-no {background:#3f1f24;color:#f3a3ad;border:1px solid #6b2f3a;}
-
 /* Player Props phase 1: trustworthy quote selection and sample disclosure. */
 .prop-quote-card {padding:clamp(.9rem,2vw,1.3rem);background:linear-gradient(150deg,#151f29,#141d22);border-color:#314558;}
 .prop-quote-card .card-head {gap:.5rem;flex-wrap:wrap;align-items:baseline;}
