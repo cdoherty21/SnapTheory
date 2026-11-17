@@ -198,8 +198,10 @@
   elem('line',{x1:left,y1:y(0),x2:right,y2:y(0),stroke:'#64748b','stroke-dasharray':'5 4'});
   if(scores.length>1){
    const d=scores.map((v,i)=>(i?'L':'M')+x(i).toFixed(2)+' '+y(v).toFixed(2)).join(' ');
-   elem('path',{d,fill:'none',stroke:'#29a4ff','stroke-width':3.5,'stroke-linejoin':'round','stroke-linecap':'round'});
-   elem('circle',{cx:x(scores.length-1),cy:y(scores[scores.length-1]),r:4.5,fill:'#69cbff'});
+   // Green when the system finished in profit, red when it lost, grey when exactly even.
+   const end=scores[scores.length-1],color=end>0?'#3ddc84':end<0?'#ff5d6c':'#9faec2';
+   elem('path',{d,fill:'none',stroke:color,'stroke-width':3.5,'stroke-linejoin':'round','stroke-linecap':'round','data-trend':end>0?'up':end<0?'down':'flat'});
+   elem('circle',{cx:x(scores.length-1),cy:y(end),r:4.5,fill:color});
   }
   byId('stb-chart-label').textContent=units(scores[scores.length-1]);
  }

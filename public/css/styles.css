@@ -2482,8 +2482,9 @@ html,body{max-width:100%;overflow-x:clip}
 .trk-svg-wrap svg {width:100%;height:205px;display:block;background:#0e161e;border-radius:9px;}
 .trk-svg-wrap svg line {stroke:#2c3f53;stroke-width:1;}
 .trk-svg-wrap svg polyline {fill:none;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke;}
-.trk-svg-green {stroke:#56a1eb;}
-.trk-svg-red {stroke:#fa9f91;}
+.trk-svg-green {stroke:#3ddc84;}
+.trk-svg-red {stroke:#ff5d6c;}
+.trk-svg-flat {stroke:#9faec2;}
 .trk-chart-foot {display:flex;justify-content:space-between;font-size:.67rem;color:#aabdad;margin-top:.55rem;}
 .trk-unit-panel {margin-top:.05rem;}
 .trk-unit-picker {flex-direction:row;align-items:center;gap:.55rem;}
