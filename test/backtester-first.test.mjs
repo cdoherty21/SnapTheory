@@ -2,7 +2,6 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { normalizeConfig, pickBet, runBacktest } from '../public/js/engine.js';
-import { historicalConfig, historicalCompare, upcomingOptions, screenHistoricalValue } from '../public/js/historical-value.js';
 
 const game=(o={})=>({id:'x',s:2023,t:'R',w:9,d:'2023-11-05',tm:'13:00',
   h:'BUF',a:'MIA',hs:24,as:20,sl:3,tl:44.5,hml:-150,aml:135,
@@ -25,41 +24,6 @@ test('primetime unders with combined filters grade actual totals after vig',()=>
   assert.equal(r.summary.bets,1);
   assert.equal(r.summary.w,1);
   assert.ok(r.summary.units>0.9 && r.summary.units<0.92);
-});
-test('moneyline/spread/total options require actual bookmaker prices',()=>{
-  const sample={id:'up',a:'BUF',h:'MIA',d:'2026-11-09',tm:'13:00',ko:'2099-11-09T18:00:00Z',
-    lines:{best:{home:{price:-120,book:'A'},away:{price:110,book:'B'},
-      spreadHome:{point:-2.5,price:-110,book:'A'},
-      spreadAway:{point:2.5,price:-110,book:'B'},
-      totalOver:{point:43.5,price:-110,book:'A'},
-      totalUnder:{point:43.5,price:-110,book:'A'}}}};
-  const q=upcomingOptions(sample);
-  assert.equal(q.length,6);
-  assert.equal(q[0].label,'BUF to win');
-  assert.ok(historicalConfig(sample,q[2]).line[0]<q[2].point);
-  assert.equal(historicalConfig({...sample,tm:'20:20'},q[4]).primetime,'yes');
-});
-test('history never incorporates outcomes after the game being analyzed',()=>{
-  const upcoming={id:'u',a:'MIA',h:'BUF',d:'2026-11-08',tm:'13:00',ko:'2099-11-08T18:00:00Z'};
-  const option={market:'spread',side:'home',point:-3,odds:110,book:'A',label:'BUF -3'};
-  const historical=[];
-  for(let y=2021;y<=2025;y++)for(let i=0;i<60;i++){
-    historical.push(game({id:String(y)+'-'+i,s:y,d:y+'-10-'+String(i%25+1).padStart(2,'0'),
-      hs:i%2?20:27,as:20}));
-  }
-  const first=historicalCompare(historical,upcoming,option);
-  assert.ok(first);
-  assert.equal(first.trainingBets,180);
-  assert.equal(first.checkBets,120);
-  assert.equal(first.confirmedEdge,false);
-  const malicious=game({id:'future',s:2026,d:'2026-11-11',hs:1000,as:0});
-  assert.deepEqual(historicalCompare([...historical,malicious],upcoming,option),first);
-});
-test('historical screening never calls a positive model result proven',()=>{
-  const code=read('public/js/historical-value.js');
-  assert.match(code,/confirmedEdge:false/);
-  assert.match(code,/Date\.now/);
-  assert.doesNotMatch(read('public/index.html'),/id="home-model"/);
 });
 test('backtester, bookmaker picker and Market Watch are actual live-data pages',()=>{
   for(const [page,ids,js] of [

@@ -7,6 +7,7 @@
 import fs from 'node:fs';
 import { unpack, encodeConfig, normalizeConfig } from '../public/js/engine.js';
 import { enrichHistory, runQuotedBacktest, upcomingMatches } from '../public/js/backtest-lab.js';
+import { fmtAmerican } from '../public/js/odds.js';
 
 const DRY = process.argv.includes('--dry-run');
 const { SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY: KEY, RESEND_API_KEY, ALERT_FROM } = process.env;
@@ -97,7 +98,7 @@ if (failed) process.exit(1);
 
 function email(items) {
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-  const odds = (o) => (o > 0 ? `+${o}` : `${o}`);
+  const odds = (o) => fmtAmerican(o);
   const day = (d) => new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' });
   const link = (path) => (SITE ? `${SITE}/${path}` : '');
   const blocks = items.map(({ s, premium, summary: m, plays }) => {

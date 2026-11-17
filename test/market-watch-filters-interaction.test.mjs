@@ -106,7 +106,7 @@ test('selecting a Kalshi comparison navigates directly to that game’s readable
   const h=harness();
   await new Promise(setImmediate);
   const link={
-    classList:{contains:name=>name==='st-kalshi-simple-card'},
+    classList:{contains:name=>name==='edge-card-kalshi'},
     getAttribute:name=>name==='href'?'/edges?market=kalshi#g=2026_09_BUF_MIN':null
   };
   let prevented=false;

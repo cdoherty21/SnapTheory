@@ -5,6 +5,7 @@ import { gradeProp, summarizeValues } from './propmath.js';
 import { quoteFreshness } from './prop-quotes.js';
 import { validAmerican } from './price-value.js';
 import { TEAMS } from './teams.js';
+import { fmtAmerican } from './odds.js';
 
 export const SLATE_MARKETS={
   player_pass_yds:{stat:'py',label:'Passing yards',short:'Pass yards'},
@@ -14,7 +15,7 @@ export const SLATE_MARKETS={
 };
 
 const escapeHtml=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const odds=n=>validAmerican(n)?n>0?'+'+n:String(n):'—';
+const odds=n=>validAmerican(n)?fmtAmerican(n):'—';
 const date=iso=>{
   const t=Date.parse(iso||'');
   return Number.isFinite(t)?new Date(t).toLocaleString(undefined,{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'Kickoff unavailable';

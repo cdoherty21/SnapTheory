@@ -35,8 +35,8 @@ test('Market Watch game card has spread, moneyline and over/under with best book
   assert.match(html,/44\.5/);
   assert.match(html,/Kalshi · Game winner/);
   assert.match(html,/data-market-tab="kalshi"/);
-  assert.match(html,/Market midpoint, not the buy price/);
-  assert.match(html,/62\.5¢/);
+  assert.match(html,/Midpoint as odds · not a buy price/);
+  assert.match(html,/-167/);
 });
 
 test('Market Watch never fabricates a sportsbook offer, and untrusted names are escaped',()=>{
@@ -57,9 +57,10 @@ test('Kalshi winner shows midpoint separately from executable ask plus estimated
   assert.match(html,/Who wins the game/);
   assert.match(html,/BUF to win/);
   assert.match(html,/MIN to win/);
-  assert.match(html,/62\.5¢/);
-  assert.match(html,/Est\. buy YES incl\. fee/);
-  assert.match(html,/64\.6¢/); // .63 yes ask + estimated Kalshi taker fee
+  assert.match(html,/-167/); // 62.5% midpoint as American odds
+  assert.match(html,/Buy YES, fee included/);
+  assert.match(html,/-183/); // .63 yes ask + estimated Kalshi taker fee, as American odds
+  assert.doesNotMatch(html,/¢ all-in|Indicative YES midpoint<\/span><b>\d/);
   assert.match(html,/Sportsbook no-vig benchmark: 62%/);
   assert.match(html,/if the outcome happens/);
 });
@@ -70,8 +71,8 @@ test('Kalshi spread and total explain precisely what YES and NO mean',()=>{
   assert.match(html,/This is not a standard point-spread bet/);
   assert.match(html,/Will both teams score 45 or more points combined\?/);
   assert.match(html,/total is 44 or fewer/);
-  assert.match(html,/Quote 48\.0¢ \+ estimated fee/);
-  assert.match(html,/Quote 54\.0¢ \+ estimated fee/);
+  assert.match(html,/48\.0¢ \+ 1\.7¢ est\. fee/);
+  assert.match(html,/54\.0¢ \+ 1\.7¢ est\. fee/);
   assert.match(html,/Buy YES/);
   assert.match(html,/Buy NO/);
 });
@@ -81,10 +82,10 @@ test('missing tradable Kalshi asks remain unavailable even when a midpoint exist
   g.kalshi.winner.BUF.ask=null;
   for(const r of [...g.kalshi.spread,...g.kalshi.total]){delete r.ask;delete r.noAsk;}
   const html=renderKalshiGame(g);
-  assert.match(html,/62\.5¢/);
+  assert.match(html,/-167/);
   assert.match(html,/Unavailable/);
   assert.match(html,/No verified buy quote/);
-  assert.doesNotMatch(html,/Quote 62\.5¢ \+ estimated fee/);
+  assert.doesNotMatch(html,/62\.5¢ \+/);
 });
 
 test('live Kalshi updates refresh YES and NO asks for game winner, spread and totals',()=>{
@@ -102,7 +103,7 @@ test('live Kalshi updates refresh YES and NO asks for game winner, spread and to
   assert.equal(data.games[0].kalshi.spread[0].noAsk,.54);
   assert.equal(data.games[0].kalshi.total[0].ask,.53);
   assert.equal(data.games[0].kalshi.total[0].noAsk,.51);
-  assert.match(renderKalshiGame(data.games[0]),/Quote 62\.0¢ \+ estimated fee/);
+  assert.match(renderKalshiGame(data.games[0]),/62\.0¢ \+ 1\.6¢ est\. fee/);
 });
 
 test('Market Watch leads with all-game board and keeps filters and game research working',()=>{

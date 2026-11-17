@@ -90,5 +90,5 @@ test('the live relay is routed, cached, capped at 500 contracts and never expose
   assert.doesNotMatch(fn, /Access-Control-Allow-Origin/i);
   const board = fs.readFileSync(new URL('../public/js/odds-board.js', import.meta.url), 'utf8');
   assert.match(board, /startExchange/);
-  assert.match(board, /not sportsbook odds/);
+  assert.match(board, /not sportsbook bets/);
 });

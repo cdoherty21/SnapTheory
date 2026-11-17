@@ -76,8 +76,11 @@ for(const g of data.filter(g=>g.hs==null&&g.s===current)){
     [g.h]:pregameTeamForm(pbp.games||[],g.h,g)
   };
 }
+// Pages only show each team's most recent crew, so publish just those games (the full table was 1.3 MB).
+const latest=new Set(Object.values(matchup).flatMap(m=>Object.values(m).map(t=>t?.latestGameId)).filter(Boolean));
+const publishedOfficials={...officials,games:(officials.games||[]).filter(g=>latest.has(g.gameId))};
 const out={version:1,source:'nflverse releases (CC BY 4.0; derived summaries only)',
-  updatedAt:now,pbp,ngs,officials,matchup,
+  updatedAt:now,pbp,ngs,officials:publishedOfficials,matchup,
   notes:[
     'Play-by-play EPA/play, success, neutral pass rate and red-zone scoring are descriptive completed-game samples, not independent win or bet forecasts.',
     'Team form for an upcoming NFL matchup uses only games completed on earlier dates, never the target game.',

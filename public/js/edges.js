@@ -102,7 +102,7 @@ filterNav?.addEventListener('click', (event) => {
     const a = e.target.closest('a.edge-card'); if (!a) return;
     e.preventDefault();
     S.game = decodeURIComponent(a.getAttribute('href').split('#g=')[1]);
-    const kalshiCard=a.classList.contains('st-kalshi-simple-card');
+    const kalshiCard=a.classList.contains('edge-card-kalshi');
     S.tab = kalshiCard ? 'kalshi' : 'overview';
     if(kalshiCard) {
       S.filter='kalshi';syncFilterLinks();

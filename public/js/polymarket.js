@@ -5,9 +5,10 @@
 // Output matches the Kalshi format (public/js/kalshi.js) so both exchanges are priced the same way.
 import { nameKey } from './project.js';
 import { TEAMS } from './teams.js';
+import { FEES, probToAmerican } from './odds.js';
 
 /** Sports taker fee per $1 share at price p (docs.polymarket.com/trading/fees): 0.05 × p × (1 − p). Makers pay none. */
-export const polyFee = (p) => 0.05 * p * (1 - p);
+export const polyFee = FEES.Polymarket;
 
 const GAME = /^nfl-([a-z]{2,3})-([a-z]{2,3})-(\d{4}-\d{2}-\d{2})$/;
 const RUNG = /^(nfl-[a-z]{2,3}-[a-z]{2,3}-\d{4}-\d{2}-\d{2})-(spread-(away|home)|total)-(\d+)pt(\d)$/;
@@ -132,8 +133,5 @@ export function summarize(e, near = 4) {
   };
 }
 
-/** Price including the taker fee -> American odds. */
-export function costToAmerican(c) {
-  if (!(c > 0 && c < 1)) return null;
-  return c >= 0.5 ? -Math.round((100 * c) / (1 - c)) : Math.round((100 * (1 - c)) / c);
-}
+/** Price including the taker fee -> American odds (see odds.js). */
+export const costToAmerican = probToAmerican;

@@ -1,8 +1,9 @@
 // Pure helpers for the blue NFL Markets board. Market comparisons are NOT a
 // validated predictive edge, and book-choice prices stay attached to their own line.
 import {allEdges} from './edgelist.js';
+import { fmtAmerican } from './odds.js';
 const finite=n=>typeof n==='number'&&Number.isFinite(n);
-export const american=n=>finite(n)&&(n<=-100||n>=100)?(n>0?'+':'')+n:'—';
+export const american=n=>fmtAmerican(n);
 export const point=n=>finite(n)?(n>0?'+':'')+n:'—';
 export const quotedBooks=g=>Array.isArray(g?.lines?.bookChoices)?g.lines.bookChoices:[];
 export const bestOffers=g=>g?.lines?.best||{};

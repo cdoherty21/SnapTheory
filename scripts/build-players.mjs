@@ -14,6 +14,8 @@ const RECENT_FILE = 'public/data/players-free.json';
 const HISTORY_FILE = 'public/premium-data/players-history.json';
 const url = (y) => `https://github.com/nflverse/nflverse-data/releases/download/stats_player/stats_player_week_${y}.csv`;
 const HEADSHOT_PREFIX = 'https://static.www.nfl.com/image/upload/f_auto,q_auto/league/';
+// Served as a 192px face crop (shown at 40-96px): about 2KB instead of the 300-600KB original.
+const HEADSHOT_SERVE = 'https://static.www.nfl.com/image/upload/f_auto,q_auto,w_192,h_192,c_fill,g_face/league/';
 
 // Offensive skill players and kickers: the positions people bet props on.
 const GROUPS = new Set(['QB', 'RB', 'WR', 'TE', 'SPEC']);
@@ -80,7 +82,7 @@ function pack(rs, meta) {
   return {
     ...meta,
     source: 'nflverse/nflverse-data',
-    headshotPrefix: HEADSHOT_PREFIX,
+    headshotPrefix: HEADSHOT_SERVE,
     fields: FIELDS,
     players: ids.map((id) => { const p = players.get(id); return [id, p.name, p.pos, p.team, p.img]; }),
     rows: rs.map((r) => [idx.get(r[0]), ...r.slice(1)]),

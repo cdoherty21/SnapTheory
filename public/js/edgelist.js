@@ -5,11 +5,12 @@ import { esc } from './core.js';
 import { MARKETS } from './project.js';
 import { breakEvenChance, contractValue, expectedReturn } from './price-value.js';
 import { verifiedPropContext } from './context-reason.js';
+import { fmtAmerican, probToAmerican, cents } from './odds.js';
 
 export const pct = (x, d = 0) => (x == null || !Number.isFinite(x) ? '—' : `${(x * 100).toFixed(d)}%`);
 export const money = (ev) => `${ev >= 0 ? '+' : '−'}$${Math.abs(ev * 100).toFixed(2)}`;
 export const signed = (x) => (x === 0 ? 'PK' : x > 0 ? `+${x}` : `${x}`);
-export const fmtOdds = (o) => (o == null ? '—' : o > 0 ? `+${o}` : `${o}`);
+export const fmtOdds = (o) => fmtAmerican(o);
 export const fair = (w, p = 0) => {
   if (!Number.isFinite(w) || w <= 0 || !Number.isFinite(p) || p < 0 || w + p > 1) return null;
   const ratio = (1 - w - p) / w;
@@ -89,10 +90,12 @@ export function allEdges(data, now = Date.now()) {
       const valuation = contractValue(cost, chance);
       if (!valuation) continue;
       const thin = Number.isFinite(e.vol) && e.vol < 100;
-      out.push({ g, kind: 'kalshi', game, ev: valuation.ev, thin,
+      // Shown as American odds of the all-in cost (price + Kalshi fee) so it reads like a sportsbook price.
+      const side = e.side || (/does not win|^Under /.test(e.label || '') ? 'NO' : 'YES');
+      out.push({ g, kind: 'kalshi', game, ev: valuation.ev, thin, side, cost,
         label: e.type === 'kalshi-winner' ? `${e.team} to win` : e.label,
-        where: 'Kalshi', price: `${(cost * 100).toFixed(1)}¢ all-in`,
-        worth: `${(chance * 100).toFixed(1)}¢`, chance, required: valuation.breakEven,
+        where: 'Kalshi', price: fmtAmerican(probToAmerican(cost)),
+        worth: fmtAmerican(probToAmerican(chance)), chance, required: valuation.breakEven,
         priceType: 'contract', source: e.type === 'kalshi-winner' ? 'Sportsbook no-vig benchmark' : 'NFL history · estimate',
         note: e.type === 'kalshi-winner'
           ? `Other sportsbooks imply ${pct(chance, 1)}. The displayed cost includes the modeled fee.`
@@ -141,23 +144,16 @@ function readableKalshiOutcome(label) {
 export function edgeCard(e) {
   const sourceKind = e.source.includes('history') || e.source.includes('Historical') ? 'History-based' : 'Market comparison';
   if(e.kind==='kalshi') {
-    const comparison=sourceKind==='History-based'
-      ? 'Based on historical NFL results at similar numbers, not a prediction for this game.'
-      : 'Compared with sportsbook prices after removing the sportsbooks’ margin. Not an independent prediction.';
-    return `<a class="edge-card st-kalshi-simple-card" href="/edges?market=kalshi#g=${encodeURIComponent(e.g.id)}">
+    const basis=sourceKind==='History-based'?'From how NFL games at this number have finished, not a forecast for this game.':'Sportsbook consensus with their margin removed.';
+    return `<a class="edge-card edge-card-kalshi" href="/edges?market=kalshi#g=${encodeURIComponent(e.g.id)}">
       <span class="ec-top"><span>${esc(e.game)} · ${esc(kickoff(e.g.ko))}</span><span class="ec-where">Kalshi</span></span>
       <span class="ec-source">${esc(sourceKind)} · ${esc(e.source)}${e.thin?' · Limited liquidity':''}</span>
-      <span class="st-kalshi-card-title">Contract pays $1 if this happens:</span>
-      <b class="ec-bet">${esc(readableKalshiOutcome(e.label))}</b>
-      <span class="st-kalshi-simple-prices">
-        <span><small>Est. cost to buy this outcome</small><strong class="mono">${esc(e.price)}</strong></span>
-        <span><small>Reference chance (not a forecast)</small><strong class="mono">${pct(e.chance,1)}</strong></span>
-      </span>
-      <span class="st-kalshi-simple-meter" role="img" aria-label="Reference estimate: ${pct(e.chance,1)}. Cost to break even: ${pct(e.required,1)}.">
-        <i style="width:${ratioWidth(e.chance)}"></i>
-      </span>
-      <span class="st-kalshi-simple-foot">${esc(comparison)} The displayed cost includes the estimated Kalshi fee; quotes can change.</span>
-      <span class="ec-open">See this game’s Kalshi YES/NO contracts →</span>
+      <b class="ec-bet"><span class="ec-side ec-side-${e.side==='NO'?'no':'yes'}">${esc(e.side||'YES')}</span> ${esc(readableKalshiOutcome(e.label))}</b>
+      <span class="ec-prices"><span>Available price <b class="mono">${esc(e.price)}</b></span><span>Reference fair price <b class="mono">${esc(e.worth)}</b></span></span>
+      ${priceMeter(e)}
+      <span class="ec-edge">${money(e.ev)} <small>per $100, after fees</small></span>
+      <span class="ec-note">Kalshi contract at ${esc(cents(e.cost))} including the estimated fee; pays $1 if it happens. ${esc(basis)}</span>
+      <span class="ec-open">See this game’s Kalshi contracts <span aria-hidden="true">→</span></span>
     </a>`;
   }
   return `<a class="edge-card" href="/edges#g=${encodeURIComponent(e.g.id)}">

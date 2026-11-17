@@ -5,9 +5,10 @@ import { getConfig, initAds, esc } from './core.js';
 import { initSession, renderAccountMenu } from './session.js';
 import { allEdges, edgeCard } from './edgelist.js';
 import { startLive } from './kalshi-live.js';
+import { fmtAmerican } from './odds.js';
 const el=(id)=>document.getElementById(id);
 const pct=(n)=>n==null?'—':(100*n).toFixed(1)+'%';
-const fmt=(n)=>n>0?'+'+n:String(n);
+const fmt=(n)=>fmtAmerican(n);
 const stamp=(s)=>s&&Number.isFinite(Date.parse(s))?new Date(s).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'unavailable';
 function drawOdds(feed){
   const games=(feed.games||[]).filter((g)=>Date.parse(g.ko)>Date.now()-30*60000).slice(0,5);

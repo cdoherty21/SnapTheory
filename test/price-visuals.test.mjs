@@ -66,15 +66,17 @@ test('historical Kalshi comparisons clearly label their less reliable evidence s
   assert.equal(e.thin, true);
   assert.match(edgeCard(e), /History-based/);
   assert.match(edgeCard(e), /Limited liquidity/);
-  assert.match(edgeCard(e), /all-in/);
+  assert.match(edgeCard(e), /including the estimated fee/);
+  assert.equal(e.price, '-108', 'Kalshi contracts display as American odds of the all-in cost');
+  assert.equal(e.side, 'YES');
 });
 
 
-test('Kalshi opportunity cards explain contracts and translate confusing threshold labels', () => {
+test('Kalshi cards show American odds like sportsbook cards and translate threshold labels', () => {
   const base={
     g:{id:'2026_09_BUF_MIN',ko:'2026-11-10T01:15:00Z'},
-    kind:'kalshi',game:'BUF @ MIN',where:'Kalshi',thin:true,
-    source:'NFL history · estimate',chance:.62,required:.53,price:'53.0¢ all-in'
+    kind:'kalshi',game:'BUF @ MIN',where:'Kalshi',thin:true,ev:.17,priceType:'contract',
+    source:'NFL history · estimate',chance:.62,required:.53,price:'-113',worth:'-163',cost:.53,side:'YES'
   };
   for(const [original,expected] of [
     ['BUF wins by over 3.5','BUF wins by 4 or more points'],
@@ -84,16 +86,16 @@ test('Kalshi opportunity cards explain contracts and translate confusing thresho
   ]) {
     const html=edgeCard({...base,label:original});
     assert.ok(html.includes(expected),original);
-    assert.match(html,/Contract pays \$1 if this happens/);
-    assert.match(html,/Est\. cost to buy this outcome/);
-    assert.match(html,/Reference chance \(not a forecast\)/);
+    assert.match(html,/pays \$1 if it happens/);
+    assert.match(html,/Available price <b class="mono">-113<\/b>/);
+    assert.match(html,/Reference fair price <b class="mono">-163<\/b>/);
+    assert.match(html,/ec-side-yes">YES</);
     assert.match(html,/History-based/);
     assert.match(html,/Limited liquidity/);
-    assert.match(html,/53\.0¢ all-in/);
-    assert.match(html,/st-kalshi-simple-meter/);
-    assert.match(html,/See this game’s Kalshi YES\/NO contracts/);
+    assert.match(html,/53\.0¢ including the estimated fee/);
+    assert.match(html,/edge-card-kalshi/);
     assert.match(html,/\/edges\?market=kalshi#g=2026_09_BUF_MIN/);
-    assert.doesNotMatch(html,/Available price.+Reference fair price/);
+    assert.doesNotMatch(html,/¢ all-in/);
   }
 });
 

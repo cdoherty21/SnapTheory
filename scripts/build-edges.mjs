@@ -15,6 +15,7 @@ import { outsideConsensus, validAmerican } from '../public/js/price-value.js';
 import { bestPropQuoteSummary } from '../public/js/prop-quotes.js';
 import { STADIUMS, milesBetween, kickoffUtc } from '../public/js/stadiums.js';
 import { takerFee } from './providers/kalshi.mjs';
+import { probToAmerican as centsToAmerican } from '../public/js/odds.js';
 
 const PUB = new URL('../public/', import.meta.url);
 const read = (f, fallback) => { try { return JSON.parse(fs.readFileSync(new URL(f, PUB))); } catch { return fallback; } };
@@ -456,7 +457,6 @@ const kalshi = process.env.KALSHI_FILE ? JSON.parse(fs.readFileSync(process.env.
 
 const KALSHI_MIN_EDGE = 0.03; // model-priced rungs need a bigger cushion than pure price comparisons
 const mid = (q) => (q.bid != null && q.ask != null && q.ask - q.bid <= 0.1 ? (q.bid + q.ask) / 2 : null);
-const centsToAmerican = (c) => (c <= 0 || c >= 1 ? null : c >= 0.5 ? -Math.round((100 * c) / (1 - c)) : Math.round((100 * (1 - c)) / c));
 
 /** P(value > x) + half of P(value = x) on the histogram, interpolated between half points. */
 function survival(d, x, shift = 0) {
@@ -495,7 +495,7 @@ function attachKalshi(out, k) {
       if (fair != null && q.ask > 0 && q.ask < 1) {
         const cost = q.ask + takerFee(q.ask);
         const e = fair / cost - 1;
-        if (e > 0.02) res.edges.push({ type: 'kalshi-winner', team, venue: 'Kalshi', cost: +cost.toFixed(3), price: centsToAmerican(cost), fairProb: +fair.toFixed(4), ev: +e.toFixed(4), ref: src });
+        if (e > 0.02) res.edges.push({ type: 'kalshi-winner', team, side: 'YES', venue: 'Kalshi', cost: +cost.toFixed(3), price: centsToAmerican(cost), fairProb: +fair.toFixed(4), ev: +e.toFixed(4), ref: src });
       }
     }
     // a sportsbook moneyline judged against Kalshi's price (only when Kalshi's market is tight and traded)
@@ -548,11 +548,11 @@ function attachKalshi(out, k) {
  */
 function rungEdges(res, r, p, yesLabel, type, src, noLabel = `${yesLabel.replace(/^(\w+) wins by over/, '$1 does not win by over')}`) {
   if (p < 0.2 || p > 0.8) return;
-  for (const [ask, prob, label] of [[r.ask, p, yesLabel], [r.noAsk, 1 - p, noLabel]]) {
+  for (const [ask, prob, label, side] of [[r.ask, p, yesLabel, 'YES'], [r.noAsk, 1 - p, noLabel, 'NO']]) {
     if (!(ask > 0 && ask < 1)) continue;
     const cost = ask + takerFee(ask);
     const e = prob / cost - 1;
-    if (e > KALSHI_MIN_EDGE) res.edges.push({ type, label, venue: 'Kalshi', cost: +cost.toFixed(3), price: centsToAmerican(cost), fairProb: +prob.toFixed(4), ev: +e.toFixed(4), ref: src, vol: r.vol });
+    if (e > KALSHI_MIN_EDGE) res.edges.push({ type, label, side, venue: 'Kalshi', cost: +cost.toFixed(3), price: centsToAmerican(cost), fairProb: +prob.toFixed(4), ev: +e.toFixed(4), ref: src, vol: r.vol });
   }
 }
 

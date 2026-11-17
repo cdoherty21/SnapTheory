@@ -5,11 +5,12 @@ import { getConfig, initAds, $, esc } from './core.js';
 import { initSession, renderAccountMenu } from './session.js';
 import { TEAMS } from './teams.js';
 import { loadExchange, startExchange, findGame, buyPrices, kalshiLines } from './exchange-live.js';
+import { fmtAmerican } from './odds.js';
 
 const S = { data: null, exchange: null, market: 'moneyline', search: '', selectedSide: new Map() };
 const valid = (x) => typeof x === 'number' && Number.isFinite(x);
 const text = (x) => esc(String(x ?? ''));
-const fmt = (o) => valid(o) ? o > 0 ? `+${o}` : `${o}` : '—';
+const fmt = (o) => fmtAmerican(o);
 // Break-even rate at the displayed American odds, conditional on a decided bet.
 // This is a price hurdle, not an estimate of the game's win probability.
 const breakEven = (o) => !valid(o) || o === 0 ? null : o < 0 ? -o / (100-o) : 100 / (100+o);
@@ -132,7 +133,7 @@ function exchangeBlock(g) {
   return `<section class="st-ex" aria-label="Prediction market prices for ${text(g.a)} at ${text(g.h)}">
     <div class="st-ex-head"><strong>Prediction markets</strong><span class="st-ex-live">${S.exchange?.live ? 'Live' : 'Snapshot'} · ${text(updated(when))}</span></div>
     ${rows.join('')}
-    <small class="st-ex-note">${S.market === 'moneyline' ? 'Cost to buy, fees included, shown as American odds.' : 'The line each market prices as a 50/50 outcome.'} Exchange prices, not sportsbook odds; availability depends on where you live.</small>
+    <small class="st-ex-note">${S.market === 'moneyline' ? 'Cost to buy, fees included, shown as American odds.' : 'The line each market prices as a 50/50 outcome.'} Exchange contracts, not sportsbook bets: a tie or cancelled game settles under each exchange's own rules, and availability depends on where you live.</small>
   </section>`;
 }
 

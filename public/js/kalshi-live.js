@@ -4,10 +4,10 @@
 // The rules match scripts/build-edges.mjs: winner edges need +2%, ladder rungs +3% after Kalshi's fee, and only
 // rungs the model puts between 20% and 80% count.
 import { normalize, takerFee } from './kalshi.js';
+import { probToAmerican as toAmerican } from './odds.js';
 
 const SERIES = { winner: 'KXNFLGAME', spread: 'KXNFLSPREAD', total: 'KXNFLTOTAL' };
 const mid = (q) => (q && q.bid != null && q.ask != null && q.ask - q.bid <= 0.1 ? (q.bid + q.ask) / 2 : null);
-const toAmerican = (c) => (c <= 0 || c >= 1 ? null : c >= 0.5 ? -Math.round((100 * c) / (1 - c)) : Math.round((100 * (1 - c)) / c));
 const evAt = (o, p) => p * (o < 0 ? 100 / -o : o / 100) - (1 - p);
 
 /** Current Kalshi NFL events (winner + ladders), keyed "AWAY@HOME|YYYY-MM-DD". Throws if Kalshi can't be reached. */
@@ -40,7 +40,7 @@ export function applyLive(data, events) {
       if (w.fair != null && q.ask > 0 && q.ask < 1) {
         const cost = q.ask + takerFee(q.ask);
         const e = w.fair / cost - 1;
-        if (e > 0.02) edges.push({ type: 'kalshi-winner', team, venue: 'Kalshi', cost: +cost.toFixed(3), price: toAmerican(cost), fairProb: w.fair, ev: +e.toFixed(4), ref: src, vol: q.vol });
+        if (e > 0.02) edges.push({ type: 'kalshi-winner', team, side: 'YES', venue: 'Kalshi', cost: +cost.toFixed(3), price: toAmerican(cost), fairProb: w.fair, ev: +e.toFixed(4), ref: src, vol: q.vol });
       }
       // a sportsbook moneyline judged against Kalshi's price, only when Kalshi's market is tight and traded
       const ml = team === g.h ? g.hml : g.aml, m = mid(q);
@@ -57,11 +57,11 @@ export function applyLive(data, events) {
         r.ask = q.ask;
         r.noAsk = q.noAsk;
         if (r.fair < 0.2 || r.fair > 0.8) continue;
-        for (const [ask, prob, label] of [[q.ask, r.fair, yesLabel(r)], [q.noAsk, 1 - r.fair, noLabel(r)]]) {
+        for (const [ask, prob, label, side] of [[q.ask, r.fair, yesLabel(r), 'YES'], [q.noAsk, 1 - r.fair, noLabel(r), 'NO']]) {
           if (!(ask > 0 && ask < 1)) continue;
           const cost = ask + takerFee(ask);
           const e = prob / cost - 1;
-          if (e > 0.03) edges.push({ type, label, venue: 'Kalshi', cost: +cost.toFixed(3), price: toAmerican(cost), fairProb: +prob.toFixed(4), ev: +e.toFixed(4), ref: src, vol: q.vol });
+          if (e > 0.03) edges.push({ type, label, side, venue: 'Kalshi', cost: +cost.toFixed(3), price: toAmerican(cost), fairProb: +prob.toFixed(4), ev: +e.toFixed(4), ref: src, vol: q.vol });
         }
       }
     };

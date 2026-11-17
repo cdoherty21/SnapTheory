@@ -2,13 +2,12 @@
 // All prices come from published best-offer summaries or real Kalshi quotes.
 // A market midpoint is NEVER represented as an executable purchase price.
 import {esc} from './core.js';
-import {takerFee} from './kalshi.js';
+import {contractOdds,fmtAmerican,fmtProbAsAmerican,cents} from './odds.js';
 
 const valid=n=>typeof n==='number'&&Number.isFinite(n);
-const price=o=>valid(o)&&o!==0?(o>0?'+'+o:String(o)):'—';
+const price=o=>fmtAmerican(o);
 const line=n=>valid(n)?(n===0?'PK':n>0?'+'+n:String(n)):'—';
 const pct=n=>valid(n)&&n>=0&&n<=1?(n*100).toFixed(0)+'%':'—';
-const cents=n=>valid(n)&&n>=0&&n<=1?(n*100).toFixed(1)+'¢':'—';
 const timed=iso=>!!iso&&Number.isFinite(Date.parse(iso));
 const stale=iso=>!timed(iso)||Date.now()-Date.parse(iso)>12*3600000||Date.parse(iso)>Date.now()+5*60000;
 const safe=n=>esc(String(n??''));
@@ -48,11 +47,11 @@ export function renderMarketGameCard(g) {
   const available=teams.map(t=>({team:t,mid:k?.winner?.[t]?.mid}))
     .filter(x=>valid(x.mid)&&x.mid>=0&&x.mid<=1);
   const preview=k?`<div class="st-mk-kalshi">
-      <div class="st-mk-kalshi-heading"><strong>Kalshi · Game winner</strong><span>Market midpoint, not the buy price</span></div>
+      <div class="st-mk-kalshi-heading"><strong>Kalshi · Game winner</strong><span>Midpoint as odds · not a buy price</span></div>
       <div class="st-mk-kalshi-teams">
       ${teams.map(team=>{
         const mid=k?.winner?.[team]?.mid;
-        return `<div class="st-mk-k-team"><span>${safe(team)}</span><b>${valid(mid)?cents(mid):'—'}</b></div>`;
+        return `<div class="st-mk-k-team"><span>${safe(team)}</span><b>${valid(mid)?fmtProbAsAmerican(mid):'—'}</b><small>${pct(mid)}</small></div>`;
       }).join('')}</div>
       ${available.length===2?`<div class="st-mk-kalshi-bar" role="img" aria-label="Kalshi indicative midpoints: ${safe(teams[0])} ${pct(k.winner[teams[0]].mid)}, ${safe(teams[1])} ${pct(k.winner[teams[1]].mid)}"><i style="width:${Math.max(0,Math.min(100,k.winner[teams[0]].mid*100)).toFixed(1)}%"></i></div>`:''}
       <button type="button" data-market-game="${safe(g.id)}" data-market-tab="kalshi" class="st-mk-detail-action">See Kalshi contracts →</button>
@@ -76,10 +75,9 @@ const bestRung=(rows,target,team)=>{
     return ta-tb||(valid(b.ask)?1:0)-(valid(a.ask)?1:0)||a.over-b.over;
   })[0];
 };
-const buyCost=ask=>valid(ask)&&ask>0&&ask<1
-  ?((ask+takerFee(ask))*100).toFixed(1)+'¢':'Unavailable';
-const buyText=ask=>valid(ask)&&ask>0&&ask<1
-  ?`Quote ${cents(ask)} + estimated fee`:'No verified buy quote';
+// Buy prices are the all-in cost (ask + Kalshi's fee) shown as American odds; the contract price stays as detail.
+const buyCost=ask=>{const o=contractOdds(ask,'Kalshi');return o?fmtAmerican(o.american):'Unavailable';};
+const buyText=ask=>{const o=contractOdds(ask,'Kalshi');return o?`${cents(o.price)} + ${cents(o.fee)} est. fee`:'No verified buy quote';};
 function contractCost(label,ask) {
   return `<div class="st-kc-price"><span>${esc(label)}</span><b>${buyCost(ask)}</b><small>${buyText(ask)}</small></div>`;
 }
@@ -91,7 +89,7 @@ function choice(title,question,r,description) {
     <div class="st-kc-meter" role="img" aria-label="${esc(question)}: indicative YES midpoint ${pct(mid)}. This is not a buy quote.">
       <i style="width:${mid==null?'0':(mid*100).toFixed(1)}%"></i>
     </div>
-    <div class="st-kc-mid"><span>Indicative YES midpoint</span><b>${mid==null?'—':cents(mid)}</b></div>
+    <div class="st-kc-mid"><span>YES midpoint as odds</span><b>${mid==null?'—':fmtProbAsAmerican(mid)+' · '+pct(mid)}</b></div>
     <div class="st-kc-two">${contractCost('Buy YES',r.ask)}${contractCost('Buy NO',r.noAsk)}</div>
   </section>`;
 }
@@ -99,11 +97,11 @@ function winnerCard(team,w) {
   const mid=valid(w?.mid)&&w.mid>=0&&w.mid<=1?w.mid:null;
   const cost=buyCost(w?.ask);
   return `<div class="st-kc-winner">
-    <div class="st-kc-winner-head"><span>${safe(team)} to win</span><strong>${mid==null?'—':cents(mid)}</strong></div>
+    <div class="st-kc-winner-head"><span>${safe(team)} to win</span><strong>${mid==null?'—':fmtProbAsAmerican(mid)}</strong></div>
     <div class="st-kc-meter" role="img" aria-label="${safe(team)} winner midpoint: ${pct(mid)}">
       <i style="width:${mid==null?'0':(mid*100).toFixed(1)}%"></i></div>
-    <span class="st-kc-mid-note">Kalshi market midpoint</span>
-    <div class="st-kc-win-cost"><span>Est. buy YES incl. fee</span><b>${cost}</b></div>
+    <span class="st-kc-mid-note">Midpoint ${pct(mid)} · not a buy price</span>
+    <div class="st-kc-win-cost"><span>Buy YES, fee included</span><b>${cost}</b></div>
     <small class="st-kc-ask-detail">${buyText(w?.ask)}</small>
     ${valid(w?.fair)?`<small>Sportsbook no-vig benchmark: ${pct(w.fair)}</small>`:''}
   </div>`;
