@@ -9,6 +9,7 @@ import { onRequestGet as propStress } from '../functions/api/prop-stress.js';
 import { onRequestGet as propReplay } from '../functions/api/prop-replay.js';
 import { onRequestPost as waitlist } from '../functions/api/waitlist.js';
 import { onRequestGet as kalshi } from '../functions/api/kalshi.js';
+import { onRequestGet as polymarket } from '../functions/api/polymarket.js';
 import { json } from '../lib/auth.js';
 import { robots, sitemap } from './seo.js';
 
@@ -21,6 +22,7 @@ const ROUTES = {
   '/api/prop-replay': { GET: propReplay },
   '/api/waitlist': { POST: waitlist },
   '/api/kalshi': { GET: kalshi },
+  '/api/polymarket': { GET: polymarket },
   '/robots.txt': { GET: robots },
   '/sitemap.xml': { GET: sitemap },
 };

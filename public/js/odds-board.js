@@ -4,8 +4,9 @@
 import { getConfig, initAds, $, esc } from './core.js';
 import { initSession, renderAccountMenu } from './session.js';
 import { TEAMS } from './teams.js';
+import { loadExchange, startExchange, findGame, buyPrices, kalshiLines } from './exchange-live.js';
 
-const S = { data: null, market: 'moneyline', search: '', selectedSide: new Map() };
+const S = { data: null, exchange: null, market: 'moneyline', search: '', selectedSide: new Map() };
 const valid = (x) => typeof x === 'number' && Number.isFinite(x);
 const text = (x) => esc(String(x ?? ''));
 const fmt = (o) => valid(o) ? o > 0 ? `+${o}` : `${o}` : '—';
@@ -104,6 +105,46 @@ function moneylineComparison(g) {
   </section>`;
 }
 
+// Prediction-market prices: available for every game, all week, refreshed live. A second opinion on the price,
+// especially when sportsbook quotes are missing or old.
+const favLine = (g, homeSpread) => !valid(homeSpread) ? null : homeSpread === 0 ? 'Pick\'em'
+  : homeSpread < 0 ? `${g.h} ${homeSpread.toFixed(1)}` : `${g.a} -${homeSpread.toFixed(1)}`;
+function exchangeBlock(g) {
+  const ex = findGame(S.exchange, g.a, g.h, g.ko);
+  const k = kalshiLines(g);
+  let rows = [];
+  if (S.market === 'moneyline') {
+    rows = [g.a, g.h].map((team) => {
+      const offers = buyPrices(g, ex, team);
+      const chance = ex?.winner?.[team]?.mid ?? g.kalshi?.winner?.[team]?.mid;
+      return `<div class="st-ex-row"><span>${text(team)} to win</span>
+        <b class="mono">${offers.length ? offers.map((o) => `${fmt(o.price)} <small>${text(o.venue)}</small>`).join(' · ') : '—'}</b>
+        <em>${valid(chance) ? `market chance ${(chance * 100).toFixed(1)}%` : ''}</em></div>`;
+    });
+  } else {
+    const key = S.market === 'spread' ? 'spread' : 'total';
+    const show = (v) => key === 'spread' ? favLine(g, v) : valid(v) ? v.toFixed(1) : null;
+    const books = key === 'spread' ? g.lines?.spread?.home ?? (valid(g.sl) ? -g.sl : null) : g.lines?.total?.pt ?? g.tl;
+    rows = [['Polymarket', key === 'spread' ? ex?.spreadLine : ex?.totalLine], ['Kalshi', k[key]], ['Sportsbooks', books]]
+      .map(([venue, v]) => `<div class="st-ex-row"><span>${text(venue)}</span><b class="mono">${text(show(v) ?? '—')}</b><em>${venue === 'Sportsbooks' ? 'consensus line' : 'coin-flip line'}</em></div>`);
+  }
+  const when = S.exchange?.live || S.exchange?.updated;
+  return `<section class="st-ex" aria-label="Prediction market prices for ${text(g.a)} at ${text(g.h)}">
+    <div class="st-ex-head"><strong>Prediction markets</strong><span class="st-ex-live">${S.exchange?.live ? 'Live' : 'Snapshot'} · ${text(updated(when))}</span></div>
+    ${rows.join('')}
+    <small class="st-ex-note">${S.market === 'moneyline' ? 'Cost to buy, fees included, shown as American odds.' : 'The line each market prices as a 50/50 outcome.'} Exchange prices, not sportsbook odds; availability depends on where you live.</small>
+  </section>`;
+}
+
+// Live updates replace only the prediction-market panels, so the page doesn't jump while someone reads it.
+function refreshExchange() {
+  for (const card of document.querySelectorAll('#odds-cards .st-odds-comparison')) {
+    const g = S.data?.games?.find((x) => x.id === card.dataset.game);
+    const panel = card.querySelector('.st-ex');
+    if (g && panel) panel.outerHTML = exchangeBlock(g);
+  }
+}
+
 function boardCard(g) {
   const offers = availableOffers(g);
   const home = g.lines?.ml?.pHome;
@@ -123,6 +164,7 @@ function boardCard(g) {
       <span class="st-comparison-books">${g.lines?.books || 0} sampled books</span>
     </div>
     <div class="st-book-offers">${offers.map(offerCard).join('')}</div>
+    ${exchangeBlock(g)}
     ${moneylineComparison(g)}
     ${ref}
     <div class="st-odds-comparison-foot">
@@ -179,6 +221,7 @@ fetch('/data/edges.json').then((r)=>{if(!r.ok)throw new Error('odds snapshot una
       ? `Sportsbook quotes ${updated(ts)}${old(ts)?' · may be stale':''}${hasBest?'':' · derived best quotes pending next data refresh'}`
       : 'Sportsbook feed unavailable · no prices invented';
     render();
+    loadExchange().then((x)=>{S.exchange=x;render();startExchange(x,refreshExchange);}).catch(()=>{});
   })
   .catch(()=>{
     $('#odds-health').dataset.stale='true';

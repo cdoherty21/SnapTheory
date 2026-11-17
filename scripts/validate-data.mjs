@@ -243,6 +243,17 @@ if(fs.existsSync(replayCache)||fs.existsSync(replayProtected)||fs.existsSync(rep
 const ix = read('data/search-index.json');
 check(ix.players.length >= 300 && ix.teams.length === 32, 'search-index.json is incomplete');
 
+// Polymarket snapshot (optional: absent until the first fetch). Prices are probabilities; the live list is one
+// order-book request (at most 500 contracts); spreads and totals must be football-shaped.
+if (fs.existsSync(new URL('data/exchange.json', PUB))) {
+  const ex = read('data/exchange.json');
+  const xs = Object.values(ex.games || {});
+  check(Array.isArray(ex.live) && ex.live.length <= 500, 'exchange.json live contract list missing or over 500');
+  check(xs.every((g) => Object.values(g.winner || {}).every((q) => q.mid == null || (q.mid > 0 && q.mid < 1))), 'exchange.json has a winner price outside 0-1');
+  check(xs.every((g) => g.spreadLine == null || Math.abs(g.spreadLine) < 30), 'exchange.json has an impossible spread');
+  check(xs.every((g) => g.totalLine == null || (g.totalLine > 20 && g.totalLine < 80)), 'exchange.json has an impossible total');
+}
+
 if (problems.length) {
   console.error(`Data check FAILED (${problems.length}):\n - ${problems.join('\n - ')}`);
   process.exit(1);

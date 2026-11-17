@@ -43,12 +43,17 @@ export function buildPropSlate(feed,byPlayer,players,season,now=Date.now()){
       const player=players?.get(prop.id);
       const history=(byPlayer?.get(prop.id)||[]).filter(r=>r.s>=season-1&&r.s<=season&&Number.isFinite(r[market.stat]));
       const quote=quoted(prop.quote)?prop.quote:null;
+      // No sportsbook line yet: the prediction markets' 50/50 line (Kalshi's deeper ladders first) still gives
+      // a real market number to measure the player's history against.
+      const exchange=quote?null:Number.isFinite(prop.kalshi?.line)?{line:prop.kalshi.line,venue:'Kalshi'}
+        :Number.isFinite(prop.poly?.line)?{line:prop.poly.line,venue:'Polymarket'}:null;
+      const line=quote?.line??exchange?.line??null;
       const breakdown={};
       for(const side of ['over','under']){
         breakdown[side]={
-          last5:statSample(history.slice(-5),market.stat,side,quote?.line??null),
-          last10:statSample(history.slice(-10),market.stat,side,quote?.line??null),
-          season:statSample(history.filter(r=>r.s===season),market.stat,side,quote?.line??null)
+          last5:statSample(history.slice(-5),market.stat,side,line),
+          last10:statSample(history.slice(-10),market.stat,side,line),
+          season:statSample(history.filter(r=>r.s===season),market.stat,side,line)
         };
       }
       out.push({
@@ -57,7 +62,7 @@ export function buildPropSlate(feed,byPlayer,players,season,now=Date.now()){
         img:player?.img||'',
         team:prop.team||player?.team||'',opp:prop.opp||'',
         pos:prop.pos||player?.pos||'',marketKey:prop.market,market,
-        quote,hasHistory:history.length>0,historyCount:history.length,
+        quote,exchange,hasHistory:history.length>0,historyCount:history.length,
         season,injury:prop.status||'',
         breakdown
       });
@@ -144,8 +149,8 @@ export function renderPropSlateRows(rows,side='over',now=Date.now(),predictions=
       <span class="ps-player-meta">${escapeHtml(r.pos)} · ${TEAMS[r.team]?`<img class="ps-team-logo" loading="lazy" alt="" src="/img/teams/${r.team}.svg" onerror="this.remove()">`:""} ${escapeHtml(r.team)} vs ${escapeHtml(r.opp)}</span></div></div>
       <small>${escapeHtml(r.gameLabel)} · ${escapeHtml(date(new Date(r.kickoff).toISOString()))}</small></td>
     <td data-label="Prop"><strong>${escapeHtml(r.market.short)}</strong>
-      <span class="ps-line">${r.quote?'Line '+escapeHtml(r.quote.line):'Line not quoted'}</span>
-      ${r.quote?'<small>'+r.quote.books+' sampled book'+(r.quote.books===1?'':'s')+'</small>':''}</td>
+      <span class="ps-line">${r.quote?'Line '+escapeHtml(r.quote.line):r.exchange?'Market line '+escapeHtml(r.exchange.line):'Line not quoted'}</span>
+      ${r.quote?'<small>'+r.quote.books+' sampled book'+(r.quote.books===1?'':'s')+'</small>':r.exchange?'<small>'+escapeHtml(r.exchange.venue)+' 50/50 point · no sportsbook yet</small>':''}</td>
     <td data-label="SnapTheory">${modelCell(r)}</td>
     <td data-label="Best Over">${quoteMarkup(r,'over',now)}</td>
     <td data-label="Best Under">${quoteMarkup(r,'under',now)}</td>

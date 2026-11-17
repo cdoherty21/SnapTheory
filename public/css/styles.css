@@ -2888,3 +2888,14 @@ html,body{max-width:100%;overflow-x:clip}
 @media (max-width: 700px) {
   .doc .table-wrap th:first-child, .doc .table-wrap td:first-child { position: sticky; left: 0; z-index: 1; background: #0b1624; box-shadow: 1px 0 0 #2a3d52; }
 }
+/* Odds Board: prediction-market prices (Polymarket and Kalshi), live for every game. */
+.st-ex {margin-top:.75rem;border:1px solid #2c4c6d;border-radius:10px;padding:.7rem .8rem;background:#0e2136;}
+.st-ex-head {display:flex;justify-content:space-between;align-items:center;gap:.6rem;margin-bottom:.35rem;}
+.st-ex-head strong {font-size:.78rem;text-transform:uppercase;letter-spacing:.05em;color:#b9d8f6;}
+.st-ex-live {font-size:.68rem;color:#8fe0a8;white-space:nowrap;}
+.st-ex-row {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.1rem .7rem;padding:.4rem 0;border-top:1px solid #1f3a57;align-items:baseline;}
+.st-ex-row span {color:#dceaf7;font-weight:650;font-size:.85rem;}
+.st-ex-row b {font-size:.92rem;text-align:right;}
+.st-ex-row b small {font:600 .66rem Inter,system-ui,sans-serif;color:#9fbad6;}
+.st-ex-row em {grid-column:1/-1;font-style:normal;font-size:.68rem;color:#9fbad6;}
+.st-ex-note {display:block;margin-top:.35rem;font-size:.66rem;color:#8ea7c0;line-height:1.4;}

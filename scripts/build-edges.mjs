@@ -557,9 +557,34 @@ function rungEdges(res, r, p, yesLabel, type, src, noLabel = `${yesLabel.replace
 }
 
 if (kalshi) attachKalshi(out, kalshi);
+
+// ---------------------------------------------------------------- 6. Polymarket (prediction market, free public data)
+// Every game about two weeks ahead, priced around the clock: the winner market's chances, and the spread and total
+// the market sees as a coin flip. Player lines where Polymarket's thin prop ladders cross 50%. A reference when
+// sportsbook quotes are missing or old; the pages refresh these prices live through /api/polymarket.
+const poly = process.env.POLYMARKET_FILE ? JSON.parse(fs.readFileSync(process.env.POLYMARKET_FILE)) : (() => { try { return JSON.parse(fs.readFileSync(new URL('../cache/polymarket.json', import.meta.url))); } catch { return null; } })();
+function attachPolymarket(out, pm) {
+  const list = Object.values(pm.games || {});
+  let n = 0, props = 0;
+  for (const g of out.games) {
+    const ko = Date.parse(g.ko);
+    const e = list.find((x) => x.away === g.a && x.home === g.h && (!x.ko || !Number.isFinite(ko) || Math.abs(Date.parse(x.ko) - ko) < 36 * 3600e3));
+    if (!e) continue;
+    n++;
+    const win = (t) => e.winner?.[t]?.mid ?? null;
+    g.poly = { updated: pm.updated, slug: e.slug, pHome: win(g.h), spread: e.spreadLine, total: e.totalLine };
+    for (const pr of g.props) {
+      const p = e.props?.[`${P.nameKey(pr.name)}|${pr.market}`];
+      if (p?.line != null) { pr.poly = { line: p.line, liq: p.liq }; props++; }
+    }
+  }
+  out.polyUpdated = pm.updated;
+  console.log(`polymarket: matched ${n} of ${out.games.length} games, ${props} player lines`);
+}
+if (poly) attachPolymarket(out, poly);
 for (const g of out.games) g.props.forEach((p) => delete p.own);
 delete out.pools;
 fs.writeFileSync(new URL('data/edges.json', PUB), JSON.stringify(out));
 console.log(`model: trained ${report.trainSeasons} (${train.length} cases), tested ${report.testSeasons} (${test.length} cases), settings ${JSON.stringify(report.params)}`);
 for (const [mk, r] of Object.entries(report.markets)) console.log(`  ${r.label}: MAE ${r.maeModel} vs ${r.maeBaseline} for a plain average (${r.improvement > 0 ? '+' : ''}${r.improvement}% better), calibration ${r.calibration.map((b) => `${Math.round(b.predicted * 100)}→${Math.round(b.actual * 100)}`).join(' ')}`);
-console.log(`edges.json: ${out.games.length} games, ${out.games.reduce((a, g) => a + g.props.length, 0)} projections, odds ${odds?.games?.length ? 'connected' : 'not connected'}, Kalshi ${kalshi ? 'connected' : 'not connected'} (${(JSON.stringify(out).length / 1024).toFixed(0)} KB)`);
+console.log(`edges.json: ${out.games.length} games, ${out.games.reduce((a, g) => a + g.props.length, 0)} projections, odds ${odds?.games?.length ? 'connected' : 'not connected'}, Kalshi ${kalshi ? 'connected' : 'not connected'}, Polymarket ${poly ? 'connected' : 'not connected'} (${(JSON.stringify(out).length / 1024).toFixed(0)} KB)`);
