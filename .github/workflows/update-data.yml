@@ -19,6 +19,8 @@ on:
       - "scripts/fetch-odds.mjs"
       - "scripts/providers/the-odds-api.mjs"
       - "scripts/build-edges.mjs"
+      - "scripts/fetch-polymarket.mjs"
+      - "scripts/providers/polymarket.mjs"
       - "scripts/build-snap-model.mjs"
       - "scripts/build-team-epa.mjs"
       - "scripts/model/snap-model.mjs"
@@ -83,6 +85,8 @@ jobs:
         run: npm run parallel:archive
       - name: Kalshi prediction-market prices (free, no key)
         run: node scripts/fetch-kalshi.mjs
+      - name: Polymarket prediction-market prices (free, no key)
+        run: node scripts/fetch-polymarket.mjs
       - name: Official Kalshi hourly pregame candlestick archive
         run: npm run parallel:kalshi -- --backfill --limit=3
       - run: node scripts/build-players.mjs
