@@ -67,3 +67,20 @@ test('accepts complete valid moneyline, spread and total together',()=>{
  const good={...ledger.snapshots[0],spread:[{pt:2.5,price:-110},{pt:-2.5,price:-110}],total:{pt:42,over:-110,under:-110}};
  assert.equal(replayMarketAsOf({version:1,snapshots:[good]},'game','2026-11-15T17:00:00Z').length,1);
 });
+
+test('rejects timezone-less and date-only replay cutoffs',()=>{
+ for(const cutoff of ['2026-11-15','2026-11-15T17:00:00','2026-11-15 17:00:00']){
+  assert.throws(()=>replayMarketAsOf(ledger,'game',cutoff),/cutoff/);
+ }
+});
+test('rejects archived evidence with ambiguous timezone',()=>{
+ for(const field of ['commence','quotedAt','capturedAt']){
+  const bad={...ledger.snapshots[0],[field]:'2026-11-15T16:00:00'};
+  assert.throws(()=>replayMarketAsOf({version:1,snapshots:[bad]},'game','2026-11-15T17:00:00Z'),/Malformed/);
+ }
+});
+test('accepts explicit offset timestamps equivalent to UTC',()=>{
+ const record={...ledger.snapshots[0],quotedAt:'2026-11-15T11:00:00-05:00',capturedAt:'2026-11-15T11:01:00-05:00'};
+ const result=replayMarketAsOf({version:1,snapshots:[record]},'game','2026-11-15T12:00:00-05:00');
+ assert.equal(result.length,1);
+});
