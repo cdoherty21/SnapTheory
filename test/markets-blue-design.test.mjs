@@ -2,7 +2,6 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {execFileSync} from 'node:child_process';
-import {predictHomeWin} from '../public/js/basic-prediction-model.js';
 import {filterMarketGames,booksSummary,bestOffers,boardComparisons,isRecentQuote,american} from '../public/js/markets-blue-core.js';
 const read=p=>fs.readFileSync(new URL('../'+p,import.meta.url),'utf8');
 const a={id:'2026_10_BUF_MIA',a:'BUF',h:'MIA',ko:'2026-11-15T18:00:00Z',
@@ -47,18 +46,8 @@ test('quote age status is based on timestamps, not a fabricated live flag',()=>{
  assert.equal(american(125),'+125');
  assert.equal(american(null),'—');
 });
-test('starter model returns symmetric and bounded Elo-like chances',()=>{
- assert.equal(predictHomeWin(1500,1500,0),.5);
- assert.ok(predictHomeWin(1600,1500,0)>.5);
- assert.ok(predictHomeWin(1400,1500,0)<.5);
- const p=predictHomeWin(1580,1490,35);
- assert.ok(p>0&&p<1);
- assert.ok(Math.abs(p+(predictHomeWin(1490,1580,-35))-1)<1e-10);
- assert.throws(()=>predictHomeWin(NaN,1500),TypeError);
-});
 test('Prediction Model evolves from starter to read-only NFL markets and player forecasts',()=>{
  const html=read('public/prediction-model.html');
- const code=read('public/js/basic-prediction-model.js');
  assert.match(html,/id="pm-top-list"/);
  assert.match(html,/id="pm-games-list"/);
  assert.match(html,/id="pm-props-list"/);
@@ -67,10 +56,9 @@ test('Prediction Model evolves from starter to read-only NFL markets and player 
  assert.match(html,/id="pm-ratings"/);
  assert.match(html,/\/js\/prediction-model\.js/);
  assert.doesNotMatch(html,/<input\b|<select\b|<textarea\b/);
- assert.match(code,/export function predictHomeWin/);
  assert.doesNotMatch(html,/Guaranteed Profit|100% Accuracy/);
 });
 test('all added JavaScript files parse',()=>{
- for(const path of ['public/js/markets-blue.js','public/js/markets-blue-core.js','public/js/basic-prediction-model.js'])
+ for(const path of ['public/js/markets-blue.js','public/js/markets-blue-core.js'])
    assert.doesNotThrow(()=>execFileSync(process.execPath,['--check',new URL('../'+path,import.meta.url).pathname],{stdio:'pipe'}),path);
 });

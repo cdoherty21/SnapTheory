@@ -5,6 +5,7 @@ import { gradeProp, summarizeValues } from './propmath.js';
 import { quoteFreshness } from './prop-quotes.js';
 import { validAmerican } from './price-value.js';
 import { TEAMS } from './teams.js';
+import { fmtAmerican } from './odds.js';
 
 export const SLATE_MARKETS={
   player_pass_yds:{stat:'py',label:'Passing yards',short:'Pass yards'},
@@ -14,7 +15,7 @@ export const SLATE_MARKETS={
 };
 
 const escapeHtml=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const odds=n=>validAmerican(n)?n>0?'+'+n:String(n):'—';
+const odds=n=>validAmerican(n)?fmtAmerican(n):'—';
 const date=iso=>{
   const t=Date.parse(iso||'');
   return Number.isFinite(t)?new Date(t).toLocaleString(undefined,{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'Kickoff unavailable';
@@ -150,7 +151,7 @@ export function renderPropSlateRows(rows,side='over',now=Date.now(),predictions=
       <small>${escapeHtml(r.gameLabel)} · ${escapeHtml(date(new Date(r.kickoff).toISOString()))}</small></td>
     <td data-label="Prop"><strong>${escapeHtml(r.market.short)}</strong>
       <span class="ps-line">${r.quote?'Line '+escapeHtml(r.quote.line):r.exchange?'Market line '+escapeHtml(r.exchange.line):'Line not quoted'}</span>
-      ${r.quote?'<small>'+r.quote.books+' sampled book'+(r.quote.books===1?'':'s')+'</small>':r.exchange?'<small>'+escapeHtml(r.exchange.venue)+' 50/50 point · no sportsbook yet</small>':''}</td>
+      ${r.quote?'<small>'+r.quote.books+' sampled book'+(r.quote.books===1?'':'s')+'</small>':r.exchange?'<small>'+escapeHtml(r.exchange.venue)+' line · no sportsbook yet</small>':''}</td>
     <td data-label="SnapTheory">${modelCell(r)}</td>
     <td data-label="Best Over">${quoteMarkup(r,'over',now)}</td>
     <td data-label="Best Under">${quoteMarkup(r,'under',now)}</td>

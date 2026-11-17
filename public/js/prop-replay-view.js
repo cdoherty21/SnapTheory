@@ -1,8 +1,9 @@
 // Premium-only retrospective NFL prop replay UI. Inputs are sanitized, derived
 // server responses. No raw sportsbook feed or pregame model probabilities for
 // unrecorded games are invented in the browser.
+import { fmtAmerican } from './odds.js';
 const E=x=>String(x??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;','\'':'&#39;'}[ch]));
-const fmtOdds=o=>typeof o==='number'?(o>0?'+'+o:String(o)):'—';
+const fmtOdds=o=>fmtAmerican(o);
 const date=s=>s&&Number.isFinite(Date.parse(s))?new Date(s).toLocaleString(undefined,{
   month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'Unknown time';
 const pct=x=>typeof x==='number'&&Number.isFinite(x)?(100*x).toFixed(1)+'%':'—';

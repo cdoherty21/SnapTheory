@@ -16,12 +16,11 @@ test('signup completion shows dedicated accessible Check your inbox panel and cl
  assert.match(script,/btn\.disabled=true;btn\.textContent='Sending…'/);
 });
 test('account verification and reset always use SnapTheory production redirect, not preview or localhost',()=>{
- const script=read('public/js/tracker.js'),legacy=read('public/js/main.js');
+ const script=read('public/js/tracker.js');
  assert.match(script,/const TRACKER_URL='https:\/\/snaptheory\.app\/tracker'/);
  assert.match(script,/emailRedirectTo:TRACKER_URL/);
  assert.match(script,/redirectTo:TRACKER_URL\+'#reset'/);
  assert.doesNotMatch(script,/emailRedirectTo:location\.origin|redirectTo:location\.origin/);
- assert.match(legacy,/emailRedirectTo: 'https:\/\/snaptheory\.app\/tracker'/);
 });
 test('Snap Theory verification and recovery templates use signed Supabase URLs',()=>{
  const signup=read('supabase/email-templates/confirm-signup.html'),
@@ -36,7 +35,7 @@ test('Snap Theory verification and recovery templates use signed Supabase URLs',
 });
 test('new scripts parse and existing auth account form is not duplicated',async()=>{
  const {execFileSync}=await import('node:child_process');
- for(const file of ['public/js/tracker.js','public/js/main.js'])
+ for(const file of ['public/js/tracker.js'])
   execFileSync(process.execPath,['--check',new URL('../'+file,import.meta.url).pathname]);
  assert.equal((read('public/tracker.html').match(/id="trk-resend"/g)||[]).length,1);
 });

@@ -47,7 +47,7 @@ const S = {
   marketFeed: null, propQuote: null, slateRows: [], predictions: new Map(),
   stressGameId: null, stress: { key:'', report:null, pending:false, error:'' },
   replay: {query:'',market:'',status:'all',offset:0,rows:[],total:0,seq:0,detail:null,loading:false},
-  slate: { query:'',game:'',market:'',pos:'',availability:'all',sort:'kickoff',side:'over',visible:50 },
+  slate: { query:'',game:'',market:'',pos:'',availability:'all',sort:'kickoff',side:'over',visible:20 },
 };
 
 // ======================= Boot =======================
@@ -379,7 +379,7 @@ function wireSlate(){
   const input=$('#ps-search');
   input.addEventListener('input',debounce(()=>{
     S.slate.query=input.value;
-    S.slate.visible=50;
+    S.slate.visible=20;
     renderSlate();
   },120));
   for(const [id,key] of [
@@ -388,7 +388,7 @@ function wireSlate(){
   ]){
     $('#'+id).addEventListener('change',e=>{
       S.slate[key]=e.target.value;
-      S.slate.visible=50;
+      S.slate.visible=20;
       renderSlate();
     });
   }
@@ -396,7 +396,7 @@ function wireSlate(){
     const sideButton=e.target.closest('button[data-ps-side]');
     if(sideButton){
       S.slate.side=sideButton.dataset.psSide;
-      S.slate.visible=50;
+      S.slate.visible=20;
       renderSlate();
       return;
     }
@@ -404,7 +404,7 @@ function wireSlate(){
     if(choice&&!choice.disabled)openSlateProp(Number(choice.dataset.slateRow),choice.dataset.slateSide);
   });
   $('#ps-more').addEventListener('click',()=>{
-    S.slate.visible+=50;
+    S.slate.visible+=30;
     renderSlate();
   });
 }

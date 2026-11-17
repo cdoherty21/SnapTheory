@@ -3,6 +3,7 @@
 // All sources are public and the only price comparisons are recorded offers.
 import {createScoreContext,predictGame,decodePlayers,predictPropScenario} from './prediction-engine.js';
 import {validAmerican} from './price-value.js';
+import { fmtAmerican } from './odds.js';
 
 let gameInputsPromise=null,playerInputsPromise=null;
 const read=async path=>{
@@ -41,7 +42,7 @@ export async function createPropOverlays(feed,now=Date.now()){
 }
 export const propOverlayKey=r=>r.gameId+'|'+r.playerId+'|'+r.marketKey;
 export const percent=n=>typeof n==='number'&&Number.isFinite(n)?(n*100).toFixed(1)+'%':'—';
-export const american=n=>validAmerican(n)?(n>0?'+':'')+n:'—';
+export const american=n=>validAmerican(n)?fmtAmerican(n):'—';
 export const point=n=>typeof n==='number'&&Number.isFinite(n)?(n>0?'+':'')+n:'';
 export function overlaySelection(p,market=''){
  const result=market?p?.markets?.[market]:p?.selected;

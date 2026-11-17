@@ -2022,19 +2022,6 @@ html,body{max-width:100%;overflow-x:clip}
   .st-kc-two {grid-template-columns:repeat(2,minmax(0,1fr));}
 }
 
-/* Short, approachable Kalshi opportunity cards (not an EV guarantee). */
-.st-kalshi-simple-card {gap:.65rem;}
-.st-kalshi-card-title {color:#82a4c5;font-size:.73rem;font-weight:750;letter-spacing:.025em;}
-.st-kalshi-simple-card .ec-bet {font-size:clamp(1.3rem,2.3vw,1.7rem);line-height:1.17;}
-.st-kalshi-simple-prices {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.55rem;}
-.st-kalshi-simple-prices>span {display:flex;flex-direction:column;gap:.3rem;background:#101921;border:1px solid #314254;border-radius:9px;padding:.7rem;min-width:0;}
-.st-kalshi-simple-prices small {color:#a7c0b0;font-size:.69rem;line-height:1.4;}
-.st-kalshi-simple-prices strong {font-size:clamp(1.15rem,2vw,1.48rem);color:#e6f6d8;overflow-wrap:anywhere;}
-.st-kalshi-simple-meter {display:block;height:10px;border-radius:10px;background:#46586a;overflow:hidden;}
-.st-kalshi-simple-meter i {display:block;height:100%;background:var(--accent);}
-.st-kalshi-simple-foot {font-size:.78rem;color:#bccbc3;line-height:1.6;}
-@media(max-width:420px){.st-kalshi-simple-prices {grid-template-columns:minmax(0,1fr);}}
-
 /* Player Props phase 1: trustworthy quote selection and sample disclosure. */
 .prop-quote-card {padding:clamp(.9rem,2vw,1.3rem);background:linear-gradient(150deg,#151f29,#141d22);border-color:#314558;}
 .prop-quote-card .card-head {gap:.5rem;flex-wrap:wrap;align-items:baseline;}

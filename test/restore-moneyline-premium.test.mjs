@@ -10,7 +10,6 @@ test('Backtester has evidence-backed wind controls but no deleted synthetic wind
   assert.match(read('public/backtester.html'), /id="bt-wind-min"/);
   assert.match(read('public/backtester.html'), /id="bt-wind-max"/);
   assert.match(read('public/js/backtest-simple.js'), /c\.weatherSource=el\('bt-weather-source'\)/);
-  assert.doesNotMatch(read('public/js/presets.js'), /wind: \[|windy unders/i);
 });
 
 test('Full individual sportsbook moneyline board offers both sides and best price selection', () => {

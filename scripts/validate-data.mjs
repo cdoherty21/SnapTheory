@@ -58,8 +58,10 @@ if(fs.existsSync(advPath)){
     `Advanced NFL PBP has just ${advGames.length} completed games`);
   check(advanceCount>=100,
     `Advanced NFL NGS has just ${advanceCount} qualified player IDs`);
-  check(crewCount>=1000,
-    `Advanced NFL historical officials have just ${crewCount} game crews`);
+  // Only each team's most recent crew is published (the build checks the full download covers 1,000+ games).
+  const latestIds=new Set(Object.values(adv.matchup||{}).flatMap(m=>Object.values(m).map(t=>t?.latestGameId)).filter(Boolean));
+  check((adv.officials?.games||[]).every(g=>latestIds.has(g.gameId)),
+    `Advanced NFL officials include ${crewCount} crews that no page shows`);
   const ids=new Set();
   for(const g of advGames){
     check(!ids.has(g.gameId),`Duplicate advanced game ${g.gameId}`);

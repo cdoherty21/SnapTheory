@@ -114,7 +114,7 @@ if (footerLegal && !footerLegal.querySelector('.st-trademark-note')) {
   const note = document.createElement('p');
   note.className = 'st-trademark-note small muted';
   note.textContent = 'NFL and team names and logos are trademarks of the NFL and its teams, used only to identify teams. Snap Theory is not affiliated with or endorsed by the NFL or any team.';
-  (footerLegal.querySelector('.footer-bottom, .legal') || footerLegal).appendChild(note);
+  (footerLegal.querySelector('.sf-legal, .footer-bottom, .legal') || footerLegal).appendChild(note);
 }
 
 const dock = document.createElement('nav');
