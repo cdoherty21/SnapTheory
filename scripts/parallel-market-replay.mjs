@@ -1,6 +1,7 @@
 // Private research only: never publish raw sportsbook quotes or reconstruct missing prices.
 // Fail closed on corrupt archived evidence, including unrelated games.
-const validTime = x => typeof x === 'string' && Number.isFinite(Date.parse(x));
+// Require an explicit UTC offset: timezone-less strings are interpreted differently across hosts.
+const validTime = x => typeof x === 'string' && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?(?:Z|[+-]\d{2}:\d{2})$/.test(x) && Number.isFinite(Date.parse(x));
 const american = x => typeof x === 'number' && Number.isFinite(x) && (x <= -100 || x >= 100);
 // Validate every supplied market, not just one valid market alongside corrupt fields.
 const validPrice = s => {
