@@ -68,10 +68,11 @@ test('last 5, last 10 and season historical hit rates use the exact published pr
   assert.equal(q.breakdown.over.season.n,6);
   assert.equal(q.breakdown.over.season.w,4);
   assert.equal(q.breakdown.under.season.w,2);
-  assert.equal(rows[1].breakdown.over.last5,null,'no sportsbook line means no computed hit rate');
+  assert.equal(rows[1].breakdown.over.last5?.rate??null,null,'no sportsbook line means no computed hit rate');
+  if(rows[1].breakdown.over.last5)assert.ok(Number.isFinite(rows[1].breakdown.over.last5.avg),'without a line the average is still shown');
   assert.equal(rows[3].breakdown.over.last5.n,0);
   assert.equal(rows[3].breakdown.over.last5.rate,null);
-  assert.equal(rows[4].breakdown.over.last5,null);
+  assert.equal(rows[4].breakdown.over.last5?.rate??null,null);
 });
 
 test('search, game, stat, position, quote availability and historical-side sorting compose',()=>{

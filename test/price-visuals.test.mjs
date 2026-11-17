@@ -47,7 +47,7 @@ test('visual comparison uses offered payout to compute break-even, never a free 
     lines: { books: 4, edges: [{ type: 'moneyline', side: 'home', price: -110, book: 'Test Book', fairProb: 0.56, ev: 0.0691, referenceBooks: 3 }] },
     props: [], kalshi: { edges: [] },
   }] };
-  const e = allEdges(data)[0];
+  const e = allEdges(data, Date.parse("2026-11-01T00:00:00Z"))[0];
   assert.equal(e.price, '-110');
   close(e.required, 110 / 210);
   close(e.chance, 0.56);
@@ -61,7 +61,7 @@ test('historical Kalshi comparisons clearly label their less reliable evidence s
   const data = { games: [{ id: 'g1', ko: '2026-11-08T18:00:00.000Z', a: 'NYJ', h: 'BUF', props: [], kalshi: {
     edges: [{ type: 'kalshi-total', label: 'Over 50.5', cost: 0.52, fairProb: 0.57, vol: 7 }],
   } }] };
-  const e = allEdges(data)[0];
+  const e = allEdges(data, Date.parse("2026-11-01T00:00:00Z"))[0];
   close(e.required, 0.52);
   assert.equal(e.thin, true);
   assert.match(edgeCard(e), /History-based/);
@@ -95,4 +95,13 @@ test('Kalshi opportunity cards explain contracts and translate confusing thresho
     assert.match(html,/\/edges\?market=kalshi#g=2026_09_BUF_MIN/);
     assert.doesNotMatch(html,/Available price.+Reference fair price/);
   }
+});
+
+test('games that have kicked off never produce price comparisons (live prices vs pre-game references)', () => {
+  const data = { games: [{ id: 'g1', ko: '2026-11-08T18:00:00.000Z', a: 'NYJ', h: 'BUF', props: [], kalshi: {
+    edges: [{ type: 'kalshi-total', label: 'Over 50.5', cost: 0.2, fairProb: 0.57, vol: 900 }],
+  } }] };
+  assert.equal(allEdges(data, Date.parse('2026-11-08T17:59:00Z')).length, 1);
+  assert.equal(allEdges(data, Date.parse('2026-11-08T18:00:00Z')).length, 0);
+  assert.equal(allEdges(data, Date.parse('2026-11-08T20:00:00Z')).length, 0);
 });

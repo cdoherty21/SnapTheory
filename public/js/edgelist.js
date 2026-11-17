@@ -33,9 +33,13 @@ function quoteMetrics(price, chance, push = 0) {
  * - market-history: line-shape comparisons anchored on the consensus line
  * - history: past NFL outcome rates, not a validated forecast for this matchup
  */
-export function allEdges(data) {
+export function allEdges(data, now = Date.now()) {
   const out = [];
   for (const g of data?.games || []) {
+    // Once a game kicks off, live prices move with the score while every reference here is pre-game.
+    // Comparing the two invents huge "edges", so started games are left out.
+    const ko = Date.parse(g.ko);
+    if (Number.isFinite(ko) && ko <= now) continue;
     const game = `${g.a} @ ${g.h}`;
     for (const e of g.lines?.edges || []) {
       // Old snapshots compared some offers with benchmarks containing that

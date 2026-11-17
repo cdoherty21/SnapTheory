@@ -21,7 +21,12 @@ const date=iso=>{
 };
 const quoted=quote=>!!(quote&&typeof quote.line==='number'&&Number.isFinite(quote.line)&&
   ['over','under'].every(s=>validAmerican(quote[s]?.price)&&typeof quote[s]?.book==='string'&&quote[s].book.trim()));
-const statSample=(rows,key,side,line)=>line==null?null:summarizeValues(rows.map(r=>r[key]).filter(Number.isFinite),line,side);
+// Without a book line there is no hit rate, but the player's average for the same window still helps.
+const statSample=(rows,key,side,line)=>{
+  const vals=rows.map(r=>r[key]).filter(Number.isFinite);
+  if(line!=null)return summarizeValues(vals,line,side);
+  return vals.length?{n:vals.length,w:0,l:0,p:0,rate:null,avg:vals.reduce((a,b)=>a+b,0)/vals.length}:null;
+};
 
 /** Build records from upcoming game projections and free-era statistics.
  * A player missing from nflverse rows is still shown, but Analyze is disabled
@@ -92,6 +97,7 @@ export function propSlateCounts(rows){
 }
 
 const hitMarkup=s=>{
+  if(s&&s.rate==null&&Number.isFinite(s.avg))return `<strong class="ps-hit-pct">${s.avg.toFixed(1)}</strong><span class="ps-hit-sample">avg · ${s.n} game${s.n===1?'':'s'}</span>`;
   if(!s||s.rate==null)return '<span class="ps-missing">—</span>';
   const n=s.w+s.l;
   return `<strong class="ps-hit-pct">${Math.round(s.rate*100)}%</strong><span class="ps-hit-sample">${s.w}/${n}${s.p?' · '+s.p+' push':''}</span>
