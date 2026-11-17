@@ -361,7 +361,7 @@ function renderEquity(summary){
  const change=values.at(-1)-base;
  $('trk-equity-chart').innerHTML='<div class="trk-chart-head"><b class="mono">'+money(values.at(-1))+'</b><small class="'+(change>0?'pos':change<0?'neg':'')+'">'+money(change,true)+' since opening</small></div>'+
   '<svg viewBox="0 0 800 250" preserveAspectRatio="none" aria-hidden="true"><line x1="27" y1="30" x2="773" y2="30"/><line x1="27" y1="125" x2="773" y2="125"/><line x1="27" y1="223" x2="773" y2="223"/>'+
-  '<polyline points="'+points+'" class="'+(change>=0?'trk-svg-green':'trk-svg-red')+'"/></svg>'+
+  '<polyline points="'+points+'" class="'+(change>0?'trk-svg-green':change<0?'trk-svg-red':'trk-svg-flat')+'"/></svg>'+
   '<div class="trk-chart-foot"><span>'+esc(events[0]?.date||'Opening')+'</span><span>Updated '+esc(events.at(-1)?.date||'today')+'</span></div>';
 }
 function openDialog(id){$(id).showModal();}

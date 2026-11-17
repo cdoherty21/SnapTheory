@@ -38,18 +38,20 @@ export function drawKalshiReplay(game,{throughIndex}={}){
   const x=t=>40+((t-minT)/span)*710;
   const y=v=>200-v*168;
   const path=points.map((p,i)=>(i?'L':'M')+x(p.t).toFixed(1)+' '+y(p.mid).toFixed(1)).join(' ');
+  // Green when the price ended higher than it started, red when lower, grey when unchanged.
+  const move=points.at(-1).mid-points[0].mid,color=move>0?'#3ddc84':move<0?'#ff5d6c':'#90a5b5';
   const hlines=[0,.25,.5,.75,1].map(v=>
    '<line x1="40" x2="750" y1="'+y(v).toFixed(1)+'" y2="'+y(v).toFixed(1)+'" stroke="#263b49" stroke-width="1"/>'+
    '<text x="34" y="'+(y(v)+4).toFixed(1)+'" fill="#90a5b5" font-size="12" text-anchor="end">'+Math.round(v*100)+'%</text>').join('');
   const nodes=points.filter((_,i)=>points.length<50 || i%Math.ceil(points.length/35)===0).map(p=>
-   '<circle cx="'+x(p.t).toFixed(1)+'" cy="'+y(p.mid).toFixed(1)+'" r="3" fill="#4be1b0">'+
+   '<circle cx="'+x(p.t).toFixed(1)+'" cy="'+y(p.mid).toFixed(1)+'" r="3" fill="'+color+'">'+
    '<title>'+esc(new Date(p.t).toISOString()+' · mid '+(p.mid*100).toFixed(1)+'%')+'</title></circle>').join('');
   const rangeLabel=[new Date(minT).toISOString().slice(0,16).replace('T',' ')+' UTC',
     new Date(maxT).toISOString().slice(0,16).replace('T',' ')+' UTC'];
   return {points:points.length,
     svg:'<svg viewBox="0 0 800 245" width="100%" role="img" aria-label="'+esc(game.away+' at '+game.home+
       ' real pre-kickoff hourly Kalshi price midpoint chart')+'" xmlns="http://www.w3.org/2000/svg">'+
-      hlines+'<path d="'+path+'" fill="none" stroke="#4be1b0" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>'+
+      hlines+'<path d="'+path+'" fill="none" stroke="'+color+'" data-trend="'+(move>0?'up':move<0?'down':'flat')+'" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>'+
       nodes+
       '<text x="40" y="229" fill="#a2b4be" font-size="12">'+esc(rangeLabel[0])+'</text>'+
       '<text x="750" y="229" text-anchor="end" fill="#a2b4be" font-size="12">'+esc(rangeLabel[1])+'</text>'+
