@@ -9,8 +9,9 @@ const validPrice = s => {
   if (!hasMl && !hasSpread && !hasTotal) return false;
   return (!hasMl || (Array.isArray(s.ml) && s.ml.length === 2 && s.ml.every(american))) &&
     (!hasSpread || (Array.isArray(s.spread) && s.spread.length === 2 &&
-      s.spread.every(x => x !== null && typeof x === 'object' &&
-        Number.isFinite(x.pt) && american(x.price)))) &&
+      s.spread.every(x => x !== null && typeof x === 'object' && !Array.isArray(x) &&
+        Number.isFinite(x.pt) && american(x.price)) &&
+      s.spread[0].pt === -s.spread[1].pt)) &&
     (!hasTotal || (typeof s.total === 'object' && !Array.isArray(s.total) &&
       Number.isFinite(s.total.pt) && american(s.total.over) && american(s.total.under)));
 };
