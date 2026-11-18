@@ -84,3 +84,15 @@ test('accepts explicit offset timestamps equivalent to UTC',()=>{
  const result=replayMarketAsOf({version:1,snapshots:[record]},'game','2026-11-15T12:00:00-05:00');
  assert.equal(result.length,1);
 });
+
+
+test('rejects contradictory spread sides even when both prices are valid',()=>{
+ const bad={...ledger.snapshots[0],spread:[{pt:2.5,price:-110},{pt:2.5,price:-110}]};
+ assert.throws(()=>replayMarketAsOf({version:1,snapshots:[bad]},'game','2026-11-15T17:00:00Z'),/Malformed/);
+});
+test('rejects non-opposite spread sides and accepts symmetric prices',()=>{
+ const bad={...ledger.snapshots[0],spread:[{pt:2.5,price:-110},{pt:-3.5,price:-110}]};
+ assert.throws(()=>replayMarketAsOf({version:1,snapshots:[bad]},'game','2026-11-15T17:00:00Z'),/Malformed/);
+ const good={...bad,spread:[{pt:2.5,price:-110},{pt:-2.5,price:-110}]};
+ assert.equal(replayMarketAsOf({version:1,snapshots:[good]},'game','2026-11-15T17:00:00Z').length,1);
+});
