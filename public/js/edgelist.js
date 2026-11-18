@@ -108,6 +108,14 @@ export function allEdges(data, now = Date.now()) {
   return out.filter((e) => e.ev > 0.015).sort((a, b) => rank(b) - rank(a));
 }
 
+/**
+ * The prices we put in headlines (home, Odds page, email): liquid, market-based comparisons between a 1.5% and
+ * 15% edge. History-based Kalshi ladder estimates and implausibly large gaps stay on the full Markets list only.
+ */
+export function headlineEdges(data, now = Date.now()) {
+  return allEdges(data, now).filter((e) => !e.thin && e.ev <= 0.15 && !/history/i.test(e.source));
+}
+
 export function priceMeter(e) {
   if (!Number.isFinite(e.chance) || !Number.isFinite(e.required)) return '';
   const gain = (e.chance - e.required) * 100;
@@ -124,7 +132,7 @@ export function priceMeter(e) {
 
 // Kalshi's threshold markets as sportsbook bets: "BUF wins by over 3.5" is BUF -3.5, its other side is MIN +3.5,
 // and "Over 44.5 points" is Over 44.5. Kalshi lines are half points, so there are no pushes either way.
-function sportsbookLabel(label, g) {
+export function sportsbookLabel(label, g) {
   const value = String(label || '');
   const other = (t) => (t === g?.a ? g?.h : t === g?.h ? g?.a : null);
   const m = /^([A-Z]+) (does not win|wins) by over (\d+(?:\.\d+)?)$/i.exec(value);

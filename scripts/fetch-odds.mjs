@@ -23,6 +23,21 @@ if (!KEY) {
 let prev = {};
 try { prev = JSON.parse(fs.readFileSync(FILE)); } catch {}
 const now = Date.now();
+
+// Extra game-line refreshes between daily runs (the 3-hour markets job sets ODDS_GAMES_ONLY=1). Each costs 3
+// credits; one only runs when it has been 6+ hours and the credits left still cover the rest of the month at the
+// normal daily pace (the free plan resets monthly), so props near kickoff are never starved.
+const GAMES_ONLY = process.env.ODDS_GAMES_ONLY === '1';
+if (GAMES_ONLY) {
+  const d = new Date(now);
+  const daysLeft = Math.max(1, (Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1) - now) / 864e5);
+  const remaining = prev.credits?.remaining;
+  const sparePerDay = Number(process.env.ODDS_DAILY_RESERVE) || 14; // typical daily use: game lines + props
+  if (remaining == null || remaining - 3 < daysLeft * sparePerDay || hoursSince(prev.gameOddsFetched, now) < 6) {
+    console.log(`fetch-odds: extra refresh skipped (credits ${remaining ?? '?'}, ${daysLeft.toFixed(1)} days left, last ${prev.gameOddsFetched || 'never'})`);
+    process.exit(0);
+  }
+}
 const out = {
   updated: prev.gameOddsFetched || prev.updated || null,
   gameOddsFetched: prev.gameOddsFetched || prev.updated || null,
@@ -53,7 +68,7 @@ for (const g of out.games) {
 
 // A failed game request can mean auth/provider trouble. Do not spend further
 // credits or make a stale set look fresh; leave the prior real quotes intact.
-if (gamesFetched) {
+if (gamesFetched && !GAMES_ONLY) {
   const upcoming = out.games.filter(g => {
     const h = hoursUntil(g.commence, now);
     return h > 0 && h <= PROP_WINDOW_HOURS;

@@ -20,16 +20,18 @@ test('homepage has accessible live-prices and odds sections', () => {
     assert.match(home,new RegExp(`id="${id}"`));
     assert.ok(homeJS.includes(`'${id}'`));
   }
-  assert.match(homeJS,/allEdges/);
+  assert.match(homeJS,/headlineEdges/);
   assert.doesNotMatch(home,/id="home-model"/);
 });
 
-test('main navigation includes Prediction Model between Player Props and Bet Tracker', () => {
-  const nav=shell.slice(shell.indexOf('const groups ='),shell.indexOf('const active ='));
-  for(const route of ['/backtester','/edges','/props','/prediction-model','/tracker'])assert.ok(nav.includes(`href: '${route}'`));
-  assert.equal((nav.match(/href: '\//g)||[]).length,5);
-  assert.ok(nav.indexOf('/backtester')<nav.indexOf('/edges'));
-  assert.doesNotMatch(nav,/href: '\/(?:injuries|weather|model|checker|odds)'/);
+test('main navigation is the four jobs; the research pages stay linked', () => {
+  const nav=shell;
+  const primary=nav.slice(nav.indexOf('const groups ='),nav.indexOf('const active ='));
+  const order=['/odds','/props','/backtester','/tracker'];
+  for(const url of order)assert.ok(primary.includes(`href: '${url}'`),url);
+  assert.equal((primary.match(/href: '\//g)||[]).length,4,'exactly four primary destinations');
+  for(let i=1;i<order.length;i++)assert.ok(primary.indexOf(order[i-1])<primary.indexOf(order[i]),order[i]);
+  assert.doesNotMatch(nav,/nav-more|More <span|const extra =/);
   assert.match(shell,/mobile-dock/);
   assert.match(css,/prefers-reduced-motion:reduce/);
   assert.match(edgeHTML,/href="\/odds"/);

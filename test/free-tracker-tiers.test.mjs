@@ -29,11 +29,12 @@ test('new registrations create a Free account; signup metadata does not assign a
   const signup=read('public/js/tracker.js');
   assert.match(sql,/plan\s+text not null default 'free'/);
   assert.match(sql,/create or replace function public\.handle_new_user/);
-  assert.match(sql,/insert into public\.profiles \(id, display_name\)/);
+  assert.match(sql,/insert into public\.profiles \(id, display_name, email_alerts\)/);
+  assert.doesNotMatch(sql,/raw_user_meta_data->>'plan'/,'the plan never comes from sign-up');
   assert.match(sql,/profiles: read own/);
   assert.doesNotMatch(sql,/create policy "profiles: update own"/);
   assert.match(signup,/state\.sb\.auth\.signUp\(\{email,password,/);
-  assert.match(signup,/data:\{display_name:fval\(f,'display_name'\)\}/);
+  assert.match(signup,/data:\{display_name:fval\(f,'display_name'\),email_alerts:/);
   assert.doesNotMatch(signup,/auth\.signUp\([\s\S]{0,150}plan:\s*['"]premium/);
   assert.match(signup,/Create free account/);
   assert.match(signup,/isVerified\(state\.session\)/);
