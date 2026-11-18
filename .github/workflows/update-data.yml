@@ -126,3 +126,13 @@ jobs:
           ALERT_FROM: ${{ secrets.ALERT_FROM }}
           SITE_URL: ${{ vars.SITE_URL }}
         run: node scripts/send-alerts.mjs
+      # Daily "prices above fair value" email for accounts that ticked "Email me alerts" at sign-up
+      # (or switched it on in the Bet Tracker). Same secrets as strategy alerts; skips itself without them.
+      - name: Send price alert digest
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          ALERT_FROM: ${{ secrets.ALERT_FROM }}
+          SITE_URL: ${{ vars.SITE_URL }}
+        run: node scripts/send-digest.mjs

@@ -18,7 +18,7 @@ test('Full individual sportsbook moneyline board offers both sides and best pric
   for (const piece of ['bookChoices','moneylineComparison','data-ml-side','st-ml-table','BEST','selectedSide','highest available payout','old(book.updated)']) {
     assert.ok(script.includes(piece), piece);
   }
-  assert.match(html, /Choose a team to rank every sportsbook/);
+  assert.match(script, /Choose your team to sort by the highest available payout/);
   const sample = JSON.parse(read('public/data/edges.json')).games.find((game) =>
     (game.lines?.bookChoices || []).some((book) => book.moneyline?.away && book.moneyline?.home)
   );

@@ -1264,7 +1264,7 @@ a:focus-visible,button:focus-visible,summary:focus-visible,[role=button]:focus-v
  .nav-more-pop {position:static;min-width:0;box-shadow:none;background:#181f21;margin:.3rem 0;}
  .menu-toggle {display:flex;}
  .topbar .search-trigger {margin-left:auto;max-width:190px;}
- .mobile-dock {position:fixed;z-index:35;bottom:0;left:0;right:0;min-height:calc(63px + env(safe-area-inset-bottom));padding:5px max(5px,env(safe-area-inset-left)) max(5px,env(safe-area-inset-bottom)) max(5px,env(safe-area-inset-right));display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:stretch;background:rgba(17,22,26,.96);border-top:1px solid #303c48;backdrop-filter:blur(18px);box-shadow:0 -10px 32px rgba(0,0,0,.28);}
+ .mobile-dock {position:fixed;z-index:35;bottom:0;left:0;right:0;min-height:calc(63px + env(safe-area-inset-bottom));padding:5px max(5px,env(safe-area-inset-left)) max(5px,env(safe-area-inset-bottom)) max(5px,env(safe-area-inset-right));display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-items:stretch;background:rgba(17,22,26,.96);border-top:1px solid #303c48;backdrop-filter:blur(18px);box-shadow:0 -10px 32px rgba(0,0,0,.28);}
  .mobile-dock a {display:flex;align-items:center;justify-content:center;gap:.2rem;flex-direction:column;border-radius:10px;text-decoration:none!important;color:#a4b0bb;font-size:.65rem;font-weight:750;padding:.2rem .1rem;}
  .mobile-dock a.active {color:var(--accent);background:#222a33;}
  .mobile-dock svg {flex:none;}
@@ -2887,3 +2887,18 @@ html,body{max-width:100%;overflow-x:clip}
 .st-ex-row b small {font:600 .66rem Inter,system-ui,sans-serif;color:#9fbad6;}
 .st-ex-row em {grid-column:1/-1;font-style:normal;font-size:.68rem;color:#9fbad6;}
 .st-ex-note {display:block;margin-top:.35rem;font-size:.66rem;color:#8ea7c0;line-height:1.4;}
+/* Odds page: our fair price, value vs fair on each best price, and live sportsbooks. */
+.st-fair-line {display:flex;justify-content:space-between;gap:.8rem;align-items:baseline;margin-top:.75rem;padding:.55rem .8rem;border:1px dashed #2f557b;border-radius:10px;}
+.st-fair-line span {font-size:.72rem;text-transform:uppercase;letter-spacing:.05em;color:#9fbad6;font-weight:700;}
+.st-fair-line b {font-size:.92rem;color:#e6f2ff;}
+.st-vs-fair {display:inline-block;margin-left:.4rem;font:700 .66rem Inter,system-ui,sans-serif;font-style:normal;padding:.1rem .35rem;border-radius:5px;}
+.st-vs-fair.up {background:#173f2c;color:#8fe0a8;}
+.st-vs-fair.down {background:#1b2a3c;color:#9fb2c6;}
+.st-live-books {margin-top:.75rem;border:1px solid #2c4c6d;border-radius:10px;padding:.7rem .8rem;background:#0e2136;}
+.st-live-book {display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:.9rem;align-items:center;padding:.4rem 0;border-top:1px solid #1f3a57;}
+.st-live-book strong {font-size:.84rem;color:#dceaf7;}
+.st-live-book span {display:flex;flex-direction:column;align-items:flex-end;}
+.st-live-book small {font-size:.64rem;color:#9fbad6;}
+.st-live-book b {font-size:.9rem;}
+.st-live-book b em {font-style:normal;color:#9fbad6;font-size:.8rem;}
+.st-odds-credit {margin-top:.8rem;font-size:.72rem;color:#8ea7c0;}

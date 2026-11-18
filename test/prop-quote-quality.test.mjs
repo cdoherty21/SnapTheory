@@ -86,7 +86,7 @@ test('Player Props displays real Over/Under quotes separately and never labels a
 test('sportsbook collection preserves old true quote time after API failure and credit budget',()=>{
   const src=read('scripts/fetch-odds.mjs');
   assert.match(src,/gameOddsFetched: prev\.gameOddsFetched \|\| prev\.updated \|\| null/);
-  assert.match(src,/if \(gamesFetched\)/);
+  assert.match(src,/if \(gamesFetched && !GAMES_ONLY\)/);
   assert.match(src,/const missing = upcoming\.filter/);
   assert.match(src,/for \(const g of missing\)/);
   assert.match(src,/REFRESH_CREDIT_RESERVE/);

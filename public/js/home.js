@@ -3,7 +3,7 @@
 // look like signals and mostly aren't.
 import { getConfig, initAds, esc } from './core.js';
 import { initSession, renderAccountMenu } from './session.js';
-import { allEdges, edgeCard } from './edgelist.js';
+import { headlineEdges, edgeCard } from './edgelist.js';
 import { startLive } from './kalshi-live.js';
 import { fmtAmerican } from './odds.js';
 import { exchangeMoneyline } from './exchange-live.js';
@@ -28,7 +28,7 @@ function drawOdds(feed){
 }
 function drawWatch(feed){
   const draw=()=>{
-    const top=allEdges(feed).filter((e)=>!e.thin).slice(0,3);
+    const top=headlineEdges(feed).slice(0,3);
     el('sh-watch').innerHTML=top.length?top.map(edgeCard).join(''):'<div class="st-empty-state"><h3>No standout prices right now.</h3><p>Prices are often close to fair. That beats inventing a pick.</p><a href="/edges">Open Market Watch ↗</a></div>';
     if(feed.kalshiLive)el('home-live').hidden=false;
   };

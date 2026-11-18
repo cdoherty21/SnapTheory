@@ -115,7 +115,7 @@ table td,.tbl td{border-color:#2b4765}
 .st-help-body button{cursor:pointer}
 
 /* Phone header and bottom bar: five tools in one row, and a header that fits a 360px screen. */
-.mobile-dock{grid-template-columns:repeat(5,minmax(0,1fr))!important;padding-inline:max(4px,env(safe-area-inset-left))!important}
+.mobile-dock{grid-template-columns:repeat(4,minmax(0,1fr))!important;padding-inline:max(4px,env(safe-area-inset-left))!important}
 .mobile-dock a{font-size:.69rem!important;min-width:0}
 .mobile-dock a span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 @media(max-width:600px){

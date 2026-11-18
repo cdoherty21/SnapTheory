@@ -126,12 +126,11 @@ test('rankings reject stale or non-executable prices',()=>{
  const stale=rankCandidateGaps([eligible],[],referenceTime+48*3600000);
  assert.equal(stale.length,0);
 });
-test('new page is read-only and included between Props and Bet Tracker in desktop and mobile',()=>{
+test('Prediction Model page is read-only and sits under Odds (menu and footer)',()=>{
  const html=read('public/prediction-model.html'),site=read('public/js/site.js'),js=read('public/js/prediction-model.js');
- assert.ok(html.indexOf('href="/props"')<html.indexOf('href="/prediction-model"'));
- assert.ok(html.indexOf('href="/prediction-model"')<html.indexOf('href="/tracker"'));
- assert.ok(site.indexOf("href: '/props'")<site.indexOf("href: '/prediction-model'"));
- assert.ok(site.indexOf("href: '/prediction-model'")<site.indexOf("href: '/tracker'"));
+ const odds=site.slice(site.indexOf("href: '/odds'"),site.indexOf("href: '/props'"));
+ assert.match(odds,/'\/prediction-model'/,'highlighted as part of Odds');
+ assert.match(site,/<a href="\/prediction-model">Prediction model<\/a>/,'linked from the footer');
  assert.doesNotMatch(html,/<input\b|<select\b|<textarea\b/);
  for(const id of ['pm-top-list','pm-games-list','pm-props-list','pm-game-audit','pm-score-audit','pm-prop-audit'])
   assert.ok(html.includes('id="'+id+'"'),id);

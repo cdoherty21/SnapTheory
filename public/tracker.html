@@ -15,7 +15,7 @@
 <body class="trk-page">
   <header class="topbar">
     <a class="logo" href="/"><span class="logo-mark">ST</span>Snap Theory</a>
-    <nav class="nav" id="site-nav" aria-label="Main"><a href="/backtester">Backtest</a><a href="/edges">Markets</a><a href="/props">Player Props</a><a href="/tracker">Bet Tracker</a></nav>
+    <nav class="nav" id="site-nav" aria-label="Main"><a href="/odds">Odds</a><a href="/props">Player Props</a><a href="/backtester">Backtest</a><a href="/tracker">Bet Tracker</a></nav>
     <button class="search-trigger" type="button" data-search-open aria-label="Search NFL research"><svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M20 20l-4-4" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg><span class="st-label">Search…</span></button>
     <button type="button" class="menu-toggle" aria-label="Open menu" aria-expanded="false" aria-controls="site-nav"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>
     <div id="account-slot"></div>
@@ -56,6 +56,7 @@
           <label class="trk-field">Email (your username) <input type="email" name="email" autocomplete="email" inputmode="email" required placeholder="you@example.com"/></label>
           <label class="trk-field">Password <input type="password" name="password" minlength="10" autocomplete="current-password" required placeholder="10+ characters"/></label>
           <label id="trk-age-wrap" class="trk-check" hidden><input type="checkbox" name="age"/> I'm at least 21 years old.</label>
+          <label id="trk-alerts-wrap" class="trk-check" hidden><input type="checkbox" name="email_alerts"/> Email me alerts when prices beat our fair value (free or Premium; turn off anytime).</label>
           <button type="submit" class="trk-primary" id="trk-auth-submit">Sign in</button>
           <p class="trk-free-signup-note">New accounts start on the <b>Free plan</b>. You get the complete Bet Tracker, but Premium research stays locked unless you separately upgrade.</p>
           <button type="button" id="trk-forgot-link" class="trk-text-btn">Forgot password?</button>
@@ -84,6 +85,7 @@
           <span class="trk-user-label">Signed in as</span><strong id="trk-user">—</strong>
           <div id="trk-account-tier" class="trk-account-tier" aria-live="polite" aria-label="Your account plan"></div>
           <p id="trk-tier-description" class="trk-tier-description"></p>
+          <label class="trk-check trk-alerts-toggle" id="trk-alerts-toggle-wrap" hidden><input type="checkbox" id="trk-alerts-toggle"/> Email me price alerts</label>
         </div>
         <div class="trk-actions">
           <button type="button" class="trk-secondary" id="trk-add-book">+ Sportsbook</button>

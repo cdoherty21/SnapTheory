@@ -6,6 +6,7 @@ create table if not exists public.profiles (
   id            uuid primary key references auth.users on delete cascade,
   display_name  text,
   plan          text not null default 'free' check (plan in ('free', 'premium')),
+  email_alerts  boolean not null default false,
   created_at    timestamptz not null default now()
 );
 alter table public.profiles enable row level security;
@@ -19,8 +20,11 @@ create policy "profiles: read own" on public.profiles for select using (auth.uid
 create or replace function public.handle_new_user()
 returns trigger language plpgsql security definer set search_path = public as $$
 begin
-  insert into public.profiles (id, display_name)
-  values (new.id, coalesce(new.raw_user_meta_data->>'display_name', split_part(new.email, '@', 1)))
+  -- email_alerts: the sign-up tickbox (see email-alerts.sql). The plan is never taken from sign-up metadata.
+  insert into public.profiles (id, display_name, email_alerts)
+  values (new.id,
+          coalesce(new.raw_user_meta_data->>'display_name', split_part(new.email, '@', 1)),
+          coalesce(new.raw_user_meta_data->>'email_alerts', '') = 'true')
   on conflict (id) do nothing;
   return new;
 end $$;

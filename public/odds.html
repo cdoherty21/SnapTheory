@@ -1,8 +1,8 @@
 <!doctype html>
 <html lang="en"><head>
   <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>NFL Odds Board — Compare Best Moneylines, Spreads & Totals | Snap Theory</title>
-  <meta name="description" content="Compare NFL moneyline prices across sportsbooks for both teams and find the best published spread and total prices. Compare sportsbook no-vig benchmark probabilities and check freshness before betting." />
+  <title>NFL Odds Today: Sportsbooks, Kalshi & Polymarket in American Odds | Snap Theory</title>
+  <meta name="description" content="NFL moneylines, spreads and totals from sportsbooks, Kalshi and Polymarket side by side in American odds, with a fair price for every game." />
   <meta name="theme-color" content="#080f1c" />
   <meta property="og:type" content="website" /><meta property="og:site_name" content="Snap Theory" />
   <meta property="og:title" content="NFL Odds Board | Snap Theory" />
@@ -22,10 +22,7 @@
 <body>
   <header class="topbar">
     <a class="logo" href="/"><span class="logo-mark">ST</span>Snap Theory</a>
-    <nav class="nav" id="site-nav" aria-label="Main">
-      <a href="/">Home</a><a href="/edges">Market Watch</a><a href="/week">Game Hub</a>
-      <a href="/props">Player Props</a><a href="/odds" class="active">Odds Board</a><a href="/model">Model Lab</a>
-    </nav>
+    <nav class="nav" id="site-nav" aria-label="Main"><a href="/odds">Odds</a><a href="/props">Player Props</a><a href="/backtester">Backtest</a><a href="/tracker">Bet Tracker</a></nav>
     <button type="button" class="search-trigger" data-search-open aria-label="Search players, teams and betting systems">
       <svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M20 20l-4-4" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
       <span class="st-label">Search NFL research…</span><kbd>/</kbd></button>
@@ -36,10 +33,10 @@
 
   <section class="intro st-research-intro st-odds-intro">
     <div class="st-research-hero-inner">
-      <div><span class="st-hero-label">SNAPTHEORY / THE ODDS BOARD</span>
-        <h1>FIND THE PRICE.<br><span class="accent">KNOW THE HURDLE.</span></h1>
-        <p>Compare moneyline prices across every sampled sportsbook for both teams, then check the best available spreads and totals. We show the book, exact line and timestamp—never pretend daily quotes are live.</p>
-        <div class="st-research-actions"><a class="btn btn-primary" href="#odds-cards-title">Browse prices ↗</a><a class="btn btn-ghost" href="/checker">Analyze any offered price →</a></div>
+      <div><span class="st-hero-label">SNAPTHEORY / NFL ODDS</span>
+        <h1>EVERY PRICE.<br><span class="accent">ONE SCREEN.</span></h1>
+        <p>Sportsbooks, Kalshi and Polymarket side by side in American odds, with our fair price for every game.</p>
+        <div class="st-research-actions"><a class="btn btn-primary" href="#odds-cards-title">Browse games ↗</a><a class="btn btn-ghost" href="/checker">Check a price →</a></div>
       </div>
       <div class="st-research-hero-decoration" aria-hidden="true"><span>BEST</span><strong>PRICE</strong><i></i></div>
     </div>
@@ -49,11 +46,16 @@
     <div id="odds-health" class="st-report-strip" role="status" aria-live="polite">
       <span class="st-signal"><i></i> NFL PRICE SNAPSHOT</span><span id="odds-timestamp">Checking quote timestamp…</span>
     </div>
+    <section class="st-research-section" aria-labelledby="odds-best-title">
+      <div class="st-section-head"><div><span class="st-kicker">BEST PRICES RIGHT NOW</span>
+        <h2 id="odds-best-title">ABOVE <span>FAIR VALUE.</span></h2></div>
+        <a class="st-section-link" href="/edges">All markets &amp; game analysis ↗</a></div>
+      <div class="edge-grid" id="odds-best"><div class="st-loading-card">Loading prices…</div></div>
+    </section>
     <section class="st-research-section" aria-labelledby="odds-cards-title">
       <div class="st-section-head">
         <div><span class="st-kicker">MATCHUPS / PUBLISHED PRICES</span>
-          <h2 id="odds-cards-title">THE BEST <span>AVAILABLE QUOTES.</span></h2>
-          <p>Choose a team to rank every sportsbook's moneyline price. Spread and total markets show the best sampled offer for each side. Quotes may change.</p>
+          <h2 id="odds-cards-title">EVERY GAME. <span>EVERY PRICE.</span></h2>
         </div>
       </div>
       <div class="st-odds-controls">
@@ -66,6 +68,7 @@
           <input type="search" id="odds-search" placeholder="Search a team…" autocomplete="off" /></label>
       </div>
       <div class="st-odds-cards" id="odds-cards"><div class="st-loading-card">Loading published prices…</div></div>
+      <p class="st-odds-credit" id="odds-credit" hidden>Live DraftKings and FanDuel data provided by <a href="https://sharpapi.io" rel="nofollow noopener">SharpAPI</a>.</p>
     </section>
     <section class="st-odds-guide st-section" aria-labelledby="odds-guide-title">
       <div><span class="st-kicker">READ THE NUMBER</span><h2 id="odds-guide-title">COMPARE PRICES.<br><span>NOT PROMISES.</span></h2></div>
