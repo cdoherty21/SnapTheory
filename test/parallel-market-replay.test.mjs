@@ -96,3 +96,19 @@ test('rejects non-opposite spread sides and accepts symmetric prices',()=>{
  const good={...bad,spread:[{pt:2.5,price:-110},{pt:-2.5,price:-110}]};
  assert.equal(replayMarketAsOf({version:1,snapshots:[good]},'game','2026-11-15T17:00:00Z').length,1);
 });
+
+test('replay omits stale historical quotes rather than treating them as actionable',()=>{
+ const selected=replayMarketAsOf(ledger,'game','2026-11-15T17:00:00Z',{maxQuoteAgeMinutes:20});
+ assert.deepEqual(selected.map(x=>x.bookKey),[]);
+ const fresh=replayMarketAsOf(ledger,'game','2026-11-15T17:45:00Z',{maxQuoteAgeMinutes:20});
+ assert.deepEqual(fresh.map(x=>x.bookKey),['a']);
+});
+test('replay maximum quote age is explicit and fail closed',()=>{
+ for(const age of [0,-1,NaN,Infinity,'180',null]){
+  assert.throws(()=>replayMarketAsOf(ledger,'game','2026-11-15T17:00:00Z',{maxQuoteAgeMinutes:age}),/maximum quote age/);
+ }
+});
+test('capture timestamp does not refresh a stale provider quote',()=>{
+ const stale=s('a','2026-11-15T16:00:00Z','2026-11-15T17:39:00Z');
+ assert.deepEqual(replayMarketAsOf({version:1,snapshots:[stale]},'game','2026-11-15T17:40:00Z',{maxQuoteAgeMinutes:30}),[]);
+});
