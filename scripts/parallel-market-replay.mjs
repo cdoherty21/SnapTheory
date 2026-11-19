@@ -16,10 +16,11 @@ const validPrice = s => {
       Number.isFinite(s.total.pt) && american(s.total.over) && american(s.total.under)));
 };
 
-export function replayMarketAsOf(ledger, eventId, cutoffISO, {bookKey = null} = {}) {
+export function replayMarketAsOf(ledger, eventId, cutoffISO, {bookKey = null, maxQuoteAgeMinutes = 180} = {}) {
   if (!validTime(cutoffISO)) throw new TypeError('Valid replay cutoff required');
   if (typeof eventId !== 'string' || !eventId.trim()) throw new TypeError('Event ID required');
   if (bookKey !== null && (typeof bookKey !== 'string' || !bookKey.trim())) throw new TypeError('Valid book key required');
+  if (typeof maxQuoteAgeMinutes !== 'number' || !Number.isFinite(maxQuoteAgeMinutes) || maxQuoteAgeMinutes <= 0) throw new TypeError('Valid maximum quote age required');
   if (ledger?.version !== 1 || !Array.isArray(ledger.snapshots)) throw new Error('Unrecognized private market archive');
   const cutoff = Date.parse(cutoffISO);
   const seen = new Set(), identities = new Map(), latest = new Map();
@@ -42,7 +43,7 @@ export function replayMarketAsOf(ledger, eventId, cutoffISO, {bookKey = null} = 
     if (seen.has(key)) throw new Error('Duplicate quote in private archive');
     seen.add(key);
     if (s.eventId !== eventId || (bookKey !== null && s.bookKey !== bookKey)) continue;
-    if (cutoff >= kickoff || quoted >= cutoff || captured > cutoff) continue;
+    if (cutoff >= kickoff || quoted >= cutoff || captured > cutoff || cutoff - quoted > maxQuoteAgeMinutes * 60000) continue;
     const prior = latest.get(s.bookKey);
     if (!prior || quoted > Date.parse(prior.quotedAt) ||
         (quoted === Date.parse(prior.quotedAt) && captured > Date.parse(prior.capturedAt))) {
