@@ -283,3 +283,7 @@ fetch('/data/edges.json').then((r)=>{if(!r.ok)throw new Error('odds snapshot una
     $('#odds-timestamp').textContent='Sportsbook feed unavailable';
     $('#odds-cards').innerHTML='<div class="st-empty-state"><h3>Price feed unavailable.</h3><p>Check back after the next snapshot. No quotes will be invented.</p><a href="/week">View NFL games ↗</a></div>';
   });
+
+// Links like /odds#game-2026_12_TB_DET open that game's write-up in the weekly list.
+function openFromHash(){const id=decodeURIComponent(location.hash.slice(1));const el=id.startsWith('game-')&&document.getElementById(id);if(el&&el.tagName==='DETAILS'){el.open=true;el.scrollIntoView({block:'start'});}}
+openFromHash();window.addEventListener('hashchange',openFromHash);

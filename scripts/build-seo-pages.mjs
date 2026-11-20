@@ -325,6 +325,55 @@ function splits(list) {
 const atsPct = (o) => pct(rate(o));
 const resChip = (x, labels = { W: 'W', L: 'L', P: 'P' }) => (x == null ? '—' : `<span class="res res-${res(x)}">${labels[res(x)]}</span>`);
 
+// Snap model power ratings (points better than an average team on a neutral field), for the written analysis.
+const SNAP = (() => { try { return JSON.parse(fs.readFileSync(new URL('data/snap-model.json', PUB))); } catch { return null; } })();
+const RANK = (() => {
+  const t = SNAP?.teams || [];
+  const order = (k) => new Map([...t].sort((a, b) => b[k] - a[k]).map((x, i) => [x.team, i + 1]));
+  return { rating: order('rating'), offense: order('offense'), defense: order('defense') };
+})();
+const ord = (n) => n + (n % 100 >= 11 && n % 100 <= 13 ? 'th' : ({ 1: 'st', 2: 'nd', 3: 'rd' }[n % 10] || 'th'));
+const tier = (r) => (r <= 4 ? 'one of the best in the NFL' : r <= 10 ? 'well above average' : r <= 16 ? 'a little above average' : r <= 22 ? 'a little below average' : r <= 28 ? 'well below average' : 'one of the weakest in the NFL');
+
+/** "How the <team> are playing": written analysis from this season's results and the Snap model's ratings. */
+function teamAnalysis(T, season, next) {
+  const name = TEAM[T], n = nick(T), done = season.filter((x) => x.done);
+  const paras = [];
+  const team = SNAP?.teams?.find((x) => x.team === T);
+  if (team && RANK.rating.size) {
+    const r = RANK.rating.get(T), o = RANK.offense.get(T), d = RANK.defense.get(T);
+    let s = `Snap Theory\u2019s power rating, built from every play this season and adjusted for opponents, has the ${n} ${ord(r)} of 32: ${tier(r)}, about ${Math.abs(team.rating).toFixed(1)} points ${team.rating >= 0 ? 'better' : 'worse'} than an average team on a neutral field.`;
+    s += o <= 8 && d >= 25 ? ` The offense (${ord(o)}) is carrying a defense that ranks ${ord(d)}.` : d <= 8 && o >= 25 ? ` The defense (${ord(d)}) is carrying an offense that ranks ${ord(o)}.` : ` The offense ranks ${ord(o)} and the defense ${ord(d)}.`;
+    if (team.qb?.name) s += ` ${team.qb.name} is the expected starter at quarterback${Math.abs(team.qb.value) >= 1 ? `, rated ${Math.abs(team.qb.value).toFixed(1)} points per game ${team.qb.value > 0 ? 'better' : 'worse'} than an average starter` : ''}.`;
+    paras.push(s);
+  }
+  if (done.length) {
+    const pf = done.reduce((a, x) => a + x.pf, 0) / done.length, pa = done.reduce((a, x) => a + x.pa, 0) / done.length;
+    const vsLine = done.filter((x) => x.ats != null), cover = vsLine.length ? vsLine.reduce((a, x) => a + x.ats, 0) / vsLine.length : null;
+    const close = done.filter((x) => Math.abs(x.su) <= 8), cw = close.filter((x) => x.su > 0).length, cl = close.filter((x) => x.su < 0).length;
+    const tot = done.filter((x) => x.ou != null), ouAvg = tot.length ? tot.reduce((a, x) => a + x.ou, 0) / tot.length : null;
+    let s = `In ${done.length} game${done.length === 1 ? '' : 's'} the ${n} have scored ${pf.toFixed(1)} points per game and allowed ${pa.toFixed(1)}, a point differential of ${pf - pa >= 0 ? '+' : ''}${(pf - pa).toFixed(1)} per game.`;
+    if (cover != null) s += ` Against the closing spread they have finished ${Math.abs(cover).toFixed(1)} points per game ${cover >= 0 ? 'better' : 'worse'} than the market expected${Math.abs(cover) >= 4 ? ', a gap large enough that the market has been adjusting its numbers on them' : ''}.`;
+    if (close.length >= 2) s += ` In one-score games they are ${cw}\u2013${cl}${close.length >= 4 && Math.abs(cw - cl) >= 3 ? `; records in close games tend to even out, so ${cw > cl ? 'some regression is likely' : 'their luck may turn'}` : ''}.`;
+    if (ouAvg != null) s += ` Their games have finished an average of ${Math.abs(ouAvg).toFixed(1)} points ${ouAvg >= 0 ? 'over' : 'under'} the closing total.`;
+    paras.push(s);
+    const last = vsLine.slice(-4);
+    if (last.length >= 3) {
+      const w = last.filter((x) => x.ats > 0).length, l = last.filter((x) => x.ats < 0).length;
+      paras.push(`Over their last ${last.length} games they are ${w}\u2013${l}${last.length - w - l ? `\u2013${last.length - w - l}` : ''} against the spread. Short runs like this are mostly noise: a team that covers 50% of the time goes 3\u20131 or better over four games about 31% of the time, so recent ATS form is a weak guide to the next game.`);
+    }
+  }
+  const fc = next && SNAP?.games?.find((x) => x.id === next.g.id);
+  if (fc && next.spread != null) {
+    const mine = next.home ? -fc.margin : fc.margin; // our line from this team's side
+    const gap = mine - next.spread;
+    paras.push(`For the next game, ${next.home ? 'at home against' : 'on the road at'} the ${TEAM[next.opp]}, the market has the ${n} ${next.spread > 0 ? '+' : ''}${next.spread}. Snap Theory\u2019s model makes it ${mine > 0 ? '+' : ''}${mine.toFixed(1)}${Math.abs(gap) < 1 ? ', in line with the market' : `, ${Math.abs(gap).toFixed(1)} points ${gap < 0 ? 'more favorable to' : 'less favorable to'} the ${n}`}. The model alone has not beaten closing lines in testing, so treat a gap as a reason to look closer rather than a pick. Compare every price on the <a href="/odds">Odds page</a>.`);
+  }
+  return paras.length ? `
+    <h2>How the ${esc(n)} are playing in ${SEASON}</h2>
+${paras.map((p) => `    <p>${p}</p>`).join('\n')}` : '';
+}
+
 function teamPage(T) {
   const name = TEAM[T], all = teamGames(T);
   const season = all.filter((x) => x.g.s === SEASON);
@@ -387,7 +436,7 @@ ${h2hText}
   const main = `    <p class="crumbs small"><a href="/">Home</a> / <a href="/nfl-teams">NFL teams</a> / ${esc(name)}</p>
     <h1>${esc(name)} ATS record &amp; betting trends ${SEASON}</h1>
     <p class="lead">${parts.join(' ')}</p>
-${nextHtml}
+${nextHtml}${teamAnalysis(T, season, next)}
     <h2>${esc(name)} ${SEASON} game log</h2>
 ${logTable}
     <h2>${esc(nick(T))} against the spread by situation</h2>
@@ -469,6 +518,13 @@ console.log(`teams: ${Object.keys(TEAM).length} pages + index`);
     ['Skill or luck? The luck check', '/learn-luck-check', 'Guide'],
     ['Spreads, totals, moneylines, closing lines', '/learn-lines', 'Guide'],
     ['How to research player props', '/learn-player-props', 'Guide'],
+    ['Closing line value (CLV)', '/learn-closing-line-value', 'Guide'],
+    ['NFL key numbers and half points', '/learn-key-numbers', 'Guide'],
+    ['No-vig fair odds and expected value', '/learn-no-vig-fair-odds', 'Guide'],
+    ['Kalshi and Polymarket vs sportsbooks', '/learn-prediction-markets', 'Guide'],
+    ['NFL line movement', '/learn-line-movement', 'Guide'],
+    ['NFL teasers', '/learn-teasers', 'Guide'],
+    ['Bankroll and bet sizing', '/learn-bankroll', 'Guide'],
     ['Premium and waitlist', '/pricing', 'What Premium adds'],
     ['About Snap Theory', '/about', ''],
     ['Contact', '/contact', ''],

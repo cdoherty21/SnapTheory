@@ -7,7 +7,7 @@
   '/parallel','/model','/prediction-model','/pricing','/daily-report','/nfl-teams','/nfl-ats-records','/nfl-key-numbers']);
  const path=location.pathname.endsWith('/') ? location.pathname.slice(0,-1) : location.pathname;
  if(!toolPaths.has(path||'/'))return;
- const ignored=['.site-footer','.notes','.legal','.policy','.pm-method','.pm-audit',
+ const ignored=['.site-footer','.st-page-guide','.st-week-summary','.notes','.legal','.policy','.pm-method','.pm-audit',
   '[aria-live]','[role="status"]','[role="alert"]','#upsell-dialog',
   '.st-age-warning','.st-responsible-gambling'];
  const descriptive=[

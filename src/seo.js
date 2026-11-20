@@ -4,28 +4,32 @@
 import { TEAMS, teamUrl } from '../public/js/teams.js';
 
 const TEAM_PAGES = Object.keys(TEAMS).map((t) => teamUrl(t));
-const DATA_PAGES = ['/', '/odds', '/model', '/daily-report', '/edges', '/week', '/nfl-key-numbers', '/backtester', '/parallel', '/props', '/nfl-ats-records', '/nfl-teams', ...TEAM_PAGES];
+const DATA_PAGES = ['/', '/odds', '/edges', '/week', '/nfl-key-numbers', '/backtester', '/props', '/nfl-ats-records', '/nfl-teams', ...TEAM_PAGES];
 const PAGES = [
   // [path, changefreq, priority]
   ['/', 'daily', '1.0'],
-  ['/daily-report', 'daily', '0.9'],
   ['/nfl-ats-records', 'daily', '0.9'],
   ['/nfl-teams', 'daily', '0.8'],
   ['/week', 'daily', '0.9'],
   ['/props', 'daily', '0.9'],
   ['/edges', 'daily', '1.0'],
   ['/odds', 'daily', '0.95'],
-  ['/model', 'daily', '0.7'],
   ['/checker', 'monthly', '0.9'],
   ['/nfl-key-numbers', 'daily', '0.9'],
   ['/backtester', 'daily', '1.0'],
-  ['/parallel', 'daily', '0.9'],
   ['/learn', 'weekly', '0.8'],
   ['/learn-backtesting', 'monthly', '0.7'],
   ['/learn-break-even', 'monthly', '0.7'],
   ['/learn-luck-check', 'monthly', '0.7'],
   ['/learn-lines', 'monthly', '0.7'],
   ['/learn-player-props', 'monthly', '0.7'],
+  ['/learn-closing-line-value', 'monthly', '0.7'],
+  ['/learn-key-numbers', 'monthly', '0.7'],
+  ['/learn-no-vig-fair-odds', 'monthly', '0.7'],
+  ['/learn-prediction-markets', 'monthly', '0.7'],
+  ['/learn-line-movement', 'monthly', '0.7'],
+  ['/learn-teasers', 'monthly', '0.7'],
+  ['/learn-bankroll', 'monthly', '0.7'],
   ['/about', 'monthly', '0.5'],
   ['/contact', 'yearly', '0.4'],
   ['/pricing', 'monthly', '0.6'],
@@ -33,7 +37,7 @@ const PAGES = [
   ['/terms', 'yearly', '0.2'],
   ...TEAM_PAGES.map((p) => [p, 'daily', '0.7']),
 ];
-const CONTENT_DATE = '2026-11-02'; // last edit of the written pages
+const CONTENT_DATE = '2026-11-20'; // last edit of the written pages
 
 export function robots({ request }) {
   const origin = new URL(request.url).origin;
