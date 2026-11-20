@@ -2919,3 +2919,19 @@ html,body{max-width:100%;overflow-x:clip}
 .st-week-game h3 small {display:block;font-weight:500;font-size:.78rem;color:#8ea7c0;margin-top:.15rem;}
 .st-week-game p {font-size:.92rem;line-height:1.65;color:#ccd6e2;margin:.35rem 0;}
 .st-week-game a {color:#7cc4ff;}
+/* Folded by default: the guide and each game's write-up open on tap, keeping the page clean. */
+.st-page-guide {padding-top:.6rem;padding-bottom:.6rem;}
+.st-page-guide summary, .st-week-game summary {cursor:pointer;list-style:none;}
+.st-page-guide summary::-webkit-details-marker, .st-week-game summary::-webkit-details-marker {display:none;}
+.st-page-guide summary {display:flex;align-items:center;justify-content:space-between;gap:1rem;}
+.st-page-guide summary h2 {margin:0;font-size:clamp(1.05rem,2vw,1.3rem);}
+.st-page-guide summary::after, .st-week-game summary::after {content:'+';font:600 1.2rem Inter,system-ui,sans-serif;color:#7cc4ff;flex:0 0 auto;}
+.st-page-guide details[open] summary::after, .st-week-game[open] summary::after {content:'\2212';}
+.st-page-guide details[open] summary {margin-bottom:.6rem;}
+.st-week-game {padding:.7rem 1rem;margin:.45rem 0;}
+.st-week-game summary {display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;align-items:center;gap:.4rem 1rem;}
+.st-week-game summary h3 {margin:0;font-size:.95rem;}
+.st-wg-line {font-size:.85rem;color:#dceaf7;white-space:nowrap;}
+.st-wg-time {font-size:.75rem;color:#8ea7c0;white-space:nowrap;}
+.st-week-game[open] summary {margin-bottom:.5rem;}
+@media (max-width:600px){.st-week-game summary {grid-template-columns:auto minmax(0,1fr) auto;gap:.25rem .8rem;}.st-week-game summary h3 {grid-column:1/3;grid-row:1;}.st-wg-line {grid-column:1;grid-row:2;}.st-wg-time {grid-column:2;grid-row:2;}.st-week-game summary::after {grid-column:3;grid-row:1/3;}}

@@ -80,22 +80,27 @@ export function gameSummary(g, fc, model) {
 export function weekSummaryHtml(edges, model, now = Date.now(), { brief = false } = {}) {
   const fcById = new Map((model?.games || []).map((x) => [x.id, x]));
   const games = (edges?.games || []).filter((g) => Date.parse(g.ko) > now).sort((a, b) => Date.parse(a.ko) - Date.parse(b.ko));
+  const shown = brief ? games.slice(0, 6) : games; // home: the next six; the Odds page lists them all
   if (!games.length) return '';
   const updated = new Date(edges.oddsUpdated || edges.updated || now).toLocaleString('en-US', { month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'America/New_York' });
-  const articles = games.map((g) => {
+  const articles = shown.map((g) => {
     let paras = gameSummary(g, fcById.get(g.id), model);
     if (!paras.length) return '';
     // Home page: the market line and our read only, linking to the full write-up on the Odds page.
     if (brief) paras = [paras[0], paras.find((p) => p.startsWith('Snap Theory')) || ''].filter(Boolean).map((p) => p.split('. ').slice(0, 2).join('. ').replace(/\.?$/, '.'));
-    return `      <article class="st-week-game" id="game-${esc(g.id)}">
-        <h3>${esc(name(g.a))} at ${esc(name(g.h))} <small>${esc(kickoff(g.ko))}</small></h3>
+    // One tidy line per game (matchup, line, total, kickoff); the analysis opens on tap. Search engines read it either way.
+    const hs = g.lines?.spread?.home ?? (fin(g.sl) ? -g.sl : null), tot = g.lines?.total?.pt ?? g.tl;
+    const line = [favText(g, hs), fin(tot) ? `O/U ${tot}` : null].filter(Boolean).join(' \u00b7 ');
+    const short = new Date(g.ko).toLocaleString('en-US', { weekday: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'America/New_York' }) + ' ET';
+    return `      <details class="st-week-game" id="game-${esc(g.id)}">
+        <summary><h3>${esc(name(g.a))} at ${esc(name(g.h))}</h3><span class="st-wg-line mono">${esc(line)}</span><span class="st-wg-time">${esc(short)}</span></summary>
 ${paras.map((p) => `        <p>${esc(p)}</p>`).join('\n')}${brief ? `\n        <p><a href="/odds#game-${esc(g.id)}">Every price and our full read \u2192</a></p>` : ''}
-      </article>`;
+      </details>`;
   }).filter(Boolean).join('\n');
   return `<section class="st-week-summary" aria-labelledby="week-summary-title">
       <h2 id="week-summary-title">${brief ? 'This week’s NFL games at a glance' : 'This week’s NFL games: lines, prices and our read'}</h2>
-      <p>${brief ? `The current line and our model’s read for every upcoming game. Updated ${esc(updated)} ET.` : `Every upcoming game with the sportsbook line, what the Kalshi and Polymarket prediction markets say, and where Snap Theory’s model sees it. Updated ${esc(updated)} ET; prices move, so check the live boards before betting.`}</p>
-${articles}
+      <p>${brief ? `Tap a game for the line and our model’s read. Updated ${esc(updated)} ET.` : `Tap a game for sportsbook, Kalshi and Polymarket prices and our model’s read. Updated ${esc(updated)} ET.`}</p>
+${articles}${brief && games.length > shown.length ? `\n      <p class="st-week-more"><a href="/odds#week-summary-title">All ${games.length} games on the Odds page \u2192</a></p>` : ''}
     </section>`;
 }
 
