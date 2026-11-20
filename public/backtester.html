@@ -225,7 +225,30 @@
       <p class="lab-footnote">Snap Theory’s existing account system allows up to three saved strategies on the free plan. A strategy's on-page matches update when you revisit; email alerts depend on the site's separate alert-delivery setup. For your actual wagers, use <a href="/tracker">Bet Tracker</a>.</p>
     </section>
     <div class="ad-slot ad-wide" hidden></div>
-  </main>
+      <section class="st-page-guide" aria-labelledby="guide-backtest">
+      <h2 id="guide-backtest">How to backtest an idea without fooling yourself</h2>
+      <p>The Backtester grades any spread, total or moneyline rule against the real closing line of every NFL game in its range, pushes included, and reports what you would have won or lost at the actual price. It is the fastest way to find out whether a betting idea you’ve heard has ever worked, and the most common way people talk themselves into one that hasn’t.</p>
+      <h3>Building a test</h3>
+      <ol>
+        <li><b>Pick the bet:</b> spread, total or moneyline, and the side (a team, home or away, favorite or underdog, over or under).</li>
+        <li><b>Add conditions</b> only if you have a reason for them: primetime, divisional games, rest, weather, the size of the spread, the head referee and more.</li>
+        <li><b>Run it</b> and read the record, win rate, units won and return on investment, all at the real closing prices rather than an assumed −110.</li>
+      </ol>
+      <h3>Reading the result honestly</h3>
+      <ul>
+        <li><b>The break-even line.</b> At −110 you need 52.4% to break even, not 50%. A 52% strategy loses money.</li>
+        <li><b>Sample size.</b> Under about 100 bets, almost any result can be luck. The luck check shows the chance a strategy with no edge would have done at least this well.</li>
+        <li><b>Does it survive unseen seasons?</b> The Backtester splits the record into an earlier “discovery” period and a later check period. Strategies that were tuned to look good in the first period usually fade in the second. If yours holds up in both, that is worth more than a big number in one.</li>
+        <li><b>Line sensitivity.</b> The same rule is re-run at nearby numbers. If the result only works at exactly −3 and collapses at −2.5 or −3.5, it was probably a quirk of a few games landing on a key number.</li>
+        <li><b>Season by season.</b> A strategy that made all its money in one year is a story about that year, not a system.</li>
+      </ul>
+      <h3>An example of the trap</h3>
+      <p>Test enough combinations and some will look brilliant by chance. Twenty unrelated filters, each with no real edge, will on average produce one that looks significant at the usual 5% level. The more conditions you add after seeing results, the more likely the strategy describes the past rather than predicts the future. Decide the idea first, test it once, and treat the out-of-sample period as the real result.</p>
+      <h3>From a result to a bet</h3>
+      <p>When a strategy has upcoming matches, the Backtester lists them with today’s best quoted price at the exact line the strategy uses. A historical edge at −3 means little if the only price available today is −3.5. Check the number on the <a href="/odds">Odds page</a> first. Premium members can save strategies and get an email when a new game qualifies.</p>
+      <p>Read <a href="/learn-backtesting">how to backtest an NFL strategy</a> and <a href="/learn-luck-check">skill or luck?</a> before relying on any result.</p>
+    </section>
+</main>
   <footer class="site-footer"><div class="sf-inner"><div class="sf-brand"><a class="logo" href="/"><span class="logo-mark">ST</span>Snap Theory</a><p>Simple NFL numbers. Transparent history.</p></div><nav class="sf-col" aria-label="Tools"><b>Tools</b><a href="/edges">Market Watch</a><a href="/odds">Odds Board</a><a href="/checker">Odds Analyzer</a><a href="/props">Player Props</a><a href="/backtester">Backtester</a><a href="/week">Games</a></nav><nav class="sf-col" aria-label="Research"><b>Research</b><a href="/daily-report">Daily NFL report</a><a href="/model">Model lab</a><a href="/nfl-key-numbers">NFL key numbers</a><a href="/nfl-ats-records">ATS records</a><a href="/nfl-teams">Team pages</a><a href="/learn">Learn</a></nav><nav class="sf-col" aria-label="Company"><b>Company</b><a href="/about">About</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a></nav></div><div class="sf-legal"><p><b>21+.</b> Research only; no guaranteed profits. Need gambling support? Call <a href="tel:18004264537">1-800-GAMBLER</a>.</p><p>Data: <a href="https://github.com/nflverse">nflverse</a>.</p></div></footer>
   <style>
     .bt-evidence-controls{margin-top:16px}
