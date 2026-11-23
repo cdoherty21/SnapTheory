@@ -16,6 +16,7 @@ import { bestPropQuoteSummary } from '../public/js/prop-quotes.js';
 import { STADIUMS, milesBetween, kickoffUtc } from '../public/js/stadiums.js';
 import { takerFee } from './providers/kalshi.mjs';
 import { probToAmerican as centsToAmerican } from '../public/js/odds.js';
+import { mergeInto as mergeSgo } from './providers/sportsgameodds.mjs';
 
 const PUB = new URL('../public/', import.meta.url);
 const read = (f, fallback) => { try { return JSON.parse(fs.readFileSync(new URL(f, PUB))); } catch { return fallback; } };
@@ -216,7 +217,10 @@ fs.writeFileSync(new URL('data/model-report.json', PUB), JSON.stringify(report))
 
 // ---------------------------------------------------------------- 3. this week
 const ctx = read('data/context.json', { injuries: {}, depth: {}, snaps: {}, weather: {} });
-const odds = process.env.ODDS_FILE ? JSON.parse(fs.readFileSync(process.env.ODDS_FILE)) : (() => { try { return JSON.parse(fs.readFileSync(new URL('../cache/odds.json', import.meta.url))); } catch { return null; } })(); // ODDS_FILE: tests only
+let odds = process.env.ODDS_FILE ? JSON.parse(fs.readFileSync(process.env.ODDS_FILE)) : (() => { try { return JSON.parse(fs.readFileSync(new URL('../cache/odds.json', import.meta.url))); } catch { return null; } })(); // ODDS_FILE: tests only
+// SportsGameOdds (free plan: ~9 books incl. player props) merged into the same snapshot; the fresher quote wins per book.
+const sgoSnap = process.env.ODDS_FILE ? null : (() => { try { return JSON.parse(fs.readFileSync(new URL('../cache/sgo.json', import.meta.url))); } catch { return null; } })();
+if (sgoSnap?.games?.length) odds = mergeSgo(odds, sgoSnap);
 const windAll = windFactors(SEASON);
 const now = Date.now();
 const upcoming = [...games.values()].filter((g) => g.hs == null && g.s === SEASON).map((g) => ({ g, ko: kickoffUtc(g.d, g.tm || '13:00') })).filter(({ ko }) => ko > now && ko - now < 8 * 864e5).sort((a, b) => a.ko - b.ko);
@@ -531,7 +535,12 @@ function attachKalshi(out, k) {
       const pts = lad.rungs.map((r) => [r.over, mid(r)]).filter(([, m]) => m != null);
       let line = null;
       for (let i = 1; i < pts.length; i++) if (pts[i - 1][1] >= 0.5 && pts[i][1] < 0.5) { const [x0, y0] = pts[i - 1], [x1, y1] = pts[i]; line = +(x0 + ((y0 - 0.5) / (y0 - y1)) * (x1 - x0)).toFixed(1); break; }
-      pr.kalshi = { line, rungs: pts.length };
+      // Kalshi's own over/under prices at the rung nearest 50/50, fee included, as American odds: a real price for
+      // props no sportsbook has posted yet. Over = buy YES ("more than x"), under = buy NO.
+      const rung = lad.rungs.filter((r) => r.ask > 0 && r.ask < 1 && r.noAsk > 0 && r.noAsk < 1 && r.ask + r.noAsk <= 1.1 && r.ask >= 0.25 && r.ask <= 0.75) // tight markets near a real over/under line
+        .sort((x, y) => Math.abs((mid(x) ?? x.ask) - 0.5) - Math.abs((mid(y) ?? y.ask) - 0.5))[0];
+      const offer = rung && { line: rung.over, over: centsToAmerican(rung.ask + takerFee(rung.ask)), under: centsToAmerican(rung.noAsk + takerFee(rung.noAsk)) };
+      pr.kalshi = { line, rungs: pts.length, ...(offer?.over != null && offer?.under != null ? { offer } : {}) };
     }
     res.edges.sort((a, b) => b.ev - a.ev);
     g.kalshi = res;

@@ -85,6 +85,10 @@ jobs:
         run: npm run parallel:archive
       - name: Kalshi prediction-market prices (free, no key)
         run: node scripts/fetch-kalshi.mjs
+      - name: SportsGameOdds lines and player props (free plan, paced; skips without the key)
+        env:
+          SGO_API_KEY: ${{ secrets.SGO_API_KEY }}
+        run: node scripts/fetch-sgo.mjs
       - name: Polymarket prediction-market prices (free, no key)
         run: node scripts/fetch-polymarket.mjs
       - name: Official Kalshi hourly pregame candlestick archive

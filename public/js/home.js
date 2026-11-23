@@ -7,6 +7,7 @@ import { headlineEdges, edgeCard } from './edgelist.js';
 import { startLive } from './kalshi-live.js';
 import { fmtAmerican } from './odds.js';
 import { exchangeMoneyline } from './exchange-live.js';
+import { teamLogo } from './teams.js';
 const el=(id)=>document.getElementById(id);
 const pct=(n)=>n==null?'—':(100*n).toFixed(1)+'%';
 const fmt=(n)=>fmtAmerican(n);
@@ -18,7 +19,8 @@ function drawOdds(feed){
     // No sportsbook quote: show the cheapest exchange price (fee included), labelled with the exchange.
     const pick=(o,team)=>{if(valid(o))return o;const x=exchangeMoneyline(g,team);return x?{price:x.american,book:x.venue}:null;};
     const away=pick(g.lines?.best?.away,g.a),home=pick(g.lines?.best?.home,g.h);
-    return `<a href="/odds" class="sh-odds-card"><div><strong>${esc(g.a)} <span>@</span> ${esc(g.h)}</strong><small>${esc(new Date(g.ko).toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'}))}</small></div>
+    const lg=(t)=>teamLogo(t)?`<img class="sh-logo" src="${teamLogo(t)}" alt="" width="30" height="30" loading="lazy">`:'';
+    return `<a href="/odds" class="sh-odds-card"><div><strong class="sh-matchup">${lg(g.a)}${esc(g.a)} <span>@</span> ${lg(g.h)}${esc(g.h)}</strong><small>${esc(new Date(g.ko).toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'}))}</small></div>
       <div><small>${esc(g.a)} ML</small><b>${valid(away)?fmt(away.price):'—'}</b><span>${valid(away)?esc(away.book):''}</span></div>
       <div><small>${esc(g.h)} ML</small><b>${valid(home)?fmt(home.price):'—'}</b><span>${valid(home)?esc(home.book):''}</span></div>
       <span class="sh-odds-go">↗</span></a>`;

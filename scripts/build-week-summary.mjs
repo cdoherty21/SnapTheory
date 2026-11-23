@@ -4,7 +4,7 @@
 // number and the main reasons for it, our fair line, quarterbacks, weather, travel and injuries.
 // Runs after build-edges and build-snap-model in the daily job, and after build-edges in the 3-hour markets job.
 import fs from 'node:fs';
-import { TEAMS } from '../public/js/teams.js';
+import { TEAMS, teamLogo } from '../public/js/teams.js';
 import { priceGame } from '../public/js/snap-fair.js';
 import { fmtAmerican, fmtProbAsAmerican, contractOdds } from '../public/js/odds.js';
 
@@ -13,6 +13,7 @@ const fin = (x) => typeof x === 'number' && Number.isFinite(x);
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const name = (t) => TEAMS[t] || t;
 const nick = (t) => (TEAMS[t] || t).split(' ').at(-1);
+const logo = (t) => (teamLogo(t) ? `<img src="${teamLogo(t)}" alt="" width="28" height="28" loading="lazy" decoding="async">` : '');
 const one = (x) => (Math.round(x * 2) / 2).toFixed(1).replace(/\.0$/, '');
 const tenth = (x) => x.toFixed(1);
 const signed = (x) => (x > 0 ? `+${x}` : `${x}`);
@@ -93,7 +94,7 @@ export function weekSummaryHtml(edges, model, now = Date.now(), { brief = false 
     const line = [favText(g, hs), fin(tot) ? `O/U ${tot}` : null].filter(Boolean).join(' \u00b7 ');
     const short = new Date(g.ko).toLocaleString('en-US', { weekday: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'America/New_York' }) + ' ET';
     return `      <details class="st-week-game" id="game-${esc(g.id)}">
-        <summary><h3>${esc(name(g.a))} at ${esc(name(g.h))}</h3><span class="st-wg-line mono">${esc(line)}</span><span class="st-wg-time">${esc(short)}</span></summary>
+        <summary><span class="st-wg-logos">${logo(g.a)}${logo(g.h)}</span><h3>${esc(name(g.a))} at ${esc(name(g.h))}</h3><span class="st-wg-line mono">${esc(line)}</span><span class="st-wg-time">${esc(short)}</span></summary>
 ${paras.map((p) => `        <p>${esc(p)}</p>`).join('\n')}${brief ? `\n        <p><a href="/odds#game-${esc(g.id)}">Every price and our full read \u2192</a></p>` : ''}
       </details>`;
   }).filter(Boolean).join('\n');
