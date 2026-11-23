@@ -3,6 +3,7 @@
 // therefore sportsbook vig and Kalshi's all-in fee are never ignored.
 import { esc } from './core.js';
 import { MARKETS } from './project.js';
+import { teamLogo } from './teams.js';
 import { breakEvenChance, contractValue, expectedReturn } from './price-value.js';
 import { verifiedPropContext } from './context-reason.js';
 import { fmtAmerican, probToAmerican } from './odds.js';
@@ -142,12 +143,14 @@ export function sportsbookLabel(label, g) {
   return value;
 }
 
+// Both teams' logos ahead of the matchup line on every price card.
+const matchupLogos = (g) => [g?.a, g?.h].map((t) => teamLogo(t) ? `<img class="ec-logo" src="${teamLogo(t)}" alt="" width="22" height="22" loading="lazy">` : '').join('');
 export function edgeCard(e) {
   const sourceKind = e.source.includes('history') || e.source.includes('Historical') ? 'History-based' : 'Market comparison';
   if(e.kind==='kalshi') {
     const basis=sourceKind==='History-based'?'From how NFL games at this number have finished, not a forecast for this game.':'Sportsbook consensus with their margin removed.';
     return `<a class="edge-card edge-card-kalshi" href="/edges?market=kalshi#g=${encodeURIComponent(e.g.id)}">
-      <span class="ec-top"><span>${esc(e.game)} · ${esc(kickoff(e.g.ko))}</span><span class="ec-where">Kalshi</span></span>
+      <span class="ec-top"><span class="ec-matchup">${matchupLogos(e.g)}${esc(e.game)} · ${esc(kickoff(e.g.ko))}</span><span class="ec-where">Kalshi</span></span>
       <span class="ec-source">${esc(sourceKind)} · ${esc(e.source)}${e.thin?' · Limited liquidity':''}</span>
       <b class="ec-bet">${esc(sportsbookLabel(e.label, e.g))}</b>
       <span class="ec-prices"><span>Available price <b class="mono">${esc(e.price)}</b></span><span>Reference fair price <b class="mono">${esc(e.worth)}</b></span></span>
@@ -158,7 +161,7 @@ export function edgeCard(e) {
     </a>`;
   }
   return `<a class="edge-card" href="/edges#g=${encodeURIComponent(e.g.id)}">
-    <span class="ec-top"><span>${esc(e.game)} · ${esc(kickoff(e.g.ko))}</span><span class="ec-where">${esc(e.where)}</span></span>
+    <span class="ec-top"><span class="ec-matchup">${matchupLogos(e.g)}${esc(e.game)} · ${esc(kickoff(e.g.ko))}</span><span class="ec-where">${esc(e.where)}</span></span>
     <span class="ec-source">${esc(sourceKind)} · ${esc(e.source)}${e.thin ? ' · Limited liquidity' : ''}</span>
     <b class="ec-bet">${esc(e.label)}</b>
     <span class="ec-prices"><span>Available price <b class="mono">${esc(e.price)}</b></span><span>Reference fair price <b class="mono">${esc(e.worth)}</b></span></span>

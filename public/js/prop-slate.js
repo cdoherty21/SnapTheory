@@ -63,7 +63,7 @@ export function buildPropSlate(feed,byPlayer,players,season,now=Date.now()){
         img:player?.img||'',
         team:prop.team||player?.team||'',opp:prop.opp||'',
         pos:prop.pos||player?.pos||'',marketKey:prop.market,market,
-        quote,exchange,hasHistory:history.length>0,historyCount:history.length,
+        quote,exchange,exchangeOffer:quote?null:(prop.kalshi?.offer||null),hasHistory:history.length>0,historyCount:history.length,
         season,injury:prop.status||'',
         breakdown
       });
@@ -111,6 +111,9 @@ const hitMarkup=s=>{
 };
 const quoteMarkup=(r,side,now)=>{
   const o=r.quote?.[side];
+  // No sportsbook yet: Kalshi's price for the same over/under, fee included.
+  if(!o&&r.exchangeOffer&&validAmerican(r.exchangeOffer[side]))return `<span class="ps-odds-button ps-exchange-price"><span class="ps-odds-value">${escapeHtml(odds(r.exchangeOffer[side]))}</span>
+    <span class="ps-odds-book">Kalshi ${escapeHtml(side==='over'?'o':'u')}${escapeHtml(r.exchangeOffer.line)}</span><small>Exchange, fee included</small></span>`;
   if(!o)return '<span class="ps-no-price">No quoted price</span>';
   const t=quoteFreshness(o,r.quote.capturedAt,now);
   const stamp=t.quotedAt?date(t.quotedAt):'Quote time unknown';

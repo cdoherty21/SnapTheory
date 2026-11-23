@@ -14,6 +14,7 @@ ads, so it counts as **commercial use**. Every claim below was checked against t
 | Game, spread, total and player-prop prices (prediction market) | Kalshi public market data | Yes, no key | **Yes**: the owner read Kalshi's Developer Agreement and confirmed displaying prices is allowed | **Yes** (every 3 hours) |
 | Game, spread and total prices for every game ~2 weeks ahead, plus some player lines (prediction market) | Polymarket public API (Gamma + order-book prices) | Yes, no key | **Yes, with care**: the terms forbid scraping the website and reselling data to trading firms or data vendors; we read the documented public API within its published limits and show prices to readers with attribution | **Yes** (snapshot every 3 hours, live prices every minute) |
 | Live DraftKings and FanDuel game lines | SharpAPI free tier | Yes, no card: 12 requests/min, 2 sportsbooks, 60-second delay | **Yes**: display to our users is allowed when side-by-side odds are a feature of a larger product (terms 5.1), with the credit "Data provided by SharpAPI" (5.4) | **Yes** (live on the Odds page once the key is set) |
+| Game lines and player props from ~9 US sportsbooks | SportsGameOdds free "Amateur" plan | Yes: 2,500 games (event objects) a month, 10 requests/min, ~10-minute refresh; a card is required at sign-up but never charged | **Yes**: data may be shown to end users inside an app with value of its own; no resale, feeds, bulk downloads or standalone odds product; one account per person | **Yes** (every 4 hours while the monthly quota is on pace, once the key is set) |
 | Sportsbook odds, more books | TheRundown free tier | Yes | **No**: free data is for internal or personal use; showing it to users needs a paid plan | No |
 | Closing lines 1999+, scores, schedules | nflverse (`games.csv`) | Yes | Yes, CC BY 4.0, credit required | **Yes** (in use) |
 | Weekly player stats | nflverse `stats_player` | Yes | Yes, CC BY 4.0 | **Yes** (in use) |
@@ -54,6 +55,14 @@ ads, so it counts as **commercial use**. Every claim below was checked against t
 - **How we use it:** `scripts/providers/kalshi.mjs` collects open NFL markets (winner, spread and total ladders, passing/rushing/receiving yard ladders) every 3 hours. Raw snapshots stay in `cache/kalshi.json`; the site shows prices, our model's prices and edges after Kalshi's taker fee (about 7% × p × (1 − p) per contract).
 - **Live prices:** Kalshi refuses browser requests from other websites (no CORS), so the site relays them through its own Worker (`/api/kalshi`, winner/spread/total only). Each answer is cached at Cloudflare for 30 seconds, so Kalshi sees at most a couple of requests a minute however many visitors there are, and the body is passed through unparsed to stay inside the Workers free plan's CPU limit. The Edge Finder and home page refresh every minute while open and re-price edges against our model's fair values; the 3-hour job still rebuilds those fair values and the full snapshot.
 - **Rate limits:** the public API answers 429 when called too fast; the adapter waits and retries.
+
+### SportsGameOdds (lines and player props)
+- **Free plan (sportsgameodds.com/pricing, read 2026-11-23):** 2,500 event objects a month, 10 requests a minute, about 9 bookmakers (FanDuel, DraftKings, BetMGM, Caesars, ESPN BET, Bovada and others), player props included, ~10-minute refresh. Billed per game fetched, not per market.
+- **Terms (sportsgameodds.com/terms):** no resale, sublicensing, feeds, bulk downloads or substitute data service; data may be made available "to end users as part of applications that provide material value independent of the Service"; one account per person. We show derived best prices and comparisons inside our research tools.
+- **How we use it:** `scripts/fetch-sgo.mjs` (daily job and 3-hour refresh) fetches every upcoming NFL game at most every 4 hours while the month's usage stays on a straight-line pace to 2,500, writes `cache/sgo.json`, and `build-edges` merges it with The Odds API snapshot (the fresher quote wins per book). Needs the GitHub secret `SGO_API_KEY`.
+
+### Kalshi player-prop prices
+- Kalshi lists over/under ladders for passing, rushing and receiving yards. For props no sportsbook has posted yet, Player Props shows Kalshi's price at the rung nearest 50/50 as American odds with the taker fee included.
 
 ### SharpAPI (live DraftKings and FanDuel)
 - **Free tier (sharpapi.io/pricing, read 2026-11-18):** 12 requests a minute, DraftKings and FanDuel, odds delayed 60 seconds, no card.

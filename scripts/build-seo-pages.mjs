@@ -161,7 +161,7 @@ function atsTable(T, idPrefix) {
   return `<div class="table-wrap"><table class="tbl seo-tbl">
       <thead><tr><th>Team</th><th>Straight up</th><th>ATS</th><th>ATS %</th><th>Home ATS</th><th>Away ATS</th><th>As favorite</th><th>As underdog</th><th>Over–under</th></tr></thead>
       <tbody>${atsRows(T).map(([t, r]) => `
-        <tr id="${idPrefix}${t.toLowerCase()}"><td><a href="${teamUrl(t)}"><b>${esc(TEAM[t])}</b></a> <span class="muted small">${t}</span></td><td class="mono">${wl(r.su)}</td><td class="mono"><b>${wl(r.ats)}</b></td><td class="mono ${rate(r.ats) >= 0.5 ? 'pos' : 'neg'}">${pct(rate(r.ats))}</td><td class="mono">${wl(r.home)}</td><td class="mono">${wl(r.away)}</td><td class="mono">${wl(r.fav)}</td><td class="mono">${wl(r.dog)}</td><td class="mono">${wl(r.ou)}</td></tr>`).join('')}
+        <tr id="${idPrefix}${t.toLowerCase()}"><td><a class="team-cell" href="${teamUrl(t)}">${logoImg(t, 26)}<b>${esc(TEAM[t])}</b></a> <span class="muted small">${t}</span></td><td class="mono">${wl(r.su)}</td><td class="mono"><b>${wl(r.ats)}</b></td><td class="mono ${rate(r.ats) >= 0.5 ? 'pos' : 'neg'}">${pct(rate(r.ats))}</td><td class="mono">${wl(r.home)}</td><td class="mono">${wl(r.away)}</td><td class="mono">${wl(r.fav)}</td><td class="mono">${wl(r.dog)}</td><td class="mono">${wl(r.ou)}</td></tr>`).join('')}
       </tbody></table></div>`;
 }
 const cur = teamRecords((g) => g.s === SEASON);
@@ -290,6 +290,8 @@ const fmtLong = (d) => new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { 
 const fmtTime = (t) => { if (!t) return ''; const [h, m] = t.split(':').map(Number); return `${((h + 11) % 12) + 1}:${String(m).padStart(2, '0')}${h >= 12 ? 'pm' : 'am'} ET`; };
 const spreadTxt = (x) => (x == null ? '—' : x === 0 ? 'PK' : x > 0 ? `+${x}` : `${x}`);
 const nick = (t) => TEAM[t].split(' ').at(-1);
+// Team logo as a plain image in the HTML (visible before JavaScript; see public/img/teams/SOURCES.md).
+function logoImg(t, size, cls = 'team-logo-img') { return `<img class="${cls}" src="/img/teams/${franchise(t)}.svg" alt="" width="${size}" height="${size}" loading="lazy" decoding="async">`; }
 
 /** Every game for a franchise, from that team's point of view. */
 function teamGames(T) {
@@ -409,7 +411,7 @@ function teamPage(T) {
     if (vs.n) h2hText = `<br><span class="muted">Across historical seasons the ${esc(nick(T))} are ${wl(vs.su)} straight up and <b>${wl(vs.ats)}</b> ATS against the ${esc(nick(next.opp))}${lastMeet ? `; last meeting ${res(lastMeet.su)} ${lastMeet.pf}–${lastMeet.pa} (${new Date(lastMeet.g.d + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'short', year: 'numeric', timeZone: 'UTC' })})` : ''}.</span>`;
   }
   const nextHtml = next ? `
-    <div class="callout next-game"><b>Next game:</b> ${next.home ? 'vs' : '@'} <a href="${teamUrl(next.opp)}">${esc(TEAM[next.opp])}</a>, ${fmtLong(next.g.d)}${next.g.tm ? `, ${fmtTime(next.g.tm)}` : ''}. ${next.spread != null ? `${esc(nick(T))} ${spreadTxt(next.spread)}, total ${next.g.tl ?? '—'}.` : 'Line not posted yet.'}
+    <div class="callout next-game"><b>Next game:</b> ${next.home ? 'vs' : '@'} <a class="team-cell" href="${teamUrl(next.opp)}">${logoImg(next.opp, 24)}${esc(TEAM[next.opp])}</a>, ${fmtLong(next.g.d)}${next.g.tm ? `, ${fmtTime(next.g.tm)}` : ''}. ${next.spread != null ? `${esc(nick(T))} ${spreadTxt(next.spread)}, total ${next.g.tl ?? '—'}.` : 'Line not posted yet.'}
 ${h2hText}
     <a href="${backtest({ side: next.home ? 'home' : 'away', opps: [next.opp] })}">Backtest ${esc(nick(T))} ${next.home ? 'at home' : 'on the road'} vs ${esc(nick(next.opp))} →</a></div>` : '';
 
@@ -422,7 +424,7 @@ ${h2hText}
   const logTable = season.length ? `<div class="table-wrap"><table class="tbl seo-tbl">
       <thead><tr><th>Week</th><th>Date</th><th>Opponent</th><th>Spread</th><th>Total</th><th>Result</th><th>ATS</th><th>O/U</th></tr></thead>
       <tbody>${season.map((x) => `
-        <tr><td class="mono">${x.g.t === 'P' ? 'Playoffs' : x.g.w}</td><td class="mono muted">${fmtDay(x.g.d)}</td><td>${x.home ? 'vs' : '@'} <a href="${teamUrl(x.opp)}">${esc(TEAM[x.opp])}</a></td><td class="mono">${spreadTxt(x.spread)}</td><td class="mono">${x.g.tl ?? '—'}</td>
+        <tr><td class="mono">${x.g.t === 'P' ? 'Playoffs' : x.g.w}</td><td class="mono muted">${fmtDay(x.g.d)}</td><td>${x.home ? 'vs' : '@'} <a class="team-cell" href="${teamUrl(x.opp)}">${logoImg(x.opp, 22)}${esc(TEAM[x.opp])}</a></td><td class="mono">${spreadTxt(x.spread)}</td><td class="mono">${x.g.tl ?? '—'}</td>
         <td class="mono">${x.done ? `${res(x.su)} ${x.pf}–${x.pa}` : `<span class="muted">${x.g.d < TODAY ? 'awaiting result' : fmtTime(x.g.tm) || 'upcoming'}</span>`}</td><td>${resChip(x.ats)}</td><td>${resChip(x.ou, { W: 'Over', L: 'Under', P: 'Push' })}</td></tr>`).join('')}
       </tbody></table></div>` : `<p class="muted">No ${SEASON} games yet.</p>`;
 
@@ -434,7 +436,7 @@ ${h2hText}
       </tbody></table></div>`;
 
   const main = `    <p class="crumbs small"><a href="/">Home</a> / <a href="/nfl-teams">NFL teams</a> / ${esc(name)}</p>
-    <h1>${esc(name)} ATS record &amp; betting trends ${SEASON}</h1>
+    <div class="team-hero">${logoImg(T, 96, 'team-hero-logo')}<h1>${esc(name)} ATS record &amp; betting trends ${SEASON}</h1></div>
     <p class="lead">${parts.join(' ')}</p>
 ${nextHtml}${teamAnalysis(T, season, next)}
     <h2>${esc(name)} ${SEASON} game log</h2>
@@ -467,7 +469,7 @@ for (const T of Object.keys(TEAM)) out(`teams/${teamSlug(T)}.html`, teamPage(T))
 const idxRows = Object.keys(TEAM).sort((a, b) => TEAM[a].localeCompare(TEAM[b])).map((T) => {
   const s = splits(teamGames(T).filter((x) => x.g.s === SEASON));
   return `
-        <tr><td><a href="${teamUrl(T)}"><b>${esc(TEAM[T])}</b></a></td><td class="mono">${s.n ? wl(s.su) : '—'}</td><td class="mono"><b>${s.n ? wl(s.ats) : '—'}</b></td><td class="mono">${s.n ? wl(s.ou) : '—'}</td><td><a href="${teamUrl(T)}">ATS trends →</a></td></tr>`;
+        <tr><td><a class="team-cell" href="${teamUrl(T)}">${logoImg(T, 26)}<b>${esc(TEAM[T])}</b></a></td><td class="mono">${s.n ? wl(s.su) : '—'}</td><td class="mono"><b>${s.n ? wl(s.ats) : '—'}</b></td><td class="mono">${s.n ? wl(s.ou) : '—'}</td><td><a href="${teamUrl(T)}">ATS trends →</a></td></tr>`;
 }).join('');
 out('nfl-teams.html', page({
   path: '/nfl-teams', wide: true, active: '/nfl-teams',
@@ -476,6 +478,7 @@ out('nfl-teams.html', page({
   main: `    <p class="crumbs small"><a href="/">Home</a> / NFL teams</p>
     <h1>NFL team betting records &amp; ATS trends</h1>
     <p class="lead">Pick a team for its full betting profile: record against the spread and the total this season and across historical seasons, home/away and favorite/underdog splits, game log and next game. Updated daily. Games through ${updatedText}.</p>
+    <nav class="team-logo-grid" aria-label="Choose a team">${Object.keys(TEAM).sort((a, b) => nick(a).localeCompare(nick(b))).map((T) => `<a href="${teamUrl(T)}">${logoImg(T, 56)}<span>${esc(nick(T))}</span></a>`).join('')}</nav>
     <div class="table-wrap"><table class="tbl seo-tbl">
       <thead><tr><th>Team</th><th>${SEASON} straight up</th><th>${SEASON} ATS</th><th>${SEASON} over–under</th><th></th></tr></thead>
       <tbody>${idxRows}
