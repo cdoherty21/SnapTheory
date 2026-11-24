@@ -36,8 +36,19 @@ export function condense(rows, now = Date.now()) {
   return games;
 }
 
+// Accept the usual spellings of the secret's name (SHARPAPI_KEY, SHARP_API_KEY, sharpapi-key...), trimmed.
+export function sharpKey(env) {
+  if (!env) return null;
+  const want = (n) => /^sharp_?api(_?key)?$/.test(String(n).toLowerCase().replace(/[\s-]+/g, '_'));
+  for (const n of ['SHARPAPI_KEY', ...Object.keys(env)]) {
+    const v = env[n];
+    if (want(n) && typeof v === 'string' && v.trim()) return v.trim();
+  }
+  return null;
+}
+
 export async function onRequestGet({ env }) {
-  const key = env?.SHARPAPI_KEY;
+  const key = sharpKey(env);
   if (!key) return json({ error: 'Live sportsbook prices are not configured' }, 503, { 'Cache-Control': 'no-store' });
   const cache = typeof caches !== 'undefined' ? caches.default : null;
   const fresh = new Request('https://snaptheory.app/__books-cache/fresh');
