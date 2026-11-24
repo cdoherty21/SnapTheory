@@ -5,6 +5,7 @@ import { gradeProp, summarizeValues } from './propmath.js';
 import { quoteFreshness } from './prop-quotes.js';
 import { validAmerican } from './price-value.js';
 import { TEAMS } from './teams.js';
+import { fmtAmerican } from './odds.js';
 
 export const SLATE_MARKETS={
   player_pass_yds:{stat:'py',label:'Passing yards',short:'Pass yards'},
@@ -14,14 +15,19 @@ export const SLATE_MARKETS={
 };
 
 const escapeHtml=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const odds=n=>validAmerican(n)?n>0?'+'+n:String(n):'—';
+const odds=n=>validAmerican(n)?fmtAmerican(n):'—';
 const date=iso=>{
   const t=Date.parse(iso||'');
   return Number.isFinite(t)?new Date(t).toLocaleString(undefined,{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'Kickoff unavailable';
 };
 const quoted=quote=>!!(quote&&typeof quote.line==='number'&&Number.isFinite(quote.line)&&
   ['over','under'].every(s=>validAmerican(quote[s]?.price)&&typeof quote[s]?.book==='string'&&quote[s].book.trim()));
-const statSample=(rows,key,side,line)=>line==null?null:summarizeValues(rows.map(r=>r[key]).filter(Number.isFinite),line,side);
+// Without a book line there is no hit rate, but the player's average for the same window still helps.
+const statSample=(rows,key,side,line)=>{
+  const vals=rows.map(r=>r[key]).filter(Number.isFinite);
+  if(line!=null)return summarizeValues(vals,line,side);
+  return vals.length?{n:vals.length,w:0,l:0,p:0,rate:null,avg:vals.reduce((a,b)=>a+b,0)/vals.length}:null;
+};
 
 /** Build records from upcoming game projections and free-era statistics.
  * A player missing from nflverse rows is still shown, but Analyze is disabled
@@ -38,12 +44,17 @@ export function buildPropSlate(feed,byPlayer,players,season,now=Date.now()){
       const player=players?.get(prop.id);
       const history=(byPlayer?.get(prop.id)||[]).filter(r=>r.s>=season-1&&r.s<=season&&Number.isFinite(r[market.stat]));
       const quote=quoted(prop.quote)?prop.quote:null;
+      // No sportsbook line yet: the prediction markets' 50/50 line (Kalshi's deeper ladders first) still gives
+      // a real market number to measure the player's history against.
+      const exchange=quote?null:Number.isFinite(prop.kalshi?.line)?{line:prop.kalshi.line,venue:'Kalshi'}
+        :Number.isFinite(prop.poly?.line)?{line:prop.poly.line,venue:'Polymarket'}:null;
+      const line=quote?.line??exchange?.line??null;
       const breakdown={};
       for(const side of ['over','under']){
         breakdown[side]={
-          last5:statSample(history.slice(-5),market.stat,side,quote?.line??null),
-          last10:statSample(history.slice(-10),market.stat,side,quote?.line??null),
-          season:statSample(history.filter(r=>r.s===season),market.stat,side,quote?.line??null)
+          last5:statSample(history.slice(-5),market.stat,side,line),
+          last10:statSample(history.slice(-10),market.stat,side,line),
+          season:statSample(history.filter(r=>r.s===season),market.stat,side,line)
         };
       }
       out.push({
@@ -52,7 +63,7 @@ export function buildPropSlate(feed,byPlayer,players,season,now=Date.now()){
         img:player?.img||'',
         team:prop.team||player?.team||'',opp:prop.opp||'',
         pos:prop.pos||player?.pos||'',marketKey:prop.market,market,
-        quote,hasHistory:history.length>0,historyCount:history.length,
+        quote,exchange,exchangeOffer:quote?null:(prop.kalshi?.offer||null),hasHistory:history.length>0,historyCount:history.length,
         season,injury:prop.status||'',
         breakdown
       });
@@ -92,6 +103,7 @@ export function propSlateCounts(rows){
 }
 
 const hitMarkup=s=>{
+  if(s&&s.rate==null&&Number.isFinite(s.avg))return `<strong class="ps-hit-pct">${s.avg.toFixed(1)}</strong><span class="ps-hit-sample">avg · ${s.n} game${s.n===1?'':'s'}</span>`;
   if(!s||s.rate==null)return '<span class="ps-missing">—</span>';
   const n=s.w+s.l;
   return `<strong class="ps-hit-pct">${Math.round(s.rate*100)}%</strong><span class="ps-hit-sample">${s.w}/${n}${s.p?' · '+s.p+' push':''}</span>
@@ -99,6 +111,9 @@ const hitMarkup=s=>{
 };
 const quoteMarkup=(r,side,now)=>{
   const o=r.quote?.[side];
+  // No sportsbook yet: Kalshi's price for the same over/under, fee included.
+  if(!o&&r.exchangeOffer&&validAmerican(r.exchangeOffer[side]))return `<span class="ps-odds-button ps-exchange-price"><span class="ps-odds-value">${escapeHtml(odds(r.exchangeOffer[side]))}</span>
+    <span class="ps-odds-book">Kalshi ${escapeHtml(side==='over'?'o':'u')}${escapeHtml(r.exchangeOffer.line)}</span><small>Exchange, fee included</small></span>`;
   if(!o)return '<span class="ps-no-price">No quoted price</span>';
   const t=quoteFreshness(o,r.quote.capturedAt,now);
   const stamp=t.quotedAt?date(t.quotedAt):'Quote time unknown';
@@ -138,8 +153,8 @@ export function renderPropSlateRows(rows,side='over',now=Date.now(),predictions=
       <span class="ps-player-meta">${escapeHtml(r.pos)} · ${TEAMS[r.team]?`<img class="ps-team-logo" loading="lazy" alt="" src="/img/teams/${r.team}.svg" onerror="this.remove()">`:""} ${escapeHtml(r.team)} vs ${escapeHtml(r.opp)}</span></div></div>
       <small>${escapeHtml(r.gameLabel)} · ${escapeHtml(date(new Date(r.kickoff).toISOString()))}</small></td>
     <td data-label="Prop"><strong>${escapeHtml(r.market.short)}</strong>
-      <span class="ps-line">${r.quote?'Line '+escapeHtml(r.quote.line):'Line not quoted'}</span>
-      ${r.quote?'<small>'+r.quote.books+' sampled book'+(r.quote.books===1?'':'s')+'</small>':''}</td>
+      <span class="ps-line">${r.quote?'Line '+escapeHtml(r.quote.line):r.exchange?'Market line '+escapeHtml(r.exchange.line):'Line not quoted'}</span>
+      ${r.quote?'<small>'+r.quote.books+' sampled book'+(r.quote.books===1?'':'s')+'</small>':r.exchange?'<small>'+escapeHtml(r.exchange.venue)+' line · no sportsbook yet</small>':''}</td>
     <td data-label="SnapTheory">${modelCell(r)}</td>
     <td data-label="Best Over">${quoteMarkup(r,'over',now)}</td>
     <td data-label="Best Under">${quoteMarkup(r,'under',now)}</td>

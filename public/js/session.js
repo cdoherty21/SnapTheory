@@ -2,6 +2,7 @@
 import { getSupabase, getConfig, $, esc } from './core.js';
 import { unpack } from './engine.js';
 import { accountTierBadge } from './account-tier.js';
+import { fmtAmerican } from './odds.js';
 
 /** Returns { sb, session, profile, premium }. Works (signed out) when accounts aren't configured. */
 export async function initSession() {
@@ -135,7 +136,7 @@ export const localToday = () => {
   const d = new Date();
   return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 };
-export const fmtOdds = (o) => (o == null ? '—' : o > 0 ? `+${o}` : `${o}`);
+export const fmtOdds = (o) => fmtAmerican(o);
 export const fmtDate = (d) => new Date(d + 'T12:00:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: '2-digit' });
 export const fmtDay = (d) => new Date(d + 'T12:00:00').toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
 export const pct = (x, d = 1) => (x == null ? '—' : `${(x * 100).toFixed(d)}%`);

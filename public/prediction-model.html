@@ -18,10 +18,7 @@
 <body class="st-predict-page">
 <header class="topbar">
  <a class="logo" href="/"><span class="logo-mark">ST</span>Snap Theory</a>
- <nav class="nav" id="site-nav" aria-label="Main">
-  <a href="/backtester">Backtest</a><a href="/edges">Markets</a><a href="/props">Player Props</a>
-  <a href="/prediction-model" aria-current="page">Prediction Model</a><a href="/tracker">Bet Tracker</a>
- </nav>
+ <nav class="nav" id="site-nav" aria-label="Main"><a href="/odds">Odds</a><a href="/props">Player Props</a><a href="/backtester">Backtest</a><a href="/tracker">Bet Tracker</a></nav>
  <button type="button" class="search-trigger" data-search-open aria-label="Search NFL research"><svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" stroke="currentColor" fill="none" stroke-width="2.4"></circle><path d="M20 20l-4-4" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"></path></svg><span class="st-label">Search</span></button>
  <button type="button" class="menu-toggle" aria-label="Open menu" aria-expanded="false" aria-controls="site-nav">☰</button>
  <div id="account-slot"></div>
@@ -80,6 +77,8 @@
    <div id="pm-live"><p>Loading…</p></div>
    <h3 class="pm2-gap">Player projections</h3>
    <div id="pm-prop-audit"><p>Loading player-model test results…</p></div>
+   <h3 class="pm2-gap">Checked against Kalshi</h3>
+   <div id="pm-exchange-check"><p>Loading…</p></div>
    <p class="pm-audit-foot">Past results do not guarantee future results. Closing lines are used for scoring because they are the hardest test; they are not prices you could always have bet. Injuries announced after our daily update are not in the forecast.</p>
   </div>
   <div class="pm-method-grid">
@@ -90,7 +89,24 @@
   </div>
  </section>
 </main>
+  <footer class="site-footer">
+    <div class="sf-inner">
+      <div class="sf-brand">
+        <a class="logo" href="/"><span class="logo-mark">ST</span>Snap Theory</a>
+        <p>Free NFL betting research. See what any bet is really worth, from how thousands of games actually finished against the closing line.</p>
+        <a class="sf-social" href="https://x.com/snaptheoryapp" rel="noopener me">Follow @snaptheoryapp on X</a>
+      </div>
+      <nav class="sf-col" aria-label="Tools"><b>Tools</b><a href="/edges">Market Watch</a><a href="/odds">Odds Board</a><a href="/checker">Odds Analyzer</a><a href="/props">Player Props</a><a href="/backtester">Backtester</a><a href="/week">Games</a></nav>
+      <nav class="sf-col" aria-label="Research"><b>Research</b><a href="/daily-report">Daily NFL report</a><a href="/model">Model lab</a><a href="/nfl-key-numbers">NFL key numbers</a><a href="/nfl-ats-records">ATS records</a><a href="/nfl-teams">Team pages</a><a href="/learn">Learn</a></nav>
+      <nav class="sf-col" aria-label="Company"><b>Company</b><a href="/about">About</a><a href="/pricing">Premium</a><a href="/contact">Contact</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a></nav>
+    </div>
+    <div class="sf-legal">
+      <p><b>21+.</b> Snap Theory is an independent research site. We don't take bets, link to sportsbooks or sell picks. Past results don't guarantee future results. Gambling problem? Call <a href="tel:18004264537">1-800-GAMBLER</a>.</p>
+      <p>Data: <a href="https://github.com/nflverse" rel="noopener">nflverse</a>. © 2026 Snap Theory.</p>
+    </div>
+  </footer>
 <script type="module" src="/js/prediction-model.js"></script>
+<script type="module">import{loadExchangeEvidence,renderModelCheck}from"/js/exchange-evidence.js";loadExchangeEvidence().then(ev=>renderModelCheck(document.getElementById("pm-exchange-check"),ev));</script>
 <script type="module" src="/js/search.js"></script>
 <script type="module" src="/js/site.js"></script>
 </body>

@@ -4,8 +4,9 @@
 import { esc } from './core.js';
 import { validAmerican } from './price-value.js';
 import * as M from './lines.js';
+import { fmtAmerican } from './odds.js';
 const el=(id)=>document.getElementById(id);
-const fmt=(o)=>o>0?'+'+o:String(o);
+const fmt=(o)=>fmtAmerican(o);
 const when=(iso)=>iso&&Number.isFinite(Date.parse(iso))?new Date(iso).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'unknown';
 const fresh=(iso)=>{
   const ts=Date.parse(iso||'');

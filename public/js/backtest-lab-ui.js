@@ -16,6 +16,7 @@ const pct=x=>x==null||!Number.isFinite(x)?'—':(100*x).toFixed(1)+'%';
 const nums=x=>x==null||!Number.isFinite(x)?'—':x.toFixed(2);
 const signed=x=>x==null||!Number.isFinite(x)?'—':(x>0?'+':'')+x.toFixed(2)+'u';
 const tone=x=>x>0?'lab-pos':x<0?'lab-neg':'';
+const fmtStamp=iso=>iso&&Number.isFinite(Date.parse(iso))?new Date(iso).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):null;
 const fmtDate=iso=>new Date(iso+'T12:00:00Z').toLocaleDateString('en-US',{month:'short',day:'numeric',timeZone:'UTC'});
 const descConfig=raw=>{
  const c={...DEFAULT_CONFIG,...raw};
@@ -137,7 +138,7 @@ function renderUpcoming(config){
  if(!edges||!games.length){note('lab-upcoming-summary','Live matchup data unavailable; no current odds are inferred.');return;}
  const matches=upcomingMatches(games,edges,config,{limit:12});
  const date=edges.oddsUpdated||edges.updated;
- note('lab-upcoming-summary',matches.length+' upcoming matches found for this strategy. Source snapshot: '+(date?String(date).slice(0,16).replace('T',' ')+' UTC':'date unavailable')+'. These are condition matches, NOT verified edges.');
+ note('lab-upcoming-summary',matches.length+' upcoming matches found for this strategy. Source snapshot: '+(fmtStamp(date)||'date unavailable')+'. These are condition matches, NOT verified edges.');
  if(!matches.length){
   $('lab-upcoming-games').innerHTML='<p class="lab-note">'+(config.headRef||config.weatherCondition!=='any'||config.temp?.some(x=>x!=null)||config.wind?.some(x=>x!=null)?
     'This historical filter requires verified pregame referee assignments or weather forecasts. Retrospective observations cannot be used to mark an upcoming game as a match. ':'')+
@@ -152,7 +153,7 @@ function renderUpcoming(config){
    '<h3>'+esc(b.label)+'</h3>'+
    '<p>'+esc(line)+' · <b>'+esc(oddsFmt(q.price))+'</b> at '+esc(q.book)+'</p>'+
    '<p class="lab-note">'+(stale?'Older price snapshot — verify again before use.':'Quote snapshot, not a live sportsbook guarantee.')+'</p>'+
-   '<small>Snapshot: '+esc(q.updated?String(q.updated).replace('T',' ').replace('Z',' UTC'):'unknown')+'</small>'+
+   '<small>Snapshot: '+esc(fmtStamp(q.updated)||'unknown')+'</small>'+
    '</article>';
  }).join('');
 }

@@ -1,8 +1,8 @@
 <!doctype html>
 <html lang="en"><head>
   <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>NFL Odds Board — Compare Best Moneylines, Spreads & Totals | Snap Theory</title>
-  <meta name="description" content="Compare NFL moneyline prices across sportsbooks for both teams and find the best published spread and total prices. Compare sportsbook no-vig benchmark probabilities and check freshness before betting." />
+  <title>NFL Odds Today: Sportsbooks, Kalshi & Polymarket in American Odds | Snap Theory</title>
+  <meta name="description" content="NFL moneylines, spreads and totals from sportsbooks, Kalshi and Polymarket side by side in American odds, with a fair price for every game." />
   <meta name="theme-color" content="#080f1c" />
   <meta property="og:type" content="website" /><meta property="og:site_name" content="Snap Theory" />
   <meta property="og:title" content="NFL Odds Board | Snap Theory" />
@@ -22,10 +22,7 @@
 <body>
   <header class="topbar">
     <a class="logo" href="/"><span class="logo-mark">ST</span>Snap Theory</a>
-    <nav class="nav" id="site-nav" aria-label="Main">
-      <a href="/">Home</a><a href="/edges">Market Watch</a><a href="/week">Game Hub</a>
-      <a href="/props">Player Props</a><a href="/odds" class="active">Odds Board</a><a href="/model">Model Lab</a>
-    </nav>
+    <nav class="nav" id="site-nav" aria-label="Main"><a href="/odds">Odds</a><a href="/props">Player Props</a><a href="/backtester">Backtest</a><a href="/tracker">Bet Tracker</a></nav>
     <button type="button" class="search-trigger" data-search-open aria-label="Search players, teams and betting systems">
       <svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M20 20l-4-4" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
       <span class="st-label">Search NFL research…</span><kbd>/</kbd></button>
@@ -36,10 +33,10 @@
 
   <section class="intro st-research-intro st-odds-intro">
     <div class="st-research-hero-inner">
-      <div><span class="st-hero-label">SNAPTHEORY / THE ODDS BOARD</span>
-        <h1>FIND THE PRICE.<br><span class="accent">KNOW THE HURDLE.</span></h1>
-        <p>Compare moneyline prices across every sampled sportsbook for both teams, then check the best available spreads and totals. We show the book, exact line and timestamp—never pretend daily quotes are live.</p>
-        <div class="st-research-actions"><a class="btn btn-primary" href="#odds-cards-title">Browse prices ↗</a><a class="btn btn-ghost" href="/checker">Analyze any offered price →</a></div>
+      <div><span class="st-hero-label">SNAPTHEORY / NFL ODDS</span>
+        <h1>EVERY PRICE.<br><span class="accent">ONE SCREEN.</span></h1>
+        <p>Sportsbooks, Kalshi and Polymarket side by side in American odds, with our fair price for every game.</p>
+        <div class="st-research-actions"><a class="btn btn-primary" href="#odds-cards-title">Browse games ↗</a><a class="btn btn-ghost" href="/checker">Check a price →</a></div>
       </div>
       <div class="st-research-hero-decoration" aria-hidden="true"><span>BEST</span><strong>PRICE</strong><i></i></div>
     </div>
@@ -49,11 +46,16 @@
     <div id="odds-health" class="st-report-strip" role="status" aria-live="polite">
       <span class="st-signal"><i></i> NFL PRICE SNAPSHOT</span><span id="odds-timestamp">Checking quote timestamp…</span>
     </div>
+    <section class="st-research-section" aria-labelledby="odds-best-title">
+      <div class="st-section-head"><div><span class="st-kicker">BEST PRICES RIGHT NOW</span>
+        <h2 id="odds-best-title">ABOVE <span>FAIR VALUE.</span></h2></div>
+        <a class="st-section-link" href="/edges">All markets &amp; game analysis ↗</a></div>
+      <div class="edge-grid" id="odds-best"><div class="st-loading-card">Loading prices…</div></div>
+    </section>
     <section class="st-research-section" aria-labelledby="odds-cards-title">
       <div class="st-section-head">
         <div><span class="st-kicker">MATCHUPS / PUBLISHED PRICES</span>
-          <h2 id="odds-cards-title">THE BEST <span>AVAILABLE QUOTES.</span></h2>
-          <p>Choose a team to rank every sportsbook's moneyline price. Spread and total markets show the best sampled offer for each side. Quotes may change.</p>
+          <h2 id="odds-cards-title">EVERY GAME. <span>EVERY PRICE.</span></h2>
         </div>
       </div>
       <div class="st-odds-controls">
@@ -66,12 +68,155 @@
           <input type="search" id="odds-search" placeholder="Search a team…" autocomplete="off" /></label>
       </div>
       <div class="st-odds-cards" id="odds-cards"><div class="st-loading-card">Loading published prices…</div></div>
+      <p class="st-odds-credit" id="odds-credit" hidden>Live DraftKings and FanDuel data provided by <a href="https://sharpapi.io" rel="nofollow noopener">SharpAPI</a>.</p>
     </section>
+    <!-- week-summary:start -->
+    <section class="st-week-summary" aria-labelledby="week-summary-title">
+      <h2 id="week-summary-title">This week’s NFL games: lines, prices and our read</h2>
+      <p>Tap a game for sportsbook, Kalshi and Polymarket prices and our model’s read. Updated November 24 at 12:27 PM ET.</p>
+      <details class="st-week-game" id="game-2026_12_GB_LA">
+        <summary><span class="st-wg-logos"><img src="/img/teams/GB.svg" alt="" width="28" height="28" loading="lazy" decoding="async"><img src="/img/teams/LA.svg" alt="" width="28" height="28" loading="lazy" decoding="async"></span><h3>Green Bay Packers at Los Angeles Rams</h3><span class="st-wg-line mono">LA -2.5 · O/U 44</span><span class="st-wg-time">Wed 8:00 PM ET</span></summary>
+        <p>Sportsbooks have LA -2.5 with a total of 44. The best moneylines across 8 books are Packers +118 at FanDuel and Rams -135 at DraftKings.</p>
+        <p>Polymarket’s traders price LA -2.3 and a total of 44.1; Packers to win costs +109 on Kalshi and +116 on Polymarket; Rams to win costs -131 on Kalshi and -134 on Polymarket, fees included.</p>
+        <p>Snap Theory’s model makes it LA -5.7 with about 50 points, 3.2 points more favorable to Rams than the books. The biggest factors are the running game (3.0 points toward Rams) and home field (1.3 points toward Rams). Our fair line, which leans mostly on the market because the model alone does not beat it, is LA -2.7, with fair moneylines of Packers +127 and Rams -127.</p>
+        <p>Expected quarterbacks: J.Love for Packers and M.Stafford for Rams. The game is indoors, so weather is not a factor. Packers travel about 1760 miles.</p>
+      </details>
+      <details class="st-week-game" id="game-2026_12_CHI_DET">
+        <summary><span class="st-wg-logos"><img src="/img/teams/CHI.svg" alt="" width="28" height="28" loading="lazy" decoding="async"><img src="/img/teams/DET.svg" alt="" width="28" height="28" loading="lazy" decoding="async"></span><h3>Chicago Bears at Detroit Lions</h3><span class="st-wg-line mono">CHI -2.5 · O/U 55</span><span class="st-wg-time">Thu 1:00 PM ET</span></summary>
+        <p>Sportsbooks have CHI -2.5 with a total of 55. The best moneylines across 8 books are Bears -134 at BetUS and Lions +123 at BetRivers.</p>
+        <p>Polymarket’s traders price CHI -2.5 and a total of 55.7; Bears to win costs -137 on Kalshi and -139 on Polymarket; Lions to win costs +114 on Kalshi and +121 on Polymarket, fees included.</p>
+        <p>Snap Theory’s model makes it DET -4.3 with about 51 points, 6.8 points more favorable to Lions than the books. The biggest factors are passing efficiency (1.9 points toward Lions) and home field (1.3 points toward Lions). Our fair line, which leans mostly on the market because the model alone does not beat it, is CHI -2.1, with fair moneylines of Bears -120 and Lions +120.</p>
+        <p>Expected quarterbacks: C.Williams for Bears and J.Goff for Lions. The game is indoors, so weather is not a factor.</p>
+      </details>
+      <details class="st-week-game" id="game-2026_12_PHI_DAL">
+        <summary><span class="st-wg-logos"><img src="/img/teams/PHI.svg" alt="" width="28" height="28" loading="lazy" decoding="async"><img src="/img/teams/DAL.svg" alt="" width="28" height="28" loading="lazy" decoding="async"></span><h3>Philadelphia Eagles at Dallas Cowboys</h3><span class="st-wg-line mono">DAL -9 · O/U 48</span><span class="st-wg-time">Thu 4:30 PM ET</span></summary>
+        <p>Sportsbooks have DAL -9 with a total of 48. The best moneylines across 8 books are Eagles +385 at FanDuel and Cowboys -435 at BetUS.</p>
+        <p>Polymarket’s traders price DAL -8.4 and a total of 47.7; Eagles to win costs +351 on Kalshi and +358 on Polymarket; Cowboys to win costs -430 on Kalshi and -421 on Polymarket, fees included.</p>
+        <p>Snap Theory’s model makes it DAL -7.9 with about 47 points, close to the market. The biggest factors are passing efficiency (4.9 points toward Cowboys) and recent results (1.5 points toward Cowboys). Our fair line, which leans mostly on the market because the model alone does not beat it, is DAL -8.7, with fair moneylines of Eagles +367 and Cowboys -367.</p>
+        <p>Expected quarterbacks: J.Milton for Eagles and D.Prescott for Cowboys. The game is indoors, so weather is not a factor.</p>
+      </details>
+      <details class="st-week-game" id="game-2026_12_KC_BUF">
+        <summary><span class="st-wg-logos"><img src="/img/teams/KC.svg" alt="" width="28" height="28" loading="lazy" decoding="async"><img src="/img/teams/BUF.svg" alt="" width="28" height="28" loading="lazy" decoding="async"></span><h3>Kansas City Chiefs at Buffalo Bills</h3><span class="st-wg-line mono">BUF -2.5 · O/U 47.5</span><span class="st-wg-time">Thu 8:20 PM ET</span></summary>
+        <p>Sportsbooks have BUF -2.5 with a total of 47.5. The best moneylines across 8 books are Chiefs +128 at FanDuel and Bills -147 at BetOnline.ag.</p>
+        <p>Polymarket’s traders price BUF -2.8 and a total of 47.1; Chiefs to win costs +129 on Kalshi and +131 on Polymarket; Bills to win costs -154 on Kalshi and -151 on Polymarket, fees included.</p>
+        <p>Snap Theory’s model makes it BUF -3.0 with about 49 points, close to the market. The biggest factors are special teams (1.4 points toward Bills) and home field (1.3 points toward Bills). Our fair line, which leans mostly on the market because the model alone does not beat it, is BUF -2.5, with fair moneylines of Chiefs +136 and Bills -136.</p>
+        <p>Expected quarterbacks: P.Mahomes for Chiefs and J.Allen for Bills. Forecast: 39°F, wind 10 mph, rain showers.</p>
+      </details>
+      <details class="st-week-game" id="game-2026_12_DEN_PIT">
+        <summary><span class="st-wg-logos"><img src="/img/teams/DEN.svg" alt="" width="28" height="28" loading="lazy" decoding="async"><img src="/img/teams/PIT.svg" alt="" width="28" height="28" loading="lazy" decoding="async"></span><h3>Denver Broncos at Pittsburgh Steelers</h3><span class="st-wg-line mono">DEN -2.5 · O/U 38</span><span class="st-wg-time">Fri 3:00 PM ET</span></summary>
+        <p>Sportsbooks have DEN -2.5 with a total of 38. The best moneylines across 8 books are Broncos -150 at BetOnline.ag and Steelers +134 at FanDuel.</p>
+        <p>Polymarket’s traders price DEN -2.8 and a total of 37.6; Broncos to win costs -154 on Kalshi and -151 on Polymarket; Steelers to win costs +129 on Kalshi and +131 on Polymarket, fees included.</p>
+        <p>Snap Theory’s model makes it DEN -0.7 with about 39 points, 1.8 points more favorable to Steelers than the books. The biggest factors are passing efficiency (2.8 points toward Broncos) and home field (1.3 points toward Steelers). Our fair line, which leans mostly on the market because the model alone does not beat it, is DEN -2.4, with fair moneylines of Broncos -138 and Steelers +138.</p>
+        <p>Expected quarterbacks: B.Nix for Broncos and A.Rodgers for Steelers. Forecast: 43°F, wind 21 mph, light rain likely (historically, NFL overs have won only about 43% of games with 15–19 mph wind).</p>
+      </details>
+      <details class="st-week-game" id="game-2026_12_ATL_MIN">
+        <summary><span class="st-wg-logos"><img src="/img/teams/ATL.svg" alt="" width="28" height="28" loading="lazy" decoding="async"><img src="/img/teams/MIN.svg" alt="" width="28" height="28" loading="lazy" decoding="async"></span><h3>Atlanta Falcons at Minnesota Vikings</h3><span class="st-wg-line mono">MIN -7 · O/U 42.5</span><span class="st-wg-time">Sun 1:00 PM ET</span></summary>
+        <p>Sportsbooks have MIN -7 with a total of 42.5. The best moneylines across 8 books are Falcons +281 at DraftKings and Vikings -310 at BetUS.</p>
+        <p>Polymarket’s traders price MIN -6.8 and a total of 41.8; Falcons to win costs +266 on Kalshi and +271 on Polymarket; Vikings to win costs -340 on Kalshi and -316 on Polymarket, fees included.</p>
+        <p>Snap Theory’s model makes it MIN -8.5 with about 41 points, 1.5 points more favorable to Vikings than the books. The biggest factors are passing efficiency (5.1 points toward Vikings) and special teams (2.1 points toward Vikings). Our fair line, which leans mostly on the market because the model alone does not beat it, is MIN -7.1, with fair moneylines of Falcons +278 and Vikings -278.</p>
+        <p>Expected quarterbacks: M.Penix for Falcons and K.Cousins for Vikings. The game is indoors, so weather is not a factor. Rest: Falcons 14 days, Vikings 7 days.</p>
+      </details>
+      <details class="st-week-game" id="game-2026_12_BAL_HOU">
+        <summary><span class="st-wg-logos"><img src="/img/teams/BAL.svg" alt="" width="28" height="28" loading="lazy" decoding="async"><img src="/img/teams/HOU.svg" alt="" width="28" height="28" loading="lazy" decoding="async"></span><h3>Baltimore Ravens at Houston Texans</h3><span class="st-wg-line mono">HOU -6.5 · O/U 46.5</span><span class="st-wg-time">Sun 1:00 PM ET</span></summary>
+        <p>Sportsbooks have HOU -6.5 with a total of 46.5. The best moneylines across 8 books are Ravens +275 at FanDuel and Texans -300 at MyBookie.ag.</p>
+        <p>Polymarket’s traders price HOU -6.8 and a total of 46.9; Ravens to win costs +240 on Kalshi and +257 on Polymarket; Texans to win costs -306 on Kalshi and -299 on Polymarket, fees included.</p>
+        <p>Snap Theory’s model makes it HOU -7.7 with about 42 points, 1.2 points more favorable to Texans than the books. The biggest factors are passing efficiency (3.4 points toward Texans) and the running game (1.9 points toward Ravens). Our fair line, which leans mostly on the market because the model alone does not beat it, is HOU -6.6, with fair moneylines of Ravens +271 and Texans -271.</p>
+        <p>Expected quarterbacks: J.Brissett for Ravens and C.Stroud for Texans. The game is indoors, so weather is not a factor. Rest: Ravens 7 days, Texans 10 days.</p>
+      </details>
+      <details class="st-week-game" id="game-2026_12_NO_CIN">
+        <summary><span class="st-wg-logos"><img src="/img/teams/NO.svg" alt="" width="28" height="28" loading="lazy" decoding="async"><img src="/img/teams/CIN.svg" alt="" width="28" height="28" loading="lazy" decoding="async"></span><h3>New Orleans Saints at Cincinnati Bengals</h3><span class="st-wg-line mono">CIN -10 · O/U 50.5</span><span class="st-wg-time">Sun 1:00 PM ET</span></summary>
+        <p>Sportsbooks have CIN -10 with a total of 50.5. The best moneylines across 8 books are Saints +450 at FanDuel and Bengals -565 at BetUS.</p>
+        <p>Polymarket’s traders price CIN -9.8 and a total of 50.6; Saints to win costs +456 on Kalshi and +465 on Polymarket; Bengals to win costs -564 on Kalshi and -552 on Polymarket, fees included.</p>
+        <p>Snap Theory’s model makes it CIN -9.9 with about 50 points, close to the market. The biggest factors are passing efficiency (4.2 points toward Bengals) and recent results (1.8 points toward Bengals). Our fair line, which leans mostly on the market because the model alone does not beat it, is CIN -10.0, with fair moneylines of Saints +455 and Bengals -455.</p>
+        <p>Expected quarterbacks: T.Shough for Saints and J.Burrow for Bengals. Forecast: 53°F, wind 10 mph, sunny. Rest: Saints 7 days, Bengals 6 days.</p>
+      </details>
+      <details class="st-week-game" id="game-2026_12_NYG_IND">
+        <summary><span class="st-wg-logos"><img src="/img/teams/NYG.svg" alt="" width="28" height="28" loading="lazy" decoding="async"><img src="/img/teams/IND.svg" alt="" width="28" height="28" loading="lazy" decoding="async"></span><h3>New York Giants at Indianapolis Colts</h3><span class="st-wg-line mono">NYG -6.5 · O/U 41.5</span><span class="st-wg-time">Sun 1:00 PM ET</span></summary>
+        <p>Sportsbooks have NYG -6.5 with a total of 41.5. The best moneylines across 8 books are Giants -300 at BetMGM and Colts +265 at FanDuel.</p>
+        <p>Polymarket’s traders price NYG -6.7 and a total of 41.7; Giants to win costs -340 on Kalshi and -316 on Polymarket; Colts to win costs +266 on Kalshi and +271 on Polymarket, fees included.</p>
+        <p>Snap Theory’s model makes it a pick'em with about 42 points, 6.7 points more favorable to Colts than the books. The biggest factors are the running game (2.2 points toward Colts) and recent results (1.7 points toward Giants). Our fair line, which leans mostly on the market because the model alone does not beat it, is NYG -6.1, with fair moneylines of Giants -252 and Colts +252.</p>
+        <p>Expected quarterbacks: J.McCarthy for Giants and A.Richardson for Colts. The game is indoors, so weather is not a factor. Rest: Giants 7 days, Colts 10 days.</p>
+      </details>
+      <details class="st-week-game" id="game-2026_12_NYJ_MIA">
+        <summary><span class="st-wg-logos"><img src="/img/teams/NYJ.svg" alt="" width="28" height="28" loading="lazy" decoding="async"><img src="/img/teams/MIA.svg" alt="" width="28" height="28" loading="lazy" decoding="async"></span><h3>New York Jets at Miami Dolphins</h3><span class="st-wg-line mono">NYJ -3.5 · O/U 41</span><span class="st-wg-time">Sun 1:00 PM ET</span></summary>
+        <p>Sportsbooks have NYJ -3.5 with a total of 41. The best moneylines across 8 books are Jets -195 at LowVig.ag and Dolphins +177 at DraftKings.</p>
+        <p>Polymarket’s traders price NYJ -3.8 and a total of 40.8; Jets to win costs -218 on Kalshi and -204 on Polymarket; Dolphins to win costs +173 on Kalshi and +177 on Polymarket, fees included.</p>
+        <p>Snap Theory’s model makes it NYJ -2.7 with about 40 points, close to the market. The biggest factors are passing efficiency (4.0 points toward Jets) and home field (1.3 points toward Dolphins). Our fair line, which leans mostly on the market because the model alone does not beat it, is NYJ -3.5, with fair moneylines of Jets -181 and Dolphins +181.</p>
+        <p>Expected quarterbacks: G.Smith for Jets and K.McCord for Dolphins. Forecast: 75°F, wind 8 mph, chance rain showers. Jets travel about 2330 miles.</p>
+      </details>
+      <details class="st-week-game" id="game-2026_12_TEN_JAX">
+        <summary><span class="st-wg-logos"><img src="/img/teams/TEN.svg" alt="" width="28" height="28" loading="lazy" decoding="async"><img src="/img/teams/JAX.svg" alt="" width="28" height="28" loading="lazy" decoding="async"></span><h3>Tennessee Titans at Jacksonville Jaguars</h3><span class="st-wg-line mono">JAX -14.5 · O/U 47.5</span><span class="st-wg-time">Sun 1:00 PM ET</span></summary>
+        <p>Sportsbooks have JAX -14.5 with a total of 47.5. The best moneylines across 8 books are Titans +800 at BetRivers and Jaguars -1100 at BetMGM.</p>
+        <p>Polymarket’s traders price JAX -14.4 and a total of 47.4; Titans to win costs +756 on Kalshi and +770 on Polymarket; Jaguars to win costs -967 on Kalshi and -947 on Polymarket, fees included.</p>
+        <p>Snap Theory’s model makes it JAX -16.0 with about 46 points, 1.5 points more favorable to Jaguars than the books. The biggest factors are passing efficiency (9.1 points toward Jaguars) and recent results (2.1 points toward Jaguars). Our fair line, which leans mostly on the market because the model alone does not beat it, is JAX -14.6, with fair moneylines of Titans +791 and Jaguars -791.</p>
+        <p>Expected quarterbacks: C.Ward for Titans and T.Lawrence for Jaguars. Forecast: 64°F, wind 6 mph, slight chance rain showers.</p>
+      </details>
+      <details class="st-week-game" id="game-2026_12_NE_LAC">
+        <summary><span class="st-wg-logos"><img src="/img/teams/NE.svg" alt="" width="28" height="28" loading="lazy" decoding="async"><img src="/img/teams/LAC.svg" alt="" width="28" height="28" loading="lazy" decoding="async"></span><h3>New England Patriots at Los Angeles Chargers</h3><span class="st-wg-line mono">LAC -1 · O/U 35.5</span><span class="st-wg-time">Sun 4:05 PM ET</span></summary>
+        <p>Sportsbooks have LAC -1 with a total of 35.5. The best moneylines across 8 books are Patriots -103 at DraftKings and Chargers -112 at FanDuel.</p>
+        <p>Polymarket’s traders price LAC -0.3 and a total of 35.4; Patriots to win costs -107 on Kalshi and -109 on Polymarket; Chargers to win costs -112 on Kalshi and -105 on Polymarket, fees included.</p>
+        <p>Snap Theory’s model makes it LAC -0.8 with about 43 points, close to the market. The biggest factors are passing efficiency (1.6 points toward Chargers) and rest (1.5 points toward Patriots). Our fair line, which leans mostly on the market because the model alone does not beat it, is LAC -0.8, with fair moneylines of Patriots +103 and Chargers -103.</p>
+        <p>Expected quarterbacks: T.DeVito for Patriots and J.Herbert for Chargers. The game is indoors, so weather is not a factor. Rest: Patriots 14 days, Chargers 7 days.</p>
+      </details>
+      <details class="st-week-game" id="game-2026_12_SEA_SF">
+        <summary><span class="st-wg-logos"><img src="/img/teams/SEA.svg" alt="" width="28" height="28" loading="lazy" decoding="async"><img src="/img/teams/SF.svg" alt="" width="28" height="28" loading="lazy" decoding="async"></span><h3>Seattle Seahawks at San Francisco 49ers</h3><span class="st-wg-line mono">SF -3 · O/U 45.5</span><span class="st-wg-time">Sun 4:25 PM ET</span></summary>
+        <p>Sportsbooks have SF -3 with a total of 45.5. The best moneylines across 8 books are Seahawks +156 at LowVig.ag and 49ers -159 at BetRivers.</p>
+        <p>Polymarket’s traders price SF -3.2 and a total of 45.2; Seahawks to win costs +146 on Kalshi and +155 on Polymarket; 49ers to win costs -183 on Kalshi and -179 on Polymarket, fees included.</p>
+        <p>Snap Theory’s model makes it SF -3.4 with about 45 points, close to the market. The biggest factors are passing efficiency (2.8 points toward 49ers) and rest (1.5 points toward Seahawks). Our fair line, which leans mostly on the market because the model alone does not beat it, is SF -3.0, with fair moneylines of Seahawks +159 and 49ers -159.</p>
+        <p>Expected quarterbacks: D.Lock for Seahawks and B.Purdy for 49ers. Forecast: 62°F, wind 14 mph, light rain. Rest: Seahawks 14 days, 49ers 7 days.</p>
+      </details>
+      <details class="st-week-game" id="game-2026_12_WAS_ARI">
+        <summary><span class="st-wg-logos"><img src="/img/teams/WAS.svg" alt="" width="28" height="28" loading="lazy" decoding="async"><img src="/img/teams/ARI.svg" alt="" width="28" height="28" loading="lazy" decoding="async"></span><h3>Washington Commanders at Arizona Cardinals</h3><span class="st-wg-line mono">WAS -7.5 · O/U 41.5</span><span class="st-wg-time">Sun 4:25 PM ET</span></summary>
+        <p>Sportsbooks have WAS -7.5 with a total of 41.5. The best moneylines across 7 books are Commanders -375 at FanDuel and Cardinals +325 at DraftKings.</p>
+        <p>Polymarket’s traders price WAS -7.3 and a total of 41.7; Commanders to win costs -381 on Kalshi and -352 on Polymarket; Cardinals to win costs +313 on Kalshi and +301 on Polymarket, fees included.</p>
+        <p>Snap Theory’s model makes it WAS -5.5 with about 45 points, 2.0 points more favorable to Cardinals than the books. The biggest factors are passing efficiency (4.3 points toward Commanders) and special teams (1.4 points toward Commanders). Our fair line, which leans mostly on the market because the model alone does not beat it, is WAS -7.4, with fair moneylines of Commanders -322 and Cardinals +322.</p>
+        <p>Expected quarterbacks: J.Daniels for Commanders and C.Beck for Cardinals. The game is indoors, so weather is not a factor. Commanders travel about 2140 miles. Rest: Commanders 6 days, Cardinals 7 days.</p>
+      </details>
+      <details class="st-week-game" id="game-2026_12_LV_CLE">
+        <summary><span class="st-wg-logos"><img src="/img/teams/LV.svg" alt="" width="28" height="28" loading="lazy" decoding="async"><img src="/img/teams/CLE.svg" alt="" width="28" height="28" loading="lazy" decoding="async"></span><h3>Las Vegas Raiders at Cleveland Browns</h3><span class="st-wg-line mono">CLE -4.5 · O/U 41</span><span class="st-wg-time">Sun 8:20 PM ET</span></summary>
+        <p>Sportsbooks have CLE -4.5 with a total of 41. The best moneylines across 8 books are Raiders +200 at BetUS and Browns -220 at DraftKings.</p>
+        <p>Polymarket’s traders price CLE -4.7 and a total of 41.3; Raiders to win costs +189 on Kalshi and +193 on Polymarket; Browns to win costs -228 on Kalshi and -223 on Polymarket, fees included.</p>
+        <p>Snap Theory’s model makes it CLE -8.3 with about 40 points, 3.8 points more favorable to Browns than the books. The biggest factors are passing efficiency (3.3 points toward Browns) and the running game (1.9 points toward Browns). Our fair line, which leans mostly on the market because the model alone does not beat it, is CLE -4.7, with fair moneylines of Raiders +208 and Browns -208.</p>
+        <p>Expected quarterbacks: F.Mendoza for Raiders and D.Watson for Browns. Forecast: 44°F, wind 12 mph, chance light rain. Rest: Raiders 7 days, Browns 14 days.</p>
+      </details>
+      <details class="st-week-game" id="game-2026_12_CAR_TB">
+        <summary><span class="st-wg-logos"><img src="/img/teams/CAR.svg" alt="" width="28" height="28" loading="lazy" decoding="async"><img src="/img/teams/TB.svg" alt="" width="28" height="28" loading="lazy" decoding="async"></span><h3>Carolina Panthers at Tampa Bay Buccaneers</h3><span class="st-wg-line mono">TB -3 · O/U 43.5</span><span class="st-wg-time">Mon 8:15 PM ET</span></summary>
+        <p>Sportsbooks have TB -3 with a total of 43.5. The best moneylines across 8 books are Panthers +141 at LowVig.ag and Buccaneers -150 at BetUS.</p>
+        <p>Polymarket’s traders price TB -2.9 and a total of 43.7; Panthers to win costs +129 on Kalshi and +137 on Polymarket; Buccaneers to win costs -161 on Kalshi and -158 on Polymarket, fees included.</p>
+        <p>Snap Theory’s model makes it TB -5.8 with about 44 points, 2.8 points more favorable to Buccaneers than the books. The biggest factors are passing efficiency (1.6 points toward Buccaneers) and home field (1.3 points toward Buccaneers). Our fair line, which leans mostly on the market because the model alone does not beat it, is TB -3.2, with fair moneylines of Panthers +144 and Buccaneers -144.</p>
+        <p>Expected quarterbacks: B.Young for Panthers and B.Mayfield for Buccaneers.</p>
+      </details>
+    </section>
+    <!-- week-summary:end -->
     <section class="st-odds-guide st-section" aria-labelledby="odds-guide-title">
       <div><span class="st-kicker">READ THE NUMBER</span><h2 id="odds-guide-title">COMPARE PRICES.<br><span>NOT PROMISES.</span></h2></div>
       <div><p>Different bookmakers sometimes quote different numbers for the same NFL outcome. A better price means you risk less to win the same amount or receive a larger payout for the same stake, but it does not make the underlying bet profitable by itself.</p>
       <p>Our market no-vig probability removes each two-sided bookmaker margin before averaging. The win rate you actually need to break even still depends on the full quoted odds and includes the vig. Source quotes are sampled, not continuously streamed.</p>
       <a class="st-section-link" href="/model">See our actual model performance ↗</a></div>
+    </section>
+    <section class="st-page-guide" aria-labelledby="guide-odds">
+      <details>
+      <summary><h2 id="guide-odds">How to use the Odds page</h2></summary>
+      <p>The same NFL bet is priced differently at different sportsbooks and exchanges, often by 10 to 30 cents on a moneyline or half a point on a spread. Over a season, consistently taking the best available number is worth more than most betting systems. This page puts every price for every game in one place so you can find that number in seconds.</p>
+      <h3>What each part of a game card shows</h3>
+      <ul>
+        <li><b>Best sportsbook prices.</b> For the moneyline, spread or total you choose, the best price any sampled sportsbook is offering for each side, with the book’s name and when the quote was taken. The “win rate to break even” bar shows how often that side has to win for the price to pay off.</li>
+        <li><b>vs fair.</b> Each best price is compared with our fair price for the game. “+2.1% vs fair” means that, if our fair price is right, the bet returns about 2.1 cents per dollar on average. Negative numbers mean the price is worse than fair, which is normal: most prices are.</li>
+        <li><b>Our fair price.</b> The market’s consensus line, nudged slightly toward Snap Theory’s game model by the amount the model has earned in testing on seasons it never saw. Because the model does not beat the closing line on its own, that nudge is small. Read about it on the <a href="/prediction-model">Prediction Model</a> page.</li>
+        <li><b>Live sportsbooks.</b> DraftKings and FanDuel prices refreshed about once a minute, next to the wider snapshot of all sampled books.</li>
+        <li><b>Prediction markets.</b> What it costs to back each side on Kalshi and Polymarket, with their fees already included and shown as American odds, plus the spread and total each market treats as a coin flip. Exchange contracts settle under their own rules, so check those before trading.</li>
+        <li><b>Compare every sportsbook.</b> On the moneyline view, every sampled book’s price for both teams, sorted so the best payout for the team you pick is first.</li>
+      </ul>
+      <h3>A worked example</h3>
+      <p>Suppose Tampa Bay is +238 at one book, +215 at another, and Polymarket’s fee-included price is +222. The no-vig consensus of the books puts Tampa Bay’s chance near 30%, which is a fair price of about +231. At +238 the bet is worth roughly +2% per dollar; at +215 it is worth about −5%. Nothing about the game changed; only where you bet. The card shows all three numbers side by side so the comparison takes one glance.</p>
+      <h3>What this page does not tell you</h3>
+      <ul>
+        <li>A price above fair is not a prediction that the bet wins. It means the price is generous compared with the market’s own estimate.</li>
+        <li>Snapshot quotes can be hours old. Check the timestamp and confirm the price at the book before betting.</li>
+        <li>Long shots carry more hidden margin than favorites, so small positive numbers on big underdogs deserve extra caution.</li>
+      </ul>
+      <p>New to this? Start with <a href="/learn-no-vig-fair-odds">no-vig fair odds</a>, <a href="/learn-key-numbers">key numbers</a> and <a href="/learn-prediction-markets">Kalshi and Polymarket vs sportsbooks</a>. To check a single price you’ve been offered, use <a href="/checker">Check a price</a>; for game-by-game analysis with injuries, weather and player projections, open <a href="/edges">Markets</a>.</p>
+      </details>
     </section>
     <div class="ad-slot ad-wide" hidden></div>
   </main>

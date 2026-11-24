@@ -1,0 +1,42 @@
+name: Sync NFL exchange archive
+
+# Reads the Kalshi archive the Supabase "intel" collectors write to Storage, keeps NFL markets only, and rebuilds
+# the exchange evidence used by the Backtester and the prop pricing. Runs after the nightly archive jobs.
+on:
+  schedule:
+    - cron: '23 5 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: data-commit
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Read the archive (NFL only)
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: node scripts/fetch-intel.mjs
+      - name: Build exchange evidence (aggregates only)
+        if: hashFiles('cache/intel-nfl.json') != ''
+        run: node scripts/build-intel-evidence.mjs
+      - name: Commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for f in public/data/exchange-evidence.json; do if [ -e "$f" ]; then git add "$f"; fi; done
+          if git diff --cached --quiet; then echo "No changes"; exit 0; fi
+          git commit -m "Sync NFL exchange archive"
+          for i in 1 2 3 4; do git pull --rebase --autostash origin main && git push && exit 0; sleep $((i*10)); done
+          exit 1

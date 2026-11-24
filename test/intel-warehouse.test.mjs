@@ -1,6 +1,6 @@
 // Data Intelligence warehouse: normalizer, archive verification and SQL invariants.
 // SQL suites (supabase/intel/tests/*.sql) run when INTEL_TEST_PG is set to a psql connection string for a
-// scratch database that already has migrations 001-009 applied (see docs/DATA_INTELLIGENCE.md "Testing").
+// scratch database that already has migrations 001-012 applied (see docs/DATA_INTELLIGENCE.md "Testing").
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';

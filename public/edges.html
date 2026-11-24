@@ -34,7 +34,7 @@
 <body>
   <header class="topbar">
     <a class="logo" href="/"><span class="logo-mark">ST</span>Snap Theory</a>
-    <nav class="nav" id="site-nav" aria-label="Main"><a href="/edges" class="active" aria-current="page">Markets</a><a href="/odds">Odds Board</a><a href="/props">Player Props</a><a href="/backtester">Backtester</a><a href="/prediction-model">Prediction Model</a><a href="/tracker">Bet Tracker</a></nav>
+    <nav class="nav" id="site-nav" aria-label="Main"><a href="/odds">Odds</a><a href="/props">Player Props</a><a href="/backtester">Backtest</a><a href="/tracker">Bet Tracker</a></nav>
     <button type="button" class="search-trigger" data-search-open aria-label="Search players, teams and betting systems">
       <svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M20 20l-4-4" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
       <span class="st-label">Search players, teams, systems…</span><kbd>/</kbd>
@@ -173,7 +173,7 @@
       <div class="notes-grid">
       <div class="note"><h3>Why the vig matters</h3><p>An offered bet must beat its own break-even probability, not merely look close to 50/50. For sportsbooks, the calculation uses the exact quoted payout and refunds on pushes where modeled. For Kalshi, our all-in cost includes the modeled trading fee.</p></div>
       <div class="note"><h3>How often it updates</h3><p>Kalshi quotes are fetched when Market Watch opens and refreshed about every minute while the page is visible. The sportsbook feed is a separately timestamped snapshot and may be older. Check each provider before wagering or trading.</p></div>
-      <div class="note"><h3>Reading Kalshi</h3><p>YES means the exact written outcome happens; NO means it does not. A contract pays $1 if it wins. A midpoint is only an indicative market price, not what you can buy for. We show buy quotes separately when available, with an estimated fee.</p></div>
+      <div class="note"><h3>Reading Kalshi</h3><p>Kalshi prices are shown as American odds, like a sportsbook, with Kalshi's fee included. Its spread and total lines are half points, so there are no pushes.</p></div>
     </div>
     </details>
   </section>

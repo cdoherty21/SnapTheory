@@ -15,6 +15,8 @@ import { outsideConsensus, validAmerican } from '../public/js/price-value.js';
 import { bestPropQuoteSummary } from '../public/js/prop-quotes.js';
 import { STADIUMS, milesBetween, kickoffUtc } from '../public/js/stadiums.js';
 import { takerFee } from './providers/kalshi.mjs';
+import { probToAmerican as centsToAmerican } from '../public/js/odds.js';
+import { mergeInto as mergeSgo } from './providers/sportsgameodds.mjs';
 
 const PUB = new URL('../public/', import.meta.url);
 const read = (f, fallback) => { try { return JSON.parse(fs.readFileSync(new URL(f, PUB))); } catch { return fallback; } };
@@ -215,7 +217,10 @@ fs.writeFileSync(new URL('data/model-report.json', PUB), JSON.stringify(report))
 
 // ---------------------------------------------------------------- 3. this week
 const ctx = read('data/context.json', { injuries: {}, depth: {}, snaps: {}, weather: {} });
-const odds = process.env.ODDS_FILE ? JSON.parse(fs.readFileSync(process.env.ODDS_FILE)) : (() => { try { return JSON.parse(fs.readFileSync(new URL('../cache/odds.json', import.meta.url))); } catch { return null; } })(); // ODDS_FILE: tests only
+let odds = process.env.ODDS_FILE ? JSON.parse(fs.readFileSync(process.env.ODDS_FILE)) : (() => { try { return JSON.parse(fs.readFileSync(new URL('../cache/odds.json', import.meta.url))); } catch { return null; } })(); // ODDS_FILE: tests only
+// SportsGameOdds (free plan: ~9 books incl. player props) merged into the same snapshot; the fresher quote wins per book.
+const sgoSnap = process.env.ODDS_FILE ? null : (() => { try { return JSON.parse(fs.readFileSync(new URL('../cache/sgo.json', import.meta.url))); } catch { return null; } })();
+if (sgoSnap?.games?.length) odds = mergeSgo(odds, sgoSnap);
 const windAll = windFactors(SEASON);
 const now = Date.now();
 const upcoming = [...games.values()].filter((g) => g.hs == null && g.s === SEASON).map((g) => ({ g, ko: kickoffUtc(g.d, g.tm || '13:00') })).filter(({ ko }) => ko > now && ko - now < 8 * 864e5).sort((a, b) => a.ko - b.ko);
@@ -456,7 +461,6 @@ const kalshi = process.env.KALSHI_FILE ? JSON.parse(fs.readFileSync(process.env.
 
 const KALSHI_MIN_EDGE = 0.03; // model-priced rungs need a bigger cushion than pure price comparisons
 const mid = (q) => (q.bid != null && q.ask != null && q.ask - q.bid <= 0.1 ? (q.bid + q.ask) / 2 : null);
-const centsToAmerican = (c) => (c <= 0 || c >= 1 ? null : c >= 0.5 ? -Math.round((100 * c) / (1 - c)) : Math.round((100 * (1 - c)) / c));
 
 /** P(value > x) + half of P(value = x) on the histogram, interpolated between half points. */
 function survival(d, x, shift = 0) {
@@ -495,7 +499,7 @@ function attachKalshi(out, k) {
       if (fair != null && q.ask > 0 && q.ask < 1) {
         const cost = q.ask + takerFee(q.ask);
         const e = fair / cost - 1;
-        if (e > 0.02) res.edges.push({ type: 'kalshi-winner', team, venue: 'Kalshi', cost: +cost.toFixed(3), price: centsToAmerican(cost), fairProb: +fair.toFixed(4), ev: +e.toFixed(4), ref: src });
+        if (e > 0.02) res.edges.push({ type: 'kalshi-winner', team, side: 'YES', venue: 'Kalshi', cost: +cost.toFixed(3), price: centsToAmerican(cost), fairProb: +fair.toFixed(4), ev: +e.toFixed(4), ref: src });
       }
     }
     // a sportsbook moneyline judged against Kalshi's price (only when Kalshi's market is tight and traded)
@@ -531,7 +535,12 @@ function attachKalshi(out, k) {
       const pts = lad.rungs.map((r) => [r.over, mid(r)]).filter(([, m]) => m != null);
       let line = null;
       for (let i = 1; i < pts.length; i++) if (pts[i - 1][1] >= 0.5 && pts[i][1] < 0.5) { const [x0, y0] = pts[i - 1], [x1, y1] = pts[i]; line = +(x0 + ((y0 - 0.5) / (y0 - y1)) * (x1 - x0)).toFixed(1); break; }
-      pr.kalshi = { line, rungs: pts.length };
+      // Kalshi's own over/under prices at the rung nearest 50/50, fee included, as American odds: a real price for
+      // props no sportsbook has posted yet. Over = buy YES ("more than x"), under = buy NO.
+      const rung = lad.rungs.filter((r) => r.ask > 0 && r.ask < 1 && r.noAsk > 0 && r.noAsk < 1 && r.ask + r.noAsk <= 1.1 && r.ask >= 0.25 && r.ask <= 0.75) // tight markets near a real over/under line
+        .sort((x, y) => Math.abs((mid(x) ?? x.ask) - 0.5) - Math.abs((mid(y) ?? y.ask) - 0.5))[0];
+      const offer = rung && { line: rung.over, over: centsToAmerican(rung.ask + takerFee(rung.ask)), under: centsToAmerican(rung.noAsk + takerFee(rung.noAsk)) };
+      pr.kalshi = { line, rungs: pts.length, ...(offer?.over != null && offer?.under != null ? { offer } : {}) };
     }
     res.edges.sort((a, b) => b.ev - a.ev);
     g.kalshi = res;
@@ -548,18 +557,44 @@ function attachKalshi(out, k) {
  */
 function rungEdges(res, r, p, yesLabel, type, src, noLabel = `${yesLabel.replace(/^(\w+) wins by over/, '$1 does not win by over')}`) {
   if (p < 0.2 || p > 0.8) return;
-  for (const [ask, prob, label] of [[r.ask, p, yesLabel], [r.noAsk, 1 - p, noLabel]]) {
+  for (const [ask, prob, label, side] of [[r.ask, p, yesLabel, 'YES'], [r.noAsk, 1 - p, noLabel, 'NO']]) {
     if (!(ask > 0 && ask < 1)) continue;
     const cost = ask + takerFee(ask);
     const e = prob / cost - 1;
-    if (e > KALSHI_MIN_EDGE) res.edges.push({ type, label, venue: 'Kalshi', cost: +cost.toFixed(3), price: centsToAmerican(cost), fairProb: +prob.toFixed(4), ev: +e.toFixed(4), ref: src, vol: r.vol });
+    if (e > KALSHI_MIN_EDGE) res.edges.push({ type, label, side, venue: 'Kalshi', cost: +cost.toFixed(3), price: centsToAmerican(cost), fairProb: +prob.toFixed(4), ev: +e.toFixed(4), ref: src, vol: r.vol });
   }
 }
 
 if (kalshi) attachKalshi(out, kalshi);
+
+// ---------------------------------------------------------------- 6. Polymarket (prediction market, free public data)
+// Every game about two weeks ahead, priced around the clock: the winner market's chances, and the spread and total
+// the market sees as a coin flip. Player lines where Polymarket's thin prop ladders cross 50%. A reference when
+// sportsbook quotes are missing or old; the pages refresh these prices live through /api/polymarket.
+const poly = process.env.POLYMARKET_FILE ? JSON.parse(fs.readFileSync(process.env.POLYMARKET_FILE)) : (() => { try { return JSON.parse(fs.readFileSync(new URL('../cache/polymarket.json', import.meta.url))); } catch { return null; } })();
+function attachPolymarket(out, pm) {
+  const list = Object.values(pm.games || {});
+  let n = 0, props = 0;
+  for (const g of out.games) {
+    const ko = Date.parse(g.ko);
+    const e = list.find((x) => x.away === g.a && x.home === g.h && (!x.ko || !Number.isFinite(ko) || Math.abs(Date.parse(x.ko) - ko) < 36 * 3600e3));
+    if (!e) continue;
+    n++;
+    const win = (t) => e.winner?.[t]?.mid ?? null;
+    const side = (t) => (e.winner?.[t] ? { ask: e.winner[t].ask ?? null, mid: e.winner[t].mid ?? null } : null);
+    g.poly = { updated: pm.updated, slug: e.slug, pHome: win(g.h), spread: e.spreadLine, total: e.totalLine, winner: { [g.a]: side(g.a), [g.h]: side(g.h) } };
+    for (const pr of g.props) {
+      const p = e.props?.[`${P.nameKey(pr.name)}|${pr.market}`];
+      if (p?.line != null) { pr.poly = { line: p.line, liq: p.liq }; props++; }
+    }
+  }
+  out.polyUpdated = pm.updated;
+  console.log(`polymarket: matched ${n} of ${out.games.length} games, ${props} player lines`);
+}
+if (poly) attachPolymarket(out, poly);
 for (const g of out.games) g.props.forEach((p) => delete p.own);
 delete out.pools;
 fs.writeFileSync(new URL('data/edges.json', PUB), JSON.stringify(out));
 console.log(`model: trained ${report.trainSeasons} (${train.length} cases), tested ${report.testSeasons} (${test.length} cases), settings ${JSON.stringify(report.params)}`);
 for (const [mk, r] of Object.entries(report.markets)) console.log(`  ${r.label}: MAE ${r.maeModel} vs ${r.maeBaseline} for a plain average (${r.improvement > 0 ? '+' : ''}${r.improvement}% better), calibration ${r.calibration.map((b) => `${Math.round(b.predicted * 100)}→${Math.round(b.actual * 100)}`).join(' ')}`);
-console.log(`edges.json: ${out.games.length} games, ${out.games.reduce((a, g) => a + g.props.length, 0)} projections, odds ${odds?.games?.length ? 'connected' : 'not connected'}, Kalshi ${kalshi ? 'connected' : 'not connected'} (${(JSON.stringify(out).length / 1024).toFixed(0)} KB)`);
+console.log(`edges.json: ${out.games.length} games, ${out.games.reduce((a, g) => a + g.props.length, 0)} projections, odds ${odds?.games?.length ? 'connected' : 'not connected'}, Kalshi ${kalshi ? 'connected' : 'not connected'}, Polymarket ${poly ? 'connected' : 'not connected'} (${(JSON.stringify(out).length / 1024).toFixed(0)} KB)`);

@@ -47,7 +47,7 @@ test('visual comparison uses offered payout to compute break-even, never a free 
     lines: { books: 4, edges: [{ type: 'moneyline', side: 'home', price: -110, book: 'Test Book', fairProb: 0.56, ev: 0.0691, referenceBooks: 3 }] },
     props: [], kalshi: { edges: [] },
   }] };
-  const e = allEdges(data)[0];
+  const e = allEdges(data, Date.parse("2026-11-01T00:00:00Z"))[0];
   assert.equal(e.price, '-110');
   close(e.required, 110 / 210);
   close(e.chance, 0.56);
@@ -61,38 +61,46 @@ test('historical Kalshi comparisons clearly label their less reliable evidence s
   const data = { games: [{ id: 'g1', ko: '2026-11-08T18:00:00.000Z', a: 'NYJ', h: 'BUF', props: [], kalshi: {
     edges: [{ type: 'kalshi-total', label: 'Over 50.5', cost: 0.52, fairProb: 0.57, vol: 7 }],
   } }] };
-  const e = allEdges(data)[0];
+  const e = allEdges(data, Date.parse("2026-11-01T00:00:00Z"))[0];
   close(e.required, 0.52);
   assert.equal(e.thin, true);
   assert.match(edgeCard(e), /History-based/);
   assert.match(edgeCard(e), /Limited liquidity/);
-  assert.match(edgeCard(e), /all-in/);
+  assert.match(edgeCard(e), /Kalshi price, fee included/);
+  assert.equal(e.price, '-108', 'Kalshi contracts display as American odds of the all-in cost');
 });
 
 
-test('Kalshi opportunity cards explain contracts and translate confusing threshold labels', () => {
+test('Kalshi cards read like sportsbook bets: team and line or Over/Under, with American odds and no YES/NO', () => {
   const base={
-    g:{id:'2026_09_BUF_MIN',ko:'2026-11-10T01:15:00Z'},
-    kind:'kalshi',game:'BUF @ MIN',where:'Kalshi',thin:true,
-    source:'NFL history · estimate',chance:.62,required:.53,price:'53.0¢ all-in'
+    g:{id:'2026_09_BUF_MIN',ko:'2026-11-10T01:15:00Z',a:'BUF',h:'MIN'},
+    kind:'kalshi',game:'BUF @ MIN',where:'Kalshi',thin:true,ev:.17,priceType:'contract',
+    source:'NFL history · estimate',chance:.62,required:.53,price:'-113',worth:'-163',cost:.53,side:'YES'
   };
   for(const [original,expected] of [
-    ['BUF wins by over 3.5','BUF wins by 4 or more points'],
-    ['BUF does not win by over 3.5','BUF does not win by 4 or more points'],
-    ['Over 44.5 points','Both teams combine for 45 or more points'],
-    ['Under 44.5 points','Both teams combine for 44 or fewer points']
+    ['BUF wins by over 3.5','BUF -3.5'],
+    ['BUF does not win by over 3.5','MIN +3.5'],
+    ['Over 44.5 points','Over 44.5'],
+    ['Under 44.5 points','Under 44.5']
   ]) {
     const html=edgeCard({...base,label:original});
-    assert.ok(html.includes(expected),original);
-    assert.match(html,/Contract pays \$1 if this happens/);
-    assert.match(html,/Est\. cost to buy this outcome/);
-    assert.match(html,/Reference chance \(not a forecast\)/);
+    assert.ok(html.includes(`<b class="ec-bet">${expected}</b>`),original);
+    assert.match(html,/Available price <b class="mono">-113<\/b>/);
+    assert.match(html,/Reference fair price <b class="mono">-163<\/b>/);
+    assert.match(html,/Kalshi price, fee included/);
     assert.match(html,/History-based/);
     assert.match(html,/Limited liquidity/);
-    assert.match(html,/53\.0¢ all-in/);
-    assert.match(html,/st-kalshi-simple-meter/);
-    assert.match(html,/See this game’s Kalshi YES\/NO contracts/);
+    assert.match(html,/edge-card-kalshi/);
     assert.match(html,/\/edges\?market=kalshi#g=2026_09_BUF_MIN/);
-    assert.doesNotMatch(html,/Available price.+Reference fair price/);
+    assert.doesNotMatch(html,/\bYES\b|\bNO\b|¢/);
   }
+});
+
+test('games that have kicked off never produce price comparisons (live prices vs pre-game references)', () => {
+  const data = { games: [{ id: 'g1', ko: '2026-11-08T18:00:00.000Z', a: 'NYJ', h: 'BUF', props: [], kalshi: {
+    edges: [{ type: 'kalshi-total', label: 'Over 50.5', cost: 0.2, fairProb: 0.57, vol: 900 }],
+  } }] };
+  assert.equal(allEdges(data, Date.parse('2026-11-08T17:59:00Z')).length, 1);
+  assert.equal(allEdges(data, Date.parse('2026-11-08T18:00:00Z')).length, 0);
+  assert.equal(allEdges(data, Date.parse('2026-11-08T20:00:00Z')).length, 0);
 });

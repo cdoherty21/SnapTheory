@@ -4,11 +4,17 @@
 import { getConfig, initAds, $, esc } from './core.js';
 import { initSession, renderAccountMenu } from './session.js';
 import { TEAMS } from './teams.js';
+import { loadExchange, startExchange, findGame, buyPrices, kalshiLines } from './exchange-live.js';
+import { priceGame, expected } from './snap-fair.js';
+import { fmtProbAsAmerican } from './odds.js';
+import { headlineEdges, edgeCard } from './edgelist.js';
+import { startLive } from './kalshi-live.js';
+import { fmtAmerican } from './odds.js';
 
-const S = { data: null, market: 'moneyline', search: '', selectedSide: new Map() };
+const S = { data: null, exchange: null, model: null, books: null, market: 'moneyline', search: '', selectedSide: new Map() };
 const valid = (x) => typeof x === 'number' && Number.isFinite(x);
 const text = (x) => esc(String(x ?? ''));
-const fmt = (o) => valid(o) ? o > 0 ? `+${o}` : `${o}` : '—';
+const fmt = (o) => fmtAmerican(o);
 // Break-even rate at the displayed American odds, conditional on a decided bet.
 // This is a price hurdle, not an estimate of the game's win probability.
 const breakEven = (o) => !valid(o) || o === 0 ? null : o < 0 ? -o / (100-o) : 100 / (100+o);
@@ -28,21 +34,60 @@ function availableOffers(g) {
   switch (S.market) {
     case 'spread':
       return [
-        { label: `${g.a} spread`, offer: best.spreadAway },
-        { label: `${g.h} spread`, offer: best.spreadHome },
+        { label: `${g.a} spread`, offer: best.spreadAway, kind: 'spread', side: 'away', g },
+        { label: `${g.h} spread`, offer: best.spreadHome, kind: 'spread', side: 'home', g },
       ];
     case 'total':
       return [
-        { label: 'Over total', offer: best.totalOver },
-        { label: 'Under total', offer: best.totalUnder },
+        { label: 'Over total', offer: best.totalOver, kind: 'total', side: 'over', g },
+        { label: 'Under total', offer: best.totalUnder, kind: 'total', side: 'under', g },
       ];
     default:
       return [
-        { label: `${g.a} moneyline`, offer: best.away },
-        { label: `${g.h} moneyline`, offer: best.home },
+        { label: `${g.a} moneyline`, offer: best.away, kind: 'moneyline', side: 'away', g },
+        { label: `${g.h} moneyline`, offer: best.home, kind: 'moneyline', side: 'home', g },
       ];
   }
 }
+// Our fair price for each game: the market line nudged toward the Snap model by the weight it earned on unseen
+// seasons (see /prediction-model). A price above fair is worth a look; it is not a guarantee.
+function fair(g) {
+  const fc = S.model?.games?.find((x) => x.id === g.id);
+  if (!fc || !S.model?.blend) return null;
+  const homeSpread = g.lines?.spread?.home ?? (valid(g.sl) ? -g.sl : null);
+  const market = { margin: valid(homeSpread) ? -homeSpread : null, total: g.lines?.total?.pt ?? g.tl ?? null, pHome: g.lines?.ml?.pHome ?? null };
+  if (!valid(market.margin)) return null;
+  return priceGame(fc, market, S.model);
+}
+// Expected return of a quote against our fair price, per $1 staked.
+function vsFair(g, kind, side, offer) {
+  const f = fair(g);
+  if (!f || !offer || !valid(offer.price)) return null;
+  const c = f.chances(kind, side, kind === 'moneyline' ? null : offer.point);
+  return c ? expected(c, offer.price) : null;
+}
+const valueChip = (ev) => !valid(ev) ? '' : `<em class="st-vs-fair ${ev > 0 ? 'up' : 'down'}">${ev > 0 ? '+' : '−'}${Math.abs(ev * 100).toFixed(1)}% vs fair</em>`;
+function fairLine(g) {
+  const f = fair(g);
+  if (!f) return '';
+  const value = S.market === 'moneyline' ? `${g.a} ${fmtProbAsAmerican(1 - f.pHome.fair)} · ${g.h} ${fmtProbAsAmerican(f.pHome.fair)}`
+    : S.market === 'spread' ? favLine(g, -f.margin.fair) : `${f.total.fair.toFixed(1)} total`;
+  return `<div class="st-fair-line"><span>Our fair price</span><b class="mono">${text(value)}</b></div>`;
+}
+// Live DraftKings and FanDuel (SharpAPI, about a minute behind), next to the daily multi-book snapshot.
+function liveBooks(g) {
+  const game = S.books?.games?.[`${g.a}@${g.h}`];
+  if (!game) return '';
+  const name = { draftkings: 'DraftKings', fanduel: 'FanDuel' };
+  const cell = (o, label) => o && valid(o.price) ? `<span><small>${text(label)}</small><b class="mono">${S.market === 'moneyline' ? fmt(o.price) : `${text(o.line > 0 && S.market === 'spread' ? '+' + o.line : o.line)} <em>${fmt(o.price)}</em>`}</b></span>` : `<span><small>${text(label)}</small><b>—</b></span>`;
+  const rows = Object.entries(game.books).map(([book, b]) => {
+    const pair = S.market === 'moneyline' ? [[b.ml?.away, g.a], [b.ml?.home, g.h]]
+      : S.market === 'spread' ? [[b.spread?.away, g.a], [b.spread?.home, g.h]] : [[b.total?.over, 'Over'], [b.total?.under, 'Under']];
+    return `<div class="st-live-book"><strong>${text(name[book] || book)}</strong>${pair.map(([o, l]) => cell(o, l)).join('')}</div>`;
+  }).join('');
+  return rows ? `<section class="st-live-books" aria-label="Live sportsbook prices"><div class="st-ex-head"><strong>Live sportsbooks</strong><span class="st-ex-live">About 1 min behind</span></div>${rows}</section>` : '';
+}
+
 function offerCard(entry) {
   const o = entry.offer;
   if (!o || !valid(o.price) || o.price === 0 || (S.market !== 'moneyline' && !valid(o.point))) return `<div class="st-book-quote missing"><small>${text(entry.label)}</small><b>—</b><span>No timed offer in this snapshot</span></div>`;
@@ -52,7 +97,7 @@ function offerCard(entry) {
   return `<div class="st-book-quote">
     <small>${text(entry.label)}</small>
     <b class="mono">${S.market === 'moneyline' ? fmt(o.price) : `${text(o.point)} <em>${fmt(o.price)}</em>`}</b>
-    <strong>${text(o.book)}</strong>
+    <strong>${text(o.book)}</strong>${entry.g ? valueChip(vsFair(entry.g, entry.kind, entry.side, o)) : ''}
     ${requiredPct == null ? '' : `<div class="st-book-hurdle" role="img" aria-label="At ${fmt(o.price)} odds, a ${requiredPct} percent win rate is needed to break even on decided bets."><div class="st-book-hurdle-heading"><span>Win rate to break even</span><b>${requiredPct}%</b></div><div class="st-book-hurdle-track"><i style="width:${requiredPct}%"></i></div></div>`}
     <span>${quoteStale ? 'Older quote · ' : ''}Updated ${text(updated(o.updated))}</span>
   </div>`;
@@ -104,6 +149,46 @@ function moneylineComparison(g) {
   </section>`;
 }
 
+// Prediction-market prices: available for every game, all week, refreshed live. A second opinion on the price,
+// especially when sportsbook quotes are missing or old.
+const favLine = (g, homeSpread) => !valid(homeSpread) ? null : homeSpread === 0 ? 'Pick\'em'
+  : homeSpread < 0 ? `${g.h} ${homeSpread.toFixed(1)}` : `${g.a} -${homeSpread.toFixed(1)}`;
+function exchangeBlock(g) {
+  const ex = findGame(S.exchange, g.a, g.h, g.ko);
+  const k = kalshiLines(g);
+  let rows = [];
+  if (S.market === 'moneyline') {
+    rows = [g.a, g.h].map((team) => {
+      const offers = buyPrices(g, ex, team);
+      const chance = ex?.winner?.[team]?.mid ?? g.kalshi?.winner?.[team]?.mid;
+      return `<div class="st-ex-row"><span>${text(team)} to win</span>
+        <b class="mono">${offers.length ? offers.map((o) => `${fmt(o.price)} <small>${text(o.venue)}</small>`).join(' · ') : '—'}</b>
+        <em>${valid(chance) ? `market chance ${(chance * 100).toFixed(1)}%` : ''}</em></div>`;
+    });
+  } else {
+    const key = S.market === 'spread' ? 'spread' : 'total';
+    const show = (v) => key === 'spread' ? favLine(g, v) : valid(v) ? v.toFixed(1) : null;
+    const books = key === 'spread' ? g.lines?.spread?.home ?? (valid(g.sl) ? -g.sl : null) : g.lines?.total?.pt ?? g.tl;
+    rows = [['Polymarket', key === 'spread' ? ex?.spreadLine : ex?.totalLine], ['Kalshi', k[key]], ['Sportsbooks', books]]
+      .map(([venue, v]) => `<div class="st-ex-row"><span>${text(venue)}</span><b class="mono">${text(show(v) ?? '—')}</b><em>${venue === 'Sportsbooks' ? 'consensus line' : 'coin-flip line'}</em></div>`);
+  }
+  const when = S.exchange?.live || S.exchange?.updated;
+  return `<section class="st-ex" aria-label="Prediction market prices for ${text(g.a)} at ${text(g.h)}">
+    <div class="st-ex-head"><strong>Prediction markets</strong><span class="st-ex-live">${S.exchange?.live ? 'Live' : 'Snapshot'} · ${text(updated(when))}</span></div>
+    ${rows.join('')}
+    <small class="st-ex-note">${S.market === 'moneyline' ? 'Cost to buy, fees included, shown as American odds.' : 'The line each market prices as a 50/50 outcome.'} Exchange contracts, not sportsbook bets: a tie or cancelled game settles under each exchange's own rules, and availability depends on where you live.</small>
+  </section>`;
+}
+
+// Live updates replace only the prediction-market panels, so the page doesn't jump while someone reads it.
+function refreshExchange() {
+  for (const card of document.querySelectorAll('#odds-cards .st-odds-comparison')) {
+    const g = S.data?.games?.find((x) => x.id === card.dataset.game);
+    const panel = card.querySelector('.st-ex');
+    if (g && panel) panel.outerHTML = exchangeBlock(g);
+  }
+}
+
 function boardCard(g) {
   const offers = availableOffers(g);
   const home = g.lines?.ml?.pHome;
@@ -123,6 +208,9 @@ function boardCard(g) {
       <span class="st-comparison-books">${g.lines?.books || 0} sampled books</span>
     </div>
     <div class="st-book-offers">${offers.map(offerCard).join('')}</div>
+    ${fairLine(g)}
+    ${liveBooks(g)}
+    ${exchangeBlock(g)}
     ${moneylineComparison(g)}
     ${ref}
     <div class="st-odds-comparison-foot">
@@ -179,9 +267,23 @@ fetch('/data/edges.json').then((r)=>{if(!r.ok)throw new Error('odds snapshot una
       ? `Sportsbook quotes ${updated(ts)}${old(ts)?' · may be stale':''}${hasBest?'':' · derived best quotes pending next data refresh'}`
       : 'Sportsbook feed unavailable · no prices invented';
     render();
+    // Best prices above fair (sportsbooks and Kalshi), refreshed with live Kalshi prices every minute.
+    const best=()=>{const top=headlineEdges(d).slice(0,3);
+      $('#odds-best').innerHTML=top.length?top.map(edgeCard).join(''):'<div class="st-empty-state"><h3>No standout prices right now.</h3><p>Prices are often close to fair.</p></div>';};
+    best();startLive(d,best);
+    loadExchange().then((x)=>{S.exchange=x;render();startExchange(x,refreshExchange);}).catch(()=>{});
+    fetch('/data/snap-model.json').then((r)=>r.ok?r.json():null).then((m)=>{if(m){S.model=m;render();}}).catch(()=>{});
+    const books=()=>fetch('/api/books',{cache:'no-store'}).then(async(r)=>{const body=await r.json().catch(()=>null);return r.ok?body:null;}).then((b)=>{if(!b?.games)return;const first=!S.books;S.books=b;$('#odds-credit').hidden=false;
+      if(first)return render();
+      for(const card of document.querySelectorAll('#odds-cards .st-odds-comparison')){const g=S.data?.games?.find((x)=>x.id===card.dataset.game);const old=card.querySelector('.st-live-books');if(g&&old)old.outerHTML=liveBooks(g)||'';}}).catch(()=>{});
+    books();setInterval(()=>{if(!document.hidden)books();},60000);
   })
   .catch(()=>{
     $('#odds-health').dataset.stale='true';
     $('#odds-timestamp').textContent='Sportsbook feed unavailable';
     $('#odds-cards').innerHTML='<div class="st-empty-state"><h3>Price feed unavailable.</h3><p>Check back after the next snapshot. No quotes will be invented.</p><a href="/week">View NFL games ↗</a></div>';
   });
+
+// Links like /odds#game-2026_12_TB_DET open that game's write-up in the weekly list.
+function openFromHash(){const id=decodeURIComponent(location.hash.slice(1));const el=id.startsWith('game-')&&document.getElementById(id);if(el&&el.tagName==='DETAILS'){el.open=true;el.scrollIntoView({block:'start'});}}
+openFromHash();window.addEventListener('hashchange',openFromHash);

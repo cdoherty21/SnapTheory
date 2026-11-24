@@ -162,7 +162,7 @@ details.menu > summary::-webkit-details-marker { display: none; }
 .footer p { margin: 0.25rem 0; }
 
 /* legal pages */
-.doc { max-width: 760px; margin: 0 auto; padding: 2rem clamp(1rem, 4vw, 2rem) 4rem; flex: 1; }
+.doc { max-width: 760px; width: 100%; min-width: 0; box-sizing: border-box; margin: 0 auto; padding: 2rem clamp(1rem, 4vw, 2rem) 4rem; flex: 1; }
 .doc h1 { font: 800 2.6rem var(--display); text-transform: uppercase; margin-bottom: 1rem; }
 .doc h2 { margin: 1.8rem 0 0.5rem; font-size: 1.2rem; }
 .doc p, .doc li { color: #d5dbe3; }
@@ -1264,7 +1264,7 @@ a:focus-visible,button:focus-visible,summary:focus-visible,[role=button]:focus-v
  .nav-more-pop {position:static;min-width:0;box-shadow:none;background:#181f21;margin:.3rem 0;}
  .menu-toggle {display:flex;}
  .topbar .search-trigger {margin-left:auto;max-width:190px;}
- .mobile-dock {position:fixed;z-index:35;bottom:0;left:0;right:0;min-height:calc(63px + env(safe-area-inset-bottom));padding:5px max(5px,env(safe-area-inset-left)) max(5px,env(safe-area-inset-bottom)) max(5px,env(safe-area-inset-right));display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:stretch;background:rgba(17,22,26,.96);border-top:1px solid #303c48;backdrop-filter:blur(18px);box-shadow:0 -10px 32px rgba(0,0,0,.28);}
+ .mobile-dock {position:fixed;z-index:35;bottom:0;left:0;right:0;min-height:calc(63px + env(safe-area-inset-bottom));padding:5px max(5px,env(safe-area-inset-left)) max(5px,env(safe-area-inset-bottom)) max(5px,env(safe-area-inset-right));display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-items:stretch;background:rgba(17,22,26,.96);border-top:1px solid #303c48;backdrop-filter:blur(18px);box-shadow:0 -10px 32px rgba(0,0,0,.28);}
  .mobile-dock a {display:flex;align-items:center;justify-content:center;gap:.2rem;flex-direction:column;border-radius:10px;text-decoration:none!important;color:#a4b0bb;font-size:.65rem;font-weight:750;padding:.2rem .1rem;}
  .mobile-dock a.active {color:var(--accent);background:#222a33;}
  .mobile-dock svg {flex:none;}
@@ -2022,19 +2022,6 @@ html,body{max-width:100%;overflow-x:clip}
   .st-kc-two {grid-template-columns:repeat(2,minmax(0,1fr));}
 }
 
-/* Short, approachable Kalshi opportunity cards (not an EV guarantee). */
-.st-kalshi-simple-card {gap:.65rem;}
-.st-kalshi-card-title {color:#82a4c5;font-size:.73rem;font-weight:750;letter-spacing:.025em;}
-.st-kalshi-simple-card .ec-bet {font-size:clamp(1.3rem,2.3vw,1.7rem);line-height:1.17;}
-.st-kalshi-simple-prices {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.55rem;}
-.st-kalshi-simple-prices>span {display:flex;flex-direction:column;gap:.3rem;background:#101921;border:1px solid #314254;border-radius:9px;padding:.7rem;min-width:0;}
-.st-kalshi-simple-prices small {color:#a7c0b0;font-size:.69rem;line-height:1.4;}
-.st-kalshi-simple-prices strong {font-size:clamp(1.15rem,2vw,1.48rem);color:#e6f6d8;overflow-wrap:anywhere;}
-.st-kalshi-simple-meter {display:block;height:10px;border-radius:10px;background:#46586a;overflow:hidden;}
-.st-kalshi-simple-meter i {display:block;height:100%;background:var(--accent);}
-.st-kalshi-simple-foot {font-size:.78rem;color:#bccbc3;line-height:1.6;}
-@media(max-width:420px){.st-kalshi-simple-prices {grid-template-columns:minmax(0,1fr);}}
-
 /* Player Props phase 1: trustworthy quote selection and sample disclosure. */
 .prop-quote-card {padding:clamp(.9rem,2vw,1.3rem);background:linear-gradient(150deg,#151f29,#141d22);border-color:#314558;}
 .prop-quote-card .card-head {gap:.5rem;flex-wrap:wrap;align-items:baseline;}
@@ -2495,8 +2482,9 @@ html,body{max-width:100%;overflow-x:clip}
 .trk-svg-wrap svg {width:100%;height:205px;display:block;background:#0e161e;border-radius:9px;}
 .trk-svg-wrap svg line {stroke:#2c3f53;stroke-width:1;}
 .trk-svg-wrap svg polyline {fill:none;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke;}
-.trk-svg-green {stroke:#56a1eb;}
-.trk-svg-red {stroke:#fa9f91;}
+.trk-svg-green {stroke:#3ddc84;}
+.trk-svg-red {stroke:#ff5d6c;}
+.trk-svg-flat {stroke:#9faec2;}
 .trk-chart-foot {display:flex;justify-content:space-between;font-size:.67rem;color:#aabdad;margin-top:.55rem;}
 .trk-unit-panel {margin-top:.05rem;}
 .trk-unit-picker {flex-direction:row;align-items:center;gap:.55rem;}
@@ -2884,3 +2872,93 @@ html,body{max-width:100%;overflow-x:clip}
 .st-backtest-page .lab-price-stats small{font-size:.65rem;color:#c0d7c3;line-height:1.45;}
 .st-backtest-page .lab-price-stats strong{font:800 clamp(1rem,2.2vw,1.42rem) "JetBrains Mono",monospace;color:#effaec;}
 @media(max-width:550px){.st-backtest-page .lab-price-stats{grid-template-columns:1fr 1fr;}}
+/* Wide record tables on phones: keep the team column pinned while the numbers scroll. */
+@media (max-width: 700px) {
+  .doc .table-wrap th:first-child, .doc .table-wrap td:first-child { position: sticky; left: 0; z-index: 1; background: #0b1624; box-shadow: 1px 0 0 #2a3d52; }
+}
+/* Odds Board: prediction-market prices (Polymarket and Kalshi), live for every game. */
+.st-ex {margin-top:.75rem;border:1px solid #2c4c6d;border-radius:10px;padding:.7rem .8rem;background:#0e2136;}
+.st-ex-head {display:flex;justify-content:space-between;align-items:center;gap:.6rem;margin-bottom:.35rem;}
+.st-ex-head strong {font-size:.78rem;text-transform:uppercase;letter-spacing:.05em;color:#b9d8f6;}
+.st-ex-live {font-size:.68rem;color:#8fe0a8;white-space:nowrap;}
+.st-ex-row {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.1rem .7rem;padding:.4rem 0;border-top:1px solid #1f3a57;align-items:baseline;}
+.st-ex-row span {color:#dceaf7;font-weight:650;font-size:.85rem;}
+.st-ex-row b {font-size:.92rem;text-align:right;}
+.st-ex-row b small {font:600 .66rem Inter,system-ui,sans-serif;color:#9fbad6;}
+.st-ex-row em {grid-column:1/-1;font-style:normal;font-size:.68rem;color:#9fbad6;}
+.st-ex-note {display:block;margin-top:.35rem;font-size:.66rem;color:#8ea7c0;line-height:1.4;}
+/* Odds page: our fair price, value vs fair on each best price, and live sportsbooks. */
+.st-fair-line {display:flex;justify-content:space-between;gap:.8rem;align-items:baseline;margin-top:.75rem;padding:.55rem .8rem;border:1px dashed #2f557b;border-radius:10px;}
+.st-fair-line span {font-size:.72rem;text-transform:uppercase;letter-spacing:.05em;color:#9fbad6;font-weight:700;}
+.st-fair-line b {font-size:.92rem;color:#e6f2ff;}
+.st-vs-fair {display:inline-block;margin-left:.4rem;font:700 .66rem Inter,system-ui,sans-serif;font-style:normal;padding:.1rem .35rem;border-radius:5px;}
+.st-vs-fair.up {background:#173f2c;color:#8fe0a8;}
+.st-vs-fair.down {background:#1b2a3c;color:#9fb2c6;}
+.st-live-books {margin-top:.75rem;border:1px solid #2c4c6d;border-radius:10px;padding:.7rem .8rem;background:#0e2136;}
+.st-live-book {display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:.9rem;align-items:center;padding:.4rem 0;border-top:1px solid #1f3a57;}
+.st-live-book strong {font-size:.84rem;color:#dceaf7;}
+.st-live-book span {display:flex;flex-direction:column;align-items:flex-end;}
+.st-live-book small {font-size:.64rem;color:#9fbad6;}
+.st-live-book b {font-size:.9rem;}
+.st-live-book b em {font-style:normal;color:#9fbad6;font-size:.8rem;}
+.st-odds-credit {margin-top:.8rem;font-size:.72rem;color:#8ea7c0;}
+/* Written guides under each tool: readable article text, not microcopy. */
+.st-page-guide {max-width:860px;margin:2.5rem auto 1rem;padding:1.6rem clamp(1rem,3vw,2rem);border-top:1px solid #23415f;color:#d5dbe3;line-height:1.7;}
+.st-page-guide h2 {font:800 clamp(1.4rem,2.6vw,1.9rem) var(--display,'Barlow Condensed',sans-serif);text-transform:uppercase;margin:0 0 .8rem;color:#eef5ff;}
+.st-page-guide h3 {font-size:1.05rem;margin:1.4rem 0 .4rem;color:#e6f0fb;}
+.st-page-guide p, .st-page-guide li {font-size:.95rem;color:#ccd6e2;}
+.st-page-guide ul, .st-page-guide ol {padding-left:1.2rem;margin:.4rem 0 .8rem;}
+.st-page-guide li {margin:.35rem 0;}
+.st-page-guide a {color:#7cc4ff;}
+/* This week's games, written into the page at build time (readable without JavaScript). */
+.st-week-summary {max-width:1100px;margin:2.5rem auto 1rem;padding:0 clamp(1rem,3vw,2rem);}
+.st-week-summary>h2 {font:800 clamp(1.5rem,2.8vw,2.1rem) var(--display,'Barlow Condensed',sans-serif);text-transform:uppercase;color:#eef5ff;margin:0 0 .4rem;}
+.st-week-summary>p {color:#a9bdd2;font-size:.92rem;margin:0 0 1rem;}
+.st-week-game {border:1px solid #23415f;border-radius:12px;padding:1rem 1.2rem;margin:.8rem 0;background:#0c1b2c;}
+.st-week-game h3 {font-size:1.05rem;color:#e6f0fb;margin:0 0 .5rem;}
+.st-week-game h3 small {display:block;font-weight:500;font-size:.78rem;color:#8ea7c0;margin-top:.15rem;}
+.st-week-game p {font-size:.92rem;line-height:1.65;color:#ccd6e2;margin:.35rem 0;}
+.st-week-game a {color:#7cc4ff;}
+/* Folded by default: the guide and each game's write-up open on tap, keeping the page clean. */
+.st-page-guide {padding-top:.6rem;padding-bottom:.6rem;}
+.st-page-guide summary, .st-week-game summary {cursor:pointer;list-style:none;}
+.st-page-guide summary::-webkit-details-marker, .st-week-game summary::-webkit-details-marker {display:none;}
+.st-page-guide summary {display:flex;align-items:center;justify-content:space-between;gap:1rem;}
+.st-page-guide summary h2 {margin:0;font-size:clamp(1.05rem,2vw,1.3rem);}
+.st-page-guide summary::after, .st-week-game summary::after {content:'+';font:600 1.2rem Inter,system-ui,sans-serif;color:#7cc4ff;flex:0 0 auto;}
+.st-page-guide details[open] summary::after, .st-week-game[open] summary::after {content:'\2212';}
+.st-page-guide details[open] summary {margin-bottom:.6rem;}
+.st-week-game {padding:.7rem 1rem;margin:.45rem 0;}
+.st-week-game summary {display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;align-items:center;gap:.4rem 1rem;}
+.st-week-game summary h3 {margin:0;font-size:.95rem;}
+.st-wg-line {font-size:.85rem;color:#dceaf7;white-space:nowrap;}
+.st-wg-time {font-size:.75rem;color:#8ea7c0;white-space:nowrap;}
+.st-week-game[open] summary {margin-bottom:.5rem;}
+@media (max-width:600px){.st-week-game summary {grid-template-columns:auto minmax(0,1fr) auto;gap:.25rem .8rem;}.st-week-game summary h3 {grid-column:1/3;grid-row:1;}.st-wg-line {grid-column:1;grid-row:2;}.st-wg-time {grid-column:2;grid-row:2;}.st-week-game summary::after {grid-column:3;grid-row:1/3;}}
+/* Team logos, placed consistently across the site (all share the light badge from site-blue.css). */
+.team-hero {display:flex;align-items:center;gap:1.1rem;margin:.4rem 0 1rem;}
+.team-hero h1 {margin:0;}
+.team-hero-logo {width:96px;height:96px;flex:0 0 96px;padding:8px !important;box-shadow:0 6px 24px rgba(0,0,0,.35);}
+@media (max-width:600px){.team-hero {gap:.8rem;}.team-hero-logo {width:64px;height:64px;flex-basis:64px;padding:5px !important;}}
+.team-cell {display:inline-flex;align-items:center;gap:.55rem;}
+.team-cell .team-logo-img {flex:0 0 auto;}
+.team-logo-grid {display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:.6rem;margin:1.2rem 0 1.6rem;}
+.team-logo-grid a {display:flex;flex-direction:column;align-items:center;gap:.4rem;padding:.7rem .4rem;border:1px solid #23415f;border-radius:12px;background:#0c1b2c;color:#dceaf7;font-size:.8rem;font-weight:650;text-decoration:none;transition:border-color .15s,transform .15s;}
+.team-logo-grid a:hover {border-color:#4a9be0;transform:translateY(-2px);}
+.st-wg-logos {display:inline-flex;gap:.25rem;margin-right:.2rem;}
+.st-wg-logos img {width:28px;height:28px;}
+.st-week-game summary {grid-template-columns:auto minmax(0,1fr) auto auto auto;}
+@media (max-width:600px){.st-week-game summary {grid-template-columns:auto auto minmax(0,1fr) auto;}.st-wg-logos {grid-column:1;grid-row:1/3;align-self:center;}.st-week-game summary h3 {grid-column:2/4;}.st-wg-line {grid-column:2;}.st-wg-time {grid-column:3;}.st-week-game summary::after {grid-column:4;}}
+.sh-matchup {display:inline-flex;align-items:center;gap:.35rem;flex-wrap:wrap;}
+.sh-logo {width:30px;height:30px;}
+.ec-matchup {display:inline-flex;align-items:center;gap:.3rem;}
+.ec-logo {width:22px;height:22px;}
+@media (max-width:600px){
+  .st-week-game summary {grid-template-columns:auto minmax(0,1fr) auto;}
+  .st-wg-logos {grid-column:1;grid-row:1/4;}
+  .st-week-game summary h3 {grid-column:2;grid-row:1;}
+  .st-wg-line {grid-column:2;grid-row:2;}
+  .st-wg-time {grid-column:2;grid-row:3;}
+  .st-week-game summary::after {grid-column:3;grid-row:1/4;}
+  .team-cell + .muted.small {display:none;}
+}

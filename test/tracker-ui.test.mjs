@@ -19,12 +19,13 @@ test('Tracker has only the two requested panels and is not public data',()=>{
  assert.match(js,/tracker_settings/);
 });
 test('header and mobile tab include bet tracker, without a More menu',()=>{
- const site=read('public/js/site.js');
- const nav=site.slice(site.indexOf('const groups ='),site.indexOf('const active ='));
- for(const path of ['/backtester','/edges','/props','/prediction-model','/tracker'])assert.ok(nav.includes(path));
- assert.equal((nav.match(/href: '\//g)||[]).length,5);
- assert.doesNotMatch(nav,/nav-more|More <span/);
- assert.match(read('public/css/styles.css'),/\.mobile-dock \{[^}]*grid-template-columns:repeat\(5,minmax\(0,1fr\)\)/);
+ const nav=read('public/js/site.js');
+  const primary=nav.slice(nav.indexOf('const groups ='),nav.indexOf('const active ='));
+  const order=['/odds','/props','/backtester','/tracker'];
+  for(const url of order)assert.ok(primary.includes(`href: '${url}'`),url);
+  assert.equal((primary.match(/href: '\//g)||[]).length,4,'exactly four primary destinations');
+  for(let i=1;i<order.length;i++)assert.ok(primary.indexOf(order[i-1])<primary.indexOf(order[i]),order[i]);
+  assert.doesNotMatch(nav,/nav-more|More <span|const extra =/);
 });
 test('account data separated and no import from private user Google sheets',()=>{
  const sql=read('supabase/bet-tracker.sql');

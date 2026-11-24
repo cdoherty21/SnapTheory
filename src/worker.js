@@ -9,6 +9,8 @@ import { onRequestGet as propStress } from '../functions/api/prop-stress.js';
 import { onRequestGet as propReplay } from '../functions/api/prop-replay.js';
 import { onRequestPost as waitlist } from '../functions/api/waitlist.js';
 import { onRequestGet as kalshi } from '../functions/api/kalshi.js';
+import { onRequestGet as polymarket } from '../functions/api/polymarket.js';
+import { onRequestGet as books } from '../functions/api/books.js';
 import { json } from '../lib/auth.js';
 import { robots, sitemap } from './seo.js';
 
@@ -21,6 +23,8 @@ const ROUTES = {
   '/api/prop-replay': { GET: propReplay },
   '/api/waitlist': { POST: waitlist },
   '/api/kalshi': { GET: kalshi },
+  '/api/polymarket': { GET: polymarket },
+  '/api/books': { GET: books },
   '/robots.txt': { GET: robots },
   '/sitemap.xml': { GET: sitemap },
 };
@@ -43,7 +47,10 @@ export default {
     if (route) {
       const handler = route[request.method === 'HEAD' ? 'GET' : request.method];
       if (!handler) return json({ error: 'Method not allowed' }, 405);
-      return handler({ request, env });
+      // Dashboard values pasted with a trailing slash or stray spaces would build "//auth/v1/user" URLs.
+      const url = typeof env.SUPABASE_URL === 'string' ? env.SUPABASE_URL.trim().replace(/\/+$/, '') : env.SUPABASE_URL;
+      const key = typeof env.SUPABASE_ANON_KEY === 'string' ? env.SUPABASE_ANON_KEY.trim() : env.SUPABASE_ANON_KEY;
+      return handler({ request, env: { ...env, SUPABASE_URL: url, SUPABASE_ANON_KEY: key } });
     }
     if (pathname.startsWith('/api/')) return json({ error: 'Not found' }, 404);
 

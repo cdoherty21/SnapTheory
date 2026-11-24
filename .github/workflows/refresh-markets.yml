@@ -1,4 +1,4 @@
-# Refreshes Kalshi prices and the Edge Finder every 3 hours (Kalshi is free, so it can update more often than
+# Refreshes Kalshi and Polymarket prices and the Edge Finder every 3 hours (Kalshi is free, so it can update more often than
 # the once-a-day sportsbook snapshot, which is limited by The Odds API's free credits). Commits only the Edge
 # Finder files; Cloudflare redeploys on the commit.
 name: Refresh market prices
@@ -20,16 +20,29 @@ jobs:
         with:
           node-version: 22
       - run: node scripts/fetch-kalshi.mjs
+      # Extra sportsbook game-line refresh when the monthly free credits can afford it (see fetch-odds.mjs).
+      - name: Sportsbook game lines (paced)
+        env:
+          ODDS_API_KEY: ${{ secrets.ODDS_API_KEY }}
+          ODDS_GAMES_ONLY: '1'
+        run: node scripts/fetch-odds.mjs
+      - run: node scripts/fetch-polymarket.mjs
+      - name: SportsGameOdds lines and player props (paced to the free monthly quota)
+        env:
+          SGO_API_KEY: ${{ secrets.SGO_API_KEY }}
+        run: node scripts/fetch-sgo.mjs
       - name: Refresh genuine Kalshi pregame hourly replay
         run: npm run parallel:kalshi -- --limit=2
       - run: node scripts/build-edges.mjs
+      - run: node scripts/build-week-summary.mjs
       - run: node scripts/validate-data.mjs
       - run: npm test
       - name: Commit if changed
         run: |
           git config user.name "data-bot"
           git config user.email "data-bot@users.noreply.github.com"
-          git add cache/kalshi.json cache/parallel-kalshi-replay.json public/premium-data/parallel-kalshi-replay.json public/data/parallel-kalshi-summary.json public/data/edges.json public/data/model-report.json
+          # Files that only exist once their provider is configured (e.g. cache/sgo.json) are skipped, not fatal.
+          for f in cache/odds.json cache/sgo.json cache/kalshi.json cache/polymarket.json public/data/exchange.json cache/parallel-kalshi-replay.json public/premium-data/parallel-kalshi-replay.json public/data/parallel-kalshi-summary.json public/data/edges.json public/data/model-report.json public/index.html public/odds.html; do if [ -e "$f" ]; then git add "$f"; fi; done
           if git diff --cached --quiet; then echo "No changes"; exit 0; fi
           git commit -m "Refresh market prices"
           git pull --rebase origin main

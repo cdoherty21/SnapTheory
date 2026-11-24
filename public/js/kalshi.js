@@ -1,6 +1,7 @@
 // Kalshi market parsing shared by the browser (live prices) and the build scripts (scheduled snapshots).
 // Kalshi's NFL markets: KXNFLGAME (winner), KXNFLSPREAD / KXNFLTOTAL (ladders), player yardage ladders.
 import { nameKey } from './project.js';
+import { FEES } from './odds.js';
 
 export const SERIES = { winner: 'KXNFLGAME', spread: 'KXNFLSPREAD', total: 'KXNFLTOTAL', player_pass_yds: 'KXNFLPASSYDS', player_rush_yds: 'KXNFLRSHYDS', player_reception_yds: 'KXNFLRECYDS' };
 const CODE = { JAC: 'JAX', LAR: 'LA' }; // Kalshi code -> ours (the rest match)
@@ -9,7 +10,7 @@ const KNOWN = new Set(['ARI', 'ATL', 'BAL', 'BUF', 'CAR', 'CHI', 'CIN', 'CLE', '
 const MONTHS = { JAN: '01', FEB: '02', MAR: '03', APR: '04', MAY: '05', JUN: '06', JUL: '07', AUG: '08', SEP: '09', OCT: '10', NOV: '11', DEC: '12' };
 
 /** Kalshi's quadratic taker fee per $1 contract at price p (dollars): about 7% of p(1-p). */
-export const takerFee = (p, multiplier = 1) => 0.07 * multiplier * p * (1 - p);
+export const takerFee = (p, multiplier = 1) => multiplier * FEES.Kalshi(p);
 
 /** "KXNFLGAME-26NOV08ARISEA" -> { key: "ARI@SEA|2026-11-08", away: "ARI", home: "SEA" } */
 export function parseEvent(eventTicker) {

@@ -30,15 +30,7 @@
 <body>
   <header class="topbar">
     <a class="logo" href="/"><span class="logo-mark">ST</span>Snap Theory</a>
-    <nav class="nav" id="site-nav" aria-label="Main">
-      <a href="/edges">Edge Finder</a>
-      <a href="/checker">Bet Checker</a>
-      <a href="/week">This Week</a>
-      <a href="/props">Props</a>
-      <a href="/backtester">Backtester</a>
-      <a href="/learn" class="active" aria-current="page">Learn</a>
-      <a href="/pricing" data-premium>Premium</a>
-    </nav>
+    <nav class="nav" id="site-nav" aria-label="Main"><a href="/odds">Odds</a><a href="/props">Player Props</a><a href="/backtester">Backtest</a><a href="/tracker">Bet Tracker</a></nav>
     <button type="button" class="search-trigger" data-search-open aria-label="Search players, teams and betting systems">
       <svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M20 20l-4-4" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
       <span class="st-label">Search players, teams, systems…</span><kbd>/</kbd>
@@ -89,6 +81,12 @@
     <p>Every backtest shows the win rate you <em>needed</em> next to the win rate you <em>got</em>, using the actual closing price of each bet where it's recorded (from 2006 on), and -110 for older spread and total bets. On the <a href="/props">player props</a> page, enter the price your book offers and we compare it with the player's hit rate.</p>
     <div class="callout">Try it: in the <a href="/backtester">backtester</a>, compare the <b>Win rate</b> tile with the "need X% to break even" line underneath it.</div>
     <p class="small muted">Snap Theory is a research tool, not betting advice. Past results don't guarantee future results. 21+.</p>
+    <h2>Parlays: the same break-even per leg, a bigger cut</h2>
+    <p>A two-team parlay of −110 legs pays about +264, so it needs to win 27.5% of the time, which is 52.4% per leg, the same as betting each leg alone. The catch is the cost. If each leg is a true coin flip, a single −110 bet loses about 4.5% of what you stake on average; the two-team parlay loses about <b>9%</b>, and a three-team parlay (paying about +596) about <b>13%</b>. Every leg multiplies the bookmaker’s margin. Parlays are only worth it when each leg is genuinely better than its price, and then only because the gains compound too.</p>
+    <h2>Pushes and break-even</h2>
+    <p>A push returns your stake, so it doesn’t count as a win or a loss. Break-even rates are therefore measured on decided bets only. That is why a spread of −3 and a spread of −3.5 can have very different results over a season even at the same price: about one game in eleven that closes at 3 lands exactly on it (see <a href="/learn-key-numbers">key numbers</a>), turning what would be a loss at −3.5 into a refund at −3.</p>
+    <h2>What a small edge is worth</h2>
+    <p>Winning 53.4% at −110, one percentage point above break-even, is worth about 1.9 cents per dollar staked. Betting $100 a game, that is around $190 over 100 bets, far less than the normal swing of roughly $950 either way over the same stretch. Small edges are real but slow, which is why the price you get matters so much: finding −105 instead of −110 is worth more than most handicapping improvements.</p>
     <nav class="more-articles"><h2>More guides</h2><ul><li><a href="/learn-backtesting">How to backtest an NFL betting strategy</a></li><li><a href="/learn-luck-check">Skill or luck? Sample size, p-values and overfitting</a></li><li><a href="/learn-lines">Spreads, totals, moneylines and closing lines explained</a></li><li><a href="/learn-player-props">How to research NFL player props</a></li></ul></nav>
   </main>
   <footer class="site-footer">

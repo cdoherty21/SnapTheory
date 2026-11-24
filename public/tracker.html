@@ -15,7 +15,7 @@
 <body class="trk-page">
   <header class="topbar">
     <a class="logo" href="/"><span class="logo-mark">ST</span>Snap Theory</a>
-    <nav class="nav" id="site-nav" aria-label="Main"><a href="/backtester">Backtest</a><a href="/edges">Markets</a><a href="/props">Player Props</a><a href="/tracker">Bet Tracker</a></nav>
+    <nav class="nav" id="site-nav" aria-label="Main"><a href="/odds">Odds</a><a href="/props">Player Props</a><a href="/backtester">Backtest</a><a href="/tracker">Bet Tracker</a></nav>
     <button class="search-trigger" type="button" data-search-open aria-label="Search NFL research"><svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M20 20l-4-4" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg><span class="st-label">Search…</span></button>
     <button type="button" class="menu-toggle" aria-label="Open menu" aria-expanded="false" aria-controls="site-nav"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>
     <div id="account-slot"></div>
@@ -56,6 +56,7 @@
           <label class="trk-field">Email (your username) <input type="email" name="email" autocomplete="email" inputmode="email" required placeholder="you@example.com"/></label>
           <label class="trk-field">Password <input type="password" name="password" minlength="10" autocomplete="current-password" required placeholder="10+ characters"/></label>
           <label id="trk-age-wrap" class="trk-check" hidden><input type="checkbox" name="age"/> I'm at least 21 years old.</label>
+          <label id="trk-alerts-wrap" class="trk-check" hidden><input type="checkbox" name="email_alerts"/> Email me alerts when prices beat our fair value (free or Premium; turn off anytime).</label>
           <button type="submit" class="trk-primary" id="trk-auth-submit">Sign in</button>
           <p class="trk-free-signup-note">New accounts start on the <b>Free plan</b>. You get the complete Bet Tracker, but Premium research stays locked unless you separately upgrade.</p>
           <button type="button" id="trk-forgot-link" class="trk-text-btn">Forgot password?</button>
@@ -84,6 +85,7 @@
           <span class="trk-user-label">Signed in as</span><strong id="trk-user">—</strong>
           <div id="trk-account-tier" class="trk-account-tier" aria-live="polite" aria-label="Your account plan"></div>
           <p id="trk-tier-description" class="trk-tier-description"></p>
+          <label class="trk-check trk-alerts-toggle" id="trk-alerts-toggle-wrap" hidden><input type="checkbox" id="trk-alerts-toggle"/> Email me price alerts</label>
         </div>
         <div class="trk-actions">
           <button type="button" class="trk-secondary" id="trk-add-book">+ Sportsbook</button>
@@ -143,7 +145,28 @@
       </section>
       <p class="trk-disclaimer">21+. Personal tracking only; Snap Theory does not place bets or connect to your sportsbook wallet. Clear single-leg NFL bets can be auto-graded from published results when the tracker is opened; ambiguous bets need manual review. Cash-outs, bonus bets and partial settlements need their actual return entered. Real-world sportsbook balances may differ until all account activity has been recorded.</p>
     </section>
-  </main>
+      <section class="st-page-guide" aria-labelledby="guide-tracker">
+      <details>
+      <summary><h2 id="guide-tracker">Why track your bets, and what to look at</h2></summary>
+      <p>Most bettors overestimate how well they are doing, because wins are memorable and losses blur together. A complete record, with every bet, price and sportsbook, is the only way to know whether you are winning, where, and whether it is likely to last. The Bet Tracker is free for every verified account.</p>
+      <h3>What it does</h3>
+      <ul>
+        <li><b>Records every NFL bet</b> with the sportsbook, price, stake and selection, and keeps a separate balance for each book, including deposits and withdrawals.</li>
+        <li><b>Grades bets automatically.</b> Link a spread, total or moneyline bet to its game and it is settled from the official final score once the game is complete, pushes included. Bets it can’t grade automatically, such as parlays, stay for you to settle.</li>
+        <li><b>Shows the numbers that matter:</b> profit and loss, return on investment, record and win rate, and how your bankroll has moved over time.</li>
+        <li><b>Closing line value (Premium).</b> For each bet linked to a game, how your price compared with the market’s final price before kickoff, and the share of your bets that beat it. Over a few hundred bets this is a far better guide to your skill than your win rate.</li>
+      </ul>
+      <h3>How to read your record</h3>
+      <ol>
+        <li><b>Give it time.</b> After 100 bets at −110, a genuinely good 54% bettor is still behind about one time in three. Don’t change your approach because of a bad month, or keep it because of a good one.</li>
+        <li><b>Look at closing line value first.</b> If you are beating the close on most bets, losses are probably variance. If you are consistently getting worse numbers than the close, wins are probably luck.</li>
+        <li><b>Split by market.</b> Many bettors are profitable on one market and losing on another. Filter by spread, total, moneyline and props separately.</li>
+        <li><b>Keep the stake steady.</b> A flat unit of 1–2% of your bankroll makes your results readable and keeps normal losing streaks survivable.</li>
+      </ol>
+      <p>More on this in <a href="/learn-closing-line-value">closing line value</a> and <a href="/learn-bankroll">bankroll and bet sizing</a>. If betting stops being fun, set limits or take a break, and call 1-800-GAMBLER for free, confidential help.</p>
+      </details>
+    </section>
+</main>
 
   <dialog id="trk-bet-dialog" class="trk-dialog">
     <form id="trk-bet-form" class="trk-form">

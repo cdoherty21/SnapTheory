@@ -43,7 +43,7 @@
 .pm-game[open]>summary:after{content:'▴'}
 .pm-teams{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
 .pm-teams b{font-size:13px;color:#ecf7ff}
-.pm-team-logo{width:28px;height:28px;object-fit:contain;background:#163b60;border-radius:50%;padding:3px}
+.pm-team-logo{width:36px;height:36px;object-fit:contain;background:#e8eff6;border-radius:50%;padding:3px}
 .pm-teams .pm-at{font-size:11px;color:#8db0d0}
 .pm-game-time{font-size:10px;color:#b3cde7;white-space:nowrap}
 .pm-game-leans{padding:12px;display:grid;gap:9px}

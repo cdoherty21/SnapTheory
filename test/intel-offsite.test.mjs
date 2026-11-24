@@ -276,7 +276,7 @@ test('end to end on Postgres: export -> GitHub -> loader matches intel.market_as
   const key = `quotes/${day.slice(0, 4)}/${day.slice(5, 7)}/${day}/v${v}-part-0001.ndjson.gz`;
   w.storage.set(key, bytes);
   psql(`insert into intel.archive_manifest (dataset, day, part, version, rows, sha256, bytes, location, verified_at)
-        values ('quotes', '${day}', 1, ${v}, ${docs.length}, '${sha256Hex(bytes)}', ${bytes.length}, 'supabase-storage:intel-archive/${key}', now())`);
+        values ('quotes', '${day}', 1, ${v}, ${docs.length}, '${sha256Hex(bytes)}', ${bytes.length}, 'supabase-storage:intel-archive/${key}', now() - interval '4 days')`);
   assert.equal(JSON.parse(psql(`select intel.archive_prune_day('${day}', ${v})::text`)).pruned, true);
 
   const s = await runArchiveToGithub(opts(w), { maxObjects: 1000 });

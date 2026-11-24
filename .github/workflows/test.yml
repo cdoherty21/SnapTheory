@@ -17,6 +17,8 @@ jobs:
           node-version: 22
       - name: Rebuild games and officiating fields from nflverse
         run: node scripts/build-data.mjs
+      - name: Remove completed games from derived pregame context (offline)
+        run: node scripts/reconcile-advanced-pregame.mjs
       - run: npm run model
       - run: npm run model:injuries
       - name: Smoke-test the real pre-kickoff audit collector

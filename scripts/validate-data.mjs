@@ -58,8 +58,10 @@ if(fs.existsSync(advPath)){
     `Advanced NFL PBP has just ${advGames.length} completed games`);
   check(advanceCount>=100,
     `Advanced NFL NGS has just ${advanceCount} qualified player IDs`);
-  check(crewCount>=1000,
-    `Advanced NFL historical officials have just ${crewCount} game crews`);
+  // Only each team's most recent crew is published (the build checks the full download covers 1,000+ games).
+  const latestIds=new Set(Object.values(adv.matchup||{}).flatMap(m=>Object.values(m).map(t=>t?.latestGameId)).filter(Boolean));
+  check((adv.officials?.games||[]).every(g=>latestIds.has(g.gameId)),
+    `Advanced NFL officials include ${crewCount} crews that no page shows`);
   const ids=new Set();
   for(const g of advGames){
     check(!ids.has(g.gameId),`Duplicate advanced game ${g.gameId}`);
@@ -242,6 +244,17 @@ if(fs.existsSync(replayCache)||fs.existsSync(replayProtected)||fs.existsSync(rep
 // ---------- search ----------
 const ix = read('data/search-index.json');
 check(ix.players.length >= 300 && ix.teams.length === 32, 'search-index.json is incomplete');
+
+// Polymarket snapshot (optional: absent until the first fetch). Prices are probabilities; the live list is one
+// order-book request (at most 500 contracts); spreads and totals must be football-shaped.
+if (fs.existsSync(new URL('data/exchange.json', PUB))) {
+  const ex = read('data/exchange.json');
+  const xs = Object.values(ex.games || {});
+  check(Array.isArray(ex.live) && ex.live.length <= 500, 'exchange.json live contract list missing or over 500');
+  check(xs.every((g) => Object.values(g.winner || {}).every((q) => q.mid == null || (q.mid > 0 && q.mid < 1))), 'exchange.json has a winner price outside 0-1');
+  check(xs.every((g) => g.spreadLine == null || Math.abs(g.spreadLine) < 30), 'exchange.json has an impossible spread');
+  check(xs.every((g) => g.totalLine == null || (g.totalLine > 20 && g.totalLine < 80)), 'exchange.json has an impossible total');
+}
 
 if (problems.length) {
   console.error(`Data check FAILED (${problems.length}):\n - ${problems.join('\n - ')}`);

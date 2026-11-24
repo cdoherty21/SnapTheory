@@ -8,16 +8,16 @@ const page = (name) => read('public/' + name + '.html');
 const script = (name) => read('public/js/' + name + '.js');
 const css = read('public/css/styles.css');
 
-test('global navigation has five core tools and older tools remain discoverable', () => {
+test('global navigation has four jobs (Odds, Props, Backtest, Tracker) and other tools stay discoverable', () => {
   const nav=script('site');
   const primary=nav.slice(nav.indexOf('const groups ='),nav.indexOf('const active ='));
-  for(const url of ['/backtester','/edges','/props','/prediction-model','/tracker'])assert.ok(primary.includes(`href: '${url}'`),url);
-  assert.equal((primary.match(/href: '\//g)||[]).length,5,'exactly five primary destinations');
-  assert.ok(primary.indexOf('/backtester') < primary.indexOf('/edges'));
-  assert.ok(primary.indexOf('/props') < primary.indexOf('/prediction-model'));
-  assert.ok(primary.indexOf('/prediction-model') < primary.indexOf('/tracker'));
+  const order=['/odds','/props','/backtester','/tracker'];
+  for(const url of order)assert.ok(primary.includes(`href: '${url}'`),url);
+  assert.equal((primary.match(/href: '\//g)||[]).length,4,'exactly four primary destinations');
+  for(let i=1;i<order.length;i++)assert.ok(primary.indexOf(order[i-1])<primary.indexOf(order[i]),order[i]);
   assert.doesNotMatch(nav,/nav-more|More <span|const extra =/);
-  for(const url of ['/odds','/checker','/week','/learn','/model'])assert.ok(nav.includes(url),url);
+  // Markets, the Prediction Model and the other research pages live under Odds and in the footer.
+  for(const url of ['/edges','/checker','/week','/learn','/prediction-model'])assert.ok(nav.includes(url),url);
   assert.match(nav,/mobile-dock/);
   assert.match(css,/safe-area-inset-bottom/);
 });
@@ -30,7 +30,7 @@ test('homepage shows live best prices and sampled odds, not uncontexted historic
   }
   assert.match(html,/START BACKTESTING|Start backtesting/i);
   assert.doesNotMatch(html,/id="home-model"|id="sh-demo"/);
-  assert.match(js,/allEdges/);
+  assert.match(js,/headlineEdges/);
   assert.match(js,/startLive/);
   assert.doesNotMatch(js,/screenHistoricalValue|runBacktest/);
 });

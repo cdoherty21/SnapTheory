@@ -54,11 +54,11 @@ if (!document.querySelector('script[data-feature-help]')) {
 const nav = document.getElementById('site-nav');
 const btn = document.querySelector('.menu-toggle');
 const path = location.pathname.replace(/\/$/, '') || '/';
+// Four jobs: find a price, research a prop, test an idea, track your bets. Everything else hangs off these.
 const groups = [
-  { href: '/backtester', label: 'Backtest', paths: ['/backtester', '/systems'] },
-  { href: '/edges', label: 'Markets', paths: ['/edges', '/odds', '/checker', '/week', '/daily-report'] },
+  { href: '/odds', label: 'Odds', paths: ['/odds', '/edges', '/checker', '/week', '/daily-report', '/prediction-model', '/model', '/parallel'] },
   { href: '/props', label: 'Player Props', short: 'Props', paths: ['/props'] },
-  { href: '/prediction-model', label: 'Prediction Model', short: 'Model', paths: ['/prediction-model', '/model'] },
+  { href: '/backtester', label: 'Backtest', paths: ['/backtester', '/systems'] },
   { href: '/tracker', label: 'Bet Tracker', short: 'Tracker', paths: ['/tracker'] },
 ];
 const active = (group) => group.paths.includes(path);
@@ -100,13 +100,13 @@ if (nav && btn) {
 // Keep utility pages discoverable without putting every page in the main menu.
 // Consolidate the old six-link tool footer across legacy and current pages.
 const toolFooter = document.querySelector('.site-footer nav[aria-label="Tools"]');
-if (toolFooter) toolFooter.innerHTML = '<b>Tools</b><a href="/backtester">Backtest</a><a href="/edges">Markets</a><a href="/props">Player Props</a><a href="/prediction-model">Prediction Model</a><a href="/tracker">Bet Tracker</a>';
+if (toolFooter) toolFooter.innerHTML = '<b>Tools</b><a href="/odds">Odds</a><a href="/props">Player Props</a><a href="/backtester">Backtest</a><a href="/tracker">Bet Tracker</a>';
 const companyFooter = document.querySelector('.site-footer nav[aria-label="Company"]');
 if (companyFooter && !companyFooter.querySelector('a[href="/pricing"]')) {
   companyFooter.insertAdjacentHTML('beforeend', '<a href="/pricing">Premium waitlist</a>');
 }
 const researchFooter = document.querySelector('.site-footer nav[aria-label="Research"]');
-if (researchFooter) researchFooter.innerHTML = '<b>Explore</b><a href="/odds">Compare odds</a><a href="/checker">Analyze a bet</a><a href="/week">NFL games</a><a href="/learn">Learn</a><a href="/prediction-model#model-method">Model record</a>';
+if (researchFooter) researchFooter.innerHTML = '<b>Explore</b><a href="/edges">Game analysis</a><a href="/checker">Check a price</a><a href="/week">NFL games</a><a href="/prediction-model">Prediction model</a><a href="/learn">Learn</a>';
 
 // Team logos are trademarks used only to say which team is which (see public/img/teams/SOURCES.md).
 const footerLegal = document.querySelector('.site-footer');
@@ -114,17 +114,16 @@ if (footerLegal && !footerLegal.querySelector('.st-trademark-note')) {
   const note = document.createElement('p');
   note.className = 'st-trademark-note small muted';
   note.textContent = 'NFL and team names and logos are trademarks of the NFL and its teams, used only to identify teams. Snap Theory is not affiliated with or endorsed by the NFL or any team.';
-  (footerLegal.querySelector('.footer-bottom, .legal') || footerLegal).appendChild(note);
+  (footerLegal.querySelector('.sf-legal, .footer-bottom, .legal') || footerLegal).appendChild(note);
 }
 
 const dock = document.createElement('nav');
 dock.className = 'mobile-dock';
 dock.setAttribute('aria-label', 'Quick navigation');
 const icons = [
-  '<path d="M4 19V5m0 14h17M8 15l4-5 3 2 5-7"/>',
   '<path d="M3 19h18M5 16l4-5 4 3 6-8"/><path d="M16 6h3v3"/>',
   '<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>',
-  '<path d="M3 19l5-6 4 2 6-10 3 2"/><path d="M3 3v18h18"/>',
+  '<path d="M4 19V5m0 14h17M8 15l4-5 3 2 5-7"/>',
   '<path d="M4 5h16M4 10h16M4 15h16M4 20h10"/><path d="M18 17l2 2-2 2"/>',
 ];
 dock.innerHTML = groups.map((group, i) =>

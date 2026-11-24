@@ -5,11 +5,12 @@ import {renderAccountMenu,initSession} from './session.js';
 import {accountTier,accountTierBadge} from './account-tier.js';
 import {TEAMS} from './teams.js';
 import {normalizeTeamChoice,parseBet,gradeBet,unpackGames,unpackPlayers} from './tracker-grade.js';
+import {clvSummary} from './clv.js';
 import {fetchRecentFinals,mergeConfirmedFinals} from './tracker-finals.js';
 import {dollarsToCents,centsToDollars,validOdds,expectedPayoutCents,payoutCents,profitCents,rowIsValid,trackerSummary} from './tracker-math.js';
 
 const $=(id)=>document.getElementById(id);
-const state={sb:null,session:null,books:[],bets:[],flows:[],tab:'bets',authTab:'signin',shown:75,filtered:[],recovery:false,unitPct:3,pendingEmail:'',games:[]};
+const state={sb:null,session:null,books:[],bets:[],flows:[],tab:'bets',authTab:'signin',shown:75,filtered:[],recovery:false,unitPct:3,pendingEmail:'',games:[],premium:false,clvModel:null};
 const TRACKER_URL='https://snaptheory.app/tracker'; // Absolute production callback, never localhost.
 const money=(v,sign=false)=>{
  const amount=Number(v||0)/100;
@@ -46,6 +47,7 @@ function setAuthMode(mode){
  }
  $('trk-display-name-wrap').hidden=mode!=='signup';
  $('trk-age-wrap').hidden=mode!=='signup';
+ $('trk-alerts-wrap').hidden=mode!=='signup';
  $('trk-auth-form').elements.namedItem('age').required=mode==='signup';
  $('trk-auth-submit').textContent=mode==='signup'?'Create free account':'Sign in';
  $('trk-auth-form').elements.namedItem('password').autocomplete=mode==='signup'?'new-password':'current-password';
@@ -129,9 +131,12 @@ async function showTracker(){
  // describes account research privileges, not access to track wagers.
  $('trk-account-tier').innerHTML=accountTierBadge(account);
  $('trk-tier-description').textContent=accountTier(account).description;
+ state.premium=account.premium===true;
  try{
   await refresh();setLoading(false);setApp(true);state.recovery=false;
   void autoGradePending();
+  if(state.premium)void loadCLV();
+  void loadAlertsSetting();
  }catch(e){
   setLoading(false);setAuth(true);setApp(false);
   message('trk-auth-message','Tracker database is not ready: '+friendlyError(e),'err');
@@ -244,18 +249,54 @@ function render(){
   ['ROI',s.roi===null?'—':(s.roi*100).toFixed(1)+'%','Profit ÷ settled stakes',s.pnl],
   ['Record',s.wins+'–'+s.losses+'–'+s.pushes,(s.winRate===null?'—':(s.winRate*100).toFixed(1)+'% win rate')+' · push/void excluded']
  ];
+ kpis.push(clvKpi());
  $('trk-kpis').innerHTML=kpis.map(([name,value,note,delta])=>'<article class="trk-kpi"><span>'+name+'</span><strong class="'+(delta>0?'pos':delta<0?'neg':'')+'">'+value+'</strong><small>'+note+'</small></article>').join('');
  renderBets();if(state.tab==='balances')renderBalances();
+}
+// Email alerts on/off for this account (set at sign-up; changed here; only this setting is writable).
+async function loadAlertsSetting(){
+ const box=$('trk-alerts-toggle'),wrap=$('trk-alerts-toggle-wrap');
+ try{
+  const {data,error}=await state.sb.from('profiles').select('email_alerts').eq('id',state.session.user.id).single();
+  if(error)return;
+  box.checked=data?.email_alerts===true;wrap.hidden=false;
+  if(location.hash==='#alerts')wrap.scrollIntoView({block:'center'});
+ }catch{}
+}
+// Closing line value (Premium): did you beat the market's final price? Needs the games (closing lines) and
+// the model file's score curves; both load once, for Premium accounts only.
+async function loadCLV(){
+ try{
+  const [, model]=await Promise.all([loadGamePicker(),fetch('/data/snap-model.json').then(r=>r.ok?r.json():null)]);
+  state.clvModel=model;render();
+ }catch{}
+}
+function clvData(){
+ if(!state.premium||!state.games.length)return null;
+ return clvSummary(state.bets,new Map(state.games.map(g=>[g.id,g])),state.clvModel);
+}
+function clvKpi(){
+ if(!state.premium)return ['Closing line value','Premium','<a href="/pricing">See if you beat the close →</a>'];
+ const c=clvData();
+ if(!c)return ['Closing line value','…','Loading closing lines'];
+ if(!c.measured)return ['Closing line value','—','Link bets to NFL games to measure'];
+ return ['Beat the close',(c.beatRate*100).toFixed(0)+'%',c.beat+' of '+c.measured+' bets · avg '+(c.avg>0?'+':'')+(c.avg*100).toFixed(1)+'% CLV',c.avg];
+}
+function clvNote(b,c){
+ const r=c?.byId.get(b.id);
+ if(!r)return '';
+ const pts=r.points==null||Math.abs(r.points)<1e-9?'':' · '+(r.points>0?'beat':'missed')+' close by '+Math.abs(r.points)+' pt'+(Math.abs(r.points)===1?'':'s');
+ return '<small class="trk-clv '+(r.clv>0?'pos':'neg')+'">CLV '+(r.clv>0?'+':'')+(r.clv*100).toFixed(1)+'%'+pts+' (close '+esc(r.closeLabel)+')</small>';
 }
 function renderBets(){
  const book=resolveBook($('trk-filter-book').value)||($('trk-filter-book').value?'__invalid__':''),status=$('trk-filter-status').value,market=$('trk-filter-market').value,query=$('trk-filter-search').value.toLowerCase();
  const names=new Map(state.books.map(b=>[b.id,b.name]));
  state.filtered=state.bets.filter(b=>(!book||b.book_id===book)&&(!status||b.status===status)&&(!market||b.market===market)&&
   (!query||[b.selection,b.note,b.ticket_ref,b.away_team,b.home_team,names.get(b.book_id)].some(s=>String(s||'').toLowerCase().includes(query))));
- const visible=state.filtered.slice(0,state.shown);
+ const visible=state.filtered.slice(0,state.shown),clv=clvData();
  $('trk-bets-list').innerHTML=visible.length?visible.map(b=>{
   const gain=profitCents(b),combo=b.away_team&&b.home_team?b.away_team+' @ '+b.home_team:b.away_team||b.home_team||'NFL bet';
-  return '<tr><td class="mono">'+esc(b.placed_on)+'</td><td><b>'+esc(b.selection)+'</b><small>'+esc(combo)+' · '+esc(typeLabel[b.market]||b.market)+'</small>'+((b.auto_grade_source&&b.auto_grade_explanation)?'<small title="'+esc(b.auto_grade_explanation)+'">Auto-graded: '+esc(b.auto_grade_explanation)+'</small>':'')+'</td>'+
+  return '<tr><td class="mono">'+esc(b.placed_on)+'</td><td><b>'+esc(b.selection)+'</b><small>'+esc(combo)+' · '+esc(typeLabel[b.market]||b.market)+'</small>'+clvNote(b,clv)+((b.auto_grade_source&&b.auto_grade_explanation)?'<small title="'+esc(b.auto_grade_explanation)+'">Auto-graded: '+esc(b.auto_grade_explanation)+'</small>':'')+'</td>'+
    '<td>'+esc(names.get(b.book_id)||'Unknown')+'</td><td class="mono">'+esc(oddsLabel(b.american_odds))+'</td>'+
    '<td class="mono">'+money(b.stake_cents)+'</td><td><span class="trk-status '+statusClass(b.status)+'">'+esc(statusLabel[b.status])+'</span></td>'+
    '<td class="mono '+(gain>0?'pos':gain<0?'neg':'')+'">'+(b.status==='pending'?'—':money(gain,true))+'</td>'+
@@ -361,7 +402,7 @@ function renderEquity(summary){
  const change=values.at(-1)-base;
  $('trk-equity-chart').innerHTML='<div class="trk-chart-head"><b class="mono">'+money(values.at(-1))+'</b><small class="'+(change>0?'pos':change<0?'neg':'')+'">'+money(change,true)+' since opening</small></div>'+
   '<svg viewBox="0 0 800 250" preserveAspectRatio="none" aria-hidden="true"><line x1="27" y1="30" x2="773" y2="30"/><line x1="27" y1="125" x2="773" y2="125"/><line x1="27" y1="223" x2="773" y2="223"/>'+
-  '<polyline points="'+points+'" class="'+(change>=0?'trk-svg-green':'trk-svg-red')+'"/></svg>'+
+  '<polyline points="'+points+'" class="'+(change>0?'trk-svg-green':change<0?'trk-svg-red':'trk-svg-flat')+'"/></svg>'+
   '<div class="trk-chart-foot"><span>'+esc(events[0]?.date||'Opening')+'</span><span>Updated '+esc(events.at(-1)?.date||'today')+'</span></div>';
 }
 function openDialog(id){$(id).showModal();}
@@ -470,8 +511,9 @@ function wire(){
    if(state.authTab==='signup'){
     if(password.length<10||!/\d/.test(password)||!/[A-Za-z]/.test(password))throw Error('Use at least 10 characters with a letter and number.');
     if(!f.elements.namedItem('age').checked)throw Error('You must be at least 21.');
+    // The alerts tickbox travels in the sign-up metadata; the database copies it to the new profile.
     const {data,error}=await state.sb.auth.signUp({email,password,
-      options:{emailRedirectTo:TRACKER_URL,data:{display_name:fval(f,'display_name')}}});
+      options:{emailRedirectTo:TRACKER_URL,data:{display_name:fval(f,'display_name'),email_alerts:f.elements.namedItem('email_alerts').checked?'true':'false'}}});
     if(error)throw error;
     if(data.session){
       await state.sb.auth.signOut();
@@ -569,6 +611,12 @@ function wire(){
   const {error}=await state.sb.from('tracker_settings').upsert({user_id:state.session.user.id,unit_percent:value},{onConflict:'user_id'});
   if(error){alert(friendlyError(error));$('trk-unit-pct').value=String(state.unitPct);return;}
   state.unitPct=value;renderBalances();
+ });
+ $('trk-alerts-toggle').addEventListener('change',async e=>{
+  const box=e.currentTarget;box.disabled=true;
+  const {data,error}=await state.sb.rpc('set_email_alerts',{p_on:box.checked});
+  if(error||data!==box.checked){box.checked=!box.checked;box.parentElement.title='Could not update email alerts. Try again.';}
+  box.disabled=false;
  });
  $('trk-add-bet').addEventListener('click',()=>{if(!state.books.length)return;resetBet(null);openDialog('trk-bet-dialog');});
  $('trk-add-book').addEventListener('click',()=>{const f=$('trk-book-form');f.reset();f.elements.namedItem('id').value='';$('trk-book-title').textContent='Add sportsbook';message('trk-book-message','');openDialog('trk-book-dialog');});

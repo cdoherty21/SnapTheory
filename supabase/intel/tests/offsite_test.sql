@@ -8,8 +8,11 @@ begin
   select coalesce(max(id), 0) into base from intel.archive_manifest;
   update intel.collection_runs set status = 'ok', finished_at = now() where collector = 'archive_github' and status = 'running';
   insert into intel.archive_manifest (dataset, day, part, version, rows, sha256, bytes, location, verified_at, pruned_at)
-  values ('quotes', '2026-11-10', 1, 1, 5, repeat('a', 64), 100, 'supabase-storage:intel-archive/quotes/2026/11/2026-11-10/v1-part-0001.ndjson.gz', now(), now())
+  values ('quotes', '2026-11-10', 1, 1, 5, repeat('a', 64), 100, 'supabase-storage:intel-archive/quotes/2026/11/2026-11-10/v1-part-0001.ndjson.gz', now() - interval '4 days', now())
   returning id into id1;
+  -- verified today: stays in Storage for the 3-day grace period (migration 012)
+  insert into intel.archive_manifest (dataset, day, part, version, rows, sha256, bytes, location, verified_at)
+  values ('quotes', '2026-11-10', 3, 1, 5, repeat('d', 64), 100, 'supabase-storage:intel-archive/y', now());
   insert into intel.archive_manifest (dataset, day, part, version, rows, sha256, bytes, location)
   values ('quotes', '2026-11-10', 2, 1, 5, repeat('b', 64), 100, 'supabase-storage:intel-archive/x');  -- never verified
 
