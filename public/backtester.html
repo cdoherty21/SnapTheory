@@ -216,8 +216,13 @@
       </div>
       <div id="lab-prop-results" class="lab-prop-result" role="status" aria-live="polite">Choose a player to see how often a specific stat cleared your line.</div>
     </section>
+    <section id="bt-exchange" class="lab-section" aria-labelledby="lab-exchange-title">
+      <div class="lab-head"><div><span class="st-kicker">05 / EXCHANGE PRICE HISTORY</span><h2 id="lab-exchange-title">How Kalshi's NFL prices turned out</h2><p>Did a 70% price win 70% of the time? Recorded before every kickoff and graded after the game.</p></div>
+      <span class="lab-status-pill">Small sample, growing weekly</span></div>
+      <div id="lab-exchange"><p class="lab-status">Loading the exchange archive…</p></div>
+    </section>
     <section id="bt-mine" class="lab-section" aria-labelledby="lab-saved-title">
-      <div class="lab-head"><div><span class="st-kicker">05 / YOUR PRIVATE RESEARCH</span><h2 id="lab-saved-title">Saved strategies &amp; monitoring</h2><p>Save a strategy, return to it later, and monitor matching upcoming games using your existing Snap Theory account.</p></div>
+      <div class="lab-head"><div><span class="st-kicker">06 / YOUR PRIVATE RESEARCH</span><h2 id="lab-saved-title">Saved strategies &amp; monitoring</h2><p>Save a strategy, return to it later, and monitor matching upcoming games using your existing Snap Theory account.</p></div>
       <button class="btn btn-primary" type="button" id="lab-save">Save selected strategy</button></div>
       <div id="lab-save-controls" class="lab-save-controls"><label>Strategy name <input id="lab-strategy-name" placeholder="e.g. Unders in high-total games" maxlength="80"/></label><p id="lab-save-feedback" class="lab-status" role="status" aria-live="polite"></p></div>
       <div id="lab-saved-status" class="lab-status" role="status">Sign in to save your strategies and view their upcoming matches.</div>
@@ -280,5 +285,6 @@
   <script src="/js/backtest-blue-layout.js"></script>
   <script type="module" src="/js/backtest-simple.js"></script>
   <script type="module" src="/js/backtest-lab-ui.js"></script>
+  <script type="module">import{loadExchangeEvidence,renderExchangeHistory}from"/js/exchange-evidence.js";loadExchangeEvidence().then(ev=>renderExchangeHistory(document.getElementById("lab-exchange"),ev));</script>
   <script type="module" src="/js/search.js"></script><script type="module" src="/js/site.js"></script>
 </body></html>

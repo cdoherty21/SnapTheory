@@ -175,3 +175,14 @@ body.st-backtest-page{background:radial-gradient(ellipse at 78% 0%,#0e2a47 0,tra
 .stb-field-error{min-height:0;color:#ff8b99;font:650 11px/1.4 Inter,system-ui,sans-serif;margin:0}
 .stb-field-error:empty{display:none}
 @media(max-width:1050px){.stb-hero-actions{position:relative;top:auto;right:auto;margin-top:12px}}
+/* Exchange price history */
+.st-backtest-page .xe-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px;margin:12px 0}
+.st-backtest-page .xe-table h4{margin:0 0 6px;color:#e5f4ff;font-size:15px}
+.st-backtest-page .xe-table h4 small{color:#8fb3d4;font-weight:500;font-size:12px;margin-left:6px}
+.st-backtest-page .xe-scroll{overflow-x:auto}
+.st-backtest-page .xe-table table{width:100%;border-collapse:collapse;font-size:13px;color:#d9e9f8;font-variant-numeric:tabular-nums}
+.st-backtest-page .xe-table th{text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:#8fcfff;padding:6px 8px;border-bottom:1px solid #3a658f;white-space:nowrap}
+.st-backtest-page .xe-table td{padding:6px 8px;border-bottom:1px solid #24425f;white-space:nowrap}
+.st-backtest-page .xe-up{color:#4ade80;font-weight:700}
+.st-backtest-page .xe-down{color:#f87171;font-weight:700}
+.st-backtest-page .xe-notes{margin:8px 0 0 18px;color:#c7dcef;font-size:14px;line-height:1.5}

@@ -77,6 +77,8 @@
    <div id="pm-live"><p>Loading…</p></div>
    <h3 class="pm2-gap">Player projections</h3>
    <div id="pm-prop-audit"><p>Loading player-model test results…</p></div>
+   <h3 class="pm2-gap">Checked against Kalshi</h3>
+   <div id="pm-exchange-check"><p>Loading…</p></div>
    <p class="pm-audit-foot">Past results do not guarantee future results. Closing lines are used for scoring because they are the hardest test; they are not prices you could always have bet. Injuries announced after our daily update are not in the forecast.</p>
   </div>
   <div class="pm-method-grid">
@@ -104,6 +106,7 @@
     </div>
   </footer>
 <script type="module" src="/js/prediction-model.js"></script>
+<script type="module">import{loadExchangeEvidence,renderModelCheck}from"/js/exchange-evidence.js";loadExchangeEvidence().then(ev=>renderModelCheck(document.getElementById("pm-exchange-check"),ev));</script>
 <script type="module" src="/js/search.js"></script>
 <script type="module" src="/js/site.js"></script>
 </body>
