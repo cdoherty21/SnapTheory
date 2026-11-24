@@ -1,119 +1,133 @@
 // Reads the Kalshi market archive that the "intel" collectors in Supabase write to Storage (bucket intel-archive:
-// quotes/, markets/ and settlements/ as gzip NDJSON parts) and keeps only NFL markets, condensed to a few pregame
-// checkpoints per selection plus the settled result. Output: cache/intel-nfl.json (private; never published raw).
-// Incremental: parts already read are listed in the cache, so each run downloads only new parts. Parts are read
-// before the archive's own GitHub mover frees Storage; anything already condensed stays in the cache.
-// Needs SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY (GitHub secrets). Skips itself without them.
+// quotes/, markets/ and settlements/ as gzip NDJSON parts) and keeps NFL game lines and player props only,
+// condensed to a few pregame checkpoints of the YES price plus the settled result.
+//
+// Pregame means before the real kickoff from our NFL schedule: Kalshi's own event start is about three hours
+// after kickoff, so its "pregame" window would include in-game prices.
+//
+// The condensed store is private and grows all season, so it is kept in Supabase Storage
+// (intel-archive/derived/nfl-condensed-v2.json.gz), not in git. Each run downloads only archive parts it has not
+// read yet. Needs SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY (GitHub secrets); skips itself without them.
 import fs from 'node:fs';
 import zlib from 'node:zlib';
 import { parseEvent } from '../public/js/kalshi.js';
+import { kickoffUtc } from '../public/js/stadiums.js';
 
-const URL_ = (process.env.SUPABASE_URL || '').trim().replace(/\/+$/, '');
-const KEY = (process.env.SUPABASE_SERVICE_ROLE_KEY || '').trim();
-const FILE = new URL('../cache/intel-nfl.json', import.meta.url);
 const BUCKET = 'intel-archive';
+const STORE = 'derived/nfl-condensed-v2.json.gz';
+export const VERSION = 2;
 
-// Hours before kickoff at which each selection's price is kept ("open" = first quote seen, "close" = last pregame quote).
-export const CHECKPOINTS = { h48: 48, h24: 24, h6: 6, h1: 1 };
-const H = { Authorization: `Bearer ${KEY}`, apikey: KEY };
+// Series kept. Game lines: winner, spread and total ladders, team totals. Props: yardage, receptions, touchdowns.
+export const SERIES = {
+  KXNFLGAME: ['game', 'winner'], KXNFLSPREAD: ['game', 'spread'], KXNFLTOTAL: ['game', 'total'], KXNFLTOTALPRECISE: ['game', 'total'],
+  KXNFLTEAMTOTAL: ['game', 'team_total'],
+  KXNFLPASSYDS: ['prop', 'player_pass_yds'], KXNFLPASSYDSPRECISE: ['prop', 'player_pass_yds'],
+  KXNFLRSHYDS: ['prop', 'player_rush_yds'], KXNFLRSHYDSPRECISE: ['prop', 'player_rush_yds'],
+  KXNFLRECYDS: ['prop', 'player_reception_yds'], KXNFLRECYDSPRECISE: ['prop', 'player_reception_yds'],
+  KXNFLREC: ['prop', 'player_receptions'], KXNFLTD: ['prop', 'player_anytime_td'],
+};
+// Checkpoints kept, in hours before kickoff ("o" = first quote seen, "c" = last quote before kickoff).
+export const CHECKPOINTS = { h24: 24, h6: 6, h1: 1 };
 
-async function list(prefix) {
-  const out = [];
-  for (let offset = 0; ; offset += 1000) {
-    const r = await fetch(`${URL_}/storage/v1/object/list/${BUCKET}`, { method: 'POST', headers: { ...H, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ prefix, limit: 1000, offset, sortBy: { column: 'name', order: 'asc' } }) });
-    if (!r.ok) throw new Error(`list ${prefix}: ${r.status} ${(await r.text()).slice(0, 120)}`);
-    const items = await r.json();
-    out.push(...items);
-    if (items.length < 1000) break;
-  }
-  return out;
-}
-async function walk(prefix) { // files under prefix, recursively (folders have no id)
-  const files = [];
-  for (const it of await list(prefix)) {
-    const path = `${prefix}${it.name}`;
-    if (it.id == null) files.push(...await walk(`${path}/`)); else files.push(path);
-  }
-  return files;
-}
-async function rows(path) {
-  const r = await fetch(`${URL_}/storage/v1/object/${BUCKET}/${path}`, { headers: H });
-  if (!r.ok) throw new Error(`download ${path}: ${r.status}`);
-  const text = zlib.gunzipSync(Buffer.from(await r.arrayBuffer())).toString('utf8');
-  return text.split('\n').filter(Boolean).map((l) => JSON.parse(l));
-}
-
-const isNFL = (r) => r && (r.provider ? r.provider === 'kalshi' : true) && (r.league === 'NFL' || /^KXNFL/.test(r.market || ''));
+const secs = (t) => { const v = Date.parse(t); return Number.isFinite(v) ? Math.round(v / 1000) : null; };
 const num = (x) => (x == null || x === '' ? null : Number(x));
-const ms = (t) => (t ? Date.parse(t) : NaN);
 
-/** Fold one archived quote row into the condensed market store. Exported for tests. */
-export function addQuote(store, q) {
-  if (!isNFL(q) || q.is_live) return false;
-  const start = ms(q.event_start), first = ms(q.first_seen_at);
-  if (!Number.isFinite(start) || !Number.isFinite(first) || first >= start) return false; // pregame only
-  const m = (store.markets[q.market] ||= {});
-  meta(m, q);
-  const sel = ((m.sel ||= {})[q.selection || q.side || 'yes'] ||= { side: q.side || null, name: q.selection_name || null });
-  const pt = { t: q.first_seen_at, last: q.last_seen_at, bid: num(q.bid), ask: num(q.ask), trade: num(q.last_trade), vol: num(q.volume_last) };
-  if (!sel.open || first < ms(sel.open.t)) sel.open = pt;
-  if (!sel.close || first > ms(sel.close.t)) sel.close = pt;
+/** "away@home|date" -> kickoff (epoch seconds), from our schedule rows { a, h, d, tm }. */
+export function kickoffIndex(games) {
+  const idx = {};
+  for (const g of games) {
+    if (!g?.a || !g?.h || !g?.d || !g?.tm) continue;
+    try { idx[`${g.a}@${g.h}|${g.d}`] = Math.round(kickoffUtc(g.d, g.tm).getTime() / 1000); } catch {}
+  }
+  return idx;
+}
+const seriesOf = (key) => String(key || '').split('-')[0];
+
+/** Fold one archived quote row into the store. Only YES quotes, before kickoff. Exported for tests. */
+export function addQuote(store, q, kickoffs) {
+  const s = SERIES[seriesOf(q?.market)];
+  if (!s || q.is_live || String(q.side || q.selection || 'yes').toLowerCase() !== 'yes') return false;
+  const game = parseEvent(q.event)?.key;
+  const ko = game && kickoffs[game];
+  const first = secs(q.first_seen_at);
+  if (!ko || first == null || first >= ko) return false;
+  const m = (store.markets[q.market] ||= { g: game, k: s[1] });
+  if (m.l == null && num(q.market_line ?? q.line) != null) m.l = num(q.market_line ?? q.line);
+  if (s[0] === 'prop' && !m.p && q.subject) m.p = String(q.subject).split(':')[0].trim();
+  if (s[0] === 'game' && !m.p && q.subject) m.p = String(q.subject).trim();
+  const pt = [first, num(q.bid), num(q.ask), num(q.last_trade)];
+  if (!m.o || first < m.o[0]) m.o = pt;
+  if (!m.c || first > m.c[0]) m.c = pt;
   for (const [k, h] of Object.entries(CHECKPOINTS)) {
-    const T = start - h * 3600e3;
-    if (first <= T && (!sel[k] || first > ms(sel[k].t))) sel[k] = pt; // the quote in force at T
+    const T = ko - h * 3600;
+    if (first <= T && (!m[k] || first > m[k][0])) m[k] = pt; // the quote in force at T
   }
   return true;
 }
-function meta(m, r) {
-  m.type ||= r.market_type || null; m.event ||= r.event || null; m.start ||= r.event_start || null;
-  m.subject ||= r.subject || null; m.name ||= r.market_name || null; m.period ||= r.period || null;
-  const line = num(r.market_line ?? r.line);
-  if (m.line == null && line != null) m.line = line;
-  if (!m.game && r.event) { const p = parseEvent(r.event); if (p) m.game = p.key; }
-}
-/** Record a settlement (from a markets-archive row's settlements, or a settlements-archive row). */
+/** Record a settlement ("yes"/"no") for a kept market. */
 export function addResult(store, key, result) {
-  if (!key || !/^KXNFL/.test(key) || !result) return false;
-  const m = (store.markets[key] ||= {});
-  m.result = String(result).toLowerCase();
+  const r = String(result || '').toLowerCase();
+  if (!SERIES[seriesOf(key)] || (r !== 'yes' && r !== 'no')) return false;
+  (store.markets[key] ||= {}).r = r === 'yes' ? 1 : 0;
   return true;
 }
 
-if (process.argv[1] && import.meta.url.endsWith(process.argv[1].split('/').pop())) {
-  if (!URL_ || !KEY) { console.log('fetch-intel: SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY not set; skipping.'); process.exit(0); }
-  let store = { version: 1, updated: null, parts: [], markets: {} };
-  try { const old = JSON.parse(fs.readFileSync(FILE)); if (old.version === 1) store = old; } catch {}
+async function main() {
+  const URL_ = (process.env.SUPABASE_URL || '').trim().replace(/\/+$/, '');
+  const KEY = (process.env.SUPABASE_SERVICE_ROLE_KEY || '').trim();
+  if (!URL_ || !KEY) { console.log('fetch-intel: SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY not set; skipping.'); return; }
+  const H = { Authorization: `Bearer ${KEY}`, apikey: KEY };
+  const list = async (prefix) => {
+    const out = [];
+    for (let offset = 0; ; offset += 1000) {
+      const r = await fetch(`${URL_}/storage/v1/object/list/${BUCKET}`, { method: 'POST', headers: { ...H, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ prefix, limit: 1000, offset, sortBy: { column: 'name', order: 'asc' } }) });
+      if (!r.ok) throw new Error(`list ${prefix}: ${r.status} ${(await r.text()).slice(0, 120)}`);
+      const items = await r.json(); out.push(...items);
+      if (items.length < 1000) return out;
+    }
+  };
+  const walk = async (prefix) => {
+    const files = [];
+    for (const it of await list(prefix)) { const p = `${prefix}${it.name}`; if (it.id == null) files.push(...await walk(`${p}/`)); else files.push(p); }
+    return files;
+  };
+  const get = async (path) => {
+    const r = await fetch(`${URL_}/storage/v1/object/${BUCKET}/${path}`, { headers: H });
+    if (r.status === 404 || r.status === 400) return null;
+    if (!r.ok) throw new Error(`download ${path}: ${r.status}`);
+    return zlib.gunzipSync(Buffer.from(await r.arrayBuffer()));
+  };
+
+  const sched = JSON.parse(fs.readFileSync(new URL('../public/data/nfl-free.json', import.meta.url)));
+  const kickoffs = kickoffIndex(sched.rows.map((r) => Object.fromEntries(sched.fields.map((f, i) => [f, r[i]]))));
+  let store = { version: VERSION, updated: null, parts: [], markets: {} };
+  const saved = await get(STORE);
+  if (saved) { const s = JSON.parse(saved.toString('utf8')); if (s.version === VERSION) store = s; }
   const done = new Set(store.parts);
-  const stats = { parts: 0, quotes: 0, nflQuotes: 0, markets: 0, results: 0, types: {}, leagues: {} };
-  let sample = null;
+  const st = { parts: 0, quotes: 0, kept: 0, results: 0 };
   for (const dataset of ['quotes', 'markets', 'settlements']) {
-    let files = [];
-    try { files = await walk(`${dataset}/`); } catch (e) { console.error(`fetch-intel: ${e.message}`); continue; }
-    for (const path of files.filter((f) => f.endsWith('.ndjson.gz') && !done.has(f))) {
-      let rs;
-      try { rs = await rows(path); } catch (e) { console.error(`fetch-intel: ${e.message}`); continue; }
-      for (const r of rs) {
-        if (dataset === 'quotes') {
-          stats.quotes++; stats.leagues[r.league || '?'] = (stats.leagues[r.league || '?'] || 0) + 1;
-          if (addQuote(store, r)) { stats.nflQuotes++; stats.types[r.market_type || '?'] = (stats.types[r.market_type || '?'] || 0) + 1; sample ||= r; }
-        } else if (dataset === 'markets') {
-          if (!isNFL(r)) continue;
-          stats.markets++;
-          meta((store.markets[r.market] ||= {}), r);
-          for (const s of r.settlements || []) if (addResult(store, r.market, s.result)) stats.results++;
-        } else if (addResult(store, r.market, r.result)) stats.results++;
+    const files = (await walk(`${dataset}/`)).filter((f) => f.endsWith('.ndjson.gz') && !done.has(f));
+    for (const path of files) {
+      const buf = await get(path);
+      if (!buf) continue;
+      for (const line of buf.toString('utf8').split('\n')) {
+        if (!line || !line.includes('KXNFL')) continue;
+        const r = JSON.parse(line);
+        if (dataset === 'quotes') { st.quotes++; if (addQuote(store, r, kickoffs)) st.kept++; }
+        else if (dataset === 'markets') { for (const s of r.settlements || []) if (addResult(store, r.market, s.result)) st.results++; }
+        else if (addResult(store, r.market, r.result)) st.results++;
       }
-      store.parts.push(path); stats.parts++;
+      store.parts.push(path); st.parts++;
     }
   }
   store.updated = new Date().toISOString();
-  fs.writeFileSync(FILE, JSON.stringify(store));
-  const all = Object.values(store.markets);
-  const priced = all.filter((m) => m.sel), settled = all.filter((m) => m.result), both = priced.filter((m) => m.result);
-  console.log(`fetch-intel: read ${stats.parts} new parts (${stats.quotes} quotes, ${stats.nflQuotes} NFL pregame; ${stats.markets} NFL market rows; ${stats.results} results).`);
-  console.log(`fetch-intel: cache holds ${all.length} NFL markets, ${priced.length} with pregame prices, ${settled.length} settled, ${both.length} with both.`);
-  console.log('fetch-intel: NFL market types this run', JSON.stringify(stats.types));
-  console.log('fetch-intel: quote leagues this run', JSON.stringify(Object.entries(stats.leagues).sort((a, b) => b[1] - a[1]).slice(0, 12)));
-  if (sample) console.log('fetch-intel: sample row', JSON.stringify(sample).slice(0, 700));
+  const body = zlib.gzipSync(JSON.stringify(store));
+  const up = await fetch(`${URL_}/storage/v1/object/${BUCKET}/${STORE}`, { method: 'POST', headers: { ...H, 'Content-Type': 'application/gzip', 'x-upsert': 'true' }, body });
+  if (!up.ok) throw new Error(`upload store: ${up.status} ${(await up.text()).slice(0, 120)}`);
+  fs.writeFileSync(new URL('../cache/intel-nfl.json', import.meta.url), JSON.stringify(store)); // runner only; not committed
+  const ms = Object.values(store.markets), both = ms.filter((m) => m.c && m.r != null);
+  console.log(`fetch-intel: read ${st.parts} new parts (${st.quotes} NFL quote rows, ${st.kept} pregame YES kept, ${st.results} results). Store: ${ms.length} markets, ${both.length} priced and settled, ${new Set(both.map((m) => m.g)).size} games, ${(body.length / 1e6).toFixed(1)} MB gzip.`);
 }
+
+if (process.argv[1] && import.meta.url.endsWith(process.argv[1].split('/').pop())) await main();
