@@ -80,8 +80,8 @@ export async function fetchEvents(key, { maxEvents = 40 } = {}) {
 }
 
 /** Merge SportsGameOdds games and props into an Odds API snapshot (same game: same teams, kickoff within 36 hours). */
-export function mergeInto(odds, sgo) {
-  const base = odds || { updated: sgo.updated, gameOddsFetched: sgo.updated, provider: 'SportsGameOdds', games: [], props: {}, propsFetched: {} };
+export function mergeInto(odds, sgo, providerName = sgo?.provider || 'SportsGameOdds') {
+  const base = odds || { updated: sgo.updated, gameOddsFetched: sgo.updated, provider: providerName, games: [], props: {}, propsFetched: {} };
   base.props ||= {}; base.propsFetched ||= {};
   const near = (a, b) => Math.abs(Date.parse(a) - Date.parse(b)) < 36 * 3600e3;
   for (const s of sgo.games || []) {
@@ -102,6 +102,6 @@ export function mergeInto(odds, sgo) {
     }
   }
   if (sgo.updated && (!base.updated || sgo.updated > base.updated)) base.updated = sgo.updated;
-  base.providers = [...new Set([...(base.providers || [base.provider || 'The Odds API']), 'SportsGameOdds'])];
+  base.providers = [...new Set([...(base.providers || [base.provider || 'The Odds API']), providerName])];
   return base;
 }

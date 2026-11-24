@@ -6,6 +6,7 @@ import { quoteFreshness } from './prop-quotes.js';
 import { validAmerican } from './price-value.js';
 import { TEAMS } from './teams.js';
 import { fmtAmerican } from './odds.js';
+import { betButton } from './bet-link.js';
 
 export const SLATE_MARKETS={
   player_pass_yds:{stat:'py',label:'Passing yards',short:'Pass yards'},
@@ -124,7 +125,7 @@ const quoteMarkup=(r,side,now)=>{
     <span class="ps-odds-value">${escapeHtml(odds(o.price))}</span>
     <span class="ps-odds-book">${escapeHtml(o.book)}</span>
     <small>${escapeHtml(stamp+older)}</small>
-  </button>`;
+  </button>${betButton(o.link,o.book,'ps-bet-link')}`;
 };
 const statusMarkup=r=>r.injury?
   `<span class="ps-injury-note">Reported: ${escapeHtml(r.injury)}</span>`:

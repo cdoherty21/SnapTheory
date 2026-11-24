@@ -31,6 +31,11 @@ jobs:
         env:
           SGO_API_KEY: ${{ secrets.SGO_API_KEY }}
         run: node scripts/fetch-sgo.mjs
+      - name: Unabated lines and player props (free content-partner tier; skips without the key)
+        env:
+          UNABATED_API_KEY: ${{ secrets.UNABATED_API_KEY }}
+          UNABATED_PARTNER_CODE: ${{ secrets.UNABATED_PARTNER_CODE }}
+        run: node scripts/fetch-unabated.mjs
       - name: Refresh genuine Kalshi pregame hourly replay
         run: npm run parallel:kalshi -- --limit=2
       - run: node scripts/build-edges.mjs
@@ -42,7 +47,7 @@ jobs:
           git config user.name "data-bot"
           git config user.email "data-bot@users.noreply.github.com"
           # Files that only exist once their provider is configured (e.g. cache/sgo.json) are skipped, not fatal.
-          for f in cache/odds.json cache/sgo.json cache/kalshi.json cache/polymarket.json public/data/exchange.json cache/parallel-kalshi-replay.json public/premium-data/parallel-kalshi-replay.json public/data/parallel-kalshi-summary.json public/data/edges.json public/data/model-report.json public/index.html public/odds.html; do if [ -e "$f" ]; then git add "$f"; fi; done
+          for f in cache/odds.json cache/sgo.json cache/unabated.json public/data/unabated-meta.json cache/kalshi.json cache/polymarket.json public/data/exchange.json cache/parallel-kalshi-replay.json public/premium-data/parallel-kalshi-replay.json public/data/parallel-kalshi-summary.json public/data/edges.json public/data/model-report.json public/index.html public/odds.html; do if [ -e "$f" ]; then git add "$f"; fi; done
           if git diff --cached --quiet; then echo "No changes"; exit 0; fi
           git commit -m "Refresh market prices"
           git pull --rebase origin main
