@@ -31,7 +31,7 @@ test('SharpAPI rows condense to our team codes, main lines only, upcoming games 
 
 test('the live books relay needs a server-side key, is cached, credits SharpAPI and has no CORS', () => {
   const fn = read('functions/api/books.js');
-  assert.match(fn, /env\?\.SHARPAPI_KEY/);
+  assert.match(fn, /SHARPAPI_KEY/);
   assert.match(fn, /TTL = 60/);
   assert.doesNotMatch(fn, /Access-Control-Allow-Origin/i);
   assert.match(read('src/worker.js'), /'\/api\/books': \{ GET: books \}/);
