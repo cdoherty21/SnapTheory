@@ -2962,3 +2962,10 @@ html,body{max-width:100%;overflow-x:clip}
   .st-week-game summary::after {grid-column:3;grid-row:1/4;}
   .team-cell + .muted.small {display:none;}
 }
+/* Live sportsbook bet links (Unabated / Gambly) */
+.st-live-book .st-bet-link{display:flex;flex-direction:column;align-items:flex-end;text-decoration:none;color:inherit;border:1px solid #2f5579;border-radius:8px;padding:.2rem .45rem;background:#10253b;transition:border-color .15s,background .15s}
+.st-live-book .st-bet-link:hover,.st-live-book .st-bet-link:focus-visible{border-color:#52baff;background:#143152}
+.st-live-book .st-bet-link i{font-style:normal;font-size:.6rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#52baff}
+.st-bet-cta,.ps-bet-link{display:inline-flex;align-items:center;gap:.3rem;margin-top:.45rem;padding:.3rem .65rem;border-radius:8px;border:1px solid #2f7dd1;background:#0f3866;color:#e8f4ff;font-size:.74rem;font-weight:750;text-decoration:none;white-space:nowrap}
+.st-bet-cta:hover,.ps-bet-link:hover,.st-bet-cta:focus-visible,.ps-bet-link:focus-visible{background:#15508f;border-color:#52baff}
+.ps-bet-link{margin-top:.3rem;font-size:.68rem;padding:.2rem .5rem}

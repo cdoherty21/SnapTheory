@@ -17,13 +17,13 @@ export function bestPropQuoteSummary(offers, capturedAt = null) {
     const line = o.line;
     if (!groups.has(line)) groups.set(line, []);
     groups.get(line).push({ key, book: String(o.title || key), line, over: o.over,
-      under: o.under, updated: validTime(o.updated) });
+      under: o.under, updated: validTime(o.updated), links: o.links || null });
   }
   if (!groups.size) return null;
   const ranked = [...groups.entries()].sort(([a, ar], [b, br]) => br.length - ar.length || a - b);
   const [line, books] = ranked[0];
   const best = side => books.reduce((winner, b) => !winner || b[side] > winner.price
-    ? { book: b.book, price: b[side], updated: b.updated || validTime(capturedAt) } : winner, null);
+    ? { book: b.book, price: b[side], updated: b.updated || validTime(capturedAt), ...(b.links?.[side] ? { link: b.links[side] } : {}) } : winner, null);
   return {
     line, books: books.length, capturedAt: validTime(capturedAt),
     over: best('over'), under: best('under')

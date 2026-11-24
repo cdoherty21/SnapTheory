@@ -10,6 +10,7 @@ import { fmtProbAsAmerican } from './odds.js';
 import { headlineEdges, edgeCard } from './edgelist.js';
 import { startLive } from './kalshi-live.js';
 import { fmtAmerican } from './odds.js';
+import { safeBetLink, betButton } from './bet-link.js';
 
 const S = { data: null, exchange: null, model: null, books: null, market: 'moneyline', search: '', selectedSide: new Map() };
 const valid = (x) => typeof x === 'number' && Number.isFinite(x);
@@ -74,18 +75,27 @@ function fairLine(g) {
     : S.market === 'spread' ? favLine(g, -f.margin.fair) : `${f.total.fair.toFixed(1)} total`;
   return `<div class="st-fair-line"><span>Our fair price</span><b class="mono">${text(value)}</b></div>`;
 }
-// Live DraftKings and FanDuel (SharpAPI, about a minute behind), next to the daily multi-book snapshot.
+// Live sportsbook prices (Unabated, ~15 s behind, and SharpAPI, ~1 min), next to the daily multi-book snapshot.
+// A price with a bet link opens that bet slip at the book (Gambly link carrying our partner code).
+const BOOK_NAMES = { draftkings: 'DraftKings', fanduel: 'FanDuel', betmgm: 'BetMGM', caesars: 'Caesars', fanatics: 'Fanatics', thescore: 'theScore Bet', hardrock: 'Hard Rock Bet' };
+const BOOK_ORDER = Object.keys(BOOK_NAMES);
 function liveBooks(g) {
   const game = S.books?.games?.[`${g.a}@${g.h}`];
   if (!game) return '';
-  const name = { draftkings: 'DraftKings', fanduel: 'FanDuel' };
-  const cell = (o, label) => o && valid(o.price) ? `<span><small>${text(label)}</small><b class="mono">${S.market === 'moneyline' ? fmt(o.price) : `${text(o.line > 0 && S.market === 'spread' ? '+' + o.line : o.line)} <em>${fmt(o.price)}</em>`}</b></span>` : `<span><small>${text(label)}</small><b>—</b></span>`;
-  const rows = Object.entries(game.books).map(([book, b]) => {
+  const cell = (o, label) => {
+    if (!o || !valid(o.price)) return `<span><small>${text(label)}</small><b>—</b></span>`;
+    const val = `<b class="mono">${S.market === 'moneyline' ? fmt(o.price) : `${text(o.line > 0 && S.market === 'spread' ? '+' + o.line : o.line)} <em>${fmt(o.price)}</em>`}</b>`;
+    const link = safeBetLink(o.link);
+    return link ? `<a class="st-bet-link" href="${text(link)}" target="_blank" rel="nofollow noopener sponsored" title="Open this bet at the sportsbook"><small>${text(label)}</small>${val}<i>Bet</i></a>` : `<span><small>${text(label)}</small>${val}</span>`;
+  };
+  const rows = Object.entries(game.books).sort(([a], [b]) => (BOOK_ORDER.indexOf(a) + 1 || 99) - (BOOK_ORDER.indexOf(b) + 1 || 99)).map(([book, b]) => {
     const pair = S.market === 'moneyline' ? [[b.ml?.away, g.a], [b.ml?.home, g.h]]
       : S.market === 'spread' ? [[b.spread?.away, g.a], [b.spread?.home, g.h]] : [[b.total?.over, 'Over'], [b.total?.under, 'Under']];
-    return `<div class="st-live-book"><strong>${text(name[book] || book)}</strong>${pair.map(([o, l]) => cell(o, l)).join('')}</div>`;
+    if (!pair.some(([o]) => o && valid(o.price))) return '';
+    return `<div class="st-live-book"><strong>${text(b.title || BOOK_NAMES[book] || book)}</strong>${pair.map(([o, l]) => cell(o, l)).join('')}</div>`;
   }).join('');
-  return rows ? `<section class="st-live-books" aria-label="Live sportsbook prices"><div class="st-ex-head"><strong>Live sportsbooks</strong><span class="st-ex-live">About 1 min behind</span></div>${rows}</section>` : '';
+  const delay = (S.books?.delaySeconds || 60) <= 20 ? 'About 15 sec behind' : 'About 1 min behind';
+  return rows ? `<section class="st-live-books" aria-label="Live sportsbook prices"><div class="st-ex-head"><strong>Live sportsbooks</strong><span class="st-ex-live">${delay}</span></div>${rows}</section>` : '';
 }
 
 function offerCard(entry) {
@@ -100,6 +110,7 @@ function offerCard(entry) {
     <strong>${text(o.book)}</strong>${entry.g ? valueChip(vsFair(entry.g, entry.kind, entry.side, o)) : ''}
     ${requiredPct == null ? '' : `<div class="st-book-hurdle" role="img" aria-label="At ${fmt(o.price)} odds, a ${requiredPct} percent win rate is needed to break even on decided bets."><div class="st-book-hurdle-heading"><span>Win rate to break even</span><b>${requiredPct}%</b></div><div class="st-book-hurdle-track"><i style="width:${requiredPct}%"></i></div></div>`}
     <span>${quoteStale ? 'Older quote · ' : ''}Updated ${text(updated(o.updated))}</span>
+    ${betButton(o.link, o.book)}
   </div>`;
 }
 
@@ -273,10 +284,10 @@ fetch('/data/edges.json').then((r)=>{if(!r.ok)throw new Error('odds snapshot una
     best();startLive(d,best);
     loadExchange().then((x)=>{S.exchange=x;render();startExchange(x,refreshExchange);}).catch(()=>{});
     fetch('/data/snap-model.json').then((r)=>r.ok?r.json():null).then((m)=>{if(m){S.model=m;render();}}).catch(()=>{});
-    const books=()=>fetch('/api/books',{cache:'no-store'}).then(async(r)=>{const body=await r.json().catch(()=>null);return r.ok?body:null;}).then((b)=>{if(!b?.games)return;const first=!S.books;S.books=b;$('#odds-credit').hidden=false;
+    const books=()=>fetch('/api/books',{cache:'no-store'}).then(async(r)=>{const body=await r.json().catch(()=>null);return r.ok?body:null;}).then((b)=>{if(!b?.games)return;const first=!S.books;S.books=b;const cr=$('#odds-credit');cr.hidden=false;const ua=(b.sources||[]).includes('Unabated'),sh=(b.sources||[b.source]).includes('SharpAPI');cr.innerHTML='Live sportsbook data provided by '+[ua?'<a href="https://unabated.com" rel="nofollow noopener">Unabated</a>':'',sh?'<a href="https://sharpapi.io" rel="nofollow noopener">SharpAPI</a>':''].filter(Boolean).join(' and ')+'.'+(ua?' Bet links open the bet slip at the sportsbook. 21+, where legal. Gambling problem? Call 1-800-GAMBLER.':'');
       if(first)return render();
       for(const card of document.querySelectorAll('#odds-cards .st-odds-comparison')){const g=S.data?.games?.find((x)=>x.id===card.dataset.game);const old=card.querySelector('.st-live-books');if(g&&old)old.outerHTML=liveBooks(g)||'';}}).catch(()=>{});
-    books();setInterval(()=>{if(!document.hidden)books();},60000);
+    books();setInterval(()=>{if(!document.hidden)books();},30000);
   })
   .catch(()=>{
     $('#odds-health').dataset.stale='true';

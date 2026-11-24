@@ -220,7 +220,9 @@ const ctx = read('data/context.json', { injuries: {}, depth: {}, snaps: {}, weat
 let odds = process.env.ODDS_FILE ? JSON.parse(fs.readFileSync(process.env.ODDS_FILE)) : (() => { try { return JSON.parse(fs.readFileSync(new URL('../cache/odds.json', import.meta.url))); } catch { return null; } })(); // ODDS_FILE: tests only
 // SportsGameOdds (free plan: ~9 books incl. player props) merged into the same snapshot; the fresher quote wins per book.
 const sgoSnap = process.env.ODDS_FILE ? null : (() => { try { return JSON.parse(fs.readFileSync(new URL('../cache/sgo.json', import.meta.url))); } catch { return null; } })();
-if (sgoSnap?.games?.length) odds = mergeSgo(odds, sgoSnap);
+if (sgoSnap?.games?.length) odds = mergeSgo(odds, sgoSnap, 'SportsGameOdds');
+const uaSnap = process.env.ODDS_FILE ? null : (() => { try { return JSON.parse(fs.readFileSync(new URL('../cache/unabated.json', import.meta.url))); } catch { return null; } })();
+if (uaSnap?.games?.length) odds = mergeSgo(odds, uaSnap, 'Unabated');
 const windAll = windFactors(SEASON);
 const now = Date.now();
 const upcoming = [...games.values()].filter((g) => g.hs == null && g.s === SEASON).map((g) => ({ g, ko: kickoffUtc(g.d, g.tm || '13:00') })).filter(({ ko }) => ko > now && ko - now < 8 * 864e5).sort((a, b) => a.ko - b.ko);
@@ -330,7 +332,7 @@ function gameLineEdges(og) {
   // metadata and alternate lines, retain one three-market selection per book.
   // Provider snapshots can be stale: the source timestamp travels with the quote.
   for (const [key, b] of books) {
-    const entry = { key, name: b.title || key, updated: b.updated || null };
+    const entry = { key, name: b.title || key, updated: b.updated || null, ...(b.links ? { links: b.links } : {}) };
     if (Array.isArray(b.ml) && validAmerican(b.ml[0]) && validAmerican(b.ml[1]))
       entry.moneyline = { away: b.ml[0], home: b.ml[1] };
     if (b.spread?.length === 2 && validAmerican(b.spread[0].price) && validAmerican(b.spread[1].price))
@@ -346,12 +348,12 @@ function gameLineEdges(og) {
     const priced = books.map(([key, book]) => {
       const o = extract(book);
       if (!o || !validAmerican(o.price)) return null;
-      return { price: o.price, book: book.title || key, updated: book.updated || null, ...(Number.isFinite(o.point) ? { point: o.point } : {}) };
+      return { price: o.price, book: book.title || key, updated: book.updated || null, ...(Number.isFinite(o.point) ? { point: o.point } : {}), ...(o.link ? { link: o.link } : {}) };
     }).filter(Boolean);
     return priced.length ? priced.reduce((a, b) => b.price > a.price ? b : a) : null;
   };
-  res.best.home = bestAt((b) => b.ml && { price: b.ml[1] });
-  res.best.away = bestAt((b) => b.ml && { price: b.ml[0] });
+  res.best.home = bestAt((b) => b.ml && { price: b.ml[1], link: b.links?.mlH });
+  res.best.away = bestAt((b) => b.ml && { price: b.ml[0], link: b.links?.mlA });
   // moneyline consensus
   const mlQuotes = books.filter(([, b]) => b.ml).map(([key, b]) => ({ key, oddsA: b.ml[1], oddsB: b.ml[0] })); // A is home
   if (mlQuotes.length) {
@@ -362,7 +364,7 @@ function gameLineEdges(og) {
       if (!reference) continue; // never rank a book against its own price or an unreliable single-book reference
       for (const [i, side, p] of [[1, 'home', reference.a], [0, 'away', 1 - reference.a]]) {
         const ev = P.evAt(b.ml[i], p); // quoted price already contains the sportsbook's vig
-        if (ev > 0.015) res.edges.push({ type: 'moneyline', side, book: b.title, key: k, price: b.ml[i], fairProb: +p.toFixed(4), referenceBooks: reference.peers, ev: +ev.toFixed(4) });
+        if (ev > 0.015) res.edges.push({ type: 'moneyline', side, book: b.title, key: k, price: b.ml[i], ...(b.links?.[i ? 'mlH' : 'mlA'] ? { link: b.links[i ? 'mlH' : 'mlA'] } : {}), fairProb: +p.toFixed(4), referenceBooks: reference.peers, ev: +ev.toFixed(4) });
       }
     }
   }
@@ -371,8 +373,8 @@ function gameLineEdges(og) {
   if (sp.length) {
     const homePts = median(sp.map(([, b]) => b.spread[1].pt));
     res.spread = { home: homePts };
-    res.best.spreadHome = bestAt((b) => b.spread?.[1]?.pt === homePts ? { price: b.spread[1].price, point: homePts } : null);
-    res.best.spreadAway = bestAt((b) => b.spread?.[0]?.pt === -homePts ? { price: b.spread[0].price, point: -homePts } : null);
+    res.best.spreadHome = bestAt((b) => b.spread?.[1]?.pt === homePts ? { price: b.spread[1].price, point: homePts, link: b.links?.spH } : null);
+    res.best.spreadAway = bestAt((b) => b.spread?.[0]?.pt === -homePts ? { price: b.spread[0].price, point: -homePts, link: b.links?.spA } : null);
     for (const [k, b] of sp) {
       const peers = sp.filter(([key]) => key !== k);
       if (peers.length < 3) continue;
@@ -389,7 +391,7 @@ function gameLineEdges(og) {
       const adj = 0.5 * (1 - base.p) - base.w; // shift so the consensus line is a coin flip
       const w = Math.min(1 - c.p, Math.max(0, c.w + adj));
       const ev = P.evAt(price, w, c.p);
-      if (ev > 0.015) res.edges.push({ type: 'spread', side, book: b.title, key: k, point: pt, price, consensus: referencePts, winProb: +w.toFixed(4), pushProb: +c.p.toFixed(4), referenceBooks: peers.length, ev: +ev.toFixed(4) });
+      if (ev > 0.015) res.edges.push({ type: 'spread', side, book: b.title, key: k, point: pt, price, ...(b.links?.[i ? 'spH' : 'spA'] ? { link: b.links[i ? 'spH' : 'spA'] } : {}), consensus: referencePts, winProb: +w.toFixed(4), pushProb: +c.p.toFixed(4), referenceBooks: peers.length, ev: +ev.toFixed(4) });
       }
     }
   }
@@ -398,8 +400,8 @@ function gameLineEdges(og) {
   if (tt.length) {
     const cons = median(tt.map(([, b]) => b.total.pt));
     res.total = { pt: cons };
-    res.best.totalOver = bestAt((b) => b.total?.pt === cons ? { price: b.total.over, point: cons } : null);
-    res.best.totalUnder = bestAt((b) => b.total?.pt === cons ? { price: b.total.under, point: cons } : null);
+    res.best.totalOver = bestAt((b) => b.total?.pt === cons ? { price: b.total.over, point: cons, link: b.links?.over } : null);
+    res.best.totalUnder = bestAt((b) => b.total?.pt === cons ? { price: b.total.under, point: cons, link: b.links?.under } : null);
     for (const [k, b] of tt) {
       const peers = tt.filter(([key]) => key !== k);
       if (peers.length < 3) continue;
@@ -411,7 +413,7 @@ function gameLineEdges(og) {
         const w = Math.min(1 - c.p, Math.max(0, c.w + (0.5 * (1 - base.p) - base.w)));
         const price = b.total[side];
         const ev = P.evAt(price, w, c.p);
-        if (ev > 0.015) res.edges.push({ type: 'total', side, book: b.title, key: k, point: b.total.pt, price, consensus: referenceTotal, winProb: +w.toFixed(4), pushProb: +c.p.toFixed(4), referenceBooks: peers.length, ev: +ev.toFixed(4) });
+        if (ev > 0.015) res.edges.push({ type: 'total', side, book: b.title, key: k, point: b.total.pt, price, ...(b.links?.[side] ? { link: b.links[side] } : {}), consensus: referenceTotal, winProb: +w.toFixed(4), pushProb: +c.p.toFixed(4), referenceBooks: peers.length, ev: +ev.toFixed(4) });
       }
     }
   }
@@ -436,8 +438,8 @@ function propEdge(pr, offers, pool) {
   // Our projected player averages have not demonstrated a calibrated betting edge.
   // Only other sportsbooks' paired, same-line prices form the price benchmark.
   const quotes = at.map(([key, o]) => ({ key, oddsA: o.over, oddsB: o.under }));
-  const bestOver = at.reduce((a, [k, o]) => (!a || o.over > a.price ? { book: o.title, key: k, price: o.over } : a), null);
-  const bestUnder = at.reduce((a, [k, o]) => (!a || o.under > a.price ? { book: o.title, key: k, price: o.under } : a), null);
+  const bestOver = at.reduce((a, [k, o]) => (!a || o.over > a.price ? { book: o.title, key: k, price: o.over, ...(o.links?.over ? { link: o.links.over } : {}) } : a), null);
+  const bestUnder = at.reduce((a, [k, o]) => (!a || o.under > a.price ? { book: o.title, key: k, price: o.under, ...(o.links?.under ? { link: o.links.under } : {}) } : a), null);
   const refOver = outsideConsensus(quotes, bestOver.key, 3);
   const refUnder = outsideConsensus(quotes, bestUnder.key, 3);
   if (!refOver || !refUnder) return { line, books: at.length, marketOver: +market.toFixed(4), modelOver: +model.toFixed(4) };

@@ -89,6 +89,11 @@ jobs:
         env:
           SGO_API_KEY: ${{ secrets.SGO_API_KEY }}
         run: node scripts/fetch-sgo.mjs
+      - name: Unabated lines and player props (free content-partner tier; skips without the key)
+        env:
+          UNABATED_API_KEY: ${{ secrets.UNABATED_API_KEY }}
+          UNABATED_PARTNER_CODE: ${{ secrets.UNABATED_PARTNER_CODE }}
+        run: node scripts/fetch-unabated.mjs
       - name: Polymarket prediction-market prices (free, no key)
         run: node scripts/fetch-polymarket.mjs
       - name: Official Kalshi hourly pregame candlestick archive

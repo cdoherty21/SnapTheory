@@ -5,8 +5,13 @@
 // "Data provided by SharpAPI" on any page that shows them (sharpapi.io/terms, sections 5.1 and 5.4).
 // The key lives only in the Worker secret SHARPAPI_KEY. The answer is condensed to a small JSON and cached at
 // Cloudflare for 60 seconds (the free tier's own delay), so SharpAPI sees about one request a minute per region.
+// Also, when UNABATED_API_KEY is set: Unabated's free content-partner tier (DraftKings, FanDuel, BetMGM, Caesars,
+// Fanatics, theScore Bet, Hard Rock Bet; 15-second delay; one request per 5 seconds). Each price carries a Gambly
+// bet-slip link tagged with UNABATED_PARTNER_CODE, as that tier requires. Cached 20 seconds. Where both sources
+// quote the same book, Unabated's fresher price wins.
 // Same-origin only: no CORS headers.
 import { json } from '../../lib/auth.js';
+import { normalize as normalizeUnabated } from '../../lib/unabated.js';
 import { TEAMS } from '../../public/js/teams.js';
 
 const BASE = 'https://api.sharpapi.io/api/v1/odds';
@@ -47,44 +52,87 @@ export function sharpKey(env) {
   return null;
 }
 
-export async function onRequestGet({ env }) {
-  const key = sharpKey(env);
-  if (!key) {
-    // Names only (never values) of any binding that looks like the SharpAPI key, to tell a misnamed secret from a missing one.
-    const seen = Object.keys(env || {}).filter((n) => /shar|sport|odds/i.test(n));
-    return json({ error: 'Live sportsbook prices are not configured', bindings: Object.keys(env || {}).length, similar: seen }, 503, { 'Cache-Control': 'no-store' });
-  }
+const cacheReq = (name) => new Request(`https://snaptheory.app/__books-cache/${name}`);
+async function cached(name, ttl, staleTtl, load) {
   const cache = typeof caches !== 'undefined' ? caches.default : null;
-  const fresh = new Request('https://snaptheory.app/__books-cache/fresh');
-  const stale = new Request('https://snaptheory.app/__books-cache/stale');
-  const toClient = (body, state) => new Response(body, { headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Snap-Cache': state } });
+  try { const hit = cache && (await cache.match(cacheReq(`${name}-fresh`))); if (hit) return await hit.json(); } catch {}
   try {
-    const hit = cache && (await cache.match(fresh));
-    if (hit) return toClient(hit.body, 'HIT');
-  } catch {}
-  try {
-    const rows = [];
-    for (let offset = 0; offset <= 400; offset += 200) {
-      const url = `${BASE}?league=nfl&market=moneyline,point_spread,total_points&is_main_line=true&is_live=false&limit=200&offset=${offset}`;
-      const r = await fetch(url, { headers: { 'X-API-Key': key, Accept: 'application/json' } });
-      if (!r.ok) throw new Error(`SharpAPI ${r.status}`);
-      const page = await r.json();
-      rows.push(...(page.data || []));
-      if ((page.data || []).length < 200) break;
-    }
-    const body = JSON.stringify({ updated: new Date().toISOString(), source: 'SharpAPI', delaySeconds: 60, games: condense(rows) });
+    const data = await load();
     if (cache) {
+      const body = JSON.stringify(data);
       try {
-        await cache.put(fresh, new Response(body, { headers: { 'Content-Type': 'application/json', 'Cache-Control': `public, max-age=${TTL}` } }));
-        await cache.put(stale, new Response(body, { headers: { 'Content-Type': 'application/json', 'Cache-Control': `public, max-age=${STALE_TTL}` } }));
+        await cache.put(cacheReq(`${name}-fresh`), new Response(body, { headers: { 'Content-Type': 'application/json', 'Cache-Control': `public, max-age=${ttl}` } }));
+        await cache.put(cacheReq(`${name}-stale`), new Response(body, { headers: { 'Content-Type': 'application/json', 'Cache-Control': `public, max-age=${staleTtl}` } }));
       } catch {}
     }
-    return toClient(body, 'MISS');
+    return data;
   } catch (e) {
-    try {
-      const old = cache && (await cache.match(stale));
-      if (old) return toClient(old.body, 'STALE');
-    } catch {}
-    return json({ error: String(e.message || 'SharpAPI unavailable') }, 502, { 'Cache-Control': 'no-store' });
+    try { const old = cache && (await cache.match(cacheReq(`${name}-stale`))); if (old) return { ...(await old.json()), stale: true }; } catch {}
+    throw e;
   }
+}
+
+async function sharpGames(key) {
+  const rows = [];
+  for (let offset = 0; offset <= 400; offset += 200) {
+    const url = `${BASE}?league=nfl&market=moneyline,point_spread,total_points&is_main_line=true&is_live=false&limit=200&offset=${offset}`;
+    const r = await fetch(url, { headers: { 'X-API-Key': key, Accept: 'application/json' } });
+    if (!r.ok) throw new Error(`SharpAPI ${r.status}`);
+    const page = await r.json();
+    rows.push(...(page.data || []));
+    if ((page.data || []).length < 200) break;
+  }
+  return { updated: new Date().toISOString(), games: condense(rows) };
+}
+
+/** Unabated normalized games -> the relay's condensed shape, with tagged links per side. */
+export function condenseUnabated(snap, now = Date.now()) {
+  const games = {};
+  for (const g of snap.games || []) {
+    if (!(Date.parse(g.commence) > now)) continue;
+    const out = (games[`${g.away}@${g.home}`] ||= { a: g.away, h: g.home, ko: g.commence, books: {} });
+    for (const [k, b] of Object.entries(g.books)) {
+      const L = b.links || {}, at = b.updated || null, x = { title: b.title };
+      if (b.ml) x.ml = { away: { price: b.ml[0], at, link: L.mlA || null }, home: { price: b.ml[1], at, link: L.mlH || null } };
+      if (b.spread) x.spread = { away: { line: b.spread[0].pt, price: b.spread[0].price, at, link: L.spA || null }, home: { line: b.spread[1].pt, price: b.spread[1].price, at, link: L.spH || null } };
+      if (b.total) x.total = { over: { line: b.total.pt, price: b.total.over, at, link: L.over || null }, under: { line: b.total.pt, price: b.total.under, at, link: L.under || null } };
+      out.books[k] = x;
+    }
+  }
+  return games;
+}
+
+async function unabatedGames(env, key) {
+  const metaRes = await env.ASSETS.fetch(new Request('https://snaptheory.app/data/unabated-meta.json'));
+  if (!metaRes.ok) throw new Error('Unabated lookup table not built yet');
+  const meta = await metaRes.json();
+  const r = await fetch('https://data.unabated.com/market/nfl/straight/odds', { headers: { 'X-Api-Key': key, Accept: 'application/json' } });
+  if (!r.ok) throw new Error(`Unabated ${r.status}`);
+  const body = await r.json();
+  if (body.success === false) throw new Error('Unabated error');
+  const partner = String(env.UNABATED_PARTNER_CODE || '').trim() || null;
+  return { updated: new Date().toISOString(), games: condenseUnabated(normalizeUnabated({ straight: body.data, props: null }, meta, { partner })) };
+}
+
+export async function onRequestGet({ env }) {
+  const sharp = sharpKey(env);
+  const ua = String(env?.UNABATED_API_KEY || '').trim() || null;
+  if (!sharp && !ua) {
+    // Names only (never values) of any binding that looks like an odds key, to tell a misnamed secret from a missing one.
+    const seen = Object.keys(env || {}).filter((n) => /shar|sport|odds|unab/i.test(n));
+    return json({ error: 'Live sportsbook prices are not configured', bindings: Object.keys(env || {}).length, similar: seen }, 503, { 'Cache-Control': 'no-store' });
+  }
+  const [s, u] = await Promise.all([
+    sharp ? cached('sharp', TTL, STALE_TTL, () => sharpGames(sharp)).catch(() => null) : null,
+    ua ? cached('unabated', 20, STALE_TTL, () => unabatedGames(env, ua)).catch(() => null) : null,
+  ]);
+  if (!s && !u) return json({ error: 'Live sportsbook prices are unavailable right now' }, 502, { 'Cache-Control': 'no-store' });
+  const games = JSON.parse(JSON.stringify(s?.games || {}));
+  for (const [id, g] of Object.entries(u?.games || {})) {
+    const t = (games[id] ||= { a: g.a, h: g.h, ko: g.ko, books: {} });
+    Object.assign(t.books, g.books); // Unabated is 15 seconds behind, SharpAPI 60: the fresher quote wins
+  }
+  const sources = [...(u ? ['Unabated'] : []), ...(s ? ['SharpAPI'] : [])];
+  const body = JSON.stringify({ updated: new Date().toISOString(), sources, source: sources.join(' + '), delaySeconds: u ? 15 : 60, games });
+  return new Response(body, { headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' } });
 }
