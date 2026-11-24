@@ -1,15 +1,27 @@
 // Collector jobs for the SnapTheory warehouse. Runtime-agnostic: `sql` is a postgres.js client and `http` a
 // fetch-compatible function, so the same code runs in the Supabase Edge Function (Deno) and in Node tests.
 // Rules: never invent data, never mark a failed poll as success, record every gap and skip explicitly.
-import { classifySeries, toBatch, toSettlements, CORE_TYPES } from './kalshi.js';
+import { classifySeries, toBatch, toSettlements, textHash, CORE_TYPES } from './kalshi.js';
 
 export const KALSHI = 'https://api.elections.kalshi.com/trade-api/v2';
 export const UA = 'SnapTheory-DataIntelligence/1.0 (+https://snaptheory.app)';
 // Free plan DB is 500 MB and goes read-only when full, which would break the site's own tables (accounts,
 // bet tracker). Lower-priority tiers pause first; at the hard limit every Kalshi tier pauses. Pauses are logged
 // as skipped runs, i.e. visible collection gaps, never silent.
+// "live" = database size minus space Postgres can reuse (deleted rows do not shrink its files). FILE_CAP_BYTES
+// limits the real file size, so reuse is fine but growth past it is not.
 export const SOFT_GUARD_BYTES = 300 * 1024 * 1024;
 export const HARD_GUARD_BYTES = 380 * 1024 * 1024;
+export const FILE_CAP_BYTES = 470 * 1024 * 1024;
+
+/** Returns a skip reason if writing more would endanger the database, else null. */
+export async function storageGuard(sql, tier, liveLimit) {
+  const [{ u }] = await sql`select intel.db_usage() as u`;
+  const mb = (b) => Math.round(Number(b) / 1048576);
+  if (Number(u.total) > FILE_CAP_BYTES) return `storage guard: database file ${mb(u.total)} MB > ${mb(FILE_CAP_BYTES)} MB cap; ${tier} paused (recorded as a gap)`;
+  if (liveLimit && Number(u.live) > liveLimit) return `storage guard: ${mb(u.live)} MB in use > ${mb(liveLimit)} MB; ${tier} paused (recorded as a gap)`;
+  return null;
+}
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 /** GET JSON with polite retry on 429/5xx. Counts calls and bytes into stats. */
@@ -91,10 +103,9 @@ export async function kalshiSweep({ sql, http, stats, runId, now = new Date(), c
   const collector = { core: 'kalshi_core', props: 'kalshi_props', futures: 'kalshi_futures' }[tier];
   const cfg = await maxGap(sql, collector);
   const horizonH = Number(cfg.config?.horizon_hours || cfg.config?.min_hours || 96);
-  const [{ size }] = await sql`select pg_database_size(current_database())::bigint as size`;
-  const limit = tier === 'core' ? HARD_GUARD_BYTES : SOFT_GUARD_BYTES;
-  if (!cont.run && Number(size) > limit) {
-    return { skipped: true, reason: `storage guard: database ${Math.round(Number(size) / 1048576)} MB > ${limit / 1048576} MB; ${tier} tier paused (recorded as a gap)` };
+  if (!cont.run) {
+    const reason = await storageGuard(sql, `${tier} tier`, tier === 'core' ? HARD_GUARD_BYTES : SOFT_GUARD_BYTES);
+    if (reason) return { skipped: true, reason };
   }
   const map = await seriesMap(sql);
   if (!Object.keys(map).length) throw new Error('Kalshi series catalog is empty; run kalshi_series first');
@@ -138,6 +149,10 @@ export async function kalshiSweep({ sql, http, stats, runId, now = new Date(), c
 
 /** Provider results for sports markets that settled in the last 48 hours. */
 export async function kalshiSettlements({ sql, http, stats, now = new Date(), cont = {}, maxPages = 10 }) {
+  if (!cont.run) {
+    const reason = await storageGuard(sql, 'settlements', null);
+    if (reason) return { skipped: true, reason };
+  }
   const map = await seriesMap(sql);
   const minClose = cont.edge || Math.floor(now.getTime() / 1000) - 48 * 3600;
   let cursor = cont.cursor || '', n = 0, seen = 0;
@@ -157,10 +172,98 @@ export async function kalshiSettlements({ sql, http, stats, now = new Date(), co
   return cursor ? { ...out, continue: { cursor, edge: minClose, chunk: (cont.chunk || 0) + 1 } } : out;
 }
 
+/** Replace text:<hash> references in a raw payload with the texts themselves (archive files are self-contained). */
+export function inlineTexts(raw, texts) {
+  const out = {};
+  for (const [k, v] of Object.entries(raw || {})) out[k] = typeof v === 'string' && v.startsWith('text:') && texts[v.slice(5)] != null ? texts[v.slice(5)] : v;
+  return out;
+}
+
+/**
+ * Futures tier (markets closing after the horizon): written as compressed snapshots straight to the archive
+ * instead of Postgres. Every snapshot has one 'price' line per market; a 'meta' line (title, rules, all static
+ * provider fields) is added only when a market is new or its metadata changed, tracked in intel.futures_seen.
+ * Each chunk of pages is one verified archive part. Nothing is interpolated between snapshots.
+ */
+export async function kalshiFuturesSnapshot(ctx) {
+  // 5 pages per chunk: futures pages can be dense with sports markets whose metadata is hashed and serialized.
+  const { sql, http, stats, runId, now = new Date(), clock = () => new Date(), cont = {}, maxPages = 5 } = ctx;
+  if (!cont.run) {
+    const reason = await storageGuard(sql, 'futures tier', null);
+    if (reason) return { skipped: true, reason };
+  }
+  const cfg = await maxGap(sql, 'kalshi_futures');
+  const horizonH = Number(cfg.config?.min_hours || cfg.config?.horizon_hours || 96);
+  const map = await seriesMap(sql);
+  if (!Object.keys(map).length) throw new Error('Kalshi series catalog is empty; run kalshi_series first');
+  const edge = cont.edge || Math.floor(now.getTime() / 1000) + horizonH * 3600;
+  const day = cont.day || now.toISOString().slice(0, 10);
+  let part = cont.part;
+  if (!part) {
+    const [{ p }] = await sql`select coalesce(max(part), 0) + 1 as p from intel.archive_manifest where dataset = 'futures' and day = ${day}::date`;
+    part = Number(p);
+  }
+  const lines = []; const seenMeta = new Map(); const fieldKeys = new Set();
+  const totals = { pages: 0, markets_seen: 0, prices: 0, meta_written: 0, non_sports: 0 };
+  let cursor = cont.cursor || '';
+  for (let page = 0; page < maxPages; page++) {
+    const d = await getJson(http, `${KALSHI}/markets?status=open&limit=1000&mve_filter=exclude&min_close_ts=${edge}${cursor ? `&cursor=${cursor}` : ''}`, stats);
+    const observedAt = clock().toISOString();
+    const markets = d.markets || [];
+    totals.pages++; totals.markets_seen += markets.length;
+    for (const m of markets.slice(0, 5)) for (const k of Object.keys(m)) fieldKeys.add(k);
+    const { batch, skipped } = toBatch(markets, map);
+    totals.non_sports += skipped.non_sports;
+    const events = new Map(batch.events.map((e) => [e.key, e]));
+    const metas = batch.markets.map((m) => {
+      const e = events.get(m.event_key) || {};
+      const meta = { market: m.key, event: m.event_key, sport: e.sport, league: e.league, market_type: m.market_type, period: m.period,
+        market_name: m.market_name, subject: m.subject, line: m.line, close_time: m.close_time, raw: inlineTexts(m.raw, batch.texts) };
+      return { meta, hash: textHash(JSON.stringify(meta)) };
+    });
+    const keys = metas.map((x) => x.meta.market);
+    const known = keys.length ? new Map((await sql`select provider_market_key k, meta_hash h from intel.futures_seen where provider_market_key = any(${keys}::text[])`).map((r) => [r.k, r.h])) : new Map();
+    batch.quotes.forEach((q, i) => {
+      const { meta, hash } = metas[i];
+      lines.push(JSON.stringify({ kind: 'price', observed_at: observedAt, provider: 'kalshi', book: 'kalshi', market: q.market_key, event: meta.event,
+        sport: meta.sport, league: meta.league, market_type: meta.market_type, subject: meta.subject, line: q.line, status: q.status,
+        bid: q.bid, ask: q.ask, last: q.last, implied: q.implied, decimal: q.decimal, bid_size: q.bid_size, ask_size: q.ask_size,
+        volume: q.volume, oi: q.oi, provider_ts: q.provider_ts }));
+      totals.prices++;
+      if (known.get(meta.market) !== hash && seenMeta.get(meta.market) !== hash) {
+        lines.push(JSON.stringify({ kind: 'meta', observed_at: observedAt, provider: 'kalshi', book: 'kalshi', ...meta }));
+        totals.meta_written++;
+      }
+      seenMeta.set(meta.market, hash);
+    });
+    cursor = d.cursor;
+    if (!cursor || !markets.length) { cursor = ''; break; }
+  }
+  totals.new_fields = await discoverFields(sql, 'kalshi.markets', fieldKeys);
+  if (lines.length) {
+    // The run id in the name keeps a file left by a run that crashed after uploading from colliding with the next run.
+    const path = `futures/${day.slice(0, 4)}/${day.slice(5, 7)}/${day}/r${runId || 0}-part-${String(part).padStart(4, '0')}.ndjson.gz`;
+    const v = await putVerified(ctx, path, lines);
+    // Complete as written: nothing for this dataset is kept in Postgres, so it is marked pruned (= final) at once.
+    await sql`insert into intel.archive_manifest (dataset, day, part, version, rows, sha256, bytes, location, verified_at, pruned_at)
+              values ('futures', ${day}::date, ${part}, 1, ${lines.length}, ${v.sha}, ${v.bytes}, ${v.location}, now(), now())`;
+    // Only after the file is verified: remember which metadata is now archived.
+    const ks = [...seenMeta.keys()]; const hs = ks.map((k) => seenMeta.get(k));
+    await sql`insert into intel.futures_seen (provider_market_key, meta_hash)
+              select * from unnest(${ks}::text[], ${hs}::text[])
+              on conflict (provider_market_key) do update set meta_hash = excluded.meta_hash, last_seen_at = now()`;
+    stats.rows_inserted += lines.length;
+    Object.assign(totals, { part, bytes: v.bytes });
+  }
+  if (cursor) return { ...totals, continue: { cursor, edge, day, part: lines.length ? part + 1 : part, chunk: (cont.chunk || 0) + 1 } };
+  return totals;
+}
+
 // ---------------------------------------------------------------- cold archive (Supabase Storage)
 const ARCHIVE_BUCKET = 'intel-archive';
 const QUOTE_PART_ROWS = 20000;
 const MARKET_PART_ROWS = 4000;
+const SETTLEMENT_PART_ROWS = 20000;
 
 export async function gzip(text) {
   const stream = new Blob([text]).stream().pipeThrough(new CompressionStream('gzip'));
@@ -233,7 +336,10 @@ export async function archiveMarkets(ctx) {
   const part = cont.part || 1;
   const day = cont.day || new Date().toISOString().slice(0, 10);
   const rows = await sql`select id, doc from intel.archive_markets_page(${MARKET_PART_ROWS})`;
-  if (!rows.length) return { day, parts: part - 1, note: 'no closed markets left to archive' };
+  if (!rows.length) {
+    const [{ n }] = await sql`select intel.purge_unreferenced_texts() as n`;
+    return { day, parts: part - 1, texts_purged: n, note: 'no idle markets left to archive' };
+  }
   const [{ v: version }] = await sql`select coalesce(max(version), 0) + 1 as v from intel.archive_manifest where dataset = 'markets' and day = ${day}::date and part = ${part}`;
   const path = `markets/${day.slice(0, 4)}/${day.slice(5, 7)}/${day}/v${version}-part-${String(part).padStart(4, '0')}.ndjson.gz`;
   const v = await putVerified(ctx, path, rows.map((r) => JSON.stringify(r.doc)));
@@ -245,14 +351,34 @@ export async function archiveMarkets(ctx) {
   return part < 25 ? { ...out, continue: { day, part: part + 1 } } : out;
 }
 
+/** Export settlements whose market is no longer in the hot tables (older than 2 days), verify, then delete. */
+export async function archiveSettlements(ctx) {
+  const { sql, cont = {} } = ctx;
+  const part = cont.part || 1;
+  const day = cont.day || new Date().toISOString().slice(0, 10);
+  const rows = await sql`select provider_id, book_id, market_key, result, doc from intel.archive_settlements_page(${SETTLEMENT_PART_ROWS})`;
+  if (!rows.length) return { day, parts: part - 1, note: 'no settlements left to archive' };
+  const [{ v: version }] = await sql`select coalesce(max(version), 0) + 1 as v from intel.archive_manifest where dataset = 'settlements' and day = ${day}::date and part = ${part}`;
+  const path = `settlements/${day.slice(0, 4)}/${day.slice(5, 7)}/${day}/v${version}-part-${String(part).padStart(4, '0')}.ndjson.gz`;
+  const v = await putVerified(ctx, path, rows.map((r) => JSON.stringify(r.doc)));
+  await sql`insert into intel.archive_manifest (dataset, day, part, version, rows, sha256, bytes, location, verified_at)
+            values ('settlements', ${day}::date, ${part}, ${version}, ${rows.length}, ${v.sha}, ${v.bytes}, ${v.location}, now())`;
+  const [{ n }] = await sql`select intel.archive_delete_settlements(${rows.map((r) => r.provider_id)}::smallint[], ${rows.map((r) => r.book_id)}::smallint[],
+                              ${rows.map((r) => r.market_key)}::text[], ${rows.map((r) => r.result)}::text[]) as n`;
+  await sql`update intel.archive_manifest set pruned_at = now() where dataset = 'settlements' and day = ${day}::date and part = ${part} and version = ${version}`;
+  const out = { day, part, rows: rows.length, deleted: n, bytes: v.bytes };
+  return part < 40 ? { ...out, continue: { day, part: part + 1 } } : out;
+}
+
 export const JOBS = {
   kalshi_series: (ctx) => kalshiSeries(ctx),
   kalshi_core: (ctx) => kalshiSweep(ctx, 'core'),
   kalshi_props: (ctx) => kalshiSweep(ctx, 'props'),
-  kalshi_futures: (ctx) => kalshiSweep(ctx, 'futures'),
+  kalshi_futures: (ctx) => kalshiFuturesSnapshot(ctx),
   kalshi_settlements: (ctx) => kalshiSettlements(ctx),
   archive_quotes: (ctx) => archiveQuotes(ctx),
   archive_markets: (ctx) => archiveMarkets(ctx),
+  archive_settlements: (ctx) => archiveSettlements(ctx),
 };
 
 /**

@@ -10,8 +10,9 @@ Anything not listed under **Running** is planned, not built.
 | `kalshi_series` | Kalshi public API (no key) | Catalog of all Kalshi sports series (4,292), each classified by sport, league, market type and period | daily 05:03 | 2026-11-12 02:19 |
 | `kalshi_core` | Kalshi | Game-level markets (winner, spread, total, team total, every half/quarter/period line) for every sport and league closing within 4 days, about 11k markets per sweep | every 30 min (:07, :37) | 2026-11-12 02:20: 10,891 quotes. Next scheduled run at 02:37: 4,410 new intervals, 5,996 extended |
 | `kalshi_props` | Kalshi | Player props and specialty markets closing within 4 days, about 10.6k markets | every 2 h (:19) | scheduled |
-| `kalshi_futures` | Kalshi | Markets closing more than 4 days out (championships, awards, season markets) | every 6 h | scheduled |
-| `kalshi_settlements` | Kalshi | Kalshi's own settlement result for sports markets that settled in the last 48 h | every 6 h | scheduled |
+| `kalshi_futures` | Kalshi | Markets closing more than 4 days out (championships, awards, season markets). Since 2026-11-24 written as compressed snapshots straight to the archive, not Postgres: one price line per market per snapshot, plus full metadata when a market is new or changed | every 6 h | 2026-11-12 (to Postgres); snapshots from 2026-11-24 |
+| `kalshi_settlements` | Kalshi | Kalshi's own settlement result for sports markets we price that settled in the last 48 h | every 6 h | 2026-11-12 |
+| `archive_settlements` | (internal) | Moves settlements whose market is no longer hot (older than 2 days) to the archive, verified, then deleted | daily 04:11 | 2026-11-24 |
 | `archive_quotes` / `archive_markets` | (internal) | Moves old data to compressed cold storage, then verifies it (see below) | daily 02:41 / 03:41 | tested end to end locally; first production run once a partition is 2 days old |
 | `archive_github` | GitHub Actions (`intel-archive.yml`) | Moves verified archive files from Supabase Storage to release assets in this private repo, verifies them, then frees the Supabase space | daily 05:17 | tested end to end locally against the real SQL; first production run after merge (nothing to move before 2026-11-14) |
 | `quality_checks` | (internal) | Stale or failing collectors, implausible prices, interval integrity, overlaps, future timestamps, unreviewed fields, DB size | hourly (:53) | scheduled |
@@ -76,7 +77,11 @@ Estimates at the current cadences, to be refined once real archive sizes are mea
 - **Cold archive lives in GitHub Releases (free).** GitHub allows up to 2 GB per file and does not cap total release storage; at ~12–20 MB a day, five years is roughly 30 GB in about 60 monthly releases. Supabase Storage only holds about a day of staging data. GitHub Actions use is about 1 minute a day.
 - Supabase egress: the export's verify downloads plus the daily move total about 1–1.5 GB a month, against the free 5 GB. Pulling hot data into a model also counts, so `quotes()` fetches only days that are not yet archived.
 - Supabase Pro ($25/month) is no longer needed for storage. It would only be needed for denser polling, and **has not been enabled.**
-- Safety: collectors check the database size before every sweep. Props and futures pause above 300 MB and every Kalshi tier pauses above 380 MB. Each pause is logged as a `skipped` run, i.e. a visible gap. This keeps the site's own tables (accounts, bet tracker) away from the free plan's read-only limit.
+- Safety: collectors check database usage before every sweep (`intel.db_usage()`). "In use" is the database size minus space Postgres can reuse, measured with `pgstattuple_approx`. Postgres does not shrink its files when rows are deleted, so measuring the raw file size kept collection paused even after clean-up: that was the Nov 13–24 outage. Props pause above 300 MB in use, game lines above 380 MB in use, and every collector pauses if the file itself passes 470 MB. Each pause is logged as a `skipped` run, i.e. a visible gap. This keeps the site's own tables (accounts, bet tracker) away from the free plan's read-only limit.
+- What stays hot (migration 011):
+  - Markets leave Postgres for the archive once they have not been observed for a day and their price history is archived. Their settlements and rule texts go into the same archive document.
+  - Settlements are stored only for markets we price.
+  - Futures never enter Postgres; they are written as snapshots.
 
 ## Why not every 30–60 seconds?
 

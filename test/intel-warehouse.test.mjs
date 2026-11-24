@@ -151,7 +151,7 @@ test('admin RPCs all re-check the owner identity', () => {
 });
 
 const PG = process.env.INTEL_TEST_PG;
-for (const f of ['ingest_test.sql', 'archive_test.sql', 'offsite_test.sql']) {
+for (const f of ['ingest_test.sql', 'archive_test.sql', 'offsite_test.sql', 'freeplan_test.sql']) {
   test(`SQL invariants: ${f}`, { skip: !PG && 'set INTEL_TEST_PG to run against a scratch Postgres' }, () => {
     const out = execFileSync('psql', [PG, '-q', '-v', 'ON_ERROR_STOP=1', '-f', new URL(`../supabase/intel/tests/${f}`, import.meta.url).pathname],
       { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
@@ -176,4 +176,74 @@ test('owner data page: private, owner-checked RPCs only, readable formatting', a
     { selection: 'Yes', first_seen_at: '2026-11-10T00:00:00Z', last_seen_at: '2026-11-10T01:00:00Z', implied_prob: 0.4 },
     { selection: 'Yes', first_seen_at: '2026-11-10T12:00:00Z', last_seen_at: '2026-11-10T13:00:00Z', implied_prob: 0.5, after_gap: true }]));
   assert.equal((svg.match(/M/g) || []).length, 2, 'a gap is drawn as a break, never bridged');
+});
+
+// ------------------------------------------------------------------ futures snapshots (migration 011)
+import { kalshiFuturesSnapshot, inlineTexts, storageGuard, FILE_CAP_BYTES } from '../supabase/functions/intel-collector/collect.js';
+
+function fakeSql({ usage = { total: 100, free: 0, live: 100 }, seen = new Map() } = {}) {
+  const log = []; let parts = 0;
+  const sql = async (strings, ...vals) => {
+    const q = strings.join('?');
+    log.push({ q, vals });
+    if (q.includes('intel.db_usage()')) return [{ u: usage }];
+    if (q.includes('from intel.collectors')) return [{ max_gap_seconds: 32400, config: { min_hours: 96 } }];
+    if (q.includes('from intel.kalshi_series')) return [{ ticker: 'KXNFLMVP', sport: 'football', league: 'NFL', market_type: 'future', period: 'full' }];
+    if (q.includes('from intel.leagues')) return [{ code: 'NFL', name: 'NFL' }];
+    if (q.includes('max(part)')) return [{ p: parts + 1 }];
+    if (q.includes('insert into intel.archive_manifest')) { parts++; return []; }
+    if (q.includes('from intel.futures_seen')) return vals[0].filter((k) => seen.has(k)).map((k) => ({ k, h: seen.get(k) }));
+    if (q.includes('insert into intel.futures_seen')) { vals[0].forEach((k, i) => seen.set(k, vals[1][i])); return []; }
+    if (q.includes('insert into intel.data_dictionary')) return { count: 0 };
+    return [];
+  };
+  return { sql, log, seen };
+}
+const futMarket = (t, over = {}) => ({ ticker: `KXNFLMVP-27-${t}`, event_ticker: 'KXNFLMVP-27', title: `Will ${t} win MVP?`, yes_sub_title: t,
+  close_time: '2027-02-10T00:00:00Z', yes_bid_dollars: '0.1000', yes_ask_dollars: '0.1200', status: 'active',
+  rules_primary: `If ${t} is named the 2026 NFL Most Valuable Player by the Associated Press, then the market resolves to Yes.`, ...over });
+
+test('futures snapshot: every market priced, metadata only when new or changed, state saved only after a verified upload', async () => {
+  const { http: storeHttp, objects } = fakeStorage();
+  const api = async (url) => (String(url).includes('kalshi')
+    ? new Response(JSON.stringify({ markets: [futMarket('MAHOMES'), futMarket('ALLEN'), { ticker: 'KXPRES-X', event_ticker: 'KXPRES-28' }], cursor: '' }))
+    : storeHttp(url, arguments[1]));
+  const http = (url, opts) => (String(url).includes('kalshi') ? api(url) : storeHttp(url, opts));
+  const f = fakeSql();
+  const ctx = (extra = {}) => ({ sql: f.sql, http, stats: { http_calls: 0, bytes_in: 0, rows_inserted: 0 }, storage: { url: 'https://x', key: 'k' },
+    now: new Date('2026-11-24T01:49:00Z'), ...extra });
+  const out = await kalshiFuturesSnapshot(ctx());
+  assert.equal(out.prices, 2); assert.equal(out.meta_written, 2); assert.equal(out.non_sports, 1);
+  const lines = (await gunzip([...objects.values()][0])).trim().split('\n').map((l) => JSON.parse(l));
+  assert.equal(lines.filter((l) => l.kind === 'price').length, 2);
+  const meta = lines.find((l) => l.kind === 'meta');
+  assert.match(meta.raw.rules_primary, /Most Valuable Player/, 'rule text is inlined, the file is self-contained');
+  assert.equal(lines[0].bid, 0.1); assert.ok(lines[0].observed_at);
+  const man = f.log.find((x) => x.q.includes('insert into intel.archive_manifest'));
+  assert.ok(man.q.includes("'futures'") && man.q.includes('pruned_at'), 'manifest row marks the part final');
+  assert.equal(f.seen.size, 2);
+
+  // second snapshot: unchanged metadata is not repeated; a changed title is
+  const api2 = async (url, opts) => (String(url).includes('kalshi')
+    ? new Response(JSON.stringify({ markets: [futMarket('MAHOMES'), futMarket('ALLEN', { title: 'Will Josh Allen win MVP?' })], cursor: '' }))
+    : storeHttp(url, opts));
+  const out2 = await kalshiFuturesSnapshot({ ...ctx(), http: api2, now: new Date('2026-11-24T07:49:00Z') });
+  assert.equal(out2.prices, 2); assert.equal(out2.meta_written, 1);
+});
+
+test('futures snapshot: a failed upload leaves the metadata state untouched (re-sent next time)', async () => {
+  const f = fakeSql();
+  const http = async (url, opts) => (String(url).includes('kalshi')
+    ? new Response(JSON.stringify({ markets: [futMarket('MAHOMES')], cursor: '' }))
+    : new Response('storage down', { status: 503 }));
+  await assert.rejects(kalshiFuturesSnapshot({ sql: f.sql, http, stats: { http_calls: 0, bytes_in: 0, rows_inserted: 0 }, storage: { url: 'https://x', key: 'k' } }), /upload 503/);
+  assert.equal(f.seen.size, 0);
+});
+
+test('storage guard: pauses on real file size cap and on space in use, ignores reusable free space', async () => {
+  const MB = 1048576;
+  assert.equal(await storageGuard(fakeSql({ usage: { total: 444 * MB, free: 200 * MB, live: 244 * MB } }).sql, 'core', 380 * MB), null, 'reusable space does not block');
+  assert.match(await storageGuard(fakeSql({ usage: { total: FILE_CAP_BYTES + 1, free: 300 * MB, live: 100 * MB } }).sql, 'core', 380 * MB), /file .* cap/);
+  assert.match(await storageGuard(fakeSql({ usage: { total: 400 * MB, free: 50 * MB, live: 350 * MB } }).sql, 'props', 300 * MB), /350 MB in use/);
+  assert.deepEqual(inlineTexts({ a: 'text:h1', b: 'x', c: 'text:missing' }, { h1: 'body' }), { a: 'body', b: 'x', c: 'text:missing' });
 });

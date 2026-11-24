@@ -50,7 +50,7 @@ export function planDays(objects, { dataset = 'quotes', from, to, hot = false })
   const files = []; const warnings = []; const hotDays = [];
   for (const [day, list] of [...byDay].sort()) {
     const pruned = list.filter((o) => o.pruned_at).map((o) => o.version);
-    if (dataset === 'markets') { files.push(...list); continue; } // market parts are disjoint (deleted after export)
+    if (dataset !== 'quotes') { files.push(...list); continue; } // markets/settlements/futures parts are disjoint
     if (pruned.length) { const v = Math.max(...pruned); files.push(...list.filter((o) => o.version === v)); continue; }
     if (hot) { hotDays.push(day); continue; }
     const v = Math.max(...list.map((o) => o.version));
@@ -186,6 +186,21 @@ export function openWarehouse({ repo = process.env.GITHUB_REPOSITORY || DEFAULT_
     });
   }
 
+  /**
+   * Futures snapshots for days [from, to]: { kind: 'price' | 'meta', observed_at, market, ... }. Every snapshot has
+   * a price line per market; a meta line (title, rules, provider fields) appears when a market is new or changed.
+   */
+  async function* futures({ from, to, ...filters } = {}) {
+    const plan = planDays((await catalog()).objects, { dataset: 'futures', from, to });
+    for await (const r of readNdjsonGz(await syncFiles(gh, plan.files, { cacheDir, log }))) if (matches(r, filters)) yield r;
+  }
+
+  /** Archived settlements of markets that were never priced or were archived before they settled. */
+  async function* archivedSettlements() {
+    const plan = planDays((await catalog()).objects, { dataset: 'settlements' });
+    yield* readNdjsonGz(await syncFiles(gh, plan.files, { cacheDir, log }));
+  }
+
   /** Settlements for still-hot markets (archived markets carry theirs in `markets()`). Needs Supabase access. */
   async function settlements(since) {
     if (!sb) throw new Error('settlements for hot markets need SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY');
@@ -195,12 +210,12 @@ export function openWarehouse({ repo = process.env.GITHUB_REPOSITORY || DEFAULT_
   /** Download and verify every archive file for [from, to] (markets: all) into the cache. */
   async function sync({ from, to } = {}) {
     const out = {};
-    for (const dataset of ['quotes', 'markets']) {
-      const plan = planDays((await catalog()).objects, dataset === 'quotes' ? { dataset, from, to } : { dataset });
+    for (const dataset of ['quotes', 'markets', 'settlements', 'futures']) {
+      const plan = planDays((await catalog()).objects, dataset === 'quotes' || dataset === 'futures' ? { dataset, from, to } : { dataset });
       out[dataset] = { files: (await syncFiles(gh, plan.files, { cacheDir, log })).length, warnings: plan.warnings };
     }
     return out;
   }
 
-  return { catalog, sync, quotes, markets, asOf, settlements, verifyCache: async () => verifyCache((await catalog()).objects, cacheDir) };
+  return { catalog, sync, quotes, markets, futures, archivedSettlements, asOf, settlements, verifyCache: async () => verifyCache((await catalog()).objects, cacheDir) };
 }

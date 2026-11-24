@@ -121,11 +121,21 @@ const TEXT_FIELDS = ['rules_primary', 'rules_secondary', 'early_close_condition'
 
 const num = (v) => { if (v == null || v === '') return null; const n = Number(v); return Number.isFinite(n) ? n : null; };
 
-/** md5-free stable hash for text dedup (FNV-1a 64 as hex, via BigInt). */
-export function textHash(s) {
-  let h = 0xcbf29ce484222325n;
-  for (let i = 0; i < s.length; i++) { h ^= BigInt(s.charCodeAt(i)); h = (h * 0x100000001b3n) & 0xffffffffffffffffn; }
-  return h.toString(16).padStart(16, '0');
+/**
+ * Fast stable hash for text dedup and change detection (cyrb53: two 32-bit lanes, 53 bits used, hex). Plain
+ * integer math, so hashing thousands of rule texts per Edge invocation stays well inside the CPU limit.
+ * (The earlier BigInt FNV-1a was correct but slow; hashes written before 2026-11-24 stay valid as opaque keys.)
+ */
+export function textHash(s, seed = 0) {
+  let h1 = 0xdeadbeef ^ seed, h2 = 0x41c6ce57 ^ seed;
+  for (let i = 0; i < s.length; i++) {
+    const ch = s.charCodeAt(i);
+    h1 = Math.imul(h1 ^ ch, 2654435761);
+    h2 = Math.imul(h2 ^ ch, 1597334677);
+  }
+  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+  return (h2 >>> 0).toString(16).padStart(8, '0') + (h1 >>> 0).toString(16).padStart(8, '0');
 }
 
 /**
