@@ -63,3 +63,10 @@ test('the fetch is paced to the free quota and needs the secret; Kalshi prices f
   assert.match(fs.readFileSync(new URL('../scripts/build-edges.mjs', import.meta.url), 'utf8'), /pr\.kalshi = \{ line, rungs: pts\.length, \.\.\.\(offer/);
   assert.match(fs.readFileSync(new URL('../public/js/prop-slate.js', import.meta.url), 'utf8'), /Exchange, fee included/);
 });
+
+test('the 3-hour refresh never fails on a provider file that does not exist yet (e.g. cache/sgo.json without its key)', () => {
+  const wf = fs.readFileSync(new URL('../.github/workflows/refresh-markets.yml', import.meta.url), 'utf8');
+  const step = wf.slice(wf.indexOf('Commit if changed'));
+  assert.match(step, /if \[ -e "\$f" \]; then git add "\$f"; fi/);
+  assert.doesNotMatch(step, /^\s*git add cache\/sgo\.json/m);
+});
