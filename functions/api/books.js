@@ -49,7 +49,11 @@ export function sharpKey(env) {
 
 export async function onRequestGet({ env }) {
   const key = sharpKey(env);
-  if (!key) return json({ error: 'Live sportsbook prices are not configured' }, 503, { 'Cache-Control': 'no-store' });
+  if (!key) {
+    // Names only (never values) of any binding that looks like the SharpAPI key, to tell a misnamed secret from a missing one.
+    const seen = Object.keys(env || {}).filter((n) => /shar|sport|odds/i.test(n));
+    return json({ error: 'Live sportsbook prices are not configured', bindings: Object.keys(env || {}).length, similar: seen }, 503, { 'Cache-Control': 'no-store' });
+  }
   const cache = typeof caches !== 'undefined' ? caches.default : null;
   const fresh = new Request('https://snaptheory.app/__books-cache/fresh');
   const stale = new Request('https://snaptheory.app/__books-cache/stale');
