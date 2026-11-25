@@ -113,3 +113,13 @@ test('missing player values remain pending instead of being treated as zero',()=
   assert.equal(gradeBet({...base,market:'player_prop',selection:'Josh Allen under 252 passing yards'},[g],players,now).status,undefined);
  }
 });
+
+test('parlays and teasers grade leg by leg; a pushed leg or a round robin waits for the user', () => {
+  const d = { status: 'pending', auto_grade_enabled: true, placed_on: '2026-11-13' };
+  const games = [g, { id: '2026_10_KC_DEN', d: '2026-11-15', a: 'KC', h: 'DEN', as: 20, hs: 17 }];
+  assert.equal(gradeBet({ ...d, market: 'parlay', selection: 'parlay: bills ml, chiefs ml' }, games, [], now).status, 'win');
+  assert.equal(gradeBet({ ...d, market: 'parlay', selection: 'parlay: bills ml, broncos ml' }, games, [], now).status, 'loss');
+  assert.equal(gradeBet({ ...d, market: 'teaser', selection: 'teaser: bills -7, chiefs +3' }, games, [], now).status, undefined, 'a pushed leg changes the payout');
+  assert.equal(gradeBet({ ...d, market: 'round_robin', selection: 'rr: bills ml, chiefs ml' }, games, [], now).status, undefined);
+  assert.equal(gradeBet({ ...d, market: 'parlay', legs: [{ selection: 'BUF ML', market: 'moneyline', team: 'BUF' }, { selection: 'KC ML', market: 'moneyline', team: 'KC' }], selection: 'Parlay (2): BUF ML + KC ML' }, games, [], now).status, 'win');
+});

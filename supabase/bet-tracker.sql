@@ -58,7 +58,7 @@ create table if not exists public.tracker_bets (
   settled_on date,
   away_team text check (away_team is null or away_team ~ '^[A-Z]{2,3}$'),
   home_team text check (home_team is null or home_team ~ '^[A-Z]{2,3}$'),
-  market text not null check (market in ('spread','moneyline','total','player_prop','parlay','other')),
+  market text not null check (market in ('spread','moneyline','total','player_prop','parlay','teaser','round_robin','other')),
   selection text not null check (char_length(trim(selection)) between 1 and 220),
   american_odds integer not null check (
     (american_odds >= 100 and american_odds <= 100000)

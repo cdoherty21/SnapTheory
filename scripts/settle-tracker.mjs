@@ -25,7 +25,7 @@ async function request(path,method='GET',body){
 }
 let records=[],offset=0;
 for(;;){
- const part=await request('tracker_bets?select=id,user_id,market,selection,game_id,placed_on,away_team,home_team,status,auto_grade_enabled,updated_at&status=eq.pending&auto_grade_enabled=eq.true&order=created_at.asc&limit=1000&offset='+offset);
+ const part=await request('tracker_bets?select=id,user_id,market,selection,legs,game_id,placed_on,away_team,home_team,status,auto_grade_enabled,updated_at&status=eq.pending&auto_grade_enabled=eq.true&order=created_at.asc&limit=1000&offset='+offset);
  records.push(...part);
  if(part.length<1000)break;
  offset+=part.length;

@@ -194,8 +194,10 @@
         <summary>More options</summary>
         <div class="trk-form-two">
           <label class="trk-field">Result <select name="status" required><option value="pending">Pending (filled in automatically)</option><option value="win">Win</option><option value="loss">Loss</option><option value="push">Push</option><option value="void">Void</option><option value="cashout">Cashed out</option><option value="partial">Partially settled</option></select></label>
-          <label class="trk-field">Bet type <select name="market" required><option value="spread">Spread</option><option value="moneyline">Moneyline</option><option value="total">Game total</option><option value="player_prop">Player prop</option><option value="parlay">Parlay / same-game parlay</option><option value="other">Other NFL</option></select></label>
+          <label class="trk-field">Bet type <select name="market" required><option value="spread">Spread</option><option value="moneyline">Moneyline</option><option value="total">Game total</option><option value="player_prop">Player prop</option><option value="parlay">Parlay / same-game parlay</option><option value="teaser">Teaser</option><option value="round_robin">Round robin</option><option value="other">Other NFL</option></select></label>
         </div>
+        <label class="trk-field" id="trk-legs-wrap" hidden>Legs, one per line <textarea id="trk-legs" rows="4" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="bills ml&#10;kc -3&#10;josh allen o245.5 pass yds"></textarea></label>
+        <p class="trk-hint" id="trk-legs-read" hidden></p>
         <label class="trk-field">Other date <input type="date" name="placed_on" required/></label>
         <div class="trk-form-two trk-chooser-row">
           <label class="trk-field">Away team <input name="away_team" id="trk-bet-away" list="trk-teams-list" autocomplete="off" placeholder="Found from your bet" /></label>

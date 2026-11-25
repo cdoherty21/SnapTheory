@@ -2,7 +2,7 @@
  // never guess or change a user's financial ledger.
 import {TEAMS,franchise} from './teams.js';
 import {kickoffUtc} from './stadiums.js';
-import {resolveTeam,resolveStat,understandBet} from './bet-understand.js';
+import {resolveTeam,resolveStat,understandBet,understandLegs,playerIndex} from './bet-understand.js';
 const clean=x=>String(x||'').toLowerCase().replace(/[^a-z0-9.]+/g,' ').trim().replace(/\s+/g,' ');
 const names={};
 for(const [k,v] of Object.entries(TEAMS)){
@@ -111,11 +111,39 @@ export function matchGame(bet,games,parsed=parseBet(bet.selection,bet.market)){
  if(fits.length>1&&fits[1].d===fits[0].d)return null;
  return fits[0];
 }
+export const MULTI=['parlay','teaser','round_robin'];
+// Player names for reading typed bets on the server, built once from the stat rows.
+const idxCache=new WeakMap();
+function namesIndex(players){
+ if(!players?.length)return null;
+ if(!idxCache.has(players))idxCache.set(players,playerIndex([...new Set(players.map(p=>p.name))].map(n=>[null,n,null,null])));
+ return idxCache.get(players);
+}
+const mark={win:'won',loss:'lost',push:'pushed'};
+/** Parlays and teasers: any losing leg loses; every leg winning wins. A pushed leg changes the payout, so
+ *  that case waits for the user's actual return. Round robins (several parlays) are settled by hand. */
+function gradeMulti(bet,games,players,now){
+ if(bet.market==='round_robin')return {reason:'Round robins are settled by hand: set the result and amount returned under More options'};
+ const idx=namesIndex(players);
+ const legs=Array.isArray(bet.legs)&&bet.legs.length>=2?bet.legs:understandLegs(bet.selection,{players:idx}).legs.map(l=>({selection:l.selection||l.text,market:l.market,team:l.team,away:l.away,home:l.home}));
+ if(legs.length<2)return {reason:'Enter each leg of the parlay (one per line) under More options'};
+ const results=legs.map(l=>({l,r:gradeBet({status:'pending',auto_grade_enabled:true,placed_on:bet.placed_on,market:l.market||'other',
+   selection:l.selection,game_id:l.game_id||null,away_team:l.away||l.team||null,home_team:l.home||l.opponent||null},games,players,now)}));
+ const cap=t=>String(t).replace(/(^|[\s'-])([a-z])/g,(m,a,c)=>a+c.toUpperCase());
+ const note=results.map(({l,r})=>cap(l.selection)+' '+(mark[r.status]||'pending')).join(' · ').slice(0,480);
+ const lost=results.find(x=>x.r.status==='loss');
+ const dates=results.map(x=>x.r.settled_on).filter(Boolean).sort();
+ if(lost)return {status:'loss',settled_on:lost.r.settled_on,auto_grade_source:'nflverse final results, leg by leg',auto_grade_explanation:note};
+ if(results.some(x=>!x.r.status))return {reason:'Waiting on '+results.filter(x=>!x.r.status).length+' leg(s)'};
+ if(results.every(x=>x.r.status==='win'))return {status:'win',settled_on:dates.at(-1),auto_grade_source:'nflverse final results, leg by leg',auto_grade_explanation:note};
+ return {reason:'A leg pushed, which changes the payout: set the result and amount returned under More options ('+note+')'};
+}
 export function gradeBet(bet,games,players=[],now=new Date()){
  if(bet.status!=='pending'||bet.auto_grade_enabled===false)return {reason:'Manual or already settled'};
+ if(MULTI.includes(bet.market))return gradeMulti(bet,games,players,now);
  // Loosely typed bets ("CIN-2.5 -250 v was") are read into the standard form first; parlays never are.
  if(bet.market!=='parlay'&&bet.market!=='other'){
-  const u=understandBet(bet.selection,{market:bet.market});
+  const u=understandBet(bet.selection,{market:bet.market,players:namesIndex(players)});
   if(u.selection&&(!u.market||u.market===bet.market)){
    bet={...bet,selection:u.selection};
    if(!bet.away_team&&!bet.home_team&&u.team&&u.opponent)bet={...bet,away_team:u.team,home_team:u.opponent};
@@ -124,6 +152,12 @@ export function gradeBet(bet,games,players=[],now=new Date()){
  }
  const parsed=parseBet(bet.selection,bet.market);
  if(!parsed.kind)return parsed;
+ // A player bet with no teams entered: the player's team (from his latest stat line before the bet).
+ if(parsed.kind==='player_prop'&&!bet.game_id&&!bet.away_team&&!bet.home_team){
+  const rows=players.filter(p=>p.name===parsed.player&&p.stats?.tm);
+  const team=rows.at(-1)?.stats.tm;
+  if(team)bet={...bet,away_team:team};
+ }
  const matched=matchGame(bet,games,parsed);
  if(!matched)return {reason:bet.game_id?'Selected game not found':'Select the game, or enter both teams and the bet date, for automatic settlement'};
  bet={...bet,game_id:matched.id};
@@ -163,7 +197,7 @@ export function gradeBet(bet,games,players=[],now=new Date()){
   const stat=Number(value);
   if(!Number.isFinite(stat))return {reason:'Player stat not available'};
   status=grade(stat,parsed.line,parsed.side);source='nflverse weekly player stats';
-  const shown=String(bet.selection).split(/\s+(?:over|under)\s+/i)[0].trim()||parsed.player;
+  const shown=(String(bet.selection).split(/\s+(?:over|under)\s+/i)[0].trim()||parsed.player).replace(/(^|[\s'-])([a-z])/g,(m,a,c)=>a+c.toUpperCase());
   explanation=shown+' '+stat+' '+parsed.statLabel+' vs '+parsed.side+' '+parsed.line;
  }else return {reason:'Unsupported'};
  return {status,settled_on:g.d,game_id:g.id,away_team:g.a,home_team:g.h,auto_grade_source:source,auto_grade_explanation:explanation};
