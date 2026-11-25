@@ -11,7 +11,7 @@ let updatedLabel = '';
 function drawCard(edge) {
   const canvas = $('#share-card'), ctx = canvas.getContext('2d');
   ctx.fillStyle = '#0b0d10'; ctx.fillRect(0, 0, 1200, 630);
-  ctx.fillStyle = '#c6ff3a'; ctx.fillRect(72, 70, 10, 58);
+  ctx.fillStyle = '#39aaff'; ctx.fillRect(72, 70, 10, 58);
   ctx.fillStyle = '#edf0f4'; ctx.font = '700 34px Arial'; ctx.fillText('SNAP THEORY', 102, 112);
   ctx.fillStyle = '#aeb8c6'; ctx.font = '600 24px Arial'; ctx.fillText('NFL MARKET WATCH', 74, 190);
   ctx.fillStyle = '#edf0f4'; ctx.font = '700 48px Arial';
@@ -20,7 +20,7 @@ function drawCard(edge) {
   ctx.fillStyle = '#aeb8c6'; ctx.font = '28px Arial';
   ctx.fillText(edge ? `${edge.game}  ·  ${edge.where}` : 'Check back as market prices update', 74, 340);
   if (edge) {
-    ctx.fillStyle = '#c6ff3a'; ctx.font = '700 54px Arial'; ctx.fillText(money(edge.ev) + ' / $100 est.', 74, 440);
+    ctx.fillStyle = '#39aaff'; ctx.font = '700 54px Arial'; ctx.fillText(money(edge.ev) + ' / $100 est.', 74, 440);
     ctx.fillStyle = '#edf0f4'; ctx.font = '26px Arial'; ctx.fillText(`Price ${edge.price}   ·   Reference ${edge.worth}`, 74, 490);
   }
   ctx.fillStyle = '#aeb8c6'; ctx.font = '20px Arial';
