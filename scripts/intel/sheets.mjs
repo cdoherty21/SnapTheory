@@ -13,9 +13,10 @@
 import crypto from 'node:crypto';
 import { parseEvent } from '../../public/js/kalshi.js';
 import { kickoffUtc } from '../../public/js/stadiums.js';
+import { booksModel, booksSheet, chartData, dashboardRows, resetRequests, styleTable, styleBooks, styleDashboard, chartRequests, upDown, heat, C } from './sheets-style.mjs';
 
 const SHEETS = 'https://sheets.googleapis.com/v4/spreadsheets';
-export const TABS = ['Read me', 'NFL board', 'Line moves (24h)', 'Settled results', 'Coverage', 'Collection log'];
+export const TABS = ['Dashboard', 'Sportsbooks', 'NFL board', 'Line moves (24h)', 'Settled results', 'Coverage', 'Collection log', 'Read me', 'Chart data'];
 export const SETTLED_HEADER_ROW = 7; // summary formulas above, data below
 
 // ------------------------------------------------------------------ Google auth + Sheets client
@@ -46,7 +47,7 @@ export function sheetsClient(token, sheetId, { http = fetch } = {}) {
   };
   const rng = (tab, a1 = '') => encodeURIComponent(a1 ? `'${tab}'!${a1}` : `'${tab}'`);
   return {
-    meta: () => call('GET', `${base}?fields=sheets.properties`),
+    meta: (fields = 'sheets.properties') => call('GET', `${base}?fields=${encodeURIComponent(fields)}`),
     batchUpdate: (requests) => call('POST', `${base}:batchUpdate`, { requests }),
     clear: (tab) => call('POST', `${base}/values/${rng(tab)}:clear`, {}),
     get: (tab, a1) => call('GET', `${base}/values/${rng(tab, a1)}`),
@@ -179,8 +180,6 @@ export function readMeRows({ generatedAt, usage, collectors, archive, counts }) 
 }
 
 // ------------------------------------------------------------------ run
-const PCT_COLS = { 'NFL board': [9], 'Line moves (24h)': [6, 7], 'Settled results': [7, 8] };
-
 async function ensureTabs(api) {
   const meta = await api.meta();
   const have = new Map((meta.sheets || []).map((s) => [s.properties.title, s.properties.sheetId]));
@@ -191,57 +190,46 @@ async function ensureTabs(api) {
   if (blank && missing.length) requests.push({ updateSheetProperties: { properties: { sheetId: have.get(blank), title: missing.shift(), index: 0 }, fields: 'title,index' } });
   for (const t of missing) requests.push({ addSheet: { properties: { title: t } } });
   if (requests.length) await api.batchUpdate(requests);
-  const after = await api.meta();
-  return new Map((after.sheets || []).map((s) => [s.properties.title, s.properties.sheetId]));
-}
-
-function formatRequests(ids, widths) {
-  const req = [];
-  for (const [tab, id] of ids) {
-    if (!TABS.includes(tab)) continue;
-    const headerRow = tab === 'Settled results' ? SETTLED_HEADER_ROW - 1 : tab === 'Read me' ? 3 : 0;
-    if (tab !== 'Read me') req.push({ updateSheetProperties: { properties: { sheetId: id, gridProperties: { frozenRowCount: headerRow + 1 } }, fields: 'gridProperties.frozenRowCount' } });
-    req.push({ repeatCell: { range: { sheetId: id, startRowIndex: headerRow, endRowIndex: headerRow + 1 },
-      cell: { userEnteredFormat: { textFormat: { bold: true }, backgroundColor: { red: 0.87, green: 0.91, blue: 0.97 } } }, fields: 'userEnteredFormat(textFormat,backgroundColor)' } });
-    for (const c of PCT_COLS[tab] || []) req.push({ repeatCell: { range: { sheetId: id, startRowIndex: headerRow + 1, startColumnIndex: c, endColumnIndex: c + 1 },
-      cell: { userEnteredFormat: { numberFormat: { type: 'PERCENT', pattern: '0.0%' } } }, fields: 'userEnteredFormat.numberFormat' } });
-    req.push({ autoResizeDimensions: { dimensions: { sheetId: id, dimension: 'COLUMNS', startIndex: 0, endIndex: widths[tab] || 16 } } });
-  }
-  const sid = ids.get('Settled results');
-  if (sid != null) {
-    req.push({ repeatCell: { range: { sheetId: sid, startRowIndex: 0, endRowIndex: 5, startColumnIndex: 0, endColumnIndex: 1 }, cell: { userEnteredFormat: { textFormat: { bold: true } } }, fields: 'userEnteredFormat.textFormat' } });
-    req.push({ repeatCell: { range: { sheetId: sid, startRowIndex: 1, endRowIndex: 2, startColumnIndex: 1, endColumnIndex: 2 }, cell: { userEnteredFormat: { numberFormat: { type: 'NUMBER', pattern: '0.000' } } }, fields: 'userEnteredFormat.numberFormat' } });
-    req.push({ repeatCell: { range: { sheetId: sid, startRowIndex: 2, endRowIndex: 5, startColumnIndex: 1, endColumnIndex: 2 }, cell: { userEnteredFormat: { numberFormat: { type: 'PERCENT', pattern: '0.0%' } } }, fields: 'userEnteredFormat.numberFormat' } });
-  }
-  return req;
+  const after = await api.meta('sheets(properties,charts(chartId),bandedRanges(bandedRangeId),conditionalFormats)');
+  return { ids: new Map((after.sheets || []).map((s) => [s.properties.title, s.properties.sheetId])), meta: after };
 }
 
 /** Fetch every section from Supabase (one call each, to stay inside the REST API's statement limit). */
 export async function fetchSections({ supabaseUrl, serviceKey, http = fetch }) {
   const sb = supabaseUrl.replace(/\/+$/, '');
+  const H = { apikey: serviceKey, Authorization: `Bearer ${serviceKey}`, 'content-type': 'application/json' };
   const out = {};
   for (const part of ['usage', 'nfl_board', 'movers', 'nfl_settled', 'coverage', 'archive', 'log', 'collectors']) {
-    const r = await http(`${sb}/rest/v1/rpc/intel_sheets_data`, { method: 'POST',
-      headers: { apikey: serviceKey, Authorization: `Bearer ${serviceKey}`, 'content-type': 'application/json' },
-      body: JSON.stringify({ p_part: part, p_settled_days: 7 }) });
+    const r = await http(`${sb}/rest/v1/rpc/intel_sheets_data`, { method: 'POST', headers: H, body: JSON.stringify({ p_part: part, p_settled_days: 7 }) });
     if (!r.ok) throw new Error(`Supabase ${part}: HTTP ${r.status} ${(await r.text()).slice(0, 200)}`);
     out[part] = await r.json();
   }
+  const r = await http(`${sb}/rest/v1/rpc/intel_sheets_books`, { method: 'POST', headers: H, body: '{}' });
+  if (!r.ok) throw new Error(`Supabase books: HTTP ${r.status} ${(await r.text()).slice(0, 200)}`);
+  out.books = await r.json();
   return out;
 }
 
 export async function writeSheet({ data, schedule, sa, sheetId, http = fetch, log = () => {} }) {
   const kickoffs = kickoffIndex(schedule);
   const api = sheetsClient(await googleToken(sa, { http }), sheetId, { http });
-  const ids = await ensureTabs(api);
+  const { ids, meta } = await ensureTabs(api);
+  const generatedAt = data.usage.generated_at;
+  const model = booksModel(data.books || []);
+  const books = booksSheet(model, generatedAt);
+  const charts = chartData({ log: data.log || [], coverage: data.coverage || [], model, movers: data.movers || [] });
   const tabs = {
+    Sportsbooks: books.rows,
     'NFL board': boardRows(data.nfl_board || [], kickoffs),
     'Line moves (24h)': moverRows(data.movers || []),
     Coverage: coverageRows(data.coverage || []),
     'Collection log': logRows(data.log || []),
+    'Chart data': charts.rows,
   };
-  tabs['Read me'] = readMeRows({ generatedAt: data.usage.generated_at, usage: data.usage.usage, collectors: data.collectors || [], archive: data.archive || {},
+  tabs['Read me'] = readMeRows({ generatedAt, usage: data.usage.usage, collectors: data.collectors || [], archive: data.archive || {},
     counts: { board: tabs['NFL board'].length - 1, movers: tabs['Line moves (24h)'].length - 1, leagues: tabs.Coverage.length - 1 } });
+  const dash = dashboardRows({ generatedAt, usage: data.usage.usage, board: tabs['NFL board'].length - 1, model, log: data.log || [] });
+  tabs.Dashboard = dash.rows;
   for (const [tab, rows] of Object.entries(tabs)) {
     await api.clear(tab);
     await api.put(tab, 'A1', rows.map((r) => r.map(cell)));
@@ -255,7 +243,39 @@ export async function writeSheet({ data, schedule, sa, sheetId, http = fetch, lo
   const firstRow = SETTLED_HEADER_ROW + 1 + existing.length;
   const add = settledRows(data.nfl_settled || [], kickoffs, existing, firstRow);
   if (add.length) await api.put('Settled results', `A${firstRow}`, add.map((r) => r.map(cell)));
-  log(`Settled results: ${add.length} new rows (${existing.length + add.length} total)`);
-  await api.batchUpdate(formatRequests(ids, { 'NFL board': 16, 'Line moves (24h)': 12, 'Settled results': 13, Coverage: 7, 'Collection log': 6, 'Read me': 3 }));
-  return { board: tabs['NFL board'].length - 1, movers: tabs['Line moves (24h)'].length - 1, settled_added: add.length, settled_total: existing.length + add.length };
+  const settledTotal = existing.length + add.length;
+  log(`Settled results: ${add.length} new rows (${settledTotal} total)`);
+
+  // Look and charts: remove what the last run added, then rebuild (one batch, so the sheet never shows half a layout).
+  const id = (t) => ids.get(t);
+  const n = (t) => tabs[t].length;
+  const req = [
+    ...resetRequests(meta, ids),
+    ...TABS.map((t, i) => ({ updateSheetProperties: { properties: { sheetId: id(t), index: i, hidden: t === 'Chart data' }, fields: 'index,hidden' } })),
+    ...styleDashboard(id('Dashboard'), dash.tiles),
+    ...styleBooks(id('Sportsbooks'), books.layout),
+    ...styleTable(id('NFL board'), { nRows: n('NFL board'), nCols: 16, tabColor: C.blue, freezeCols: 2, pct: [9], american: [10], int: [12],
+      widths: [150, 90, 70, 90, 300, 140, 60, 60, 60, 80, 90, 90, 90, 150, 150, 230] }),
+    heat(id('NFL board'), 1, n('NFL board'), 9), ...upDown(id('NFL board'), 1, n('NFL board'), 11),
+    ...styleTable(id('Line moves (24h)'), { nRows: n('Line moves (24h)'), nCols: 12, tabColor: C.amber, pct: [6, 7], int: [9],
+      widths: [90, 200, 90, 300, 160, 60, 110, 100, 100, 90, 150, 230] }),
+    ...upDown(id('Line moves (24h)'), 1, n('Line moves (24h)'), 8),
+    ...styleTable(id('Settled results'), { headerRow: SETTLED_HEADER_ROW - 1, nRows: SETTLED_HEADER_ROW + settledTotal, nCols: 13, tabColor: C.teal, pct: [7, 8],
+      widths: [130, 150, 90, 90, 300, 60, 70, 120, 120, 100, 100, 160, 230] }),
+    { repeatCell: { range: { sheetId: id('Settled results'), startRowIndex: 0, endRowIndex: 5, startColumnIndex: 0, endColumnIndex: 1 },
+      cell: { userEnteredFormat: { textFormat: { bold: true, fontSize: 11 } } }, fields: 'userEnteredFormat.textFormat' } },
+    { repeatCell: { range: { sheetId: id('Settled results'), startRowIndex: 0, endRowIndex: 5, startColumnIndex: 1, endColumnIndex: 2 },
+      cell: { userEnteredFormat: { textFormat: { bold: true, fontSize: 14, foregroundColor: C.blue }, horizontalAlignment: 'CENTER' } }, fields: 'userEnteredFormat(textFormat,horizontalAlignment)' } },
+    { repeatCell: { range: { sheetId: id('Settled results'), startRowIndex: 1, endRowIndex: 2, startColumnIndex: 1, endColumnIndex: 2 },
+      cell: { userEnteredFormat: { numberFormat: { type: 'NUMBER', pattern: '0.000' } } }, fields: 'userEnteredFormat.numberFormat' } },
+    { repeatCell: { range: { sheetId: id('Settled results'), startRowIndex: 2, endRowIndex: 5, startColumnIndex: 1, endColumnIndex: 2 },
+      cell: { userEnteredFormat: { numberFormat: { type: 'PERCENT', pattern: '0.0%' } } }, fields: 'userEnteredFormat.numberFormat' } },
+    ...styleTable(id('Coverage'), { nRows: n('Coverage'), nCols: 7, tabColor: C.muted, int: [3, 4, 5], widths: [190, 220, 110, 90, 90, 100, 170] }),
+    ...styleTable(id('Collection log'), { nRows: n('Collection log'), nCols: 6, tabColor: C.muted, int: [2, 3, 4, 5], widths: [110, 170, 90, 150, 80, 110] }),
+    ...styleTable(id('Read me'), { headerRow: 3, nRows: n('Read me'), nCols: 3, tabColor: C.muted, widths: [220, 760, 170] }),
+    ...chartRequests(id('Dashboard'), id('Chart data'), charts.blocks),
+  ];
+  await api.batchUpdate(req);
+  return { board: tabs['NFL board'].length - 1, movers: tabs['Line moves (24h)'].length - 1, books: model.books.length, games: model.games.length,
+    settled_added: add.length, settled_total: settledTotal };
 }

@@ -3,8 +3,6 @@ name: Warehouse sportsbook history backfill
 # warehouse, oldest first, each stamped with the time it was fetched. Re-running adds nothing already stored.
 on:
   workflow_dispatch:
-  push:  # TEMPORARY: first backfill from the feature branch; removed before merge
-    branches: [claude/sportsbook-odds]
 permissions:
   contents: read
 concurrency:

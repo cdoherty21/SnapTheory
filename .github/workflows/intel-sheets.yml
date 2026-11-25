@@ -5,6 +5,8 @@ on:
   schedule:
     - cron: '45 * * * *'
   workflow_dispatch:
+  push:  # TEMPORARY: live test of the new sheet design from the feature branch; removed before merge
+    branches: [claude/sportsbook-odds]
 permissions:
   contents: read
 concurrency:
