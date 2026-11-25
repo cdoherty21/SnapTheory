@@ -26,14 +26,40 @@ test('final game total and player props use exact data, not text generation',()=
 test('ambiguous, not finalized, unmatched, and parlay bets never settle',()=>{
  const examples=[
  {...base,market:'parlay',selection:'Bills ML and over 45'},
- {...base,market:'total',away_team:null,home_team:null,selection:'Over 49'},
  {...base,market:'moneyline',selection:'Bills ML',auto_grade_enabled:false},
  {...base,market:'moneyline',selection:'Bills ML',placed_on:'2026-11-16'},
  {...base,market:'player_prop',selection:'Josh Allen over 245.5 passing yards'}
  ];
  for(const bet of examples)assert.equal(gradeBet(bet,[g],[],now).status,undefined);
- assert.equal(gradeBet({...base,market:'moneyline',selection:'Bills ML'},[g],[],new Date('2026-11-16')).status,undefined);
+ assert.equal(gradeBet({...base,market:'moneyline',selection:'Bills ML'},[g],[],new Date('2026-11-15T20:00:00Z')).status,undefined, 'game still in progress');
  assert.equal(gradeBet({...base,market:'moneyline',selection:'Bills ML'},[{...g,as:null}],[],now).status,undefined);
+});
+test('a total with the exact game selected settles even without the teams typed in',()=>{
+ assert.equal(gradeBet({...base,market:'total',away_team:null,home_team:null,selection:'Over 49'},[g],[],now).status,'push');
+});
+test('an already-finished game settles as soon as its final score is published, no 48-hour wait',()=>{
+ const sunday={id:'2026_12_KC_BUF',d:'2026-11-26',tm:'20:20',a:'KC',h:'BUF',as:24,hs:27};
+ const bet={status:'pending',auto_grade_enabled:true,market:'moneyline',selection:'Bills',placed_on:'2026-11-26',away_team:'KC',home_team:'BUF'};
+ assert.equal(gradeBet(bet,[sunday],[],new Date('2026-11-27T05:30:00Z')).status,'win', 'kickoff 01:20Z + 4h');
+ assert.equal(gradeBet(bet,[sunday],[],new Date('2026-11-27T03:00:00Z')).status,undefined, 'too soon after kickoff');
+ assert.equal(gradeBet(bet,[{...sunday,hs:null}],[],new Date('2026-11-30T00:00:00Z')).status,undefined, 'no published score');
+});
+test('without a selected game, the teams and date find it; ambiguity never settles',()=>{
+ const later=new Date('2026-12-30T00:00:00Z');
+ const games=[g,{id:'2026_15_MIA_BUF',d:'2026-12-14',a:'MIA',h:'BUF',as:10,hs:30}];
+ const nogame={...base,game_id:null};
+ const r=gradeBet({...nogame,market:'spread',selection:'Bills -3.5 -110'},games,[],later);
+ assert.equal(r.status,'win'); assert.equal(r.game_id,g.id);
+ assert.equal(gradeBet({...nogame,away_team:'MIA',home_team:'BUF',market:'moneyline',selection:'Bills ML',placed_on:'2026-12-14'},games,[],later).status,'win');
+ assert.equal(gradeBet({...nogame,away_team:null,home_team:null,market:'total',selection:'o45'},games,[],later).status,undefined, 'no team at all');
+ assert.equal(gradeBet({...nogame,placed_on:'2026-11-06',market:'moneyline',selection:'Bills ML'},[g,{...g,id:'x',d:'2026-11-08'}],[],later).status,undefined, 'two games fit');
+});
+test('typed odds and shorthand are understood',()=>{
+ assert.equal(parseBet('Bills -3.5 -110','spread').line,-3.5);
+ assert.equal(parseBet('Bills','moneyline').team,'BUF');
+ assert.equal(parseBet('Bills ML @ +120','moneyline').team,'BUF');
+ assert.equal(parseBet('u47.5 (-105)','total').side,'under');
+ assert.equal(parseBet('Bills +3','moneyline').kind,undefined, 'a spread typed as a moneyline is not guessed');
 });
 test('real packed game and player data fields can be unpacked',()=>{
  const gData={fields:['id','d','a','h','as','hs'],rows:[[g.id,g.d,g.a,g.h,g.as,g.hs]]};

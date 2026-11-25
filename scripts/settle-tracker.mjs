@@ -38,7 +38,7 @@ for(const bet of records){
  try {
   const query='tracker_bets?id=eq.'+encodeURIComponent(bet.id)+'&status=eq.pending&updated_at=eq.'+encodeURIComponent(bet.updated_at);
   const updated=await request(query,'PATCH',{
-   status:res.status,settled_on:res.settled_on,
+   status:res.status,settled_on:res.settled_on,...(bet.game_id?{}:{game_id:res.game_id}),
    auto_grade_source:res.auto_grade_source,auto_grade_explanation:res.auto_grade_explanation,
    auto_graded_at:new Date().toISOString(),updated_at:new Date().toISOString()
   });
