@@ -163,7 +163,8 @@ export function gradeBet(bet,games,players=[],now=new Date()){
   const stat=Number(value);
   if(!Number.isFinite(stat))return {reason:'Player stat not available'};
   status=grade(stat,parsed.line,parsed.side);source='nflverse weekly player stats';
-  explanation=parsed.player+' '+stat+' '+parsed.statLabel+' vs '+parsed.side+' '+parsed.line;
+  const shown=String(bet.selection).split(/\s+(?:over|under)\s+/i)[0].trim()||parsed.player;
+  explanation=shown+' '+stat+' '+parsed.statLabel+' vs '+parsed.side+' '+parsed.line;
  }else return {reason:'Unsupported'};
  return {status,settled_on:g.d,game_id:g.id,away_team:g.a,home_team:g.h,auto_grade_source:source,auto_grade_explanation:explanation};
 }
