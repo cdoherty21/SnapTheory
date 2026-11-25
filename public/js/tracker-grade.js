@@ -1,6 +1,7 @@
 // NFL result grading is deterministic. If the bet or data is ambiguous,
  // never guess or change a user's financial ledger.
 import {TEAMS,franchise} from './teams.js';
+import {kickoffUtc} from './stadiums.js';
 const clean=x=>String(x||'').toLowerCase().replace(/[^a-z0-9.]+/g,' ').trim().replace(/\s+/g,' ');
 const names={};
 for(const [k,v] of Object.entries(TEAMS)){
@@ -19,8 +20,13 @@ const stats={
  'passing attempts':'pa','carries':'ru','targets':'tgt',
  'interceptions thrown':'int','field goals made':'fgm'
 };
+// Odds or a book typed after the selection ("Bills -3.5 -110", "Over 47.5 (-105)", "Bills ML @ +120") are
+// not part of the bet; strip them. A line and its price are told apart because odds are 100 or more.
+const stripOdds=x=>String(x||'').trim()
+ .replace(/\s*[(@]?\s*[+-]\d{3,}\s*\)?\s*$/,'')
+ .replace(/\s*\(\s*(even|ev|pk)\s*\)\s*$/i,'').trim();
 export function parseBet(text,market){
- const s=String(text||'').trim();
+ const s=stripOdds(text);
  if(!s)return {reason:'No selection description'};
  if(market==='parlay'||/\b(parlay|sgp|teaser|and|same game parlay)\b|&/.test(s.toLowerCase()))
   return {reason:'Multi-leg bets require manual settlement'};
@@ -29,7 +35,8 @@ export function parseBet(text,market){
   // never be silently discarded when applying full-game scores.
   if(market==='moneyline'){
    const m=s.match(/^(.+?)\s+(ml|moneyline|to win)$/i);
-   const team=m&&normalizeTeamChoice(m[1]);
+   const team=normalizeTeamChoice(m?m[1]:s); // "Bills ML" or just "Bills"
+   if(m===null&&/\s[+-]?\d/.test(s))return {reason:'Use one full-game team selection such as Bills ML; other formats require manual review'};
    if(!team)return {reason:'Use one full-game team selection such as Bills ML; other formats require manual review'};
    return {kind:'moneyline',team};
   }
@@ -39,9 +46,9 @@ export function parseBet(text,market){
   return {kind:'spread',team,line:Number(m[3])*(m[2]==='-'?-1:1)};
  }
  if(market==='total'){
-  const m=s.match(/^\s*(over|under)\s+(\d+(?:\.\d+)?)\s*(?:total|points|pts)?\s*$/i);
+  const m=s.match(/^\s*(over|under|o|u)\s*(\d+(?:\.\d+)?)\s*(?:total|points|pts)?\s*$/i);
   if(!m)return {reason:'Enter a game total such as Over 47.5'};
-  return {kind:'total',side:m[1].toLowerCase(),line:Number(m[2])};
+  return {kind:'total',side:/^o/i.test(m[1])?'over':'under',line:Number(m[2])};
  }
  if(market==='player_prop'){
   const m=s.match(/^(.+?)\s+(over|under)\s+(\d+(?:\.\d+)?)\s+(.+)$/i);
@@ -70,21 +77,52 @@ function grade(actual,line,side){
  const diff=side==='over'?actual-line:line-actual;
  return Math.abs(diff)<1e-7?'push':diff>0?'win':'loss';
 }
+/** A game is final once both scores are published and it kicked off more than 3.5 hours ago. */
+export function isFinal(g,now=new Date()){
+ if(!Number.isFinite(g?.hs)||!Number.isFinite(g?.as)||g.scoreConflict)return false;
+ if(g.confirmedFinal)return true;
+ let ko;try{ko=kickoffUtc(g.d,g.tm||'13:00').getTime();}catch{ko=Date.parse(g.d+'T17:00:00Z');}
+ return Number.isFinite(ko)&&now.getTime()>=ko+3.5*3600000;
+}
+/**
+ * The one game a bet is on: the selected game, or else the only game between the two entered teams (either
+ * order) from the bet date to 10 days later. Without both teams, the selection's team on the bet date's NFL
+ * week window. Returns null unless exactly one game fits.
+ */
+export function matchGame(bet,games,parsed=parseBet(bet.selection,bet.market)){
+ if(bet.game_id)return games.find(g=>g.id===bet.game_id)||null;
+ const a=bet.away_team&&franchise(bet.away_team),h=bet.home_team&&franchise(bet.home_team);
+ const team=a||h?null:parsed?.team&&franchise(parsed.team);
+ if(!a&&!h&&!team)return null;
+ const from=Date.parse(String(bet.placed_on||'')+'T00:00:00Z');
+ if(!Number.isFinite(from))return null;
+ const fits=games.filter(g=>{
+  const t=Date.parse(g.d+'T00:00:00Z'),days=(t-from)/864e5;
+  if(!(days>=0&&days<=10))return false;
+  const ga=franchise(g.a),gh=franchise(g.h),set=new Set([ga,gh]);
+  if(a&&h)return set.has(a)&&set.has(h);
+  if(a||h)return set.has(a||h);
+  return set.has(team);
+ });
+ return fits.length===1?fits[0]:null;
+}
 export function gradeBet(bet,games,players=[],now=new Date()){
  if(bet.status!=='pending'||bet.auto_grade_enabled===false)return {reason:'Manual or already settled'};
- if(!bet.game_id)return {reason:'Select an exact NFL game for automatic settlement; manual review required'};
  const parsed=parseBet(bet.selection,bet.market);
  if(!parsed.kind)return parsed;
- if(parsed.kind==='total'&&(!bet.away_team||!bet.home_team))
-  return {reason:'Both teams required for totals'};
+ const matched=matchGame(bet,games,parsed);
+ if(!matched)return {reason:bet.game_id?'Selected game not found':'Select the game, or enter both teams and the bet date, for automatic settlement'};
+ bet={...bet,game_id:matched.id};
+ 
  const candidates=games.filter(g=>{
-  if(g.id!==bet.game_id||g.scoreConflict||!g.d||!Number.isFinite(g.hs)||!Number.isFinite(g.as))return false;
-  if(bet.away_team&&franchise(g.a)!==franchise(bet.away_team))return false;
-  if(bet.home_team&&franchise(g.h)!==franchise(bet.home_team))return false;
-  const days=(Date.parse(g.d+'T00:00:00Z')-Date.parse(bet.placed_on+'T00:00:00Z'))/864e5;
-  if(days<0||!Number.isFinite(days))return false;
-  // A separately verified final is safe to grade immediately; the delayed nflverse feed keeps its 48h safeguard.
-  if(!g.confirmedFinal&&Date.parse(g.d+'T00:00:00Z')+48*3600000>now.getTime())return false;
+  if(g.id!==bet.game_id||g.scoreConflict||!g.d)return false;
+  // Teams entered in the swapped order still describe the same game.
+  const want=[bet.away_team,bet.home_team].filter(Boolean).map(franchise);
+  if(want.some(t=>![franchise(g.a),franchise(g.h)].includes(t)))return false;
+  // A bet dated after its game is a typo or a live bet: never grade it with the full-game final.
+  const days=(Date.parse(g.d+'T00:00:00Z')-Date.parse(String(bet.placed_on||'')+'T00:00:00Z'))/864e5;
+  if(!Number.isFinite(days)||days<0)return false;
+  if(!isFinal(g,now))return false;
   if(parsed.team&&!([franchise(g.a),franchise(g.h)].includes(franchise(parsed.team))))return false;
   if(parsed.kind==='player_prop'&&!players.some(p=>p.gameId===g.id&&p.name===parsed.player))return false;
   return true;
@@ -113,5 +151,5 @@ export function gradeBet(bet,games,players=[],now=new Date()){
   status=grade(stat,parsed.line,parsed.side);source='nflverse weekly player stats';
   explanation=parsed.player+' '+stat+' '+parsed.statLabel+' vs '+parsed.side+' '+parsed.line;
  }else return {reason:'Unsupported'};
- return {status,settled_on:g.d,auto_grade_source:source,auto_grade_explanation:explanation};
+ return {status,settled_on:g.d,game_id:g.id,auto_grade_source:source,auto_grade_explanation:explanation};
 }

@@ -4,7 +4,7 @@ import {getSupabase,getConfig,esc,friendlyError} from './core.js';
 import {renderAccountMenu,initSession} from './session.js';
 import {accountTier,accountTierBadge} from './account-tier.js';
 import {TEAMS} from './teams.js';
-import {normalizeTeamChoice,parseBet,gradeBet,unpackGames,unpackPlayers} from './tracker-grade.js';
+import {normalizeTeamChoice,parseBet,gradeBet,matchGame,unpackGames,unpackPlayers} from './tracker-grade.js';
 import {clvSummary} from './clv.js';
 import {fetchRecentFinals,mergeConfirmedFinals} from './tracker-finals.js';
 import {dollarsToCents,centsToDollars,validOdds,expectedPayoutCents,payoutCents,profitCents,rowIsValid,trackerSummary} from './tracker-math.js';
@@ -333,7 +333,7 @@ async function autoGradePending(){
     continue;
    }
    const {error,data}=await state.sb.from('tracker_bets')
-    .update({status:grade.status,settled_on:grade.settled_on,
+    .update({status:grade.status,settled_on:grade.settled_on,...(bet.game_id?{}:{game_id:grade.game_id}),
       auto_grade_source:grade.auto_grade_source,auto_grade_explanation:grade.auto_grade_explanation,
       auto_graded_at:new Date().toISOString(),updated_at:new Date().toISOString()})
     .eq('id',bet.id).eq('status','pending').eq('updated_at',bet.updated_at)
@@ -416,11 +416,12 @@ async function loadGamePicker(){
  try{
   await gameLoad;
   const picker=$('trk-bet-game'),selected=picker.value;
-  picker.replaceChildren(new Option('Manual settlement — no game selected',''));
+  picker.replaceChildren(new Option('Find the game from the teams and date',''));
   for(const g of state.games)picker.add(new Option(g.d+' · '+g.a+' @ '+g.h,g.id));
   if(selected&&!state.games.some(g=>g.id===selected))picker.add(new Option('Saved game: '+selected,selected));
   picker.value=selected;
-  $('trk-game-help').textContent='Select the exact dated matchup from your ticket. Bets without a selected game stay pending for manual settlement.';
+  $('trk-game-help').textContent='Pick the matchup, or just enter both teams and the bet date: the game is found for you and the result is filled in automatically.';
+  updateBetFields();
  }catch{
   $('trk-game-help').textContent='Game schedule unavailable. You can save this bet and settle it manually, or reopen the form to retry.';
  }
@@ -439,12 +440,16 @@ function resetBet(b){
  f.elements.namedItem('american_odds').value=b?oddsLabel(b.american_odds):'';
  f.elements.namedItem('actual_return').value=b&&b.actual_return_cents!=null?centsToDollars(b.actual_return_cents):'';
  const picker=$('trk-bet-game');
- picker.replaceChildren(new Option('Manual settlement — no game selected',''));
+ picker.replaceChildren(new Option('Find the game from the teams and date',''));
  if(record.game_id)picker.add(new Option('Saved game: '+record.game_id,record.game_id));
  picker.value=record.game_id||'';
  void loadGamePicker();
  $('trk-bet-title').textContent=b?'Edit NFL bet':'Add NFL bet';
  message('trk-bet-message','');updateBetFields();
+}
+function draftBet(f){
+ return {status:'pending',auto_grade_enabled:true,placed_on:fval(f,'placed_on'),market:fval(f,'market'),selection:fval(f,'selection'),
+  game_id:fval(f,'game_id')||null,away_team:normalizeTeamChoice(fval(f,'away_team')),home_team:normalizeTeamChoice(fval(f,'home_team'))};
 }
 function updateBetFields(){
  const f=$('trk-bet-form'),status=fval(f,'status'),settled=status!=='pending';
@@ -458,9 +463,19 @@ function updateBetFields(){
  const note=$('trk-payout-preview');
  const parsed=parseBet(fval(f,'selection'),fval(f,'market'));
  let eligibility='Automatic settlement needs review: '+parsed.reason+'. You can still save and settle manually.';
- if(parsed.kind)eligibility=fval(f,'game_id')
-  ?'Automatic settlement: eligible once the selected game final and stats are published.'
-  :'Select the exact NFL game to enable automatic settlement.';
+ if(parsed.kind){
+  const draft=draftBet(f),game=state.games?.length?matchGame(draft,state.games,parsed):null;
+  if(!game)eligibility=fval(f,'game_id')||state.games?.length
+   ?'Pick the game (or enter both teams and the bet date) so the result can be filled in automatically.'
+   :'Pick the game so the result can be filled in automatically.';
+  else{
+   const label=game.d+' · '+game.a+' @ '+game.h;
+   const r=parsed.kind==='player_prop'?null:gradeBet({...draft,game_id:game.id,status:'pending'},state.games,[],new Date());
+   eligibility=r?.status
+    ?'Final: '+game.a+' '+game.as+' @ '+game.h+' '+game.hs+'. This bet is a '+({win:'WIN',loss:'LOSS',push:'PUSH'}[r.status])+'. It is recorded automatically when you save.'
+    :'Game: '+label+(fval(f,'game_id')?'':' (matched from the teams and date)')+'. The result is filled in automatically once the final score is published.';
+  }
+ }
  $('trk-auto-preview').textContent=eligibility;
  if(stake===null||stake<=0||!validOdds(odds)){
   note.textContent='Enter valid American odds and a stake to preview the return.';return;
@@ -635,7 +650,7 @@ function wire(){
  for(const name of ['away_team','home_team'])$('trk-bet-form').elements.namedItem(name).addEventListener('input',()=>{
   $('trk-bet-game').value='';updateBetFields();
  });
- for(const name of ['status','market','selection','stake','american_odds','actual_return'])$('trk-bet-form').elements.namedItem(name).addEventListener('input',updateBetFields);
+ for(const name of ['status','market','selection','stake','american_odds','actual_return','placed_on'])$('trk-bet-form').elements.namedItem(name).addEventListener('input',updateBetFields);
  $('trk-bets-list').addEventListener('click',async e=>{
   const edit=e.target.closest('[data-edit-bet]');
   if(edit){const b=state.bets.find(x=>x.id===edit.dataset.editBet);if(b){resetBet(b);openDialog('trk-bet-dialog');}}
@@ -674,6 +689,8 @@ function wire(){
     override_reason:status==='pending'||actual===null?null:fval(f,'override_reason'),
     ticket_ref:fval(f,'ticket_ref')||null,note:fval(f,'note')||null,
     auto_grade_source:null,auto_grade_explanation:null,auto_graded_at:null};
+  // No game picked: store the one game the teams and date identify, so the result can be filled in.
+  if(!input.game_id&&state.games?.length){const m=matchGame({...input,status:'pending'},state.games);if(m)input.game_id=m.id;}
   if(actualText!==''&&actual===null)return message('trk-bet-message','Enter an actual return with no more than two decimals.','err');
   if(input.away_team&&input.away_team===input.home_team)return message('trk-bet-message','Away and home teams must differ.','err');
   if(!input.book_id||!rowIsValid(input))return message('trk-bet-message','Check odds, stake, dates and actual payout. Cash-outs/partial settlements need a returned amount and reason.','err');
