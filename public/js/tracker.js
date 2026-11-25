@@ -5,7 +5,7 @@ import {renderAccountMenu,initSession} from './session.js';
 import {accountTier,accountTierBadge} from './account-tier.js';
 import {TEAMS} from './teams.js';
 import {normalizeTeamChoice,parseBet,gradeBet,matchGame,unpackGames,unpackPlayers} from './tracker-grade.js';
-import {understandBet,playerIndex,matchupLabel,standardSelection,resolveTeam} from './bet-understand.js';
+import {understandBet,understandLegs,playerIndex,matchupLabel,standardSelection,resolveTeam} from './bet-understand.js';
 import {clvSummary} from './clv.js';
 import {fetchRecentFinals,mergeConfirmedFinals} from './tracker-finals.js';
 import {dollarsToCents,centsToDollars,validOdds,expectedPayoutCents,payoutCents,profitCents,rowIsValid,trackerSummary} from './tracker-math.js';
@@ -20,7 +20,8 @@ const money=(v,sign=false)=>{
 const shortMoney=(v)=>money(v).replace('.00','');
 const today=()=>{const d=new Date();return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10);};
 const oddsLabel=(v)=>v>0?'+'+v:String(v);
-const typeLabel={spread:'Spread',moneyline:'Moneyline',total:'Total',player_prop:'Player prop',parlay:'Parlay',other:'Other NFL'};
+const typeLabel={spread:'Spread',moneyline:'Moneyline',total:'Total',player_prop:'Player prop',parlay:'Parlay',teaser:'Teaser',round_robin:'Round robin',other:'Other NFL'};
+const MULTI_TYPES=['parlay','teaser','round_robin'];
 const statusLabel={pending:'Pending',win:'Win',loss:'Loss',push:'Push',void:'Void',cashout:'Cash out',partial:'Partial'};
 const statusClass=(v)=>v==='win'?'pos':v==='loss'?'neg':v==='pending'?'pending':'muted';
 const message=(id,text,kind='')=>{const el=$(id);el.textContent=text;el.className='trk-form-message '+kind;};
@@ -292,7 +293,7 @@ function clvNote(b,c){
 }
 // Older bets saved without teams: show the matchup the schedule gives for the bet's team and date.
 function guessMatchup(b){
- if(!state.games?.length||b.market==='parlay'||b.market==='other')return '';
+ if(!state.games?.length||MULTI_TYPES.includes(b.market)||b.market==='other')return '';
  const u=understandBet(b.selection,{market:b.market,players:state.playerIdx});
  const g=(u.team||u.away)&&matchGame({placed_on:b.placed_on,game_id:b.game_id,away_team:u.away||u.team,home_team:u.home||u.opponent||null,selection:'',market:''},state.games,{});
  return g?matchupLabel(g.a,g.h):'';
@@ -304,7 +305,7 @@ function renderBets(){
   (!query||[b.selection,b.note,b.ticket_ref,b.away_team,b.home_team,names.get(b.book_id)].some(s=>String(s||'').toLowerCase().includes(query))));
  const visible=state.filtered.slice(0,state.shown),clv=clvData();
  $('trk-bets-list').innerHTML=visible.length?visible.map(b=>{
-  const gain=profitCents(b),combo=matchupLabel(b.away_team,b.home_team)||guessMatchup(b)||'NFL bet';
+  const gain=profitCents(b),combo=MULTI_TYPES.includes(b.market)?(Array.isArray(b.legs)?b.legs.length+' legs':'Multi-leg'):matchupLabel(b.away_team,b.home_team)||guessMatchup(b)||'NFL bet';
   return '<tr><td class="mono">'+esc(b.placed_on)+'</td><td><b>'+esc(standardSelection(b.selection,b.market,state.playerIdx))+'</b><small>'+esc(combo)+' · '+esc(typeLabel[b.market]||b.market)+'</small>'+clvNote(b,clv)+((b.auto_grade_source&&b.auto_grade_explanation)?'<small title="'+esc(b.auto_grade_explanation)+'">Auto-graded: '+esc(b.auto_grade_explanation)+'</small>':'')+'</td>'+
    '<td>'+esc(names.get(b.book_id)||'Unknown')+'</td><td class="mono">'+esc(oddsLabel(b.american_odds))+'</td>'+
    '<td class="mono">'+money(b.stake_cents)+'</td><td><span class="trk-status '+statusClass(b.status)+'">'+esc(statusLabel[b.status])+'</span></td>'+
@@ -451,6 +452,8 @@ function resetBet(b){
  f.elements.namedItem('home_team').value=teamLabel(record.home_team);
  f.elements.namedItem('placed_on').value=record.placed_on||today();
  fillDatePick(record.placed_on||today());
+ $('trk-legs').value=Array.isArray(record.legs)?record.legs.map(l=>l.selection).join('\n'):'';
+ showLegs(record.market||'');if(MULTI_TYPES.includes(record.market))readLegs();
  f.elements.namedItem('stake').value=b?centsToDollars(b.stake_cents):'';
  setOdds(b?b.american_odds:null);
  f.elements.namedItem('actual_return').value=b&&b.actual_return_cents!=null?centsToDollars(b.actual_return_cents):'';
@@ -463,7 +466,20 @@ function resetBet(b){
  message('trk-bet-message','');updateBetFields();
 }
 const typeName={spread:'Spread',moneyline:'Moneyline',total:'Game total',player_prop:'Player prop'};
-const READ_HINT='Type it any way you like, typos and all. We tidy it up.';
+const READ_HINT='Type it any way you like, typos and all. We tidy it up. For a parlay, start with "parlay:" and separate the legs with commas.';
+// Multi-leg bets: legs live in More options, one per line; each line is read like a single bet.
+function showLegs(market){
+ const on=MULTI_TYPES.includes(market);
+ $('trk-legs-wrap').hidden=!on;$('trk-legs-read').hidden=!on;
+ if(on)$('trk-more').open=true;
+}
+function readLegs(){
+ const f=$('trk-bet-form'),kind=fval(f,'market');
+ const text=$('trk-legs').value;
+ const r=understandLegs({parlay:'parlay',teaser:'teaser',round_robin:'round robin'}[kind]+': '+text.split('\n').join(', '),{players:state.playerIdx});
+ $('trk-legs-read').textContent=r.legs.length?r.legs.map((l,i)=>(i+1)+'. '+(l.selection?'✓ '+l.selection:'? '+l.text+(l.notes[0]?' ('+l.notes[0]+')':''))).join('   '):'Add at least two legs.';
+ return r;
+}
 // Sportsbook dropdown: your saved books, plus a shortcut to add one.
 function fillBookSelect(selected){
  const sel=$('trk-bet-book');if(!sel)return;
@@ -509,6 +525,15 @@ function applyQuick(text){
  const f=$('trk-bet-form'),out=$('trk-quick-read');
  if(!state.games?.length&&!applyQuick.loading){applyQuick.loading=true;loadGamePicker().finally(()=>{applyQuick.loading=false;applyQuick($('trk-smart').value);});}
  if(!String(text).trim()){out.textContent=READ_HINT;return;}
+ const multi=understandLegs(text,{players:state.playerIdx});
+ if(multi.kind&&multi.legs.length>=2){
+  f.elements.namedItem('market').value=multi.kind;showLegs(multi.kind);
+  $('trk-legs').value=multi.legs.map(l=>l.selection||l.text).join('\n');
+  readLegs();
+  const o=understandBet(text.replace(/^[^:]*:/,''),{});if(o.odds!=null&&!oddsTouched)setOdds(o.odds);
+  out.textContent='✓ '+multi.selection+(multi.understood<multi.legs.length?' — check the legs marked ? under More options':'');
+  updateBetFields();return;
+ }
  const r=understandBet(text,{players:state.playerIdx});
  const set=(name,v)=>{const el=f.elements.namedItem(name);if(el&&v!=null&&v!==''){el.value=v;}};
  if(r.market)set('market',r.market);
@@ -546,10 +571,24 @@ function updateBetFields(){
  else if(!f.elements.namedItem('settled_on').value)f.elements.namedItem('settled_on').value=today();
  const stake=dollarsToCents(fval(f,'stake')),odds=Number(fval(f,'american_odds'));
  const note=$('trk-payout-preview');
- const parsed=parseBet(fval(f,'selection'),fval(f,'market'));
- let eligibility='Automatic settlement needs review: '+parsed.reason+'. You can still save and settle manually.';
- if(parsed.kind){
-  const draft=draftBet(f),game=state.games?.length?matchGame(draft,state.games,parsed):null;
+ const mkt=fval(f,'market');
+ // Read sloppy text the same way saving will, so the preview matches what gets stored.
+ const std=MULTI_TYPES.includes(mkt)||mkt==='other'?null:understandBet(fval(f,'selection'),{market:mkt,players:state.playerIdx});
+ const parsed=parseBet(std?.selection||fval(f,'selection'),std?.market||mkt);
+ let eligibility=std?.notes?.length&&!std.selection?std.notes.join(' '):'Saved as typed; set the result yourself under More options when it settles.';
+ if(MULTI_TYPES.includes(mkt)){
+  const L=$('trk-legs').value.trim()?readLegs():{legs:[]};
+  if(L.legs.length<2)eligibility='Add the legs under More options, one per line.';
+  else if(mkt==='round_robin')eligibility='Round robins are saved with their legs; set the result and amount returned yourself.';
+  else{
+   const r=state.games?.length?gradeBet({...draftBet(f),market:mkt,status:'pending',legs:L.legs.map(l=>({selection:l.selection||l.text,market:l.market||'other',team:l.team,opponent:l.opponent,away:l.away,home:l.home}))},state.games,state.playerRows||[],new Date()):null;
+   eligibility=r?.status?r.auto_grade_explanation+'. This '+typeLabel[mkt].toLowerCase()+' is a '+({win:'WIN',loss:'LOSS',push:'PUSH'}[r.status])+'. It is recorded automatically when you save.'
+    :(r?.reason?r.reason+'. ':'')+'Each leg is checked against the final results automatically.';
+  }
+ }else if(parsed.kind){
+  const draft={...draftBet(f),selection:std?.selection||fval(f,'selection'),market:std?.market||mkt};
+  if(!draft.away_team&&!draft.home_team&&std?.team)draft.away_team=std.team;
+  const game=state.games?.length?matchGame(draft,state.games,parsed):null;
   if(!game)eligibility=fval(f,'game_id')||state.games?.length
    ?'Pick the game (or enter both teams and the bet date) so the result can be filled in automatically.'
    :'Pick the game so the result can be filled in automatically.';
@@ -557,7 +596,7 @@ function updateBetFields(){
    const label=game.d+' · '+matchupLabel(game.a,game.h);
    const r=gradeBet({...draft,game_id:game.id,status:'pending'},state.games,state.playerRows||[],new Date());
    eligibility=r?.status
-    ?(parsed.kind==='player_prop'?r.auto_grade_explanation.replace(/^\S+ \S+/,m=>m.replace(/\b\w/g,c=>c.toUpperCase()))+'. ':'Final: '+game.a+' '+game.as+' v '+game.h+' '+game.hs+'. ')+'This bet is a '+({win:'WIN',loss:'LOSS',push:'PUSH'}[r.status])+'. It is recorded automatically when you save.'
+    ?(parsed.kind==='player_prop'?r.auto_grade_explanation+'. ':'Final: '+game.a+' '+game.as+' v '+game.h+' '+game.hs+'. ')+'This bet is a '+({win:'WIN',loss:'LOSS',push:'PUSH'}[r.status])+'. It is recorded automatically when you save.'
     :'Game: '+label+(fval(f,'game_id')?'':' (matched from the teams and date)')+'. The result is filled in automatically once the final score is published.';
   }
  }
@@ -743,6 +782,9 @@ function wire(){
  $('trk-smart').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();clearTimeout(quickTimer);applyQuick(e.target.value);e.target.dispatchEvent(new Event('change'));}});
  for(const b of document.querySelectorAll('.trk-sign [data-sign]'))b.addEventListener('click',()=>{oddsTouched=true;setSign(b.dataset.sign);});
  $('trk-odds-num').addEventListener('input',()=>{oddsTouched=true;syncOdds();});
+ $('trk-bet-form').elements.namedItem('market').addEventListener('change',e=>{showLegs(e.target.value);if(MULTI_TYPES.includes(e.target.value))readLegs();});
+ let legsTimer=null;
+ $('trk-legs').addEventListener('input',()=>{clearTimeout(legsTimer);legsTimer=setTimeout(readLegs,250);});
  $('trk-date-pick').addEventListener('change',e=>{
   const f=$('trk-bet-form');
   if(e.target.value==='other'){$('trk-more').open=true;f.elements.namedItem('placed_on').focus();e.target.value=fval(f,'placed_on')||today();return;}
@@ -758,7 +800,8 @@ function wire(){
  // The bet box is tidied into the standard form when you leave it.
  $('trk-bet-form').elements.namedItem('selection').addEventListener('change',e=>{
   const f=$('trk-bet-form'),m=fval(f,'market');
-  if(m==='parlay'||m==='other')return;
+  if(m==='other')return;
+  if(MULTI_TYPES.includes(m)){const L=$('trk-legs').value.trim()?readLegs():null;if(L?.selection)e.target.value=L.selection;return;}
   const r=understandBet(e.target.value,{market:m,players:state.playerIdx});
   if(r.selection){e.target.value=r.selection;if(r.market)f.elements.namedItem('market').value=r.market;updateBetFields();}
  });
@@ -803,7 +846,15 @@ function wire(){
     auto_grade_source:null,auto_grade_explanation:null,auto_graded_at:null};
   // Store every bet in the same standard form ("SEA -3.5", "Over 47.5", "Josh Allen Over 245.5 Passing Yards").
   const read=understandBet(input.selection,{market:input.market,players:state.playerIdx});
-  if(read.selection&&input.market!=='parlay'&&input.market!=='other'){input.selection=read.selection;if(read.market)input.market=read.market;}
+  if(MULTI_TYPES.includes(input.market)){
+   const L=readLegs();
+   if(L.legs.length<2)return message('trk-bet-message','A '+typeLabel[input.market].toLowerCase()+' needs at least two legs (More options → Legs).','err');
+   input.selection=L.selection;
+   input.legs=L.legs.map(l=>({selection:l.selection||l.text,market:l.market||'other',team:l.team||null,opponent:l.opponent||null,away:l.away||null,home:l.home||null}));
+  }else{
+   input.legs=null;
+   if(read.selection&&input.market!=='other'){input.selection=read.selection;if(read.market)input.market=read.market;}
+  }
   // No game picked: store the one game the teams and date identify, so the result can be filled in.
   if(!input.game_id&&state.games?.length){const m=matchGame({...input,status:'pending'},state.games);if(m){input.game_id=m.id;input.away_team=m.a;input.home_team=m.h;}}
   if(actualText!==''&&actual===null)return message('trk-bet-message','Enter an actual return with no more than two decimals.','err');

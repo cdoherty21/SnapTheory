@@ -49,3 +49,21 @@ test('glued text and phone minus signs are read; part-game bets are never rewrit
   assert.equal(understandBet('49ers ml', {}).selection, 'SF ML');
   for (const t of ['Bills ML first half', 'Bills -3.5 1H', 'Bills ML live', 'Bills -3.5 or Dolphins', 'KC alt -10.5']) assert.equal(understandBet(t, {}).selection, undefined, t);
 });
+
+test('sloppy player props: misspelled names, over/under and stats, stat taken from position', () => {
+  const r = (t) => understandBet(t, { players });
+  assert.equal(r('joe birtow imder 300 passing').selection, 'Joe Burrow Under 300 Passing Yards');
+  assert.equal(r('burrow u300').selection, 'Joe Burrow Under 300 Passing Yards');
+  assert.equal(r('jamarr chase over 80 recieving').selection, "Ja'Marr Chase Over 80 Receiving Yards");
+  assert.equal(r('amon-ra o 6.5 catches').selection, 'Amon-Ra St. Brown Over 6.5 Receptions');
+  assert.equal(r('derrick henry over 85.5').selection, 'Derrick Henry Over 85.5 Rushing Yards');
+  assert.match(r('henry over 85.5').notes.join(' '), /Which one/, 'a shared last name is asked, not guessed');
+  assert.equal(r('Under 300').market, 'player_prop', '300 is not a game total');
+});
+
+test('parlays, teasers and round robins are read leg by leg', async () => {
+  const { understandLegs } = await import('../public/js/bet-understand.js');
+  assert.equal(understandLegs('parlay: bills ml, kc -3, josh allen o245.5 pass yds', { players }).selection, 'Parlay (3): BUF ML + KC -3 + Josh Allen Over 245.5 Passing Yards');
+  assert.equal(understandLegs('6pt teaser chiefs -1.5 + eagles +8', { players }).selection, 'Teaser (2): KC -1.5 + PHI +8');
+  assert.equal(understandLegs('round robin by 2s bills ml, lions ml, ravens ml', { players }).kind, 'round_robin');
+});
