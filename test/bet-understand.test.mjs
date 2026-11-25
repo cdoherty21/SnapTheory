@@ -41,3 +41,11 @@ test('standard text is what the grader reads, and the matchup reads away v home'
   assert.equal(standardSelection('seehawks -3.5', 'spread', players), 'SEA -3.5');
   assert.equal(standardSelection('Bills ML and over 45', 'parlay', players), 'Bills ML and over 45', 'parlays are left as typed');
 });
+
+test('glued text and phone minus signs are read; part-game bets are never rewritten', () => {
+  assert.equal(understandBet('CIN-2.5 -250 v was', {}).selection, 'CIN -2.5');
+  assert.equal(understandBet('CIN-2.5 -250 v was', {}).odds, -250);
+  assert.equal(understandBet('cin −2.5 –250 v was', {}).selection, 'CIN -2.5');
+  assert.equal(understandBet('49ers ml', {}).selection, 'SF ML');
+  for (const t of ['Bills ML first half', 'Bills -3.5 1H', 'Bills ML live', 'Bills -3.5 or Dolphins', 'KC alt -10.5']) assert.equal(understandBet(t, {}).selection, undefined, t);
+});

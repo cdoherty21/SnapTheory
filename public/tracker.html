@@ -169,44 +169,50 @@
 </main>
 
   <dialog id="trk-bet-dialog" class="trk-dialog">
-    <form id="trk-bet-form" class="trk-form">
+    <form id="trk-bet-form" class="trk-form" autocomplete="off">
       <div class="trk-modal-head"><h2 id="trk-bet-title">Add NFL bet</h2><button type="button" data-close-dialog aria-label="Close">✕</button></div>
       <input type="hidden" name="id"/>
-      <div class="trk-quick">
-        <label class="trk-field">Type your bet <input id="trk-quick" autocomplete="off" spellcheck="false" placeholder="e.g. seahawks -3.5 -110 vs rams $50 · josh allen o245.5 pass yds · kc @ buf under 47.5"/></label>
-        <p class="trk-hint" id="trk-quick-read" aria-live="polite">Write it any way you like, typos included. We fill in the form below; check it and save.</p>
-      </div>
-      <div class="trk-form-two trk-chooser-row">
-        <label class="trk-field">Sportsbook <input name="book_search" id="trk-bet-book" required list="trk-bet-books-list" autocomplete="off" placeholder="Search your sportsbooks…" /></label>
-        <label class="trk-field">Date placed <input type="date" name="placed_on" required/></label>
-      </div>
-      <div class="trk-form-two trk-chooser-row">
-        <label class="trk-field">Away team (optional) <input name="away_team" id="trk-bet-away" list="trk-teams-list" autocomplete="off" placeholder="Search away team…" /></label>
-        <label class="trk-field">Home team (optional) <input name="home_team" id="trk-bet-home" list="trk-teams-list" autocomplete="off" placeholder="Search home team…" /></label>
-      </div>
-      <label class="trk-field">NFL game (for automatic settlement) <select name="game_id" id="trk-bet-game" aria-describedby="trk-game-help"><option value="">Find the game from the teams and date</option></select></label>
-      <p class="trk-hint" id="trk-game-help">Pick the matchup, or just enter both teams and the bet date: the game is found for you and the result is filled in automatically.</p>
+      <label class="trk-field trk-smart">Bet <input name="selection" id="trk-smart" maxlength="220" required autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="next" placeholder="seahawks -3.5 · bills ml · kc @ buf o47.5 · josh allen o245.5 pass yds"/></label>
+      <p class="trk-hint trk-read" id="trk-quick-read" aria-live="polite">Type it any way you like, typos and all. We tidy it up.</p>
       <div class="trk-form-two">
-        <label class="trk-field">Bet Type <select name="market" required><option value="spread">Spread</option><option value="moneyline">Moneyline</option><option value="total">Game total</option><option value="player_prop">Player prop</option><option value="parlay">Parlay / same-game parlay</option><option value="other">Other NFL</option></select></label>
-        <label class="trk-field">Status <select name="status" required><option value="pending">Pending</option><option value="win">Win</option><option value="loss">Loss</option><option value="push">Push</option><option value="void">Void</option><option value="cashout">Cashed out</option><option value="partial">Partially settled</option></select></label>
+        <label class="trk-field">Date <select id="trk-date-pick"></select></label>
+        <label class="trk-field">Sportsbook <select name="book_search" id="trk-bet-book" required></select></label>
       </div>
-      <label class="trk-field">Your bet <input name="selection" maxlength="220" required placeholder="Bills -3.5 or Josh Allen over 245.5 passing yards…" /></label>
-      <p class="trk-hint" id="trk-auto-preview">Use the exact team, handicap and/or player stat for automatic grading. Unsupported wagers remain pending until manually settled.</p>
       <div class="trk-form-two">
-        <label class="trk-field">American odds <input type="text" name="american_odds" required inputmode="numeric" placeholder="+120 or -110"/></label>
+        <div class="trk-field"><span>Odds</span>
+          <div class="trk-odds">
+            <div class="trk-sign" role="group" aria-label="Favorite or underdog"><button type="button" data-sign="-" aria-pressed="true" title="Favorite (minus odds)">−</button><button type="button" data-sign="+" aria-pressed="false" title="Underdog (plus odds)">+</button></div>
+            <input id="trk-odds-num" inputmode="numeric" pattern="[0-9]*" maxlength="6" placeholder="110" aria-label="Odds"/>
+          </div>
+          <input type="hidden" name="american_odds"/>
+        </div>
         <label class="trk-field">Stake ($) <input name="stake" required inputmode="decimal" placeholder="25.00"/></label>
       </div>
-      <div class="trk-form-two" id="trk-settlement-wrap" hidden>
-        <label class="trk-field">Settlement date <input type="date" name="settled_on"/></label>
-        <label class="trk-field">Actual total returned ($) <input name="actual_return" inputmode="decimal" placeholder="Optional for normal wins"/></label>
-      </div>
-      <label class="trk-field" id="trk-override-wrap" hidden>Reason for different payout <input name="override_reason" maxlength="240" placeholder="Cash out, boosted settlement, bonus bet…"/></label>
-      <div class="trk-calculator" id="trk-payout-preview" aria-live="polite">Enter a stake and odds for the expected return.</div>
-      <div class="trk-form-two">
-        <label class="trk-field">Ticket reference (optional) <input name="ticket_ref" maxlength="120" placeholder="Helps prevent duplicates"/></label>
-        <label class="trk-field">Notes (optional) <input name="note" maxlength="500" placeholder="Any useful context"/></label>
-      </div>
-      <p class="trk-hint">We round standard American-odds payouts to the nearest cent. Use Actual total returned only for exceptions. For a refund use Push or Void; an incomplete settlement requires its real returned amount.</p>
+      <p class="trk-hint" id="trk-auto-preview" aria-live="polite"></p>
+      <div class="trk-calculator" id="trk-payout-preview" aria-live="polite">Enter odds and a stake for the expected return.</div>
+      <details class="trk-more" id="trk-more">
+        <summary>More options</summary>
+        <div class="trk-form-two">
+          <label class="trk-field">Result <select name="status" required><option value="pending">Pending (filled in automatically)</option><option value="win">Win</option><option value="loss">Loss</option><option value="push">Push</option><option value="void">Void</option><option value="cashout">Cashed out</option><option value="partial">Partially settled</option></select></label>
+          <label class="trk-field">Bet type <select name="market" required><option value="spread">Spread</option><option value="moneyline">Moneyline</option><option value="total">Game total</option><option value="player_prop">Player prop</option><option value="parlay">Parlay / same-game parlay</option><option value="other">Other NFL</option></select></label>
+        </div>
+        <label class="trk-field">Other date <input type="date" name="placed_on" required/></label>
+        <div class="trk-form-two trk-chooser-row">
+          <label class="trk-field">Away team <input name="away_team" id="trk-bet-away" list="trk-teams-list" autocomplete="off" placeholder="Found from your bet" /></label>
+          <label class="trk-field">Home team <input name="home_team" id="trk-bet-home" list="trk-teams-list" autocomplete="off" placeholder="Found from your bet" /></label>
+        </div>
+        <label class="trk-field">Game <select name="game_id" id="trk-bet-game" aria-describedby="trk-game-help"><option value="">Find the game from the teams and date</option></select></label>
+        <p class="trk-hint" id="trk-game-help">The game is found from your bet and the date, so results fill in automatically.</p>
+        <div class="trk-form-two" id="trk-settlement-wrap" hidden>
+          <label class="trk-field">Settlement date <input type="date" name="settled_on"/></label>
+          <label class="trk-field">Actual total returned ($) <input name="actual_return" inputmode="decimal" placeholder="Optional for normal wins"/></label>
+        </div>
+        <label class="trk-field" id="trk-override-wrap" hidden>Reason for different payout <input name="override_reason" maxlength="240" placeholder="Cash out, boosted settlement, bonus bet…"/></label>
+        <div class="trk-form-two">
+          <label class="trk-field">Ticket reference <input name="ticket_ref" maxlength="120" placeholder="Helps prevent duplicates"/></label>
+          <label class="trk-field">Notes <input name="note" maxlength="500" placeholder="Any useful context"/></label>
+        </div>
+      </details>
       <p class="trk-form-message" id="trk-bet-message" role="status"></p>
       <div class="trk-dialog-actions"><button type="button" class="trk-secondary" data-close-dialog>Cancel</button><button type="submit" class="trk-primary">Save bet</button></div>
     </form>

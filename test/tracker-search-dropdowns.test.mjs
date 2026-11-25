@@ -7,7 +7,9 @@ const markup=fs.readFileSync(new URL('../public/tracker.html',import.meta.url),'
 const styles=fs.readFileSync(new URL('../public/css/styles.css',import.meta.url),'utf8');
 
 test('bet-entry sportsbook and away/home inputs remain searchable datalists',()=>{
- for(const id of ['trk-bet-book','trk-bet-away','trk-bet-home','trk-cash-book','trk-filter-book']){
+ // The bet form's sportsbook is a plain dropdown of the user's books (plus "Add a sportsbook").
+ assert.match(markup,/<select name="book_search" id="trk-bet-book" required>/);
+ for(const id of ['trk-bet-away','trk-bet-home','trk-cash-book','trk-filter-book']){
   const tag=markup.match(new RegExp('<input(?=[^>]*\\bid="'+id+'")[^>]*>'))?.[0];
   assert.ok(tag,id+' input is missing');
   assert.match(tag,/list="trk-(?:bet-books|teams)-list"/,id+' needs searchable options');
