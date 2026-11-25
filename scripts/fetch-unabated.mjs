@@ -18,9 +18,11 @@ try {
   let previous = null;
   try { previous = JSON.parse(fs.readFileSync(META)); } catch {}
   const meta = await loadMeta(get, { previous, log: (m) => console.log(`fetch-unabated: ${m}`) });
-  const straight = await get('/market/nfl/straight/odds');
-  let props = null;
+  // Each board on its own: one failing (Unabated has returned errors for the NFL game-lines board) keeps the other.
+  let straight = null, props = null;
+  try { straight = await get('/market/nfl/straight/odds'); } catch (e) { console.error(`fetch-unabated: game lines unavailable (${e.message})`); }
   try { props = await get('/market/nfl/props/odds'); } catch (e) { console.error(`fetch-unabated: props unavailable (${e.message})`); }
+  if (!straight && !props) throw new Error('both NFL boards failed');
   const snap = normalize({ straight, props }, meta, { partner: PARTNER });
   { // what the board looks like, for troubleshooting (ids and link paths only)
     const ids = new Map();
@@ -28,6 +30,7 @@ try {
     console.log(`fetch-unabated: sources on the board: ${[...ids].map(([id, d]) => `${id}=${meta.sources?.[id]?.name || '?'} ${d}`).join(' | ').slice(0, 900)}`);
   }
   if (!snap.games.length) throw new Error('no NFL games in the board');
+  console.log(`fetch-unabated: boards: game lines ${straight ? 'ok' : 'failed'}, props ${props ? 'ok' : 'failed'}`);
   fs.writeFileSync(FILE, JSON.stringify(snap));
   // Public lookup table for the Worker relay: names and ids only.
   const pick = (o, f) => Object.fromEntries(Object.entries(o).map(([id, v]) => [id, Object.fromEntries(f.map((k) => [k, v?.[k] ?? null]))]));
