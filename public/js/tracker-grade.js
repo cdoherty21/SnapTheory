@@ -2,13 +2,15 @@
  // never guess or change a user's financial ledger.
 import {TEAMS,franchise} from './teams.js';
 import {kickoffUtc} from './stadiums.js';
+import {resolveTeam,resolveStat} from './bet-understand.js';
 const clean=x=>String(x||'').toLowerCase().replace(/[^a-z0-9.]+/g,' ').trim().replace(/\s+/g,' ');
 const names={};
 for(const [k,v] of Object.entries(TEAMS)){
  names[clean(k)]=k;names[clean(v)]=k;names[clean(v.split(' ').at(-1))]=k;
 }
 Object.assign(names,{niners:'SF',bucs:'TB',jags:'JAX',washington:'WAS'});
-export function normalizeTeamChoice(v){return names[clean(v)]||null;}
+// Exact names first, then typo-tolerant matching ("seatle", "seehawks", "LAR"); ambiguous text returns null.
+export function normalizeTeamChoice(v){return names[clean(v)]||resolveTeam(v)||null;}
 const stats={
  'passing yards':'py','pass yards':'py','passing yds':'py',
  'rushing yards':'ruy','rush yards':'ruy','rushing yds':'ruy',
@@ -54,8 +56,9 @@ export function parseBet(text,market){
   const m=s.match(/^(.+?)\s+(over|under)\s+(\d+(?:\.\d+)?)\s+(.+)$/i);
   if(!m||clean(m[1]).split(' ').length<2)return {reason:'Use Full Player Name over/under LINE STAT'};
   const stat=clean(m[4]);
-  if(!stats[stat])return {reason:'Player stat unsupported or ambiguous'};
-  return {kind:'player_prop',player:clean(m[1]),side:m[2].toLowerCase(),line:Number(m[3]),stat:stats[stat],statLabel:stat};
+  const code=stats[stat]||resolveStat(m[4])?.code;
+  if(!code)return {reason:'Player stat unsupported or ambiguous'};
+  return {kind:'player_prop',player:clean(m[1]),side:m[2].toLowerCase(),line:Number(m[3]),stat:code,statLabel:stat};
  }
  return {reason:'Bet type requires manual settlement'};
 }

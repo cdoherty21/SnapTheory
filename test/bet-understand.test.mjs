@@ -1,0 +1,43 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { resolveTeam, understandBet, playerIndex, matchupLabel, standardSelection } from '../public/js/bet-understand.js';
+import { normalizeTeamChoice, parseBet } from '../public/js/tracker-grade.js';
+
+const players = playerIndex(JSON.parse(fs.readFileSync(new URL('../public/data/players-free.json', import.meta.url))).players);
+
+test('every way of typing Seattle becomes SEA', () => {
+  for (const t of ['seatle', 'SEA', 'seehawks', 'Seattle', 'Seattle Seahawks', 'hawks', 'seahawk']) assert.equal(resolveTeam(t), 'SEA', t);
+  assert.equal(normalizeTeamChoice('seatle'), 'SEA');
+});
+
+test('nicknames, slang, other sites\' codes and typos resolve; ambiguous text does not', () => {
+  const cases = { niners: 'SF', '49ers': 'SF', jags: 'JAX', JAC: 'JAX', LAR: 'LA', WSH: 'WAS', commanders: 'WAS', bucs: 'TB', philly: 'PHI',
+    cowbys: 'DAL', pakers: 'GB', chargres: 'LAC', 'new york giants': 'NYG', 'kansas city chiefs': 'KC', pats: 'NE', vegas: 'LV' };
+  for (const [t, code] of Object.entries(cases)) assert.equal(resolveTeam(t), code, t);
+  for (const t of ['ny', 'new york', 'los angeles', 'xyz', '']) assert.equal(resolveTeam(t), null, t);
+});
+
+test('whole bets typed loosely come out in one standard form', () => {
+  const r = (t) => understandBet(t, { players });
+  assert.deepEqual(['SEA -3.5', 'spread', -110, 50, 'LA'], ((x) => [x.selection, x.market, x.odds, x.stake, x.opponent])(r('seehawks -3.5 -110 vs rams $50')));
+  assert.equal(r('hawks +3').selection, 'SEA +3');
+  assert.equal(r('Bills ML +120').selection, 'BUF ML');
+  assert.equal(r('bills to win').selection, 'BUF ML');
+  assert.equal(r('Dolphins pk').selection, 'MIA +0');
+  assert.equal(r('o47.5').selection, 'Over 47.5');
+  const t = r('kc @ sea under 47.5 for $25');
+  assert.deepEqual([t.selection, t.away, t.home, t.stake], ['Under 47.5', 'KC', 'SEA', 25]);
+  assert.equal(r('josh alen o 245.5 pass yds -115').selection, 'Josh Allen Over 245.5 Passing Yards');
+  assert.equal(r('kelce over 5.5 receptions').selection, 'Travis Kelce Over 5.5 Receptions');
+});
+
+test('standard text is what the grader reads, and the matchup reads away v home', () => {
+  assert.equal(parseBet('SEA -3.5', 'spread').team, 'SEA');
+  assert.equal(parseBet('SEA ML', 'moneyline').team, 'SEA');
+  assert.equal(parseBet('Over 47.5', 'total').line, 47.5);
+  assert.equal(parseBet('Josh Allen Over 245.5 Passing Yards', 'player_prop').stat, 'py');
+  assert.equal(matchupLabel('KC', 'SEA'), 'KC v SEA');
+  assert.equal(standardSelection('seehawks -3.5', 'spread', players), 'SEA -3.5');
+  assert.equal(standardSelection('Bills ML and over 45', 'parlay', players), 'Bills ML and over 45', 'parlays are left as typed');
+});

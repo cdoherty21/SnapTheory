@@ -2969,3 +2969,7 @@ html,body{max-width:100%;overflow-x:clip}
 .st-bet-cta,.ps-bet-link{display:inline-flex;align-items:center;gap:.3rem;margin-top:.45rem;padding:.3rem .65rem;border-radius:8px;border:1px solid #2f7dd1;background:#0f3866;color:#e8f4ff;font-size:.74rem;font-weight:750;text-decoration:none;white-space:nowrap}
 .st-bet-cta:hover,.ps-bet-link:hover,.st-bet-cta:focus-visible,.ps-bet-link:focus-visible{background:#15508f;border-color:#52baff}
 .ps-bet-link{margin-top:.3rem;font-size:.68rem;padding:.2rem .5rem}
+/* Bet Tracker quick entry */
+.trk-quick{background:#0f2740;border:1px solid #2f5579;border-radius:10px;padding:.7rem .8rem;margin-bottom:.8rem}
+.trk-quick input{font-size:1rem}
+.trk-quick .trk-hint{margin:.4rem 0 0;color:#a9cdf0}

@@ -9,7 +9,7 @@ test('configured settlement starts, reads fixtures and only patches an exact sup
  const root=mkdtempSync(join(tmpdir(),'snap-settlement-'));
  try{
   for(const dir of ['scripts','public/js','public/data'])mkdirSync(join(root,dir),{recursive:true});
-  for(const path of ['scripts/settle-tracker.mjs','public/js/tracker-grade.js','public/js/tracker-finals.js','public/js/teams.js','public/js/stadiums.js'])
+  for(const path of ['scripts/settle-tracker.mjs','public/js/tracker-grade.js','public/js/tracker-finals.js','public/js/teams.js','public/js/stadiums.js','public/js/bet-understand.js'])
    copyFileSync(new URL('../'+path,import.meta.url),join(root,path));
   writeFileSync(join(root,'package.json'),JSON.stringify({type:'module'}));
   const game_id='2020_01_BUF_MIA';
