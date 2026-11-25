@@ -8,7 +8,7 @@
  const flow=doc.createElement('section');
  flow.id='stb-flow';
  flow.className='stb-dashboard';
- flow.setAttribute('aria-label','Four step NFL backtester');
+ flow.setAttribute('aria-label','Three step NFL backtester');
  flow.innerHTML=[
  '<div class="stb-steps" aria-label="Backtesting workflow">',
   '<article class="stb-step stb-step-active"><div class="stb-step-top"><span class="stb-number">1</span><div><h2>Build Strategy</h2><p>Define your betting market and team selection.</p></div><span class="stb-step-icon" aria-hidden="true">◎</span></div>',
@@ -24,13 +24,7 @@
    '<div class="stb-duo"><div id="stb-weather-slot"></div><div id="stb-ref-slot"></div></div>',
    '<details class="stb-inline-more"><summary>Weather thresholds &amp; advanced filters</summary><div id="stb-wx-detail"></div><div id="stb-extra-slot"></div></details>',
    '</div></article>',
-  '<article class="stb-step"><div class="stb-step-top"><span class="stb-number">3</span><div><h2>Analyze Performance Splits</h2><p>See how the selected strategy varies by game context.</p></div><span class="stb-step-icon" aria-hidden="true">▥</span></div>',
-   '<div class="stb-step-body"><div class="stb-duo"><label class="stb-field">Split by<select id="stb-split"><option value="venue">Home / Away</option><option value="season">Season</option><option value="time">Primetime</option><option value="roof">Roof</option><option value="referee">Head referee</option></select></label>',
-   '<label class="stb-field">Secondary split<select id="stb-secondary"><option value="none">None</option><option value="season">Season</option><option value="time">Primetime</option><option value="roof">Roof</option></select></label></div>',
-   '<label class="stb-switch-row"><span>Compare with overall baseline?</span><input type="checkbox" id="stb-baseline" checked></label>',
-   '<fieldset class="stb-views"><legend>Views</legend><label><input type="checkbox" id="stb-show-roi" checked> ROI by split</label><label><input type="checkbox" id="stb-show-hit" checked> Hit rate by split</label><label><input type="checkbox" id="stb-show-size" checked> Sample size by split</label></fieldset>',
-   '<p class="stb-tiny">Splits describe historical outcomes, not independent predictive edges.</p></div></article>',
-  '<article class="stb-step"><div class="stb-step-top"><span class="stb-number">4</span><div><h2>Review Results</h2><p>Explore your results, price sensitivity and uncertainty.</p></div><span class="stb-step-icon" aria-hidden="true">▥</span></div>',
+  '<article class="stb-step"><div class="stb-step-top"><span class="stb-number">3</span><div><h2>Review Results</h2><p>Explore your results, price sensitivity and uncertainty.</p></div><span class="stb-step-icon" aria-hidden="true">▥</span></div>',
    '<div class="stb-step-body stb-review-body"><ul class="stb-checklist"><li>Real closing-price bet results</li><li>Earlier vs. later season comparison</li><li>Searchable historical game log</li><li>Profit chart and situational breakdowns</li></ul>',
    '<div id="stb-run-slot"></div><div class="stb-secondary-actions"><div id="stb-reset-slot"></div><button type="button" id="stb-top-save">Save strategy</button></div>',
    '<p id="stb-date-slot" class="stb-tiny"></p></div></article>',
@@ -47,7 +41,7 @@
       '<label class="stb-search-wrap">Search game log <input id="stb-game-search" type="search" placeholder="Team, date or selection" autocomplete="off"></label><div class="stb-scroll-table"><table><thead><tr><th>Date</th><th>Matchup</th><th>Selection</th><th>Odds</th><th>Result</th><th>P/L</th></tr></thead><tbody id="stb-game-rows"><tr><td colspan="6">Run a backtest to load games.</td></tr></tbody></table></div></article>',
     '<article class="stb-panel stb-chart-panel"><div class="stb-panel-head"><div><h3>Cumulative Profit <span class="stb-muted">(1 unit/bet)</span></h3><p>Real historical outcomes at recorded closing prices.</p></div><span id="stb-chart-label" class="stb-chart-total">—</span></div>',
      '<svg id="stb-profit-chart" viewBox="0 0 620 270" role="img" aria-label="Cumulative historical profit in units"></svg><div class="stb-chart-axis"><span>Earlier games</span><span>Later games</span></div></article></div>',
-    '<article class="stb-panel stb-split-panel"><div class="stb-panel-head"><div><h3>Performance by Condition</h3><p>Breakdowns of the exact same graded bets, including pushes.</p></div></div><div class="stb-scroll-table"><table><thead><tr><th>Split</th><th id="stb-size-head">Bets</th><th id="stb-hit-head">Hit rate</th><th id="stb-roi-head">ROI</th><th id="stb-base-head">Vs. overall ROI</th></tr></thead><tbody id="stb-splits-rows"><tr><td colspan="5">No results yet.</td></tr></tbody></table></div></article>',
+    '<article class="stb-panel stb-split-panel"><div class="stb-panel-head"><div><h3>Performance by Condition</h3><p>The same graded bets, broken down. Splits describe the past, not separate edges.</p></div><label class="stb-field stb-split-pick">Split by<select id="stb-split"><option value="venue">Home / Away</option><option value="season">Season</option><option value="time">Primetime</option><option value="roof">Roof</option><option value="referee">Head referee</option></select></label></div><div class="stb-scroll-table"><table><thead><tr><th>Split</th><th id="stb-size-head">Bets</th><th id="stb-hit-head">Hit rate</th><th id="stb-roi-head">ROI</th><th id="stb-base-head">Vs. overall ROI</th></tr></thead><tbody id="stb-splits-rows"><tr><td colspan="5">No results yet.</td></tr></tbody></table></div></article>',
    '</div>',
    '<aside class="stb-panel stb-validation"><div class="stb-panel-head"><div><h3>Discovery vs. Validation</h3><p>Compare earlier and later games—not proof of future profit.</p></div></div>',
      '<div id="stb-validation-content" aria-live="polite"><p>Waiting for a completed backtest.</p></div><p class="stb-validation-foot">The periods are predeclared. Small samples and approximate uncertainty can be misleading. Historical closing lines may not have been executable when a bettor placed a wager.</p></aside>',
@@ -114,8 +108,7 @@
  byId('stb-share').addEventListener('click',()=>byId('bt-share')?.click());
  byId('stb-more-games').addEventListener('click',()=>{state.show+=30;if(state.current)renderLog(state.current.result.bets);});
  byId('stb-game-search').addEventListener('input',()=>{state.show=7;if(state.current)renderLog(state.current.result.bets);});
- const controls=['stb-split','stb-secondary','stb-baseline','stb-show-roi','stb-show-hit','stb-show-size'];
- controls.forEach(id=>byId(id).addEventListener('change',()=>{if(state.current)renderSplits(state.current.result.bets);}));
+ byId('stb-split').addEventListener('change',()=>{if(state.current)renderSplits(state.current.result.bets);});
  const rate=bets=>{
   const wins=bets.filter(b=>b.r==='W').length,losses=bets.filter(b=>b.r==='L').length;
   return wins+losses?wins/(wins+losses):null;
@@ -134,7 +127,7 @@
  }
  const cell=(row,value,kind)=>{const t=doc.createElement('td');t.textContent=String(value);if(kind)t.className=kind;row.append(t);};
  function renderSplits(bets){
-  const primary=byId('stb-split').value,secondary=byId('stb-secondary').value;
+  const primary=byId('stb-split').value,secondary='none';
   const groups=new Map();
   for(const b of bets){
    const key=classify(b,primary)+(secondary==='none'?'':' · '+classify(b,secondary));
@@ -151,10 +144,10 @@
    const roi=graded.length?graded.reduce((s,b)=>s+b.units,0)/graded.length:null;
    const tr=doc.createElement('tr');
    cell(tr,key);
-   cell(tr,byId('stb-show-size').checked?String(subset.length):'—');
-   cell(tr,byId('stb-show-hit').checked?fmtPct(rate(subset)):'—');
-   cell(tr,byId('stb-show-roi').checked?fmtPct(roi):'—',Number.isFinite(roi)?(roi>=0?'stb-positive':'stb-negative'):'');
-   cell(tr,byId('stb-baseline').checked&&Number.isFinite(roi)&&Number.isFinite(baseline)?fmtPp(roi-baseline):'—');
+   cell(tr,String(subset.length));
+   cell(tr,fmtPct(rate(subset)));
+   cell(tr,fmtPct(roi),Number.isFinite(roi)?(roi>=0?'stb-positive':'stb-negative'):'');
+   cell(tr,Number.isFinite(roi)&&Number.isFinite(baseline)?fmtPp(roi-baseline):'—');
    tbody.append(tr);
   }
  }
