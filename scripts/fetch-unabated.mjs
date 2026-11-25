@@ -15,11 +15,18 @@ if (!KEY) { console.log('fetch-unabated: UNABATED_API_KEY not set; skipping.'); 
 
 try {
   const get = client(KEY);
-  const meta = await loadMeta(get);
+  let previous = null;
+  try { previous = JSON.parse(fs.readFileSync(META)); } catch {}
+  const meta = await loadMeta(get, { previous, log: (m) => console.log(`fetch-unabated: ${m}`) });
   const straight = await get('/market/nfl/straight/odds');
   let props = null;
   try { props = await get('/market/nfl/props/odds'); } catch (e) { console.error(`fetch-unabated: props unavailable (${e.message})`); }
   const snap = normalize({ straight, props }, meta, { partner: PARTNER });
+  { // what the board looks like, for troubleshooting (ids and link paths only)
+    const ids = new Map();
+    for (const lg of Object.values(straight?.odds || {})) for (const p of Object.values(lg.periodTypes || {})) for (const g of Object.values(p.pregame || {})) for (const sd of Object.values(g.sides || {})) for (const l of Object.values(sd.marketSourceLines || {})) if (!ids.has(l.marketSourceId)) ids.set(l.marketSourceId, String(l.deepLink || '').split('?')[0].split('/').slice(0, 6).join('/'));
+    console.log(`fetch-unabated: sources on the board: ${[...ids].map(([id, d]) => `${id}=${meta.sources?.[id]?.name || '?'} ${d}`).join(' | ').slice(0, 900)}`);
+  }
   if (!snap.games.length) throw new Error('no NFL games in the board');
   fs.writeFileSync(FILE, JSON.stringify(snap));
   // Public lookup table for the Worker relay: names and ids only.
