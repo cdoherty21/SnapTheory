@@ -4,10 +4,10 @@ import {readFileSync} from 'node:fs';
 const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
 test('searchable team and sportsbook fields, Bet Type / Status dropdowns, editable percentage',()=>{
  const h=read('public/tracker.html'),j=read('public/js/tracker.js');
- for(const label of ['Search your sportsbooks','Search away team','Search home team','Search sportsbook'])
+ for(const label of ['Search your sportsbooks','Search sportsbook','Found from your bet'])
   assert.ok(h.includes(label),label);
- assert.match(h,/>Bet Type <select name="market"/);
- assert.match(h,/>Status <select name="status"/);
+ assert.match(h,/>Bet type <select name="market"/);
+ assert.match(h,/>Result <select name="status"/);
  assert.match(h,/min="0.25" max="10" step="0.01"/);
  assert.match(h,/trk-percent-field/);
  assert.match(j,/resolveBook/);

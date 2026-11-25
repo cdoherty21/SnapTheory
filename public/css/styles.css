@@ -2973,3 +2973,15 @@ html,body{max-width:100%;overflow-x:clip}
 .trk-quick{background:#0f2740;border:1px solid #2f5579;border-radius:10px;padding:.7rem .8rem;margin-bottom:.8rem}
 .trk-quick input{font-size:1rem}
 .trk-quick .trk-hint{margin:.4rem 0 0;color:#a9cdf0}
+/* Bet form: odds sign switch beside the number pad box */
+.trk-odds{display:flex;gap:.45rem;align-items:stretch;margin-top:.35rem}
+.trk-sign{display:flex;border:1px solid #2f5579;border-radius:10px;overflow:hidden;flex:0 0 auto}
+.trk-sign button{min-width:2.9rem;font-size:1.35rem;font-weight:800;line-height:1;background:#0b1a2b;color:#9fbad6;border:0;padding:0 .6rem;cursor:pointer}
+.trk-sign button+button{border-left:1px solid #2f5579}
+.trk-sign button[aria-pressed="true"]{background:#1f6fd1;color:#fff}
+.trk-odds input{flex:1 1 auto;min-width:0;font-size:1.05rem;font-variant-numeric:tabular-nums}
+.trk-smart input{font-size:1.05rem}
+.trk-read{margin:-.2rem 0 .7rem;color:#8fd3a8}
+.trk-more{margin:.6rem 0;border:1px solid #24425f;border-radius:10px;padding:.55rem .75rem}
+.trk-more summary{cursor:pointer;color:#a9cdf0;font-weight:700}
+.trk-more[open] summary{margin-bottom:.6rem}

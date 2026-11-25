@@ -2,7 +2,7 @@
  // never guess or change a user's financial ledger.
 import {TEAMS,franchise} from './teams.js';
 import {kickoffUtc} from './stadiums.js';
-import {resolveTeam,resolveStat} from './bet-understand.js';
+import {resolveTeam,resolveStat,understandBet} from './bet-understand.js';
 const clean=x=>String(x||'').toLowerCase().replace(/[^a-z0-9.]+/g,' ').trim().replace(/\s+/g,' ');
 const names={};
 for(const [k,v] of Object.entries(TEAMS)){
@@ -111,6 +111,15 @@ export function matchGame(bet,games,parsed=parseBet(bet.selection,bet.market)){
 }
 export function gradeBet(bet,games,players=[],now=new Date()){
  if(bet.status!=='pending'||bet.auto_grade_enabled===false)return {reason:'Manual or already settled'};
+ // Loosely typed bets ("CIN-2.5 -250 v was") are read into the standard form first; parlays never are.
+ if(bet.market!=='parlay'&&bet.market!=='other'){
+  const u=understandBet(bet.selection,{market:bet.market});
+  if(u.selection&&(!u.market||u.market===bet.market)){
+   bet={...bet,selection:u.selection};
+   if(!bet.away_team&&!bet.home_team&&u.team&&u.opponent)bet={...bet,away_team:u.team,home_team:u.opponent};
+   else if(!bet.away_team&&!bet.home_team&&u.away&&u.home)bet={...bet,away_team:u.away,home_team:u.home};
+  }
+ }
  const parsed=parseBet(bet.selection,bet.market);
  if(!parsed.kind)return parsed;
  const matched=matchGame(bet,games,parsed);
@@ -154,5 +163,5 @@ export function gradeBet(bet,games,players=[],now=new Date()){
   status=grade(stat,parsed.line,parsed.side);source='nflverse weekly player stats';
   explanation=parsed.player+' '+stat+' '+parsed.statLabel+' vs '+parsed.side+' '+parsed.line;
  }else return {reason:'Unsupported'};
- return {status,settled_on:g.d,game_id:g.id,auto_grade_source:source,auto_grade_explanation:explanation};
+ return {status,settled_on:g.d,game_id:g.id,away_team:g.a,home_team:g.h,auto_grade_source:source,auto_grade_explanation:explanation};
 }

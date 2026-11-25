@@ -6,7 +6,7 @@
 // left for the user to confirm instead of guessed. Shared by the Bet Tracker page and the grading code.
 import { TEAMS } from './teams.js';
 
-export const norm = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
+export const norm = (s) => String(s || '').replace(/[\u2212\u2012\u2013\u2014\uFE63\uFF0D]/g, '-').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
   .replace(/[’']/g, '').replace(/[^a-z0-9.+\-\s]/g, ' ').replace(/\s+/g, ' ').trim();
 const key = (s) => norm(s).replace(/[^a-z0-9]/g, '');
 
@@ -127,12 +127,19 @@ const fmtLine = (n) => (n > 0 ? '+' : '') + (Number.isInteger(n) ? n : n.toFixed
  */
 export function understandBet(text, ctx = {}) {
   const out = { notes: [] };
+  // Part-game, live, alternate, team-total and multi-leg bets are left exactly as typed: tidying them into a
+  // full-game bet would change what was bet.
+  if (/\b(1h|2h|1st|2nd|3rd|4th|1q|2q|3q|4q|h1|h2|q1|q2|q3|q4|half|halves|quarter|period|first|second|live|in.?game|regulation|reg|alt|alternate|team total|tt|or|and|parlay|teaser|sgp|both|either|anytime|race|exact)\b|&/i.test(String(text || ''))) {
+    out.notes.push('Part-game, live or multi-part bets are saved as typed.');
+    return out;
+  }
   let raw = String(text || '');
   // Stake: "$50", "risk 50", "for $25", "bet 20", "wager 10"; read before punctuation is dropped.
   const stake = raw.match(/(?:\$\s*|\brisk(?:ing)?\s+\$?|\bfor\s+\$?|\bwager\s+\$?)(\d+(?:\.\d{1,2})?)\b/i);
   if (stake) { out.stake = Number(stake[1]); raw = raw.replace(stake[0], ' '); }
   const atWord = /\s@\s?|@\s|\sat\s/i.test(` ${raw} `);
-  let s = norm(raw);
+  // Glued text: "CIN-2.5" -> "CIN -2.5", "bills+3" -> "bills +3", "-110bills" -> "-110 bills".
+  let s = norm(raw).replace(/([a-z])([+-]\d)/g, '$1 $2').replace(/(\d)([a-z]{2,})/g, (m, d, w) => (/^(st|nd|rd|th|ers)$/.test(w) ? m : `${d} ${w}`));
   if (!s) return out;
   // Odds: a signed number of 100+ (the last one, if several), or "even".
   const toks0 = s.replace(/[()@,]/g, ' ').replace(/\b(o|u)(\d)/g, '$1 $2').split(' ').filter(Boolean);
@@ -147,7 +154,7 @@ export function understandBet(text, ctx = {}) {
     if ([...Array(w).keys()].some((k) => used.has(i + k))) continue;
     const win = toks.slice(i, i + w), phrase = win.join(' ');
     // Team names are words only: never absorb a line, odds or a bet keyword ("hawks -3.5", "dolphins pk").
-    if (win.some((t) => /\d/.test(t) || /^(ml|ou|v|vs|over|under|o|u|moneyline|money|spread|ats|pk|pick|pickem|straight|risk|ov|un)$/.test(t))) continue;
+    if (win.some((t) => /^[+-]?\d+(?:\.\d+)?$/.test(t) || /^(ml|ou|v|vs|over|under|o|u|moneyline|money|spread|ats|pk|pick|pickem|straight|risk|ov|un)$/.test(t))) continue;
     const code = resolveTeam(phrase);
     if (code && (w > 1 || phrase.length >= 2)) { teams.push({ code, i, w }); for (let k = 0; k < w; k++) used.add(i + k); }
   }
