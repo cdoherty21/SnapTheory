@@ -1,0 +1,34 @@
+name: Warehouse NFL data
+# Daily: nflverse schedule/results, officials, injury report versions, weekly player stats and snap counts into the
+# data warehouse, plus Kalshi NFL event -> game links. Runs after "Update NFL data". Run by hand with
+# full=true once to backfill every season since 1999.
+on:
+  schedule:
+    - cron: '37 12 * * *'
+  push:  # TEMPORARY: one-time full backfill from the feature branch; removed before merge
+    branches: [claude/nfl-weather]
+  workflow_dispatch:
+    inputs:
+      full:
+        description: 'Backfill every season (1999+), not just the last two'
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: intel-nfl
+  cancel-in-progress: false
+jobs:
+  load:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Load nflverse data into the warehouse
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: node scripts/intel-nfl.mjs ${{ (inputs.full || github.event_name == 'push') && '--full' || '' }}

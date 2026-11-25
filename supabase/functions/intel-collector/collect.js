@@ -259,6 +259,101 @@ export async function kalshiFuturesSnapshot(ctx) {
   return totals;
 }
 
+// ---------------------------------------------------------------- weather (US National Weather Service)
+const NWS = 'https://api.weather.gov';
+const fToC = (f) => (f == null ? null : Math.round(((f - 32) * 5) / 9 * 10) / 10);
+/** "10 mph" / "5 to 15 mph" -> the higher speed in km/h (NWS forecasts state wind as text). */
+export function windKph(text) {
+  const m = String(text || '').match(/(\d+)(?:\s*to\s*(\d+))?\s*mph/i);
+  return m ? Math.round(Number(m[2] || m[1]) * 1.609344 * 10) / 10 : null;
+}
+const val = (q) => (q && q.value != null ? Number(q.value) : null);
+
+/** Hourly NWS periods covering [kickoff - 1 h, kickoff + 4 h] -> intel.weather_forecasts rows. */
+export function forecastRows(fc, t, fetchedAt) {
+  const ko = new Date(t.kickoff).getTime();
+  const lo = ko - 3600e3, hi = ko + 4 * 3600e3;
+  const issued = fc?.properties?.updateTime || fc?.properties?.generatedAt || null;
+  return (fc?.properties?.periods || []).filter((p) => new Date(p.endTime).getTime() > lo && new Date(p.startTime).getTime() < hi).map((p) => ({
+    event_id: t.event_id, venue_id: t.venue_id, issued_at: issued, fetched_at: fetchedAt, valid_from: p.startTime, valid_to: p.endTime,
+    temp_c: p.temperatureUnit === 'F' ? fToC(p.temperature) : p.temperature, dewpoint_c: val(p.dewpoint), humidity_pct: val(p.relativeHumidity),
+    wind_speed_kph: windKph(p.windSpeed), wind_dir: p.windDirection || null, precip_prob_pct: val(p.probabilityOfPrecipitation),
+    short_forecast: p.shortForecast || null, data: { windSpeed: p.windSpeed, isDaytime: p.isDaytime, number: p.number },
+  }));
+}
+/** NWS station observations -> intel.weather_observations rows. */
+export function observationRows(obs, t, station, fetchedAt) {
+  return (obs?.features || []).map((f) => f.properties).filter((p) => p?.timestamp).map((p) => ({
+    event_id: t.event_id, venue_id: t.venue_id, station, observed_time: p.timestamp, fetched_at: fetchedAt,
+    temp_c: val(p.temperature), dewpoint_c: val(p.dewpoint), humidity_pct: val(p.relativeHumidity), wind_speed_kph: val(p.windSpeed),
+    wind_gust_kph: val(p.windGust), wind_dir_deg: val(p.windDirection), precip_mm: val(p.precipitationLastHour),
+    pressure_hpa: val(p.barometricPressure) != null ? val(p.barometricPressure) / 100 : null, visibility_m: val(p.visibility),
+    data: { text: p.textDescription || null },
+  }));
+}
+
+/**
+ * Forecasts for upcoming outdoor/retractable NFL games (every run, so each forecast revision is kept with the time
+ * we fetched it), then the observed weather for games that ended, from the nearest NWS station.
+ */
+export async function nwsWeather({ sql, http, stats }) {
+  const fetchedAt = new Date().toISOString();
+  const [{ id: prov }] = await sql`select id from intel.providers where code = 'nws'`;
+  const venueNws = new Map();
+  const nwsFor = async (t) => {
+    if (venueNws.has(t.venue_id)) return venueNws.get(t.venue_id);
+    let n = t.venue_attrs?.nws;
+    if (!n?.forecastHourly) {
+      const pt = await getJson(http, `${NWS}/points/${Number(t.lat).toFixed(4)},${Number(t.lon).toFixed(4)}`, stats);
+      n = { forecastHourly: pt.properties.forecastHourly, observationStations: pt.properties.observationStations };
+      const st = await getJson(http, n.observationStations, stats);
+      n.station = st.features?.[0]?.properties?.stationIdentifier || null;
+      await sql`update intel.venues set attributes = attributes || ${JSON.stringify({ nws: n })}::text::jsonb where id = ${t.venue_id}`;
+    }
+    venueNws.set(t.venue_id, n);
+    return n;
+  };
+  const out = { forecast_games: 0, forecast_rows: 0, observed_games: 0, observation_rows: 0 };
+  const insertForecasts = async (rows) => {
+    if (!rows.length) return 0;
+    const res = await sql`insert into intel.weather_forecasts (provider_id, venue_id, event_id, issued_at, fetched_at, valid_from, valid_to, temp_c,
+        dewpoint_c, humidity_pct, wind_speed_kph, wind_dir, precip_prob_pct, short_forecast, data)
+      select ${prov}, x.venue_id, x.event_id, x.issued_at, x.fetched_at, x.valid_from, x.valid_to, x.temp_c, x.dewpoint_c, x.humidity_pct,
+             x.wind_speed_kph, x.wind_dir, x.precip_prob_pct, x.short_forecast, x.data
+        from jsonb_to_recordset(${JSON.stringify(rows)}::text::jsonb) as x(venue_id int, event_id bigint, issued_at timestamptz, fetched_at timestamptz,
+          valid_from timestamptz, valid_to timestamptz, temp_c real, dewpoint_c real, humidity_pct real, wind_speed_kph real, wind_dir text,
+          precip_prob_pct real, short_forecast text, data jsonb)
+      on conflict (provider_id, venue_id, issued_at, valid_from) do nothing`;
+    return res.count;
+  };
+  const fcCache = new Map();
+  for (const t of await sql`select * from intel.nws_targets('forecast')`) {
+    const n = await nwsFor(t);
+    if (!fcCache.has(n.forecastHourly)) fcCache.set(n.forecastHourly, await getJson(http, n.forecastHourly, stats));
+    out.forecast_games++;
+    out.forecast_rows += await insertForecasts(forecastRows(fcCache.get(n.forecastHourly), t, fetchedAt));
+  }
+  for (const t of await sql`select * from intel.nws_targets('observed')`) {
+    const n = await nwsFor(t);
+    if (!n.station) continue;
+    const ko = new Date(t.kickoff).getTime();
+    const url = `${NWS}/stations/${n.station}/observations?start=${new Date(ko - 3600e3).toISOString()}&end=${new Date(ko + 4 * 3600e3).toISOString()}`;
+    const rows = observationRows(await getJson(http, url, stats), t, n.station, fetchedAt);
+    if (!rows.length) continue; // nothing published yet: retried next run, never filled in
+    const res = await sql`insert into intel.weather_observations (provider_id, venue_id, event_id, station, observed_time, fetched_at, temp_c, dewpoint_c,
+        humidity_pct, wind_speed_kph, wind_gust_kph, wind_dir_deg, precip_mm, pressure_hpa, visibility_m, data)
+      select ${prov}, x.venue_id, x.event_id, x.station, x.observed_time, x.fetched_at, x.temp_c, x.dewpoint_c, x.humidity_pct, x.wind_speed_kph,
+             x.wind_gust_kph, x.wind_dir_deg, x.precip_mm, x.pressure_hpa, x.visibility_m, x.data
+        from jsonb_to_recordset(${JSON.stringify(rows)}::text::jsonb) as x(venue_id int, event_id bigint, station text, observed_time timestamptz,
+          fetched_at timestamptz, temp_c real, dewpoint_c real, humidity_pct real, wind_speed_kph real, wind_gust_kph real, wind_dir_deg real,
+          precip_mm real, pressure_hpa real, visibility_m real, data jsonb)
+      on conflict (provider_id, station, observed_time) do nothing`;
+    out.observed_games++; out.observation_rows += res.count;
+  }
+  stats.rows_inserted = out.forecast_rows + out.observation_rows;
+  return out;
+}
+
 // ---------------------------------------------------------------- cold archive (Supabase Storage)
 const ARCHIVE_BUCKET = 'intel-archive';
 const QUOTE_PART_ROWS = 20000;
@@ -379,6 +474,7 @@ export const JOBS = {
   archive_quotes: (ctx) => archiveQuotes(ctx),
   archive_markets: (ctx) => archiveMarkets(ctx),
   archive_settlements: (ctx) => archiveSettlements(ctx),
+  nws_forecasts: (ctx) => nwsWeather(ctx),
 };
 
 /**
