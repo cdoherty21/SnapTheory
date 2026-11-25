@@ -103,13 +103,12 @@ With Pro, the core tier could run every 5 minutes. The cadence is a single row i
 | MLB, NBA, NHL official stats APIs | unavailable for commercial use | Their terms restrict commercial/bulk use, and the site shows ads. ESPN's terms forbid automated access. |
 | Tennis (Sackmann) and weather (Meteostat) open datasets | unavailable for commercial use | CC BY-NC. |
 | Exchange depth / max wager at sportsbooks | partial | Kalshi top-of-book size is stored. Sportsbook limits are not published. |
-| Google Sheets exports | not built | Needs an authorized Google service account (see Blockers). |
+| Google Sheets exports | running | Hourly (`.github/workflows/intel-sheets.yml`, :45). Tabs: Read me, NFL board, Line moves (24h), Settled results (append-only, with price at real kickoff and accuracy formulas), Coverage, Collection log. Uses the `GOOGLE_SERVICE_ACCOUNT_JSON` GitHub secret and the service-role-only `intel_sheets_data` (migration 013). |
 | Admin dashboard page | built | `/warehouse` (owner account only; noindex, not in the sitemap). It has an overview with collector health and storage, a board by league with 24h change, price-history charts, line moves, a board at a past time, and CSV downloads. Every query is an owner-checked database function (migrations 006 and 010). |
 
 ## Blockers (each needs one action from you)
 
 1. **Sportsbook odds in the warehouse:** nothing needed for the daily snapshot. For the free all-sports schedules, add `ODDS_API_KEY` as a Supabase Edge Function secret when asked.
-2. **Google Sheets:** a Google Cloud service account with the Sheets API enabled, its JSON key stored as a GitHub secret, and each target spreadsheet shared with that account.
 3. **Archive to GitHub:** built. After merging, open Actions → "Warehouse archive to GitHub" → Run workflow with *selftest* ticked once. It creates, verifies and deletes a temporary release, and confirms the Supabase secrets work. This cloud session is not allowed to create releases, so that check could not run from here.
 
 ## Testing
