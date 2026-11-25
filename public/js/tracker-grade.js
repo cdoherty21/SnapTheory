@@ -88,9 +88,9 @@ export function isFinal(g,now=new Date()){
  return Number.isFinite(ko)&&now.getTime()>=ko+3.5*3600000;
 }
 /**
- * The one game a bet is on: the selected game, or else the only game between the two entered teams (either
- * order) from the bet date to 10 days later. Without both teams, the selection's team on the bet date's NFL
- * week window. Returns null unless exactly one game fits.
+ * The game a bet is on: the selected game, or else the first game on or after the bet date (up to 10 days)
+ * between the two entered teams (either order), or of the one team named. A team plays once a week, so
+ * the first game after the bet date is the one bet on. Returns null when nothing fits.
  */
 export function matchGame(bet,games,parsed=parseBet(bet.selection,bet.market)){
  if(bet.game_id)return games.find(g=>g.id===bet.game_id)||null;
@@ -100,14 +100,16 @@ export function matchGame(bet,games,parsed=parseBet(bet.selection,bet.market)){
  const from=Date.parse(String(bet.placed_on||'')+'T00:00:00Z');
  if(!Number.isFinite(from))return null;
  const fits=games.filter(g=>{
-  const t=Date.parse(g.d+'T00:00:00Z'),days=(t-from)/864e5;
+  const days=(Date.parse(g.d+'T00:00:00Z')-from)/864e5;
   if(!(days>=0&&days<=10))return false;
-  const ga=franchise(g.a),gh=franchise(g.h),set=new Set([ga,gh]);
+  const set=new Set([franchise(g.a),franchise(g.h)]);
   if(a&&h)return set.has(a)&&set.has(h);
-  if(a||h)return set.has(a||h);
-  return set.has(team);
- });
- return fits.length===1?fits[0]:null;
+  return set.has(a||h||team);
+ }).sort((x,y)=>x.d.localeCompare(y.d)||String(x.tm||'').localeCompare(String(y.tm||'')));
+ if(!fits.length)return null;
+ // Two games on the first date (never happens in the NFL schedule) is ambiguous: don't guess.
+ if(fits.length>1&&fits[1].d===fits[0].d)return null;
+ return fits[0];
 }
 export function gradeBet(bet,games,players=[],now=new Date()){
  if(bet.status!=='pending'||bet.auto_grade_enabled===false)return {reason:'Manual or already settled'};
@@ -145,11 +147,11 @@ export function gradeBet(bet,games,players=[],now=new Date()){
  if(parsed.kind==='moneyline'){
   const margin=franchise(parsed.team)===franchise(g.h)?g.hs-g.as:g.as-g.hs;
   status=margin===0?'push':margin>0?'win':'loss';
-  explanation=parsed.team+' ML; '+g.a+' '+g.as+' @ '+g.h+' '+g.hs;
+  explanation=parsed.team+' ML; '+g.a+' '+g.as+' v '+g.h+' '+g.hs;
  }else if(parsed.kind==='spread'){
   const margin=(franchise(parsed.team)===franchise(g.h)?g.hs-g.as:g.as-g.hs)+parsed.line;
   status=grade(margin,0,'over');
-  explanation=parsed.team+' '+parsed.line+'; '+g.a+' '+g.as+' @ '+g.h+' '+g.hs;
+  explanation=parsed.team+' '+(parsed.line>0?'+':'')+parsed.line+'; '+g.a+' '+g.as+' v '+g.h+' '+g.hs;
  }else if(parsed.kind==='total'){
   const total=g.as+g.hs;status=grade(total,parsed.line,parsed.side);
   explanation=parsed.side+' '+parsed.line+'; game final total '+total;

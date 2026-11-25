@@ -441,7 +441,7 @@ async function loadGamePicker(){
 }
 function resetBet(b){
  const f=$('trk-bet-form');f.reset();
- $('trk-quick-read').textContent=READ_HINT;$('trk-more').open=false;oddsTouched=!!b;
+ $('trk-quick-read').textContent=READ_HINT;$('trk-more').open=false;oddsTouched=!!b;teamsTyped=!!(b&&(b.away_team||b.home_team));
  const record=b||{};
  for(const name of ['id','placed_on','market','status','selection','ticket_ref','note','override_reason','settled_on']){
   if(record[name]!=null && f.elements.namedItem(name))f.elements.namedItem(name).value=record[name];
@@ -486,7 +486,7 @@ function fillDatePick(selected){
  sel.value=selected||t;
 }
 // Odds: a −/+ switch and a number pad, combined into American odds.
-let oddsSign='-',oddsTouched=false;
+let oddsSign='-',oddsTouched=false,teamsTyped=false;
 function setSign(sign){
  oddsSign=sign;
  for(const b of document.querySelectorAll('.trk-sign [data-sign]'))b.setAttribute('aria-pressed',String(b.dataset.sign===sign));
@@ -515,15 +515,18 @@ function applyQuick(text){
  if(r.odds!=null&&!oddsTouched)setOdds(r.odds);
  if(r.stake!=null)set('stake',r.stake.toFixed(2));
  // Teams: from the text, else from the schedule (the one upcoming or recent game of the team bet on).
+ // The matchup always follows the bet text and the chosen date: the team's first game on or after that date.
  let away=r.away||null,home=r.home||null;
- const pickTeam=r.team||null,opp=r.opponent||null;
- if((!away||!home)&&state.games?.length&&(pickTeam||opp)){
+ const pickTeam=r.team||r.away||null,opp=r.opponent||r.home||null;
+ if(state.games?.length&&(pickTeam||opp)){
   const g=matchGame({placed_on:fval(f,'placed_on'),away_team:pickTeam,home_team:opp,selection:'',market:''},state.games,{});
   if(g){away=g.a;home=g.h;}
  }
- if(away)set('away_team',teamLabel(away));
- if(home)set('home_team',teamLabel(home));
- if(away||home){$('trk-bet-game').value='';}
+ if(!teamsTyped){
+  f.elements.namedItem('away_team').value=away?teamLabel(away):'';
+  f.elements.namedItem('home_team').value=home?teamLabel(home):'';
+  $('trk-bet-game').value='';
+ }
  const parts=[r.selection||null,r.market?typeName[r.market]:null,away&&home?matchupLabel(away,home):null,
   r.odds!=null?(r.odds>0?'+':'')+r.odds:null,r.stake!=null?'$'+r.stake.toFixed(2):null].filter(Boolean);
  out.textContent=parts.length?'✓ '+parts.join(' · ')+(r.notes.length?' — '+r.notes.join(' '):''):'Not sure what this bet is yet. Keep typing, or fill in the form below.';
@@ -724,14 +727,14 @@ function wire(){
   const game=state.games.find(g=>g.id===$('trk-bet-game').value);
   if(game){
    const f=$('trk-bet-form');
-   f.elements.namedItem('away_team').value=teamLabel(game.a);
+   teamsTyped=true;f.elements.namedItem('away_team').value=teamLabel(game.a);
    f.elements.namedItem('home_team').value=teamLabel(game.h);
   }
   updateBetFields();
  });
  for(const name of ['away_team','home_team']){
   const el=$('trk-bet-form').elements.namedItem(name);
-  el.addEventListener('input',()=>{$('trk-bet-game').value='';updateBetFields();});
+  el.addEventListener('input',()=>{teamsTyped=!!el.value;$('trk-bet-game').value='';updateBetFields();});
   // "seatle", "SEA", "seehawks" all become "Seattle Seahawks" when you leave the box.
   el.addEventListener('change',()=>{const code=normalizeTeamChoice(el.value);if(code){el.value=teamLabel(code);updateBetFields();}});
  }
