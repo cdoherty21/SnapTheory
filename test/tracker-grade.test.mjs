@@ -52,7 +52,8 @@ test('without a selected game, the teams and date find it; ambiguity never settl
  assert.equal(r.status,'win'); assert.equal(r.game_id,g.id);
  assert.equal(gradeBet({...nogame,away_team:'MIA',home_team:'BUF',market:'moneyline',selection:'Bills ML',placed_on:'2026-12-14'},games,[],later).status,'win');
  assert.equal(gradeBet({...nogame,away_team:null,home_team:null,market:'total',selection:'o45'},games,[],later).status,undefined, 'no team at all');
- assert.equal(gradeBet({...nogame,placed_on:'2026-11-06',market:'moneyline',selection:'Bills ML'},[g,{...g,id:'x',d:'2026-11-08'}],[],later).status,undefined, 'two games fit');
+ assert.equal(gradeBet({...nogame,placed_on:'2026-11-06',market:'moneyline',selection:'Bills ML'},[g,{...g,id:'x',d:'2026-11-08'}],[],later).game_id,'x', 'the first game after the bet date');
+ assert.equal(gradeBet({...nogame,placed_on:'2026-11-06',market:'moneyline',selection:'Bills ML'},[g,{...g,id:'x',d:'2026-11-15'}],[],later).status,undefined, 'two games the same day: never guessed');
 });
 test('typed odds and shorthand are understood',()=>{
  assert.equal(parseBet('Bills -3.5 -110','spread').line,-3.5);
@@ -93,9 +94,12 @@ test('settlement requires the selected event, never a nearby completed game',()=
  const previous={...g,id:'2026_09_BUF_MIA',d:'2026-11-08'};
  const selected={...g,as:null,hs:null};
  const between=new Date('2026-11-12');
- for(const game_id of [null,undefined,'unknown',g.id]){
+ // A selected game is never swapped for a nearby one; an unknown id never settles.
+ for(const game_id of ['unknown',g.id]){
   assert.equal(gradeBet({...bet,game_id},[previous,selected],[],between).status,undefined);
  }
+ // With no game selected, the bet is on the team's first game on or after the bet date.
+ for(const game_id of [null,undefined])assert.equal(gradeBet({...bet,game_id},[previous,selected],[],between).settled_on,previous.d);
  assert.equal(gradeBet(bet,[previous,g],[],now).settled_on,g.d);
  // Explicit event IDs support futures placed more than ten days in advance.
  assert.equal(gradeBet({...bet,placed_on:'2026-10-01'},[g],[],now).status,'win');
