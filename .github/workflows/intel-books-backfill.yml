@@ -1,0 +1,28 @@
+name: Warehouse sportsbook history backfill
+# One-time (re-runnable) load of every committed version of cache/odds.json and cache/unabated.json into the data
+# warehouse, oldest first, each stamped with the time it was fetched. Re-running adds nothing already stored.
+on:
+  workflow_dispatch:
+  push:  # TEMPORARY: first backfill from the feature branch; removed before merge
+    branches: [claude/sportsbook-odds]
+permissions:
+  contents: read
+concurrency:
+  group: intel-books
+  cancel-in-progress: false
+jobs:
+  backfill:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Load every committed sportsbook snapshot
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: node scripts/intel-books.mjs --history

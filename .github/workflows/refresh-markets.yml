@@ -36,6 +36,12 @@ jobs:
           UNABATED_API_KEY: ${{ secrets.UNABATED_API_KEY }}
           UNABATED_PARTNER_CODE: ${{ secrets.UNABATED_PARTNER_CODE }}
         run: node scripts/fetch-unabated.mjs
+      - name: Copy sportsbook snapshots into the data warehouse (never blocks the site refresh)
+        continue-on-error: true
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: node scripts/intel-books.mjs
       - name: Refresh genuine Kalshi pregame hourly replay
         run: npm run parallel:kalshi -- --limit=2
       - run: node scripts/build-edges.mjs
