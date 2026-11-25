@@ -7,6 +7,7 @@ import {TEAMS} from './teams.js';
 import {normalizeTeamChoice,parseBet,gradeBet,matchGame,unpackGames,unpackPlayers} from './tracker-grade.js';
 import {understandBet,understandLegs,playerIndex,matchupLabel,standardSelection,resolveTeam} from './bet-understand.js';
 import {clvSummary} from './clv.js';
+import {luckCheck,luckPanelHtml} from './tracker-luck.js';
 import {fetchRecentFinals,mergeConfirmedFinals} from './tracker-finals.js';
 import {dollarsToCents,centsToDollars,validOdds,expectedPayoutCents,payoutCents,profitCents,rowIsValid,trackerSummary} from './tracker-math.js';
 
@@ -388,6 +389,7 @@ function renderBalances(){
  $('trk-unit-values').innerHTML=[[0.25,'¼ unit'],[0.5,'½ unit'],[1,'1 unit'],[2,'2 units'],[3,'3 units']]
   .map(([multiple,name])=>'<div class="trk-unit-tile"><span>'+name+'</span><strong class="mono">'+money(Math.round(unit*multiple))+'</strong></div>').join('');
  renderEquity(summary);
+ renderLuck();
  const names=new Map(state.books.map(b=>[b.id,b.name]));
  $('trk-cash-list').innerHTML=state.flows.length?'<div class="trk-table-scroll"><table class="trk-table"><thead><tr><th>Date</th><th>Sportsbook</th><th>Activity</th><th>Amount</th><th>Action</th></tr></thead><tbody>'+state.flows.slice(0,150).map(f=>
   '<tr><td>'+esc(f.happened_on)+'</td><td>'+esc(names.get(f.book_id)||'Unknown')+'</td><td>'+esc(f.type)+'<small>'+esc(f.note||'')+'</small></td>'+
@@ -395,6 +397,8 @@ function renderBalances(){
   '<td><button type="button" class="trk-small-btn trk-delete" data-del-cash="'+esc(f.id)+'">Delete</button></td></tr>').join('')+
   '</tbody></table></div>':'<p class="trk-empty">No deposits, withdrawals, or bonuses recorded yet.</p>';
 }
+// "Skill or luck?" panel (statistics and markup in tracker-luck.js).
+function renderLuck(){$('trk-luck').innerHTML=luckPanelHtml(luckCheck(state.bets),{money,esc});}
 function renderEquity(summary){
  const base=state.books.reduce((a,b)=>a+Number(b.opening_cents),0);
  const events=[
