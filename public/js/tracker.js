@@ -418,6 +418,27 @@ function renderEquity(summary){
 }
 function openDialog(id){$(id).showModal();}
 function closeDialog(id){$(id).close();}
+// The tracker's own files; a change in any of them means a newer version is live.
+const CODE_FILES=['/js/tracker.js','/js/bet-understand.js','/js/tracker-grade.js'];
+async function codeStamp(){
+ try{
+  const tags=await Promise.all(CODE_FILES.map(u=>fetch(u,{method:'HEAD',cache:'no-store'}).then(r=>r.ok?(r.headers.get('etag')||r.headers.get('last-modified')||''):'')));
+  return tags.every(Boolean)?tags.join('|'):null;
+ }catch{return null;}
+}
+function watchForNewVersion(){
+ let loaded=null,pending=false;
+ codeStamp().then(s=>{loaded=s;});
+ const reloadWhenIdle=()=>{if($('trk-bet-dialog').open){pending=true;return;}location.reload();};
+ $('trk-bet-dialog').addEventListener('close',()=>{if(pending)location.reload();});
+ const check=async()=>{
+  if(document.visibilityState!=='visible'||!loaded)return;
+  const now=await codeStamp();
+  if(now&&now!==loaded)reloadWhenIdle();
+ };
+ document.addEventListener('visibilitychange',check);
+ window.addEventListener('pageshow',e=>{if(e.persisted)check();});
+}
 let gameLoad=null;
 async function loadGamePicker(){
  if(!gameLoad)gameLoad=fetch('/data/nfl-free.json',{cache:'no-store'})
@@ -777,6 +798,9 @@ function wire(){
   // "seatle", "SEA", "seehawks" all become "Seattle Seahawks" when you leave the box.
   el.addEventListener('change',()=>{const code=normalizeTeamChoice(el.value);if(code){el.value=teamLabel(code);updateBetFields();}});
  }
+ // Phones keep a tab's code when you switch back to it. When a newer tracker is live, load it
+ // (right away if no bet is open; otherwise as soon as the bet dialog closes).
+ watchForNewVersion();
  let quickTimer=null;
  $('trk-smart').addEventListener('input',e=>{clearTimeout(quickTimer);const v=e.target.value;quickTimer=setTimeout(()=>applyQuick(v),250);});
  $('trk-smart').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();clearTimeout(quickTimer);applyQuick(e.target.value);e.target.dispatchEvent(new Event('change'));}});
