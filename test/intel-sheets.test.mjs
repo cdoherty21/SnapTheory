@@ -133,3 +133,42 @@ test('sheets workflow: hourly, read-only repo access, key only from secrets', ()
   assert.match(y, /contents: read/);
   assert.match(y, /secrets\.GOOGLE_SERVICE_ACCOUNT_JSON/);
 });
+
+import { booksModel, booksSheet, chartData, colLetter } from '../scripts/intel/sheets-style.mjs';
+const BOOKROWS = [
+  { key: 'NFL:g1', game: 'GB @ LA', kickoff: '2026-11-26T01:00:00Z', away: 'GB', home: 'LA', book: 'fanduel', book_name: 'FanDuel', type: 'moneyline', sel: 'away', american: 120 },
+  { key: 'NFL:g1', game: 'GB @ LA', kickoff: '2026-11-26T01:00:00Z', away: 'GB', home: 'LA', book: 'fanduel', book_name: 'FanDuel', type: 'moneyline', sel: 'home', american: -140 },
+  { key: 'NFL:g1', game: 'GB @ LA', kickoff: '2026-11-26T01:00:00Z', away: 'GB', home: 'LA', book: 'draftkings', book_name: 'DraftKings', type: 'moneyline', sel: 'away', american: 115 },
+  { key: 'NFL:g1', game: 'GB @ LA', kickoff: '2026-11-26T01:00:00Z', away: 'GB', home: 'LA', book: 'draftkings', book_name: 'DraftKings', type: 'moneyline', sel: 'home', american: -136 },
+  { key: 'NFL:g1', game: 'GB @ LA', kickoff: '2026-11-26T01:00:00Z', away: 'GB', home: 'LA', book: 'draftkings', book_name: 'DraftKings', type: 'spread', sel: 'away', line: 2.5, american: -110 },
+  { key: 'NFL:g1', game: 'GB @ LA', kickoff: '2026-11-26T01:00:00Z', away: 'GB', home: 'LA', book: 'draftkings', book_name: 'DraftKings', type: 'total', sel: 'over', line: 44.5, american: -103 },
+  { key: 'NFL:g1', game: 'GB @ LA', kickoff: '2026-11-26T01:00:00Z', away: 'GB', home: 'LA', book: 'draftkings', book_name: 'DraftKings', type: 'total', sel: 'under', line: 44.5, american: -116 },
+  { key: 'NFL:g1', game: 'GB @ LA', kickoff: '2026-11-26T01:00:00Z', away: 'GB', home: 'LA', book: 'kalshi', book_name: 'Kalshi', type: 'moneyline', sel: 'yes', market: 'KXNFLGAME-26NOV25GBLAR-LAR', implied: 0.555 },
+];
+
+test('sportsbooks: books in a familiar order, margin-free consensus, Kalshi matched by team code', () => {
+  const m = booksModel(BOOKROWS);
+  assert.deepEqual(m.books.map((b) => b.name), ['DraftKings', 'FanDuel'], 'DraftKings first, Kalshi kept out of the book columns');
+  const g = m.games[0];
+  assert.equal(g.kalshi.home, 0.555, 'LAR on Kalshi = LA');
+  assert.ok(Math.abs(g.fair.home + g.fair.away - 1) < 0.002, 'fair probabilities sum to 1');
+  assert.ok(g.fair.home > 0.55 && g.fair.home < 0.57);
+  const sh = booksSheet(m, '2026-11-25T03:45:00Z');
+  const away = sh.rows[4];
+  assert.deepEqual(away.slice(2, 5), ['GB', 115, 120]);
+  assert.match(away[5].f, /^=IFERROR\(MAX\(D5:E5\)/, 'best price is a live formula');
+  const home = sh.rows[5];
+  assert.equal(home[8], 0.555); assert.ok(home[9] < 0, 'Kalshi below the books -> negative points');
+  assert.ok(sh.rows.some((r) => r[3] === 'GB +2.5  (-110)'));
+  assert.ok(sh.rows.some((r) => r[3] === '44.5  o-103 / u-116'));
+  assert.equal(colLetter(0), 'A'); assert.equal(colLetter(27), 'AB');
+});
+
+test('chart data: daily totals per tier, top leagues, calibration buckets as formulas over Settled results', () => {
+  const cd = chartData({ log: [{ day: '2026-11-24', collector: 'kalshi_core', rows: 100 }, { day: '2026-11-24', collector: 'kalshi_props', rows: 50 }],
+    coverage: [{ league: 'NFL', markets: 400 }], model: booksModel(BOOKROWS), movers: [] });
+  assert.deepEqual(cd.rows[1].slice(0, 4), ['11-24', 100, 50, 0]);
+  assert.equal(cd.rows[1][5], 'NFL');
+  assert.match(cd.rows[1][16].f, /AVERAGEIFS\('Settled results'!I\$8:I/);
+  assert.equal(cd.blocks.calib.rows, 11);
+});

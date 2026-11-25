@@ -51,7 +51,9 @@ export function planDays(objects, { dataset = 'quotes', from, to, hot = false })
   for (const [day, list] of [...byDay].sort()) {
     const pruned = list.filter((o) => o.pruned_at).map((o) => o.version);
     if (dataset !== 'quotes') { files.push(...list); continue; } // markets/settlements/futures parts are disjoint
-    if (pruned.length) { const v = Math.max(...pruned); files.push(...list.filter((o) => o.version === v)); continue; }
+    // Every pruned version is complete and disjoint from the others: each prune dropped the partition, so rows
+    // written to that day later (e.g. back-filled history) went into a new partition and a new version.
+    if (pruned.length) { files.push(...list.filter((o) => o.pruned_at)); continue; }
     if (hot) { hotDays.push(day); continue; }
     const v = Math.max(...list.map((o) => o.version));
     files.push(...list.filter((o) => o.version === v));
@@ -138,16 +140,11 @@ export function openWarehouse({ repo = process.env.GITHUB_REPOSITORY || DEFAULT_
       warnings.push('hot data not loaded (set SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY to include the last ~2 days)');
       return;
     }
-    // Hot: every day after the newest fully archived (pruned) day is still in Supabase.
-    const archivedDays = new Set(plan.files.map((o) => o.day));
-    const prunedDays = (await catalog()).objects.filter((o) => o.dataset === 'quotes' && o.pruned_at).map((o) => o.day).sort();
-    const afterArchive = prunedDays.length ? dayOf(new Date(prunedDays.at(-1)).getTime() + DAY) : null;
-    const start = [plan.hotDays[0], afterArchive].filter(Boolean).sort()[0];
-    const hotFrom = start ? (from && from > start ? from : start) : (from || '1970-01-01');
-    if (to && hotFrom > to) return;
+    // Hot: every row still in Supabase. Rows of a pruned version were dropped from Supabase when it was pruned, so
+    // hot rows never duplicate archived ones; unpruned exports are not read from files when Supabase is available.
+    const hotFrom = from || '1970-01-01';
     for await (const q of hotQuotes(sb, `${hotFrom}T00:00:00Z`)) {
-      const d = dayOf(q.first_seen_at);
-      if (archivedDays.has(d) || (to && d > to)) continue;
+      if (to && dayOf(q.first_seen_at) > to) continue;
       if (matches(q, filters)) yield q;
     }
   }
