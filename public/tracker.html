@@ -172,6 +172,10 @@
     <form id="trk-bet-form" class="trk-form">
       <div class="trk-modal-head"><h2 id="trk-bet-title">Add NFL bet</h2><button type="button" data-close-dialog aria-label="Close">✕</button></div>
       <input type="hidden" name="id"/>
+      <div class="trk-quick">
+        <label class="trk-field">Type your bet <input id="trk-quick" autocomplete="off" spellcheck="false" placeholder="e.g. seahawks -3.5 -110 vs rams $50 · josh allen o245.5 pass yds · kc @ buf under 47.5"/></label>
+        <p class="trk-hint" id="trk-quick-read" aria-live="polite">Write it any way you like, typos included. We fill in the form below; check it and save.</p>
+      </div>
       <div class="trk-form-two trk-chooser-row">
         <label class="trk-field">Sportsbook <input name="book_search" id="trk-bet-book" required list="trk-bet-books-list" autocomplete="off" placeholder="Search your sportsbooks…" /></label>
         <label class="trk-field">Date placed <input type="date" name="placed_on" required/></label>
