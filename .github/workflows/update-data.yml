@@ -116,6 +116,8 @@ jobs:
         run: node scripts/build-snap-model.mjs
       - name: This week's games written into the home and Odds pages
         run: node scripts/build-week-summary.mjs
+      - name: Today's postable facts for the social autopilot
+        run: node scripts/build-social-feed.mjs
       - name: Freeze actual prop sportsbook quotes and experimental forecasts; grade completed games
         run: npm run props:replay
       # Nothing is committed unless the new data passes its sanity checks and every test passes.
