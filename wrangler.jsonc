@@ -15,5 +15,10 @@
   "previews": {},
   // Keep SUPABASE_URL, SUPABASE_ANON_KEY, ADSENSE_* set in the Cloudflare dashboard when deploying.
   "keep_vars": true,
-  "observability": { "enabled": true }
+  "observability": { "enabled": true },
+  // Social autopilot (src/social.js): runs every 15 minutes, keeps its state in KV, writes replies
+  // with Workers AI's free daily allowance.
+  "triggers": { "crons": ["*/15 * * * *"] },
+  "kv_namespaces": [{ "binding": "SOCIAL", "id": "a7265892cddf45c8a61737e45b0d7f6f" }],
+  "ai": { "binding": "AI" }
 }

@@ -46,6 +46,7 @@ jobs:
         run: npm run parallel:kalshi -- --limit=2
       - run: node scripts/build-edges.mjs
       - run: node scripts/build-week-summary.mjs
+      - run: node scripts/build-social-feed.mjs
       - run: node scripts/validate-data.mjs
       - run: npm test
       - name: Commit if changed

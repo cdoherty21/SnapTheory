@@ -13,6 +13,7 @@ import { onRequestGet as polymarket } from '../functions/api/polymarket.js';
 import { onRequestGet as books } from '../functions/api/books.js';
 import { json } from '../lib/auth.js';
 import { robots, sitemap } from './seo.js';
+import { runSocial, socialStatus } from './social.js';
 
 // path -> { METHOD: handler }
 const ROUTES = {
@@ -25,6 +26,7 @@ const ROUTES = {
   '/api/kalshi': { GET: kalshi },
   '/api/polymarket': { GET: polymarket },
   '/api/books': { GET: books },
+  '/api/social': { GET: socialStatus },
   '/robots.txt': { GET: robots },
   '/sitemap.xml': { GET: sitemap },
 };
@@ -55,5 +57,10 @@ export default {
     if (pathname.startsWith('/api/')) return json({ error: 'Not found' }, 404);
 
     return env.ASSETS.fetch(request);
+  },
+
+  // Every 15 minutes (wrangler.jsonc triggers): the social autopilot (src/social.js).
+  async scheduled(controller, env, ctx) {
+    ctx.waitUntil(runSocial(env, new Date(controller.scheduledTime)).catch((e) => console.error('social autopilot', e)));
   },
 };
