@@ -94,7 +94,9 @@ table td,.tbl td{border-color:#2b4765}
 
 /* Compact, accessible explanations: click or keyboard-activate a circled i. */
 .st-info-trigger{display:inline-flex!important;align-items:center!important;justify-content:center!important;
-  width:19px;height:19px;min-width:19px;padding:0;margin:0 0 0 6px;vertical-align:middle;
+  width:20px!important;height:20px!important;min-width:20px!important;min-height:0!important;max-height:20px!important;
+  flex:0 0 20px!important;aspect-ratio:1;box-sizing:border-box!important;padding:0!important;margin:0 0 0 6px;vertical-align:middle;
+  font-style:normal!important;text-transform:none!important;transform:none!important;-webkit-font-smoothing:antialiased;
   color:#a5dfff!important;background:#113657!important;border:1px solid #4a8dbb!important;
   border-radius:50%!important;font:800 12px/1 Inter,system-ui,sans-serif!important;
   cursor:pointer;box-shadow:none!important;letter-spacing:0!important}
