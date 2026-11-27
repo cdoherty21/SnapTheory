@@ -1,9 +1,9 @@
 name: Warehouse to Google Sheets
-# Hourly copy of the warehouse summary (NFL board, line moves, settled results, coverage, collection log) into the
+# Every-3-hours copy of the warehouse summary (NFL board, line moves, settled results, coverage, collection log) into the
 # owner's Google Sheet. Read-only on the database; the sheet's "Settled results" tab only ever gains rows.
 on:
   schedule:
-    - cron: '45 * * * *'
+    - cron: '45 */3 * * *'   # was hourly; every 3 h saves up to ~480 Actions minutes a month
   workflow_dispatch:
 permissions:
   contents: read
