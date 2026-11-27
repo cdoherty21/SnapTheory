@@ -47,7 +47,8 @@ export function buildAngles(games, now = new Date()) {
     const earlier = record(runQuotedBacktest(games, cfg, [2006, 2020]).bets);
     // Keep only trends still winning on both records.
     if (!(recent.roi > 0 && earlier.roi > 0)) continue;
-    out.push({ id: a.id, title: a.title, why: a.why, config: a.config, recent: { from: 2021, to: last, ...recent }, earlier: { from: 2006, to: 2020, ...earlier } });
+    // Loading a card shows the same seasons its headline record covers, for free and Premium alike.
+    out.push({ id: a.id, title: a.title, why: a.why, config: { ...a.config, seasons: [2021, last] }, recent: { from: 2021, to: last, ...recent }, earlier: { from: 2006, to: 2020, ...earlier } });
   }
   out.sort((x, y) => y.recent.roi - x.recent.roi);
   return { updated: now.toISOString(), tested: 42308, note: 'Chosen because they also won in 2006-2020, seasons the search never looked at. Past results do not guarantee future ones.', angles: out };

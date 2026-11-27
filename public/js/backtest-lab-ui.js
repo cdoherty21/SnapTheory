@@ -125,14 +125,13 @@ function renderDiscovery(filter='all'){
 }
 async function scan(){
  if(!games.length)return;
- $('lab-scan').disabled=true;note('lab-discovery-status','Testing fixed rules on 2021–2023 and checking 2024–2025…');
+ note('lab-discovery-status','Testing fixed rules on 2021–2023 and checking 2024–2025…');
  // Yield to the browser so the loading indicator paints.
  await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
  try{
   if(!discovery)discovery=discoverPatterns(games,{limit:DISCOVERY_COUNT,minTrain:45});
   renderDiscovery($('lab-discovery-market').value);
  }catch(e){note('lab-discovery-status','Could not calculate discovery patterns: '+friendlyError(e));}
- finally{$('lab-scan').disabled=false;}
 }
 function renderUpcoming(config){
  if(!edges||!games.length){note('lab-upcoming-summary','Live matchup data unavailable; no current odds are inferred.');return;}
@@ -231,8 +230,8 @@ function loadStrategy(config){
  ($('stb-flow')||$('bt-custom')).scrollIntoView({behavior:'smooth',block:'start'});
 }
 function wire(){
- $('lab-scan').addEventListener('click',()=>void scan());
- $('lab-discovery-market').addEventListener('change',()=>{if(discovery)renderDiscovery($('lab-discovery-market').value);});
+ // Patterns are computed once on load; the Market dropdown filters them.
+ $('lab-discovery-market').addEventListener('change',()=>{if(discovery)renderDiscovery($('lab-discovery-market').value);else void scan();});
  $('lab-discovery-cards').addEventListener('click',e=>{
   const id=e.target.closest('[data-lab-inspect]')?.dataset.labInspect;
   if(!id)return;
