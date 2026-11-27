@@ -2611,7 +2611,7 @@ html,body{max-width:100%;overflow-x:clip}
 .st-backtest-page .lab-rule-stats>div{padding:.65rem;background:#0e151d;border-radius:8px;display:flex;flex-direction:column;gap:.26rem}
 .st-backtest-page .lab-rule-stats small{font-size:.64rem;color:#b7cbbd}
 .st-backtest-page .lab-rule-stats strong{font:800 1.42rem "JetBrains Mono",monospace}
-.st-backtest-page .lab-pos{color:#71b3f5!important}
+.st-backtest-page .lab-pos{color:#47e7a2!important}
 .st-backtest-page .lab-neg{color:#ff9b94!important}
 .st-backtest-page .lab-caution{border-color:#856e4b!important;color:#ffe0a3!important}
 .st-backtest-page .lab-inconclusive{border-color:#45586a!important;color:#d4e4d7!important}
@@ -2772,7 +2772,7 @@ html,body{max-width:100%;overflow-x:clip}
 .st-backtest-page .lab-rule-stats small,.st-backtest-page .lab-validate-card small{
  color:#b5ccb7;font-size:.66rem;line-height:1.5;}
 .st-backtest-page .lab-rule-stats strong{font:800 clamp(1.12rem,2.3vw,1.48rem) "JetBrains Mono",monospace;color:#e8f6e5;}
-.st-backtest-page .lab-pos{color:#71b3f5!important;}
+.st-backtest-page .lab-pos{color:#47e7a2!important;}
 .st-backtest-page .lab-neg{color:#ff9f9f!important;}
 .st-backtest-page .lab-rule-card p{margin:.1rem 0;}
 .st-backtest-page .lab-card-action,.st-backtest-page .lab-save-btn{

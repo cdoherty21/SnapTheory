@@ -205,3 +205,6 @@ body.st-backtest-page{background:radial-gradient(ellipse at 78% 0%,#0e2a47 0,tra
 @media(max-width:1050px){.stb-trend-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:520px){.stb-trend-grid{grid-template-columns:1fr}}
 .stb-trends .stb-tiny{font-size:11px;color:#9fb7d1;margin:0}
+/* Positive returns read green across the Backtester; losses stay red. */
+.st-backtest-page .pos,.st-backtest-page .positive{color:#47e7a2!important}
+.stb-trend-big b{color:#47e7a2}

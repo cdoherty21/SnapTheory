@@ -75,31 +75,21 @@ test('Player Props board adds a true SnapTheory column, never fake bookmaker odd
  assert.match(quoted,/\+2\.1% vs fair/);
 });
 
-test('accessible microcopy supports click and keyboard and preserves critical content',()=>{
+test('explanations stay visible on the page; deliberate help buttons open an accessible dialog',()=>{
  const js=read('public/js/feature-help.js'),site=read('public/js/site.js');
+ // Visible explanatory text is real page content for readers and ad reviewers: never hide it.
+ assert.doesNotMatch(js,/\.hidden=true|setProperty\('display','none'|node\.remove\(\)/);
+ assert.doesNotMatch(js,/MutationObserver/,'no scanning the page for paragraphs to collapse');
  assert.match(js,/document\.createElement\('dialog'\)/);
- assert.match(js,/aria-haspopup/);
  assert.match(js,/showModal/);
- assert.match(js,/MutationObserver/);
- assert.match(js,/\.site-footer/);
- assert.match(js,/\[role="status"\]/);
- assert.match(js,/\.legal/);
- assert.match(js,/\.pm-audit/);
+ assert.match(js,/data-help-text|helpText/);
  assert.match(site,/\/js\/feature-help\.js/);
  for(const path of ['public/js/feature-help.js','public/js/prediction-integration.js','public/js/markets-blue.js','public/js/props.js','public/js/props-design-four.js','public/js/site.js'])
   assert.doesNotThrow(()=>execFileSync(process.execPath,['--check',new URL('../'+path,import.meta.url).pathname],{stdio:'pipe'}),path);
-});
-
-test('help icons hide explanatory text in place and never detach nodes page scripts write to',()=>{
- const js=read('public/js/feature-help.js');
- // Removing these paragraphs took #ef-updated, #p-updated and #data-updated out of the page,
- // which crashed Markets, Player Props and Games on load.
- assert.doesNotMatch(js,/node\.remove\(\)/);
- assert.match(js,/node\.hidden=true/);
- assert.match(js,/removeAttribute\('id'\)/);
  for(const [page,id] of [['edges','ef-updated'],['props','p-updated'],['week','data-updated']])
   assert.match(read('public/'+page+'.html'),new RegExp('id="'+id+'"'),page);
 });
+
 test('page scripts use the multi-element selector helper before calling array methods',()=>{
  for(const name of ['props','pricing','edges','week','tracker','checker','backtest-simple','markets-blue','prediction-model'])
   assert.doesNotMatch(read('public/js/'+name+'.js'),/(^|[^$\w])\$\([^()]*\)\.(forEach|map|filter)\(/m,name);

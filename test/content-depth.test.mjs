@@ -17,7 +17,7 @@ test('every tool page carries a substantial written guide, visible without JavaS
     assert.ok(guide.length > 0, f);
     assert.ok(visibleWords(guide) >= 300, `${f} guide has ${visibleWords(guide)} words`);
   }
-  assert.match(read('public/js/feature-help.js'), /const ignored=\['\.site-footer','\.st-page-guide','\.st-week-summary'/);
+  assert.doesNotMatch(read('public/js/feature-help.js'), /\.hidden=true|'display','none'/, 'help buttons never hide page text');
 });
 
 test('twelve in-depth Learn guides, each listed on the hub, in the sitemap and in search', () => {
