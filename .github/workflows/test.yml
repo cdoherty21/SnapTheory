@@ -1,15 +1,22 @@
 # Runs the test suite (betting math, backtest engine, prop math, premium access control) and the data checks
 # on every pull request and every push to main.
 name: Tests
+# Docs-only changes skip it. A newer push to the same PR or branch cancels the run still going.
 on:
   pull_request:
+    paths-ignore: ["**.md", "docs/**", "LICENSE"]
   push:
     branches: [main]
+    paths-ignore: ["**.md", "docs/**", "LICENSE"]
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
   test:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
