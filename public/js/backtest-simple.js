@@ -84,7 +84,18 @@ function renderWeatherCoverage(){
   el('bt-weather-coverage-seasons').textContent=bySeason.join(' · ');
 }
 
+// Trends that held up (public/data/backtest-angles.json, rebuilt with each data refresh).
+let anglesLoad=null;
+const loadAngles=()=>anglesLoad||(anglesLoad=fetch('/data/backtest-angles.json').then(r=>r.ok?r.json():{angles:[]}).catch(()=>({angles:[]})));
+const DEFAULT_ANGLE='unders-in-wind';
+async function presetAngle(id){
+  const {angles}=await loadAngles();
+  const a=angles.find(x=>x.id===id)||angles.find(x=>x.id===DEFAULT_ANGLE)||angles[0];
+  if(!a){preset('bills');return;}
+  loadCfg(a.config);run();
+}
 function preset(type) {
+  if(!['bills','primetime','home-dogs'].includes(type)){presetAngle(type);return;}
   loadedRuleOverride=null;
   for (const id of ['bt-team','bt-opp','bt-matchup-away','bt-matchup-home','bt-week','bt-line-min','bt-line-max','bt-roof','bt-wind-min','bt-wind-max','bt-temp-min','bt-temp-max']) el(id).value='';
   refereePicker.setValue('');
@@ -236,8 +247,11 @@ function renderRefereePanel(cfg){
     '<td>'+x.games+'</td><td>'+rate(x.homeWinRate)+'</td><td>'+rate(x.homeCoverRate)+'</td><td>'+rate(x.overRate)+'</td></tr>'
   ).join(''):'<tr><td colspan="5">No historical head-referee records available in this period.</td></tr>';
 }
-function loadCfg(c) {
-  loadedRuleOverride=structuredClone(c);
+function loadCfg(input) {
+  // Saved strategies and trend cards may list only the settings they change.
+  const c={...structuredClone(DEFAULT_CONFIG),...structuredClone(input)};
+  if(!c.seasons||c.seasons[0]==null||c.seasons[1]==null)c.seasons=[meta.from,meta.to];
+  loadedRuleOverride=c;
   el('bt-market').value=c.market||'spread';
   renderSideOptions(c.side);
   const set=(id,v)=>{if(v!=null)el(id).value=String(v);};
@@ -293,7 +307,7 @@ function run() {
 }
 el('bt-market').addEventListener('change',()=>{loadedRuleOverride=null;renderSideOptions(null);if(el('bt-market').value==='total')el('bt-team').value='';run();});
 el('bt-side').addEventListener('change',()=>{loadedRuleOverride=null;refreshFields();run();});
-el('bt-reset').addEventListener('click',()=>preset('bills'));
+el('bt-reset').addEventListener('click',()=>presetAngle(DEFAULT_ANGLE));
 el('bt-run').addEventListener('click',()=>{run();(el('stb-results')||el('bt-results')).scrollIntoView({behavior:'smooth',block:'start'});});
 window.stBlueRunBacktest=run;
 for(const id of ['bt-team','bt-opp','bt-matchup-away','bt-matchup-home','bt-venue','bt-condition','bt-time','bt-div','bt-rest','bt-prev','bt-week','bt-from','bt-to','bt-line-min','bt-line-max','bt-weather-source','bt-roof','bt-precip','bt-wind-min','bt-wind-max','bt-temp-min','bt-temp-max'])el(id).addEventListener('change',()=>{loadedRuleOverride=null;refreshFields();run();});
@@ -327,7 +341,10 @@ el('bt-share').addEventListener('click',()=>{
     fillTeams();
     const shared=location.hash.startsWith('#s=') ? decodeConfig(location.hash.slice(3)) : null;
     if(shared){loadCfg(shared);run();}
-    else preset(query.get('example')||'bills');
+    else preset(query.get('example')||DEFAULT_ANGLE);
+    loadAngles().then(({angles})=>{
+      el('bt-presets').innerHTML=angles.map(a=>'<button type="button" data-preset="'+esc(a.id)+'">'+esc(a.title)+'</button>').join('');
+    });
   }catch(error){
     console.error('backtester load failed',error);
     el('bt-conclusion').textContent='Historical results unavailable. Try again after the data feed refresh.';

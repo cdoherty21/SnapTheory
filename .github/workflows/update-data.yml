@@ -52,6 +52,8 @@ jobs:
         with:
           node-version: 22
       - run: node scripts/build-data.mjs
+      - name: Backtester trends that held up (records recomputed from the new results)
+        run: node scripts/build-angles.mjs
       - name: Team and quarterback efficiency from play-by-play (input to the Snap game model)
         run: node scripts/build-team-epa.mjs
       - name: Free nflverse play-by-play efficiency, qualified Next Gen and historical crews
