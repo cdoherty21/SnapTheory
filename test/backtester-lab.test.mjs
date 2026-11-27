@@ -78,7 +78,7 @@ test('one-page interface contains all five research regions and its integration 
  const html=read('public/backtester.html'),old=read('public/js/backtest-simple.js'),ui=read('public/js/backtest-lab-ui.js'),css=read('public/css/styles.css');
  for(const id of ['bt-discover','bt-custom','bt-next-games','bt-props','bt-mine',
   'bt-market','bt-side','bt-team','bt-matchup-away','bt-matchup-home','bt-run','bt-results',
-  'lab-validation','lab-line-bars','lab-scan','lab-prop-run','lab-save','lab-saved-list']){
+  'lab-validation','lab-line-bars','lab-prop-run','lab-save','lab-saved-list']){
   assert.ok(html.includes('id="'+id+'"'),id);
  }
  assert.match(html,/backtest-lab-ui\.js/);

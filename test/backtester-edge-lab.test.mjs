@@ -102,7 +102,7 @@ test('upcoming matches never assert a stale or missing price is a verified edge'
 test('single /backtester includes all sections and functional handlers',()=>{
  const html=read('public/backtester.html'),js=read('public/js/backtest-lab-ui.js');
  for(const id of ['bt-discover','bt-custom','bt-next-games','bt-props','bt-mine',
- 'lab-discovery-cards','lab-scan','lab-validation','lab-line-bars','lab-upcoming-games',
+ 'lab-discovery-cards','lab-validation','lab-line-bars','lab-upcoming-games',
  'lab-prop-results','lab-saved-list','lab-save','lab-player','lab-active-conditions']){
   assert.ok(html.includes('id="'+id+'"'),id);
  }

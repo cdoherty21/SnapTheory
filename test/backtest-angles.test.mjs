@@ -36,3 +36,12 @@ test('the published file lists only defined trends, with plain configs the Backt
     assert.doesNotMatch(a.title, /lock|guarantee/i);
   }
 });
+
+test('Premium accounts (full archive loaded) see the same record as the card when they load it', () => {
+  const { angles } = buildAngles(full);
+  for (const a of angles) {
+    const cfg = { ...structuredClone(DEFAULT_CONFIG), ...a.config };
+    const s = runQuotedBacktest(full, cfg, cfg.seasons).summary;
+    assert.deepEqual([s.w, s.l], [a.recent.w, a.recent.l], a.id);
+  }
+});
