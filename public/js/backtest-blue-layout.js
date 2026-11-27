@@ -10,13 +10,16 @@
  flow.className='stb-dashboard';
  flow.setAttribute('aria-label','Three step NFL backtester');
  flow.innerHTML=[
+ '<section class="stb-trends" aria-labelledby="stb-trends-title"><div class="stb-trends-head"><div><h2 id="stb-trends-title">Trends that held up</h2>',
+  '<p id="stb-trends-note">We tested over 42,000 combinations. Most strong-looking trends faded in older seasons. These also won in 2006\u20132020, seasons the search never looked at. Tap one to load it.</p></div></div>',
+  '<div class="stb-trend-grid" id="stb-trend-grid"><p class="stb-tiny">Loading trends\u2026</p></div>',
+  '<p class="stb-tiny">Past results don\u2019t guarantee future ones. Small samples swing a lot.</p></section>',
  '<div class="stb-steps" aria-label="Backtesting workflow">',
   '<article class="stb-step stb-step-active"><div class="stb-step-top"><span class="stb-number">1</span><div><h2>Build Strategy</h2><p>Define your betting market and team selection.</p></div><span class="stb-step-icon" aria-hidden="true">◎</span></div>',
    '<div class="stb-step-body"><div id="stb-market-slot"></div><div class="stb-duo"><div id="stb-team-slot"></div><div id="stb-opp-slot"></div></div><div id="stb-side-slot"></div>',
    '<div class="stb-duo"><div id="stb-line-min-slot"></div><div id="stb-line-max-slot"></div></div>',
    '<div class="stb-duo"><label class="stb-field">Minimum closing odds<input id="stb-odds-min" type="number" placeholder="-150" step="1"></label><label class="stb-field">Maximum closing odds<input id="stb-odds-max" type="number" placeholder="+150" step="1"></label></div><p id="stb-odds-error" class="stb-field-error" role="alert"></p>',
    '<details class="stb-inline-more"><summary>Exact away/home matchup</summary><div id="stb-matchup-slot"></div></details>',
-   '<div class="stb-presets"><button type="button" data-stb-preset="bills">Bills ATS</button><button type="button" data-stb-preset="primetime">Primetime under</button><button type="button" data-stb-preset="home-dogs">Home dogs</button></div>',
    '</div></article>',
   '<article class="stb-step"><div class="stb-step-top"><span class="stb-number">2</span><div><h2>Choose Historical Filters</h2><p>Refine the games used in your analysis.</p></div><span class="stb-step-icon" aria-hidden="true">▽</span></div>',
    '<div class="stb-step-body"><div class="stb-duo"><div id="stb-from-slot"></div><div id="stb-to-slot"></div></div>',
@@ -98,10 +101,28 @@
  };
  for(const id of ['stb-odds-min','stb-odds-max'])byId(id).addEventListener('change',rerun);
  byId('bt-run').textContent='▶ Run Backtest';
- flow.querySelectorAll('[data-stb-preset]').forEach(btn=>btn.addEventListener('click',()=>{
-  const source=byId('bt-presets')?.querySelector('[data-preset="'+btn.dataset.stbPreset+'"]');
-  if(source)source.click();
- }));
+ // Trend cards: each loads its exact strategy into the steps below and runs it.
+ const pctTxt=n=>(n>=0?'+':'')+Math.round(n*100)+'%';
+ const rec=r=>r.w+'\u2013'+r.l+(r.p?'\u2013'+r.p:'');
+ fetch('/data/backtest-angles.json').then(r=>r.ok?r.json():{angles:[]}).catch(()=>({angles:[]})).then(({angles,tested})=>{
+  const grid=byId('stb-trend-grid');
+  if(tested)byId('stb-trends-note').textContent='We tested '+tested.toLocaleString('en-US')+' combinations. Most strong-looking trends faded in older seasons. These also won in 2006\u20132020, seasons the search never looked at. Tap one to load it.';
+  if(!angles?.length){grid.innerHTML='<p class="stb-tiny">No trends available right now.</p>';return;}
+  grid.replaceChildren(...angles.map(a=>{
+   const b=doc.createElement('button');b.type='button';b.className='stb-trend';b.dataset.angle=a.id;
+   const n=a.recent.w+a.recent.l;
+   b.innerHTML='<span class="stb-trend-title"></span><span class="stb-trend-big"><b>'+pctTxt(a.recent.roi)+'</b> return</span>'+
+    '<span class="stb-trend-rec">'+rec(a.recent)+' \u00b7 '+Math.round(a.recent.win*100)+'% since '+a.recent.from+(n<30?' \u00b7 <em>small sample</em>':'')+'</span>'+
+    '<span class="stb-trend-old">'+a.earlier.from+'\u2013'+a.earlier.to+': '+rec(a.earlier)+', '+pctTxt(a.earlier.roi)+'</span><span class="stb-trend-why"></span>';
+   b.querySelector('.stb-trend-title').textContent=a.title;b.querySelector('.stb-trend-why').textContent=a.why;
+   b.addEventListener('click',()=>{
+    grid.querySelectorAll('.stb-trend').forEach(x=>x.classList.toggle('stb-trend-on',x===b));
+    window.dispatchEvent(new CustomEvent('st-load-config',{detail:{config:structuredClone(a.config)}}));
+    byId('stb-results')?.scrollIntoView({behavior:'smooth',block:'start'});
+   });
+   return b;
+  }));
+ });
  const save=()=>{const button=byId('lab-save-from-custom');if(button&&!button.disabled)button.click();else byId('bt-mine')?.scrollIntoView({behavior:'smooth'});};
  byId('stb-save').addEventListener('click',save);
  byId('stb-top-save').addEventListener('click',save);
