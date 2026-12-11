@@ -18,6 +18,7 @@ import { takerFee } from './providers/kalshi.mjs';
 import { probToAmerican as centsToAmerican } from '../public/js/odds.js';
 import { mergeInto as mergeSgo } from './providers/sportsgameodds.mjs';
 
+import {publicPartnerSnapshot} from '../lib/unabated.js';
 import {gameLineEdges} from './sportsbook-game-lines.mjs';
 import {matchKalshiEvent, matchScheduledQuote, snapshotState, tradableMid} from './market-freshness.mjs';
 
@@ -225,7 +226,7 @@ let odds = process.env.ODDS_FILE ? JSON.parse(fs.readFileSync(process.env.ODDS_F
 const sgoSnap = process.env.ODDS_FILE ? null : (() => { try { return JSON.parse(fs.readFileSync(new URL('../cache/sgo.json', import.meta.url))); } catch { return null; } })();
 if (sgoSnap?.games?.length) odds = mergeSgo(odds, sgoSnap, 'SportsGameOdds');
 const uaSnap = process.env.ODDS_FILE ? null : (() => { try { return JSON.parse(fs.readFileSync(new URL('../cache/unabated.json', import.meta.url))); } catch { return null; } })();
-if (uaSnap?.games?.length) odds = mergeSgo(odds, uaSnap, 'Unabated');
+if (uaSnap?.games?.length) odds = mergeSgo(odds, publicPartnerSnapshot(uaSnap), 'Unabated');
 const windAll = windFactors(SEASON);
 const now = Date.now();
 const upcoming = [...games.values()].filter((g) => g.hs == null && g.as == null && g.s === SEASON && /^\d{4}-\d{2}-\d{2}$/.test(g.d || '') && /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(g.tm || '')).map((g) => ({ g, ko: kickoffUtc(g.d, g.tm) })).filter(({ ko }) => ko > now && ko - now < 8 * 864e5).sort((a, b) => a.ko - b.ko);

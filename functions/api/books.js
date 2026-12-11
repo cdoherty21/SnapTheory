@@ -11,7 +11,7 @@
 // quote the same book, Unabated's fresher price wins.
 // Same-origin only: no CORS headers.
 import { json } from '../../lib/auth.js';
-import { normalize as normalizeUnabated } from '../../lib/unabated.js';
+import { normalize as normalizeUnabated, publicPartnerSnapshot } from '../../lib/unabated.js';
 import { TEAMS } from '../../public/js/teams.js';
 
 const BASE = 'https://api.sharpapi.io/api/v1/odds';
@@ -110,17 +110,15 @@ async function unabatedGames(env, key) {
   if (!r.ok) throw new Error(`Unabated ${r.status}`);
   const body = await r.json();
   if (body.success === false) throw new Error('Unabated error');
-  const partner = String(env.UNABATED_PARTNER_CODE || '').trim() || null;
-  return { updated: new Date().toISOString(), games: condenseUnabated(normalizeUnabated({ straight: body.data, props: null }, meta, { partner })) };
+  const partner = String(env.UNABATED_PARTNER_CODE || '').trim();
+  return { updated: new Date().toISOString(), games: condenseUnabated(publicPartnerSnapshot(normalizeUnabated({ straight: body.data, props: null }, meta, { partner }))) };
 }
 
 export async function onRequestGet({ env }) {
   const sharp = sharpKey(env);
-  const ua = String(env?.UNABATED_API_KEY || '').trim() || null;
+  const ua = String(env?.UNABATED_PARTNER_CODE || '').trim() && String(env?.UNABATED_API_KEY || '').trim();
   if (!sharp && !ua) {
-    // Names only (never values) of any binding that looks like an odds key, to tell a misnamed secret from a missing one.
-    const seen = Object.keys(env || {}).filter((n) => /shar|sport|odds|unab/i.test(n));
-    return json({ error: 'Live sportsbook prices are not configured', bindings: Object.keys(env || {}).length, similar: seen }, 503, { 'Cache-Control': 'no-store' });
+    return json({ error: 'Live sportsbook prices are not configured' }, 503, { 'Cache-Control': 'no-store' });
   }
   const [s, u] = await Promise.all([
     sharp ? cached('sharp', TTL, STALE_TTL, () => sharpGames(sharp)).catch(() => null) : null,
@@ -133,6 +131,12 @@ export async function onRequestGet({ env }) {
     Object.assign(t.books, g.books); // Unabated is 15 seconds behind, SharpAPI 60: the fresher quote wins
   }
   const sources = [...(u ? ['Unabated'] : []), ...(s ? ['SharpAPI'] : [])];
-  const body = JSON.stringify({ updated: new Date().toISOString(), sources, source: sources.join(' + '), delaySeconds: u ? 15 : 60, games });
+  const sourcesStatus = Object.fromEntries([
+    ['Unabated', u, 15], ['SharpAPI', s, 60]
+  ].map(([name, feed, delaySeconds]) => [name, { observedAt: feed?.updated ?? null,
+    status: feed ? (feed.stale ? 'delayed' : 'available') : 'unavailable', delaySeconds }]));
+  const updated = [u?.updated,s?.updated].filter(Boolean).sort().at(-1) ?? null;
+  const body = JSON.stringify({ updated, sources, sourcesStatus, stale: sources.every(n => sourcesStatus[n].status === 'delayed'),
+    source: sources.join(' + '), delaySeconds: u ? 15 : 60, games });
   return new Response(body, { headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' } });
 }
