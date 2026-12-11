@@ -1,7 +1,0 @@
-.env
-.dev.vars
-.wrangler
-node_modules
-.intel-cache
-cache/intel-nfl.json
-cache/angles.json
