@@ -44,6 +44,8 @@ export function clients({ http = fetch, supabaseUrl, serviceKey, githubToken, re
   return {
     async rpc(fn, args = {}) {
       const r = await ok(await http(`${sb}/rest/v1/rpc/${fn}`, { method: 'POST', headers: { ...sbAuth, 'content-type': 'application/json' }, body: JSON.stringify(args) }), `rpc ${fn}`);
+      // This specific SQL function returns void; PostgREST sends 204, not JSON.
+      if (fn === 'intel_external_run_finish' && r.status === 204) return null;
       return r.json();
     },
     async storageGet(path) {
