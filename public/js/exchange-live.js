@@ -11,8 +11,8 @@ const num = (x) => { const n = Number(x); return Number.isFinite(n) && n > 0 && 
 function derive(g) {
   for (const q of Object.values(g.winner || {})) q.mid = mid(q, 0.06);
   // spreads are stored as "team wins by more than over"; impliedSpread wants the raw rung format
-  g.spreadLine = impliedSpread({ away: g.away, home: g.home, spread: g.spread }) ?? g.spreadLine;
-  g.totalLine = impliedLine(g.total) ?? g.totalLine;
+  g.spreadLine = impliedSpread({ away: g.away, home: g.home, spread: g.spread });
+  g.totalLine = impliedLine(g.total);
 }
 
 /** Put live order-book prices ({ token: { BUY: bid, SELL: ask } }) onto the snapshot. Returns how many quotes changed. */
@@ -27,11 +27,17 @@ export function applyPrices(data, prices) {
   };
   for (const g of Object.values(data.games || {})) {
     const [a, b] = [g.winner?.[g.away], g.winner?.[g.home]];
+    const rungs=[...(g.spread || []), ...(g.total || [])];
+    if (![a,b,...rungs].some(q=>q?.tok&&prices[q.tok])) continue;
     const prior = n;
-    set(a);
-    // the home side is the mirror of the away contract unless it has its own id
-    if (b?.tok && prices[b.tok]) set(b); else if (a && b) Object.assign(b, { bid: a.noBid, ask: a.noAsk, noBid: a.bid, noAsk: a.ask });
-    for (const r of [...(g.spread || []), ...(g.total || [])]) set(r);
+    const fresh=q=>q?.tok&&prices[q.tok];
+    const remove=q=>q&&Object.assign(q,{bid:null,ask:null,noBid:null,noAsk:null,mid:null});
+    if(fresh(a))set(a);else remove(a);
+    // A mirrored side of the same binary contract can use the fresh opposite book.
+    if (fresh(b) && b.tok!==a?.tok) set(b);
+    else if (fresh(a) && b && (!b.tok || b.tok===a.tok)) Object.assign(b, { bid: a.noBid, ask: a.noAsk, noBid: a.bid, noAsk: a.ask });
+    else remove(b);
+    for (const rung of rungs) {if(fresh(rung))set(rung);else remove(rung);}
     if (n > prior) { g.liveAt = new Date().toISOString(); derive(g); }
   }
   if (n) data.live = new Date().toISOString();

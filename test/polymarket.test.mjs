@@ -62,8 +62,8 @@ test('live order-book prices update quotes and the derived lines', () => {
   const data = { games: { k: summarize(normalize(markets)['TEN@DAL|2026-11-22']) } };
   const g = data.games.k;
   // Cowboys by more than 8.5 jumps to 60%: the market's line moves past 8.5
-  const prices = { [g.spread.find((r) => r.team === 'DAL' && r.over === 8.5).tok]: { BUY: '0.58', SELL: '0.62' }, [g.winner.TEN.tok]: { BUY: '0.3', SELL: '0' } };
-  assert.equal(applyPrices(data, prices), 2);
+  const prices = { ...Object.fromEntries(g.spread.filter(r=>r.tok).map(r=>[r.tok,{BUY:r.bid,SELL:r.ask}])), [g.spread.find((r) => r.team === 'DAL' && r.over === 8.5).tok]: { BUY: '0.58', SELL: '0.62' }, [g.winner.TEN.tok]: { BUY: '0.3', SELL: '0' } };
+  assert.equal(applyPrices(data, prices), new Set(g.spread.filter(r=>r.tok).map(r=>r.tok)).size + 1);
   assert.equal(g.winner.TEN.ask, null, 'no seller means no buy price');
   assert.equal(g.winner.TEN.bid, 0.3);
   assert.ok(g.spreadLine <= -9, `line moved to ${g.spreadLine}`);
@@ -91,4 +91,17 @@ test('the live relay is routed, cached, capped at 500 contracts and never expose
   const board = fs.readFileSync(new URL('../public/js/odds-board.js', import.meta.url), 'utf8');
   assert.match(board, /startExchange/);
   assert.match(board, /not sportsbook bets/);
+});
+
+test('partial Polymarket updates do not make an old opposite token or ladder live', () => {
+  const game={away:'BUF',home:'MIA',winner:{BUF:{tok:'buf',ask:.40},MIA:{tok:'mia',ask:.61}},
+   spread:[{tok:'spread',team:'BUF',over:2.5,bid:.4,ask:.45}], total:[],spreadLine:-3.5};
+  const data={games:{a:game,other:{...structuredClone(game),winner:{BUF:{tok:'other',ask:.42}}}}};
+  assert.equal(applyPrices(data,{buf:{BUY:.43,SELL:.44}}),1);
+  assert.equal(game.winner.BUF.ask,.44);
+  assert.equal(game.winner.MIA.ask,null);
+  assert.equal(game.spread[0].ask,null);
+  assert.equal(game.spreadLine,null);
+  assert.ok(game.liveAt);
+  assert.equal(data.games.other.liveAt,undefined);
 });

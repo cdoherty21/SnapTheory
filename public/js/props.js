@@ -218,7 +218,7 @@ function wire() {
     const side=button.dataset.propQuote;
     if(!['over','under'].includes(side))return;
     const selected=S.propQuote[side];
-    if(!selected || !Number.isFinite(selected.price))return;
+    if(!selected || !Number.isFinite(selected.price) || quoteState(selected.updated)!=='recent') {renderPropQuotes();return;}
     S.side=side;
     S.line=S.propQuote.line;
     S.price=selected.price;
@@ -598,7 +598,7 @@ function renderPlayer() {
       <div class="ec-track"><i class="ec-fill ec-fill-ref" style="width:${observed.toFixed(1)}%"></i></div>
       <div class="ec-meter-row"><span>Needed at ${fmtOdds(price)} after vig</span><b class="mono">${pct(be, 1)}</b></div>
       <div class="ec-track"><i class="ec-fill ec-fill-need" style="width:${hurdle.toFixed(1)}%"></i></div>
-      <span class="ec-gap">The green bar is past results, not an independent forecast. ${S.price == null ? '−110 is an illustrative default; enter your actual offered price for a meaningful comparison.' : 'Your entered price includes the sportsbook margin.'} ${sum.p ? `${sum.p} pushes refunded in this sample.` : ''}</span>
+      <span class="ec-gap">The green bar is past results, not an independent forecast. ${S.price == null ? '−110 is an illustrative default; enter your actual offered price for a meaningful comparison.' : 'Your selected or entered price is a historical what-if input, not a verified current offer.'} ${sum.p ? `${sum.p} pushes refunded in this sample.` : ''}</span>
     </div>`;
   }
 
@@ -736,7 +736,7 @@ function renderPropQuotes() {
   }
   const candidates=(S.marketFeed.games||[])
     .filter(g=>isPregame(g))
-    .flatMap(g=>(g.props||[]).filter(pr=>pr.id===S.pid&&pr.market===market)
+    .flatMap(g=>(g.props||[]).filter(pr=>pr.id===S.pid&&pr.market===market&&quoteState(pr.quote?.over?.updated)==='recent'&&quoteState(pr.quote?.under?.updated)==='recent')
       .map(pr=>({game:g,prop:pr})));
   const picked=candidates.find(c=>c.prop.quote?.over&&c.prop.quote?.under);
   if(!picked) {

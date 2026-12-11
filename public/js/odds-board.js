@@ -186,9 +186,9 @@ function exchangeBlock(g) {
     rows = [['Polymarket', key === 'spread' ? ex?.spreadLine : ex?.totalLine], ['Kalshi', k[key]], ['Sportsbooks', books]]
       .map(([venue, v]) => `<div class="st-ex-row"><span>${text(venue)}</span><b class="mono">${text(show(v) ?? '—')}</b><em>${venue === 'Sportsbooks' ? 'consensus line' : 'coin-flip line'}</em></div>`);
   }
-  const pol = ex ? `${match?.liveAt ? 'Live relay' : 'Snapshot'} · ${updated(exAt)}` : 'Unavailable';
+  const pol = ex ? `${match?.liveAt ? 'Relay checked' : 'Snapshot'} · ${updated(exAt)}` : 'Unavailable';
   const kalAt = g.kalshi?.liveAt || g.kalshi?.updated || S.data.kalshiUpdated;
-  const kal = g.kalshi ? `${g.kalshi.liveAt ? 'Live relay' : 'Snapshot'} · ${updated(kalAt)}` : 'Unavailable';
+  const kal = g.kalshi ? `${g.kalshi.liveAt ? 'Relay checked' : 'Snapshot'} · ${updated(kalAt)}` : 'Unavailable';
   return `<section class="st-ex" aria-label="Prediction market prices for ${text(g.a)} at ${text(g.h)}">
     <div class="st-ex-head"><strong>Prediction markets</strong><span class="st-ex-live">Polymarket: ${text(pol)} · Kalshi: ${text(kal)}</span></div>
     ${rows.join('')}
