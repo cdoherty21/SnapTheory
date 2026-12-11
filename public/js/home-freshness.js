@@ -1,3 +1,5 @@
+import { kickoffUtc } from './stadiums.js';
+
 // Read-only presentation gates. A site build timestamp is not a quote timestamp.
 export const MAX_QUOTE_AGE = 6 * 60 * 60 * 1000;
 export const MAX_MODEL_AGE = 36 * 60 * 60 * 1000;
@@ -76,4 +78,13 @@ export function refreshAtPregameBoundaries(render, games = []) {
   document.addEventListener('visibilitychange', onVisibility);
   schedule();
   return () => { clearTimeout(timer); document.removeEventListener('visibilitychange', onVisibility); };
+}
+
+export function kickoffState(g, now = Date.now()) {
+  if (g?.hs != null && g?.as != null) return { state: 'final', ko: null };
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(g?.d) || !/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(g?.tm)) return { state: 'unknown', ko: null };
+  try {
+    const ko = kickoffUtc(g.d,g.tm).toISOString();
+    return { ko, state: Date.parse(ko) > now ? 'scheduled' : 'awaiting' };
+  } catch { return { state: 'unknown', ko: null }; }
 }

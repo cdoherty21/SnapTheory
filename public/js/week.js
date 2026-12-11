@@ -2,8 +2,9 @@
 // fair moneylines, what a half point is worth on each side, and the teaser legs that have historically paid.
 import { getConfig, initAds, $, $$, esc } from './core.js';
 import { TEAMS, franchise, teamUrl } from './teams.js';
-import { initSession, renderAccountMenu, loadGames, fmtDay, fmtOdds, localToday } from './session.js';
+import { initSession, renderAccountMenu, loadGames, fmtDay, fmtOdds } from './session.js';
 import * as M from './lines.js';
+import { kickoffState, refreshAtPregameBoundaries } from './home-freshness.js';
 
 const S = { sess: null, games: [], meta: null, season: null, week: null, L: null };
 const P = (x, d = 0) => `${(x * 100).toFixed(d)}%`;
@@ -15,13 +16,13 @@ const TEASE_NEED = M.needed(M.TEASER_ODDS[6][2]) ** 0.5; // per leg, 2-team 6-po
   S.sess = await initSession();
   renderAccountMenu(S.sess);
   initAds({ premium: S.sess.premium });
-  const [{ games, meta }, L] = await Promise.all([loadGames(S.sess), M.loadLines()]);
+  const [{ games, meta }, L] = await Promise.all([loadGames(S.sess), M.loadLines().catch(() => null)]);
   Object.assign(S, { games, meta, L, season: meta.to });
   $('#data-updated').textContent = meta.updated;
   $('#lines-from').textContent = L.from;
 
   const weeks = [...new Set(games.filter((g) => g.s === S.season).map((g) => `${g.t}${g.w}`))];
-  const firstOpen = games.filter((g) => g.s === S.season && g.hs == null && g.d >= localToday()).sort((a, b) => a.d.localeCompare(b.d))[0];
+  const firstOpen = games.filter((g) => g.s === S.season && kickoffState(g).state === 'scheduled').sort((a,b) => kickoffState(a).ko.localeCompare(kickoffState(b).ko))[0];
   const fromHash = /^#w=([RP]\d+)$/.exec(location.hash)?.[1];
   S.week = fromHash && weeks.includes(fromHash) ? fromHash : firstOpen ? `${firstOpen.t}${firstOpen.w}` : weeks.at(-1);
   $('#weeks').innerHTML = weeks
@@ -34,20 +35,30 @@ const TEASE_NEED = M.needed(M.TEASER_ODDS[6][2]) ** 0.5; // per leg, 2-team 6-po
     S.week = b.dataset.w;
     render();
   });
-  render();
+  const clockGames = games.filter((g) => g.s === S.season).map((g) => kickoffState(g)).filter((g) => g.state === 'scheduled');
+  let last = '';
+  refreshAtPregameBoundaries((now) => {
+    const next = clockGames.map((g) => g.ko > new Date(now).toISOString()).join('');
+    if (next !== last || !document.querySelector('.st-gamehub-card')) render(now);
+    last = next;
+  },clockGames);
   document.body.removeAttribute('data-loading');
-})();
+})().catch(() => {
+  $('#games').innerHTML = '<p class="muted" role="status">NFL schedule is temporarily unavailable. <a href="/nfl-teams">View historical team research</a>.</p>';
+  $('#teasers').textContent = 'Historical analysis is unavailable.';
+  document.body.removeAttribute('data-loading');
+});
 
-function render() {
-  location.replace(`#w=${S.week}`);
+function render(now = Date.now()) {
+  if (location.hash !== `#w=${S.week}`) location.replace(`#w=${S.week}`);
   $$('#weeks .chip').forEach((c) => c.classList.toggle('active', c.dataset.w === S.week));
   const row = $('#weeks'), chip = $('#weeks .chip.active');
   if (chip) row.scrollLeft = chip.offsetLeft - row.offsetLeft - (row.clientWidth - chip.offsetWidth) / 2;
   const [t, w] = [S.week[0], +S.week.slice(1)];
   const games = S.games.filter((g) => g.s === S.season && g.t === t && g.w === w).sort((a, b) => a.d.localeCompare(b.d) || (a.tm || '').localeCompare(b.tm || ''));
   $('#week-title').textContent = `${S.season} ${t === 'P' ? 'playoffs, round' : 'week'} ${w}`;
-  renderTeasers(games);
-  $('#games').innerHTML = games.map(card).join('') || `<p class="muted pad center">No games this week.</p>`;
+  renderTeasers(games, now);
+  $('#games').innerHTML = games.map((g) => card(g,now)).join('') || `<p class="muted pad center">No games this week.</p>`;
 }
 
 // ---------------------------------------------------------------- teaser screen
@@ -73,20 +84,21 @@ function teaserLegs(games) {
   return legs.sort((a, b) => b.c.w - a.c.w);
 }
 
-function renderTeasers(games) {
-  const open = games.filter((g) => g.hs == null);
-  const legs = teaserLegs(open.length ? open : games);
+function renderTeasers(games, now) {
+  const hasOpenGames = games.some((g) => kickoffState(g,now).state !== 'final');
+  const legs = !S.L || hasOpenGames ? [] : teaserLegs(games);
   const good = legs.filter((l) => l.c.w >= TEASE_NEED);
   const linkFor = (ls) => `/checker#m=teaser&pts=6&legs=${ls.map((l) => `${l.side}:${l.main}`).join(',')}&o=${M.TEASER_ODDS[6][ls.length]}`;
   const row = (l) => `<tr><td><b>${esc(l.team)} ${l.side === 'over' || l.side === 'under' ? l.from : l.from}</b> <span class="muted small">${esc(l.g.a)} @ ${esc(l.g.h)}</span></td><td class="mono">${l.side === 'over' ? 'o' : l.side === 'under' ? 'u' : ''}${l.side === 'over' || l.side === 'under' ? l.c.line : M.signed(l.c.line)}</td><td class="mono ${l.c.w >= TEASE_NEED ? 'pos' : ''}">${P(l.c.w, 1)}</td><td class="muted small">${l.c.n} games</td></tr>`;
   const none = !legs.length;
-  $('#teaser-sub').textContent = none ? '' : `${good.length} of ${legs.length} possible legs have historically won often enough`;
+  $('#teaser-sub').textContent = none ? '' : `${good.length} of ${legs.length} historical closing-line examples clear an assumed price threshold`;
   const table = (ls) => `<div class="table-wrap"><table class="tbl"><thead><tr><th>Leg</th><th>Teased to</th><th>Has won</th><th>Sample</th></tr></thead><tbody>${ls.map(row).join('')}</tbody></table></div>`;
   const misses = legs.filter((l) => l.c.w < TEASE_NEED).slice(0, 4);
+  const pair = good.length ? [good[0], good.find((l) => l.g.id !== good[0].g.id)].filter(Boolean) : [];
   $('#teasers').innerHTML = none
-    ? `<p class="muted">No lines posted for this week yet.</p>`
-    : `${good.length ? table(good) : `<p class="muted">No leg this week has won often enough (${P(TEASE_NEED, 1)} for a −120 teaser). Skipping teasers is the right call.</p>`}
-      ${good.length >= 2 ? `<a class="btn btn-ghost btn-sm" href="${linkFor(good.slice(0, 2))}">Check the top two as a teaser →</a>` : ''}
+    ? `<p class="muted">${hasOpenGames ? 'Active weeks do not rank teaser legs from untimestamped schedule lines. See the <a href="/odds">Odds Board</a> for separately timestamped offers.' : 'No historical line samples are available for this week.'}</p>`
+    : `${good.length ? table(good) : `<p class="muted">None of these completed games clears the assumed historical threshold (${P(TEASE_NEED, 1)} per leg at −120).</p>`}
+      ${pair.length === 2 ? `<a class="btn btn-ghost btn-sm" href="${linkFor(pair)}">Replay the top two historical examples →</a>` : ''}
       <details class="more-line"><summary>${good.length ? 'Closest misses and how this works' : 'Closest misses'}</summary>
         <p class="small muted">A 2-team, 6-point teaser at −120 needs each leg to win ${P(TEASE_NEED, 1)} of the time. "Has won" counts every NFL game since ${S.L.from} at the same number. It's a price check, not a pick: it knows nothing about injuries or matchups.</p>
         ${table(misses)}
@@ -94,8 +106,10 @@ function renderTeasers(games) {
 }
 
 // ---------------------------------------------------------------- game cards
-function card(g) {
-  const done = g.hs != null && g.as != null;
+function card(schedule, now) {
+  const timing = kickoffState(schedule,now);
+  const done = timing.state === 'final';
+  const g = done ? schedule : {...schedule,sl:null,tl:null,hml:null,aml:null,hso:null,aso:null};
   const ko = `${fmtDay(g.d)}${g.tm ? ' · ' + fmtTime(g.tm) + ' ET' : ''}`;
   const sp = (home) => g.sl == null ? '—' : M.signed(home ? -g.sl : g.sl);
   const quote = (home) => fmtOdds(home ? g.hml : g.aml);
@@ -107,30 +121,30 @@ function card(g) {
     </a>
     ${done ? `<strong class="st-score">${home ? g.hs : g.as}</strong>` : ''}
   </div>`;
-  const check = g.sl != null && M.priceable(S.L, 'spread', g.sl) ? lineCheck(g)
-    : { fair: {}, notes: [{ top: true, html: `<li class="muted">${g.sl == null ? 'Lines are not yet available for this game.' : 'Not enough historical games at this unusually large spread.'}</li>` }] };
+  const check = done && S.L && g.sl != null && M.priceable(S.L, 'spread', g.sl) ? lineCheck(g)
+    : { fair: {}, notes: [{ top: true, html: `<li class="muted">${!done ? 'Schedule only. View separately timestamped prices on the Odds Board.' : 'No historical line analysis is available for this game.'}</li>` }] };
   const top = check.notes.filter((n) => n.top);
   const other = check.notes.filter((n) => !n.top);
-  const result = done ? (g.hs === g.as ? 'Final · Tied' : `Final · ${esc(g.hs > g.as ? g.h : g.a)} won`) : 'Scheduled';
-  const ck = g.sl == null ? '' : `/checker#m=spread&main=${Math.abs(g.sl)}&side=${g.sl >= 0 ? 'dog' : 'fav'}&line=${M.signed(g.sl).replace('PK','0')}&o=${g.aso ?? -110}`;
+  const result = done ? (g.hs === g.as ? 'Final · Tied' : `Final · ${esc(g.hs > g.as ? g.h : g.a)} won`) : ({scheduled:'Scheduled',awaiting:'Awaiting official result',unknown:'Kickoff not reported'})[timing.state];
+  const ck = g.sl == null || g.aso == null ? '' : `/checker#m=spread&main=${Math.abs(g.sl)}&side=${g.sl >= 0 ? 'dog' : 'fav'}&line=${M.signed(g.sl).replace('PK','0')}&o=${g.aso ?? -110}`;
   return `<article class="st-gamehub-card">
     <div class="st-gamehub-card-top"><span><i class="st-dot"></i> ${esc(ko)}</span><span>${esc(result)}</span></div>
     <div class="st-matchup-teams">${team(g.a,false)}<div class="st-matchup-divider">AT</div>${team(g.h,true)}</div>
     <div class="st-gamehub-numbers">
       <div><small>${esc(g.a)} SPREAD</small><b>${sp(false)}</b><span>${spreadOdds(false)}</span></div>
       <div><small>${esc(g.h)} SPREAD</small><b>${sp(true)}</b><span>${spreadOdds(true)}</span></div>
-      <div><small>${esc(g.a)} ML</small><b>${quote(false)}</b><span>posted line</span></div>
-      <div><small>${esc(g.h)} ML</small><b>${quote(true)}</b><span>posted line</span></div>
+      <div><small>${esc(g.a)} ML</small><b>${quote(false)}</b><span>${done ? 'Historical closing line' : 'Not a current quote'}</span></div>
+      <div><small>${esc(g.h)} ML</small><b>${quote(true)}</b><span>${done ? 'Historical closing line' : 'Not a current quote'}</span></div>
     </div>
     <div class="st-gamehub-bottom">
       <div><small>GAME TOTAL</small><b>${g.tl ?? '—'}</b></div>
-      <div><small>GAME STATUS</small><strong>${done ? 'FINAL' : 'UPCOMING'}</strong></div>
+      <div><small>GAME STATUS</small><strong>${esc(result)}</strong></div>
       <a href="/edges#g=${encodeURIComponent(g.id)}">Explore game ↗</a>
     </div>
     ${top.length ? `<div class="st-gamehub-context"><strong>Line insight</strong><ul>${top.slice(0,2).map((n)=>n.html).join('')}</ul></div>`
       : '<p class="st-gamehub-noinsight">No notable historical line pattern in this snapshot.</p>'}
     ${other.length ? `<details class="st-gamehub-more"><summary>More historical analysis <span aria-hidden="true">⌄</span></summary><ul class="line-notes">${other.map((n)=>n.html).join('')}</ul></details>` : ''}
-    <div class="st-gamehub-foot">${ck ? `<a href="${ck}">Check a quoted spread →</a>` : '<span>Spread checker available once a line is posted</span>'}<a href="/odds">Best sampled sportsbook quotes ↗</a></div>
+    <div class="st-gamehub-foot">${ck ? `<a href="${ck}">Replay the closing spread →</a>` : '<span><a href="/checker">Open Odds Analyzer</a></span>'}<a href="/odds">Best sampled sportsbook quotes ↗</a></div>
   </article>`;
 }
 

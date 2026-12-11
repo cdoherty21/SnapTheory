@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { stripLegacySummary } from '../scripts/build-week-summary.mjs';
 import { renderResearch, scheduleSnapshot } from '../public/js/week-summary-view.js';
-import { freshHeadlineFeed, sourceStatus } from '../public/js/home-freshness.js';
+import { freshHeadlineFeed, sourceStatus, kickoffState } from '../public/js/home-freshness.js';
 
 const read = (p) => fs.readFileSync(new URL('../' + p, import.meta.url), 'utf8');
 // Words a search engine sees without running JavaScript (scripts, styles, menus and footer removed).
@@ -105,4 +105,14 @@ test('team pages carry written analysis; thin research pages are noindex and out
   assert.match(page, /power rating/);
   for (const f of ['parallel', 'model', 'daily-report']) assert.match(read(`public/${f}.html`), /<meta name="robots" content="noindex,follow"/, f);
   for (const p of ['/parallel', '/model', '/daily-report']) assert.doesNotMatch(read('src/seo.js'), new RegExp(`\\['${p}',`), p);
+});
+
+test('the Game Hub separates awaiting results, schedule-only games, and completed historical lines', () => {
+  const at = Date.parse('2026-12-11T18:00:00Z');
+  const game = {d:'2026-12-11',tm:'13:00',as:null,hs:null,aml:130};
+  assert.equal(kickoffState(game, at-1).state,'scheduled');
+  assert.equal(kickoffState(game, at).state,'awaiting');
+  assert.equal(kickoffState({...game,hs:3,as:7}, at).state,'final');
+  assert.equal(kickoffState({...game,tm:null},at).state,'unknown');
+  assert.match(read('public/js/week.js'),/sl:null,tl:null,hml:null,aml:null/);
 });
