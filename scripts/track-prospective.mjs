@@ -8,7 +8,16 @@ import { captureNewObservations, settleObservations, summarizeProspective } from
 
 const PUB = new URL('../public/', import.meta.url);
 const PRIV = new URL('../cache/', import.meta.url);
-const read = (url, fallback = null) => { try { return JSON.parse(fs.readFileSync(url, 'utf8')); } catch { return fallback; } };
+const read = (url, fallback = null) => {
+  try { return JSON.parse(fs.readFileSync(url, 'utf8')); }
+  catch (error) { if (error.code === 'ENOENT') return fallback; throw error; }
+};
+function writeAtomic(url, body) {
+  const temp = new URL(url.pathname + '.' + process.pid + '.tmp', url);
+  fs.writeFileSync(temp, JSON.stringify(body), { flag: 'wx' });
+  try { fs.renameSync(temp, url); }
+  finally { fs.rmSync(temp, { force: true }); }
+}
 const gamesDS = read(new URL('data/nfl-free.json', PUB));
 const forecast = read(new URL('data/game-model.json', PUB));
 const report = read(new URL('data/game-model-report.json', PUB));
@@ -24,9 +33,13 @@ const fp = crypto.createHash('sha256').update(JSON.stringify({
   train: report.trainingSeasons, weights: report.model.weights, features: report.model.features,
 })).digest('hex');
 const snapsPath = new URL('prospective-locks.json', PRIV);
+const lastReport = read(new URL('data/prospective-report.json', PUB));
 const existing = read(snapsPath, { version: 1, observations: [] });
 if (existing.version !== 1 || !Array.isArray(existing.observations)) {
   throw new Error('Prospective evidence ledger schema mismatch; refusing to overwrite history');
+}
+if (lastReport?.lockedGames > existing.observations.length) {
+  throw new Error('Prospective ledger is missing frozen observations recorded in the public report; refusing to overwrite history');
 }
 const games = unpackNFL(gamesDS);
 const captured = captureNewObservations({
@@ -39,8 +52,7 @@ const captured = captureNewObservations({
 });
 const settled = settleObservations(captured.observations, games, nowISO);
 fs.mkdirSync(PRIV, { recursive: true });
-fs.writeFileSync(snapsPath, JSON.stringify({ version: 1, observations: settled.observations }));
-fs.writeFileSync(new URL('data/prospective-report.json', PUB),
-  JSON.stringify(summarizeProspective(settled.observations, nowISO)));
+writeAtomic(snapsPath, { version: 1, observations: settled.observations });
+writeAtomic(new URL('data/prospective-report.json', PUB), summarizeProspective(settled.observations, nowISO));
 console.log(`Prospective ledger: ${captured.captured} newly frozen, ${settled.settled} newly settled, ${settled.observations.length} total snapshots`);
 console.log('Only timestamped provider quotes captured 36–12 hours before kickoff are eligible. No hypothetical bets actually placed.');
