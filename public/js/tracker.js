@@ -88,7 +88,8 @@ async function pageBoot(){
    authPanel('reset');history.replaceState(null,'','/tracker#reset');
   }
   if(event==='SIGNED_OUT'){
-   state.session=null;state.books=[];state.bets=[];state.flows=[];
+   state.session=null;state.books=[];state.bets=[];state.flows=[];state.premium=false;state.clvModel=null;
+   renderAccountMenu({sb:state.sb,session:null},$('account-slot'));
    setApp(false);setAuth(true);
   }
  });
@@ -116,9 +117,13 @@ async function pageBoot(){
 async function showTracker(){
  setLoading(true);setAuth(false);
  const {data:identity,error:identityErr}=await state.sb.auth.getUser();
- if(identityErr||!identity?.user?.email_confirmed_at){
-  setLoading(false);setAuth(true);setApp(false);
-  showEmailConfirmation(identity?.user?.email||state.session?.user?.email);return;
+ if(identityErr||!identity?.user){
+  setLoading(false);setAuth(true);setApp(false);authPanel('account');setAuthMode('signin');
+  message('trk-auth-message','Could not verify your sign-in right now. Try signing in again.','err');
+  return;
+ }
+ if(!identity.user.email_confirmed_at){
+  showEmailConfirmation(identity.user.email||state.session?.user?.email);return;
  }
  $('trk-user').textContent=identity.user.email||'Your account';
  state.session={...state.session,user:identity.user};
@@ -128,6 +133,7 @@ async function showTracker(){
  const account={sb:state.sb,session:state.session,
    premium:entitlement?.premium===true,
    ownerComplimentary:entitlement?.ownerComplimentary===true,
+   entitlementUnavailable:!entitlement||entitlement.entitlementUnavailable===true,
    profile:entitlement?.profile||null};
  renderAccountMenu(account,$('account-slot'));
  // The complete Bet Tracker is Free for every verified account; its badge
@@ -319,7 +325,8 @@ function renderBets(){
 let gradingBusy=false;
 async function autoGradePending(){
  if(gradingBusy||!state.session?.user?.id)return;
- const pending=state.bets.filter(b=>b.status==='pending'&&b.auto_grade_enabled!==false);
+ const owner=state.session.user.id;
+ const pending=state.bets.filter(b=>b.status==='pending'&&b.auto_grade_enabled===true);
  if(!pending.length){$('trk-grade-status').textContent='All recorded wagers are settled or marked for manual review.';return;}
  gradingBusy=true;
  $('trk-grade-status').textContent='Checking finalized NFL results for '+pending.length+' pending bet(s)…';
@@ -335,8 +342,9 @@ async function autoGradePending(){
    fetchRecentFinals(now)
   ]);
   const games=mergeConfirmedFinals(unpackGames(g),live),players=unpackPlayers(p);
-  let settled=0,review=0,waiting=0;
+  let settled=0,review=0,waiting=0,conflicts=0,blocked=0;
   for(const bet of pending){
+   if(state.session?.user?.id!==owner)return;
    const grade=gradeBet(bet,games,players,now);
    if(!grade.status){
     if(/not supported|manual|ambiguous|needs review|Multi-leg|Both teams|required|No selection/i.test(grade.reason||''))review++;
@@ -348,17 +356,20 @@ async function autoGradePending(){
       ...(bet.away_team||bet.home_team?{}:{away_team:grade.away_team,home_team:grade.home_team}),
       auto_grade_source:grade.auto_grade_source,auto_grade_explanation:grade.auto_grade_explanation,
       auto_graded_at:new Date().toISOString(),updated_at:new Date().toISOString()})
-    .eq('id',bet.id).eq('status','pending').eq('updated_at',bet.updated_at)
-    .eq('user_id',state.session.user.id).select('id');
-   if(error){console.warn('Settlement blocked',error.message);waiting++;continue;}
-   if(data?.length)settled++;
+    .eq('id',bet.id).eq('status','pending').eq('auto_grade_enabled',true).eq('updated_at',bet.updated_at)
+    .eq('user_id',owner).select('id');
+   if(error){console.warn('Settlement blocked',error.message);blocked++;continue;}
+   if(data?.length)settled++;else conflicts++;
   }
+  if(state.session?.user?.id!==owner)return;
   $('trk-grade-status').textContent=(settled?settled+' bet(s) automatically settled. ':'')+
    (waiting?waiting+' await finalized matching data. ':'')+
    (review?review+' need a clearer selection or manual review. ':'')+
-   (live?'Verified final scores checked. ':'Live final-score feed unavailable; using published NFL data. ')+
+   (blocked?blocked+' could not be saved just now. ':'')+
+   (conflicts?conflicts+' changed during the check; the ledger was refreshed. ':'')+
+   (live?'Verified final scores checked. ':'Using published NFL results, not a live feed. ')+
    'Bets are checked again when you open the tracker.';
-  if(settled)await refresh();
+  if(settled||conflicts)await refresh();
  }catch(error){
   $('trk-grade-status').textContent='Automatic results check unavailable: '+friendlyError(error)+'. Your pending bets were not changed.';
  }finally{gradingBusy=false;}
@@ -465,7 +476,9 @@ async function loadGamePicker(){
   $('trk-game-help').textContent='Game schedule unavailable. You can save this bet and settle it manually, or reopen the form to retry.';
  }
 }
+let editingBetRevision=null;
 function resetBet(b){
+ editingBetRevision=b?.updated_at??null;
  const f=$('trk-bet-form');f.reset();
  $('trk-quick-read').textContent=READ_HINT;$('trk-more').open=false;oddsTouched=!!b;teamsTyped=!!(b&&(b.away_team||b.home_team));
  const record=b||{};
@@ -651,10 +664,14 @@ function csvExport(){
  const blob=new Blob([csv],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');
  a.href=url;a.download='snaptheory-nfl-bets.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
-async function mutate(promise,msgId,form){
+async function mutate(promise,msgId,form,{expectRow=false}={}){
  const btn=form.querySelector('button[type=submit]');btn.disabled=true;
  try{
-  const {error}=await promise;if(error)throw error;
+  const {error,data}=await promise;if(error)throw error;
+  if(expectRow&&!data?.length){
+   await refresh();
+   throw Error('This bet changed while you were editing it. Reopen the bet to review the latest result before saving.');
+  }
   form.closest('dialog').close();
   await refresh();if(msgId==='trk-bet-message')void autoGradePending();return true;
  }catch(e){message(msgId,friendlyError(e),'err');return false}
@@ -891,8 +908,11 @@ function wire(){
   if(!validOdds(input.american_odds))return message('trk-bet-message','Enter the odds: tap − for a favorite or + for an underdog, then the number (for example − 110).','err');
   if(!(input.stake_cents>0))return message('trk-bet-message','Enter how much you bet.','err');
   if(!rowIsValid(input))return message('trk-bet-message','Check the date and, for cash-outs or partial settlements, the amount returned and the reason (More options).','err');
-  if(id)await mutate(state.sb.from('tracker_bets').update({...input,updated_at:new Date().toISOString()}).eq('id',id),'trk-bet-message',f);
-  else await mutate(state.sb.from('tracker_bets').insert(input),'trk-bet-message',f);
+  if(id){
+   if(!editingBetRevision)return message('trk-bet-message','Could not verify this bet revision. Reopen it and try again.','err');
+   await mutate(state.sb.from('tracker_bets').update({...input,updated_at:new Date().toISOString()})
+    .eq('id',id).eq('updated_at',editingBetRevision).select('id'),'trk-bet-message',f,{expectRow:true});
+  }else await mutate(state.sb.from('tracker_bets').insert(input),'trk-bet-message',f);
  });
  $('trk-book-form').addEventListener('submit',async e=>{
   e.preventDefault();const f=e.currentTarget,id=fval(f,'id'),amount=dollarsToCents(fval(f,'opening'));

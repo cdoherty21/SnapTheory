@@ -5,6 +5,9 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  group: snaptheory-tracker-settlement
+  cancel-in-progress: false
 jobs:
   settle:
     runs-on: ubuntu-latest
@@ -17,7 +20,16 @@ jobs:
       - name: Update NFL game results
         run: node scripts/build-data.mjs
       - name: Update NFL player stats
-        run: node scripts/build-players.mjs
+        id: player_results
+        continue-on-error: true
+        run: |
+          rm -f public/data/players-free.json
+          node scripts/build-players.mjs
+      - name: Flag unavailable player results and leave props pending
+        if: steps.player_results.outcome == 'failure'
+        run: |
+          rm -f public/data/players-free.json
+          echo "::warning::NFL player refresh failed; only supported game-market bets can be settled."
       - name: Verify supported settlement cases
         run: node --test test/tracker-grade.test.mjs
       - name: Settle only unambiguous, finalized bets
@@ -25,3 +37,6 @@ jobs:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
         run: node scripts/settle-tracker.mjs
+      - name: Report player provider failure
+        if: always() && steps.player_results.outcome == 'failure'
+        run: exit 1

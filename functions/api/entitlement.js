@@ -8,11 +8,14 @@ const H={'Cache-Control':'private, no-store, max-age=0','Vary':'Authorization',
 const reply=(data,status=200)=>json(data,status,H);
 
 export async function onRequestGet({request,env}){
-  const user=await getUser(request,env).catch(()=>null);
-  if(!user)return reply({authenticated:false,premium:false,plan:'free',ownerComplimentary:false},401);
-  const ownerComplimentary=isComplimentaryOwner(user);
-  const premium=(await getPlan(user,env))==='premium';
-  return reply({
-    authenticated:true,premium,plan:premium?'premium':'free',ownerComplimentary
-  });
+  try {
+    const user=await getUser(request,env,{strict:true});
+    if(!user)return reply({authenticated:false,premium:false,plan:'free',ownerComplimentary:false},401);
+    const ownerComplimentary=isComplimentaryOwner(user);
+    const premium=(await getPlan(user,env,{strict:true}))==='premium';
+    return reply({ authenticated:true,premium,plan:premium?'premium':'free',ownerComplimentary });
+  } catch {
+    return reply({ authenticated:null,premium:false,plan:null,ownerComplimentary:false,
+      error:'Account plan temporarily unavailable' },503);
+  }
 }
