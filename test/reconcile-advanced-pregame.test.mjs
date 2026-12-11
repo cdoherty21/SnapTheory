@@ -25,3 +25,22 @@ test('keeps future context unchanged when all games remain upcoming',()=>{
   assert.deepEqual(removed,[]);
   assert.deepEqual(advanced.matchup.future,input.matchup.future);
 });
+
+test('expires on kickoff, rejects unknown ET kickoff, preserves source timestamps and history', () => {
+  const input = {version:1, updatedAt:'2026-12-01T16:00:00Z', pbp:{games:[{gameId:'old'}]}, matchup:{
+    atKickoff:{BUF:{latestGameId:'old'}}, after:{BUF:{latestGameId:'old'}}, tbd:{BUF:{}}, invalid:{BUF:{}}
+  }};
+  const full={fields:['id','hs','as','d','tm'],rows:[
+    ['atKickoff',null,null,'2026-11-01','13:00'],
+    ['after',null,null,'2026-11-01','13:01'],
+    ['tbd',null,null,'2026-11-01',null],
+    ['invalid',null,null,'2026-02-30','13:00']
+  ]};
+  const t=Date.parse('2026-11-01T18:00:00Z');
+  const {advanced,removed}=pruneCompletedMatchups(input,full,{asOf:t});
+  assert.deepEqual(removed,['atKickoff','tbd','invalid']);
+  assert.deepEqual(advanced.matchup,{after:input.matchup.after});
+  assert.equal(advanced.pregameAsOf,new Date(t).toISOString());
+  assert.equal(advanced.updatedAt,input.updatedAt);
+  assert.deepEqual(advanced.pbp,input.pbp);
+});

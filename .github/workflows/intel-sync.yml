@@ -16,6 +16,7 @@ concurrency:
 
 jobs:
   sync:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -38,5 +39,4 @@ jobs:
           for f in public/data/exchange-evidence.json; do if [ -e "$f" ]; then git add "$f"; fi; done
           if git diff --cached --quiet; then echo "No changes"; exit 0; fi
           git commit -m "Sync NFL exchange archive"
-          for i in 1 2 3 4; do git pull --rebase --autostash origin main && git push && exit 0; sleep $((i*10)); done
-          exit 1
+          bash scripts/publish-data.sh "$GITHUB_SHA"

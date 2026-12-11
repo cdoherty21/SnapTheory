@@ -4,6 +4,7 @@
 //   node scripts/validate-data.mjs        (compares against the last committed version with git when available)
 import fs from 'node:fs';
 import { execSync } from 'node:child_process';
+import {isPregameFixture} from './reconcile-advanced-pregame.mjs';
 import { validateForecastLedger } from './parallel-forecast-core.mjs';
 import { validateReplayLedger,replayView } from './prop-replay-core.mjs';
 
@@ -76,10 +77,12 @@ if(fs.existsSync(advPath)){
         `Malformed team efficiency for ${g.gameId} ${team}`);
     }
   }
+  const cutoff=adv.pregameAsOf==null?null:Date.parse(adv.pregameAsOf);
+  check(cutoff==null||(Number.isFinite(cutoff)&&cutoff<=Date.now()), 'Invalid advanced pregame cutoff');
   for(const [id,form] of Object.entries(adv.matchup||{})){
     const target=games.find(g=>g.id===id);
-    check(!!target&&target.hs==null&&target.s===thisSeason,
-      `Advanced pregame context includes an already completed game: ${id}`);
+    check(target?.s===thisSeason&&isPregameFixture(target,cutoff),
+      `Advanced pregame context includes a started, completed or unknown game: ${id}`);
     for(const team of target?[target.a,target.h]:[]){
       const r=form[team];
       check(!r?.latestCompleted||r.latestCompleted<target.d,

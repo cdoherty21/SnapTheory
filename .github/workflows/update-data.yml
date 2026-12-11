@@ -45,6 +45,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   update:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -125,6 +126,7 @@ jobs:
         run: npm run props:replay
       # Nothing is committed unless the new data passes its sanity checks and every test passes.
       # If nflverse sends something broken, the job stops here and the site keeps yesterday's data.
+      - run: node scripts/reconcile-advanced-pregame.mjs
       - name: Check the new data
         run: node scripts/validate-data.mjs
       - name: Run tests
@@ -136,8 +138,7 @@ jobs:
           git add cache public/data public/premium-data public/index.html public/odds.html public/systems.html public/nfl-ats-records.html public/nfl-teams.html public/nfl-key-numbers.html public/teams
           if git diff --cached --quiet; then echo "No changes"; exit 0; fi
           git commit -m "Update NFL data"
-          git pull --rebase origin main
-          git push
+          bash scripts/publish-data.sh "$GITHUB_SHA"
       # Emails users whose saved strategies match an upcoming game. Skips itself until the
       # secrets below are added (Settings > Secrets and variables > Actions), so it never fails the run.
       - name: Send strategy alerts
