@@ -39,6 +39,7 @@ jobs:
           UNABATED_PARTNER_CODE: ${{ secrets.UNABATED_PARTNER_CODE }}
         run: node scripts/fetch-unabated.mjs
       - name: Copy sportsbook snapshots into the data warehouse (never blocks the site refresh)
+        id: warehouse_books
         continue-on-error: true
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
@@ -61,3 +62,9 @@ jobs:
           if git diff --cached --quiet; then echo "No changes"; exit 0; fi
           git commit -m "Refresh market prices"
           bash scripts/publish-data.sh "$GITHUB_SHA"
+
+      - name: Report sportsbook warehouse failure after independent work is complete
+        if: always() && steps.warehouse_books.outcome == 'failure'
+        run: |
+          echo "::error::Sportsbook warehouse mirror failed; see its step logs. The site publication has its own validation."
+          exit 1

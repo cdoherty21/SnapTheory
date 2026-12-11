@@ -34,6 +34,8 @@ jobs:
       - name: Latest NFL final scores (nflverse)
         run: node scripts/build-data.mjs
       - name: Latest NFL player stats (nflverse)
+        id: player_stats
+        continue-on-error: true
         run: node scripts/build-players.mjs
       - name: Expire started games from the pregame projection
         run: node scripts/reconcile-advanced-pregame.mjs
@@ -43,14 +45,26 @@ jobs:
         run: |
           git config user.name "data-bot"
           git config user.email "data-bot@users.noreply.github.com"
-          git add public/data/nfl-free.json public/premium-data/nfl-full.json public/data/players-free.json public/premium-data/players-history.json
+          git add public/data/nfl-free.json public/premium-data/nfl-full.json
+          if [ "${{ steps.player_stats.outcome }}" = success ]; then
+            git add public/data/players-free.json public/premium-data/players-history.json
+          fi
           if [ -e public/data/nfl-advanced.json ]; then git add public/data/nfl-advanced.json; fi
           if git diff --cached --quiet; then echo "No new results"; else
             git commit -m "Game-night results"
             bash scripts/publish-data.sh "$GITHUB_SHA"
           fi
+      - name: Do not grade player props against a stale snapshot
+        if: steps.player_stats.outcome == 'failure'
+        run: rm -f public/data/players-free.json  # Local runner copy only; never committed.
       - name: Settle pending Bet Tracker bets
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
         run: node scripts/settle-tracker.mjs
+
+      - name: Report player feed failure after game markets can settle
+        if: always() && steps.player_stats.outcome == 'failure'
+        run: |
+          echo "::error::Player stats failed to refresh; no stale player props were settled."
+          exit 1

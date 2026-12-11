@@ -55,3 +55,14 @@ test('all publishing workflows are serialized, main-only, and use checked public
     if(file!=='intel-sync')assert.match(text,/node scripts\/reconcile-advanced-pregame\.mjs/);
   }
 });
+
+test('provider failures do not hide behind continue-on-error or publish stale player results',()=>{
+  for(const file of ['update-data','results-refresh']){
+    const y=readFileSync(new URL('../.github/workflows/'+file+'.yml',import.meta.url),'utf8');
+    assert.match(y,/id: player_stats\n\s+continue-on-error: true/);
+    assert.match(y,/always\(\) && steps.player_stats.outcome == 'failure'[\s\S]*exit 1/);
+  }
+  const results=readFileSync(new URL('../.github/workflows/results-refresh.yml',import.meta.url),'utf8');
+  assert.ok(results.indexOf('publish-data.sh') < results.indexOf('rm -f public/data/players-free.json'));
+  assert.ok(results.indexOf('rm -f public/data/players-free.json') < results.indexOf('node scripts/settle-tracker.mjs'));
+});

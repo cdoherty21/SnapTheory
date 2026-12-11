@@ -99,6 +99,7 @@ jobs:
           UNABATED_PARTNER_CODE: ${{ secrets.UNABATED_PARTNER_CODE }}
         run: node scripts/fetch-unabated.mjs
       - name: Copy sportsbook snapshots into the data warehouse (never blocks the site refresh)
+        id: warehouse_books
         continue-on-error: true
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
@@ -108,7 +109,10 @@ jobs:
         run: node scripts/fetch-polymarket.mjs
       - name: Official Kalshi hourly pregame candlestick archive
         run: npm run parallel:kalshi -- --backfill --limit=3
-      - run: node scripts/build-players.mjs
+      - name: Refresh player stats (keep last verified snapshot on failure)
+        id: player_stats
+        continue-on-error: true
+        run: node scripts/build-players.mjs
       - name: Generate protected NFL player prop stress history
         run: npm run props:stress-index
       - run: node scripts/build-seo-pages.mjs
@@ -159,3 +163,15 @@ jobs:
           ALERT_FROM: ${{ secrets.ALERT_FROM }}
           SITE_URL: ${{ vars.SITE_URL }}
         run: node scripts/send-digest.mjs
+
+      - name: Report sportsbook warehouse failure after independent work is complete
+        if: always() && steps.warehouse_books.outcome == 'failure'
+        run: |
+          echo "::error::Sportsbook warehouse mirror failed; see its step logs. The site publication has its own validation."
+          exit 1
+
+      - name: Report the player feed failure after independent work is complete
+        if: always() && steps.player_stats.outcome == 'failure'
+        run: |
+          echo "::error::Player-stat feed did not refresh; independently verified game data can still publish."
+          exit 1
