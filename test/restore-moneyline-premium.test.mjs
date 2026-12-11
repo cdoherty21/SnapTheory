@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { gameLineEdges } from '../scripts/sportsbook-game-lines.mjs';
 const read = (name) => readFileSync(new URL('../' + name, import.meta.url), 'utf8');
 
 test('Backtester has evidence-backed wind controls but no deleted synthetic windy-game preset', () => {
@@ -19,11 +20,21 @@ test('Full individual sportsbook moneyline board offers both sides and best pric
     assert.ok(script.includes(piece), piece);
   }
   assert.match(script, /Choose your team to sort by the highest available payout/);
-  const sample = JSON.parse(read('public/data/edges.json')).games.find((game) =>
-    (game.lines?.bookChoices || []).some((book) => book.moneyline?.away && book.moneyline?.home)
-  );
-  assert.ok(sample, 'data builder publishes per-book moneyline quotes');
-  const books=sample.lines.bookChoices.filter((book)=>Number.isFinite(book.moneyline?.away)&&Number.isFinite(book.moneyline?.home));
+  // Provider availability is not a module invariant. Exercise the actual builder
+  // with real-shaped observations at fixed, explicit capture times.
+  const now = Date.parse('2026-12-11T17:00:00Z');
+  const updated = '2026-12-11T16:30:00Z';
+  const sample = gameLineEdges({books:{
+    first:{title:'First', updated, ml:[148,-166]},
+    second:{title:'Second', updated, ml:[155,-173]},
+    expired:{title:'Expired', updated:'2026-12-09T16:30:00Z', ml:[350,-123]}
+  }}, {}, now);
+  const books = sample.bookChoices.filter((book) => book.status === 'fresh' &&
+    Number.isFinite(book.moneyline?.away) && Number.isFinite(book.moneyline?.home));
+  assert.equal(sample.best.away.price,155,'delayed quotes cannot win actionable best price');
+  assert.equal(sample.best.home.price,-166);
+  assert.equal(sample.bookChoices.find(book => book.key === 'expired').status,'delayed');
+
   assert.ok(books.length>1);
   for(const side of ['away','home']){
     assert.ok(Math.max(...books.map((book)=>book.moneyline[side]))>-Infinity);
