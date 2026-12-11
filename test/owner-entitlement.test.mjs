@@ -151,3 +151,18 @@ test('browser uses authenticated, no-store server entitlement rather than client
 
   assert.match(wrkr,/'\/api\/entitlement': \{ GET: entitlement \}/);
 });
+
+test('temporary account and profile verification outage is explicit, noncacheable and never unlocks premium',async()=>{
+ for(const failing of ['/auth/v1/user','/rest/v1/profiles']){
+  const fixtureFetch=globalThis.fetch;
+  try {
+   globalThis.fetch=async(url,options)=>new URL(url).pathname===failing
+    ?new Response('temporary outage',{status:503}):fixtureFetch(url,options);
+   const result=await go('/api/entitlement','paid');
+   assert.equal(result.status,503);
+   assert.match(result.headers.get('Cache-Control'),/private, no-store/);
+   assert.equal((await result.json()).premium,false);
+   assert.deepEqual(assets,[]);
+  } finally {globalThis.fetch=fixtureFetch;}
+ }
+});

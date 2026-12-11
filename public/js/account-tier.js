@@ -7,6 +7,7 @@ export function accountTier(s) {
     return {kind:'owner',label:'Premium · Owner access',description:'All Premium research is unlocked at no charge for the verified owner.'};
   if (s.premium === true)
     return {kind:'premium',label:'Premium account',description:'Your Premium research is unlocked.'};
+  if (s.entitlementUnavailable) return {kind:'unknown',label:'Plan status unavailable',description:'The Bet Tracker is still available. Premium research stays locked until your plan can be verified.'};
   return {kind:'free',label:'Free account',description:'The Bet Tracker is included. Premium research is optional and remains locked.'};
 }
 export function accountTierBadge(s) {

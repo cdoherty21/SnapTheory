@@ -34,3 +34,13 @@ test('grader and tracker JavaScript parse',async()=>{
  for(const p of ['public/js/tracker.js','public/js/tracker-grade.js','scripts/settle-tracker.mjs'])
   execFileSync(process.execPath,['--check',new URL('../'+p,import.meta.url).pathname]);
 });
+
+test('browser and background grader recheck consent; stale editors cannot overwrite a newer settlement',()=>{
+ const script=read('scripts/settle-tracker.mjs'),tracker=read('public/js/tracker.js');
+ assert.match(script,/user_id=eq\./);
+ assert.match(script,/status=eq\.pending&auto_grade_enabled=eq\.true&updated_at=eq\./);
+ assert.match(tracker,/eq\('auto_grade_enabled',true\)\.eq\('updated_at',bet\.updated_at\)/);
+ assert.match(tracker,/editingBetRevision=b\?\.updated_at/);
+ assert.match(tracker,/eq\('updated_at',editingBetRevision\)\.select\('id'\)/);
+ assert.match(tracker,/This bet changed while you were editing/);
+});
