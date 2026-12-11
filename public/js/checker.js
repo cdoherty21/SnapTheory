@@ -79,7 +79,16 @@ function writeHash() {
 }
 
 // ---------------------------------------------------------------- form
-function setSeg(el, v) { $$('button', el).forEach((b) => b.classList.toggle('active', b.dataset.v === String(v))); }
+function setSeg(el, v) {
+  $$('button', el).forEach((b) => {
+    const selected=b.dataset.v===String(v);
+    b.classList.toggle('active',selected);
+    if(b.getAttribute('role')==='tab'){
+      b.setAttribute('aria-selected',String(selected));
+      b.tabIndex=selected?0:-1;
+    }else b.setAttribute('aria-pressed',String(selected));
+  });
+}
 
 function resetReference() {
   st.refA = '';
@@ -131,6 +140,16 @@ function wire() {
     if (st.market === 'teaser') st.odds = M.TEASER_ODDS[st.tz.pts][st.tz.legs.length];
     else if (st.market !== 'moneyline' && Math.abs(st.odds) > 200) st.odds = -110;
     syncForm(); render();
+  });
+  $('#ck-market').addEventListener('keydown',(event)=>{
+    const tabs=$$('button',event.currentTarget);
+    const current=tabs.indexOf(event.target);
+    if(current<0)return;
+    const next=event.key==='Home'?0:event.key==='End'?tabs.length-1:
+      event.key==='ArrowRight'?(current+1)%tabs.length:event.key==='ArrowLeft'?(current+tabs.length-1)%tabs.length:-1;
+    if(next<0)return;
+    event.preventDefault();
+    tabs[next].click();tabs[next].focus();
   });
   $('#sp-side').addEventListener('click', (e) => {
     const b = e.target.closest('[data-v]'); if (!b || b.dataset.v === st.sp.side) return;
@@ -323,7 +342,7 @@ function teaserOut() {
   const t = M.teaser(L, st.tz.legs, st.tz.pts, st.odds);
   // t.ev is exact (pushed legs paid at the smaller teaser); the margin of error comes from the leg samples
   const { se } = M.judge({ w: t.w, p: t.p, l: t.l, n: t.n }, st.odds);
-  const j = t.ev > 2 * se ? { tone: 'good', label: 'Good bet' } : t.ev < -2 * se ? { tone: 'bad', label: 'Bad bet' } : { tone: 'fair', label: 'No clear edge' };
+  const j = t.ev > 2 * se ? { tone: 'good', label: 'Above historical break-even' } : t.ev < -2 * se ? { tone: 'bad', label: 'Below historical break-even' } : { tone: 'fair', label: 'No clear edge' };
   // does teasing turn both 3 and 7 into wins? (a margin equal to the original line was a push)
   const crosses = (leg) => {
     const S = leg.main, x = st.tz.pts;

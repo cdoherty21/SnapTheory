@@ -3,6 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
+import { isPregame, pregameFeed, quoteState } from '../public/js/pregame-feed.js';
 import { readFileSync } from 'node:fs';
 
 const code = readFileSync(new URL('../public/js/edges.js',import.meta.url),'utf8')
@@ -51,7 +52,7 @@ function harness(search='') {
     esc:(s)=>String(s??''),when:(s)=>s,
     allEdges:()=>edges,edgeCard:(edge)=>'<article data-kind="'+edge.kind+'">'+edge.label+'</article>',
     getConfig:async()=>({}),initSession:async()=>({}),renderAccountMenu(){},initAds(){},
-    startLive(){},TEAMS:{},MARKETS:{},
+    startLive(){},isPregame,pregameFeed,quoteState,TEAMS:{},MARKETS:{},
     pct:()=>'',fmtOdds:()=>'',propReason:()=>'',verifiedPropContext:()=>[],
     fetch:async()=>({ok:true,json:async()=>data}),
   };

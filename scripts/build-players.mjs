@@ -30,7 +30,11 @@ const STATS = {
 };
 const FIELDS = ['p', 's', 'w', 't', 'g', 'tm', 'op', ...Object.keys(STATS)];
 
-const currentSeason = JSON.parse(fs.readFileSync('public/premium-data/nfl-full.json', 'utf8')).to;
+const schedule = JSON.parse(fs.readFileSync('public/premium-data/nfl-full.json', 'utf8'));
+const currentSeason = schedule.to;
+const yearCol = schedule.fields.indexOf('s');
+const finalCol = schedule.fields.indexOf('hs');
+const seasonHasFinals = schedule.rows.some(row => row[yearCol] === currentSeason && Number.isInteger(row[finalCol]));
 const recentFrom = currentSeason - 1;
 
 // rows hold the player id string in column 0 until packing.
@@ -47,11 +51,15 @@ if (!process.argv.includes('--full') && fs.existsSync(HISTORY_FILE)) {
 for (let y = fetchFrom; y <= currentSeason; y++) {
   const res = await fetch(url(y));
   if (!res.ok) {
-    if (y === currentSeason) { console.log(`${y}: no player stats yet`); continue; }
+    if (y === currentSeason && res.status === 404 && !seasonHasFinals) { console.log(`${y}: no player stats before the first final`); continue; }
     throw new Error(`${y}: HTTP ${res.status}`);
   }
   let n = 0;
-  for (const r of parseCsv(await res.text())) {
+  const csv = parseCsv(await res.text());
+  if (!csv.length || !Object.hasOwn(csv[0], 'player_id') || !Object.hasOwn(csv[0], 'game_id')) {
+    throw new Error(`${y}: empty or malformed player feed; keeping the previous files`);
+  }
+  for (const r of csv) {
     if (!GROUPS.has(r.position_group)) continue;
     if (r.position_group === 'SPEC' && r.position !== 'K') continue;
     const stats = Object.values(STATS).map((c) => num(r[c]) ?? 0);
@@ -70,6 +78,7 @@ for (let y = fetchFrom; y <= currentSeason; y++) {
     rows.push([r.player_id, +r.season, +r.week, r.season_type === 'POST' ? 'P' : 'R', r.game_id, r.team, r.opponent_team, ...stats.map((v) => Math.round(v * 10) / 10)]);
     n++;
   }
+  if (!n) throw new Error(`${y}: no qualifying player games; keeping the previous files`);
   console.log(`${y}: ${n} player-games`);
 }
 
@@ -91,6 +100,12 @@ function pack(rs, meta) {
 
 const recent = rows.filter((r) => r[1] >= recentFrom);
 const history = rows.filter((r) => r[1] < recentFrom);
+if (fs.existsSync(RECENT_FILE)) {
+  const prior = JSON.parse(fs.readFileSync(RECENT_FILE, 'utf8'));
+  if (prior.from === recentFrom && prior.to === currentSeason && recent.length < prior.rows.length) {
+    throw new Error(`player feed shrank from ${prior.rows.length} to ${recent.length}; keeping the previous files for review`);
+  }
+}
 const lastGame = recent.length ? `${recent.at(-1)[1]} week ${recent.at(-1)[2]}` : '';
 fs.mkdirSync('public/data', { recursive: true });
 fs.mkdirSync('public/premium-data', { recursive: true });

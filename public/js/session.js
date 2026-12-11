@@ -34,19 +34,13 @@ export async function initSession() {
         // Expired session, revoked, or server refusal: fail closed.
         s.premium = false;
       } else {
-        // Older deployments may not have the endpoint yet. Keep the existing
-        // profile-based display temporarily; every paid API still checks the
-        // plan server-side and never trusts this browser value.
-        const { data: p, error: profileError } = await s.sb.from('profiles')
-          .select('*').eq('id', s.session.user.id).maybeSingle();
-        if (!profileError) {
-          s.profile = p;
-          s.premium = p?.plan === 'premium';
-        }
+        // A stale client-side profile must not unlock Premium controls when
+        // the server cannot verify entitlements. Keep the user signed in.
+        s.entitlementUnavailable = true;
       }
     }
   } catch {
-    s.session = null;
+    if (s.session) s.entitlementUnavailable = true;
   }
   return s;
 }
@@ -70,11 +64,22 @@ export function renderAccountMenu(s, slot = $('#account-slot')) {
         <p class="plan">${accountTierBadge(s)}${!s.premium ? ' <a href="/pricing">Explore Premium</a>' : ''}</p>
         <a class="menu-item" href="/backtester#bt-mine">My strategies &amp; alerts</a>
         <button class="menu-item" type="button" data-signout>Sign out</button>
+        <p class="muted small" data-account-message role="status"></p>
       </div>
     </details>`;
-  slot.querySelector('[data-signout]').addEventListener('click', async () => {
-    await s.sb.auth.signOut();
-    location.reload();
+  const signout=slot.querySelector('[data-signout]');
+  if(!s.sb?.auth){signout.hidden=true;return;} // local Premium preview has no account
+  signout.addEventListener('click', async () => {
+    signout.disabled=true;
+    try {
+      const { error }=await s.sb.auth.signOut({scope:'local'});
+      if(error)throw error;
+      location.reload();
+    } catch {
+      slot.querySelector('[data-account-message]').textContent='Could not sign out. Please try again.';
+    } finally {
+      signout.disabled=false;
+    }
   });
 }
 

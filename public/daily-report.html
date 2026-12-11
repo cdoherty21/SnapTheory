@@ -5,11 +5,11 @@
   <meta name="robots" content="noindex,follow" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Daily NFL Market Report: Odds, Props &amp; Price Gaps | Snap Theory</title>
-  <meta name="description" content="A free, data-driven NFL market report showing current sportsbook and Kalshi price gaps, player-prop projections and the latest update time. No picks or hype." />
+  <meta name="description" content="A free, data-driven NFL market report showing timestamped NFL sportsbook and Kalshi price comparisons and source availability. No picks or hype." />
   <meta property="og:type" content="article" />
   <meta property="og:site_name" content="Snap Theory" />
   <meta property="og:title" content="Daily NFL Market Report | Snap Theory" />
-  <meta property="og:description" content="Current NFL market prices, notable price gaps and player-prop projections, updated as market data refreshes." />
+  <meta property="og:description" content="NFL market snapshots, price comparisons and source timestamps. Delayed or unavailable data is labeled." />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:site" content="@snaptheoryapp" />
   <meta name="theme-color" content="#080f1c" />
@@ -40,7 +40,7 @@
   </section>
   <main class="page">
     <section class="card stack" aria-labelledby="report-summary-title">
-      <div class="sec-head"><h2 id="report-summary-title">Today's market snapshot</h2><a class="sec-link" href="/edges">Open Edge Finder →</a></div>
+      <div class="sec-head"><h2 id="report-summary-title">Published market snapshot</h2><a class="sec-link" href="/edges">Open Edge Finder →</a></div>
       <div class="stats" id="report-stats"><div class="stat"><span>Games</span><b>—</b></div><div class="stat"><span>Market edges</span><b>—</b></div><div class="stat"><span>Sportsbooks</span><b>—</b></div><div class="stat"><span>Data status</span><b>Loading</b></div></div>
       <p class="muted small" id="report-status" aria-live="polite">Loading the latest public market snapshot.</p>
     </section>
@@ -49,12 +49,12 @@
       <div class="edge-grid" id="report-edges"><p class="muted">Loading market data…</p></div>
     </section>
     <section class="card stack">
-      <div class="sec-head"><h2>Share today's research</h2></div>
-      <p class="muted">Create a clean image from the current top price gap, or share the report link. The card includes the data timestamp and a research disclaimer.</p>
+      <div class="sec-head"><h2>Share the latest available research</h2></div>
+      <p class="muted">Download the latest qualifying comparison or share the report link. The card labels delayed prices and does not display expired prices.</p>
       <div class="card" style="background:#0b0d10; padding:0.6rem"><canvas id="share-card" width="1200" height="630" style="width:100%;height:auto;border-radius:10px" aria-label="Shareable Snap Theory NFL research card"></canvas></div>
       <div class="hero-ctas">
         <button class="btn btn-primary" id="download-card" type="button" disabled>Download share card</button>
-        <button class="btn btn-ghost" id="copy-report" type="button">Copy report link</button>
+        <button class="btn btn-ghost" id="copy-report" type="button">Copy report summary</button>
         <button class="btn btn-ghost" id="share-report" type="button">Share report</button>
       </div>
       <p class="fine" id="share-status" aria-live="polite"></p>

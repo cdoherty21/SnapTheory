@@ -73,7 +73,7 @@ test('menu and tracker show the same server-authorized tiers; owner remains comp
   assert.match(tracker,/accountTierBadge\(account\)/);
   assert.match(tracker,/accountTier\(account\)\.description/);
   assert.match(tracker,/premium:entitlement\?\.premium===true/);
-  assert.match(entitlement,/getPlan\(user,env\)/);
+  assert.match(entitlement,/getPlan\(user,env,\{strict:true\}\)/);
   assert.match(auth,/isComplimentaryOwner\(user\)/);
   for(const kind of ['free','premium','owner'])
     assert.match(styles,new RegExp('st-account-tier--'+kind));

@@ -47,8 +47,8 @@ test('actual price comparison has a dedicated accessible UI and a no-fabrication
   assert.match(oddsJS, /best\.totalUnder/);
   assert.match(oddsJS, /updated\(o\.updated\)/);
   assert.match(oddsJS, /no prices invented/i);
-  assert.match(read('scripts/build-edges.mjs'), /res\.best\.home = bestAt/);
-  assert.match(read('scripts/build-edges.mjs'), /res\.best\.totalUnder = bestAt/);
+  assert.match(read('scripts/sportsbook-game-lines.mjs'), /res\.best\.home = bestAt/);
+  assert.match(read('scripts/sportsbook-game-lines.mjs'), /res\.best\.totalUnder = bestAt/);
 });
 
 test('Market Watch shows market and live Kalshi comparisons and Game Hub keeps matchups',()=>{
