@@ -1,0 +1,37 @@
+name: Weekly NFL research report
+
+on:
+  workflow_dispatch:
+  # Tuesday after the completed Monday night slate, using repository data only.
+  schedule:
+    - cron: '13 17 * * 2'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: weekly-research-report
+  cancel-in-progress: false
+
+jobs:
+  report:
+    if: github.event_name == 'workflow_dispatch' || vars.WEEKLY_RESEARCH_REPORT_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Generate from bundled NFL results
+        run: |
+          node scripts/weekly-nfl-research.mjs > "$RUNNER_TEMP/weekly-nfl-research.md"
+          cat "$RUNNER_TEMP/weekly-nfl-research.md" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: weekly-nfl-research
+          path: ${{ runner.temp }}/weekly-nfl-research.md
+          if-no-files-found: error
+          retention-days: 14

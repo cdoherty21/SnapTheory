@@ -109,3 +109,25 @@ test('duplicate frozen games are rejected, not silently overwritten', () => {
   const x = capture().observations[0];
   assert.throws(() => capture({ observations: [x, x] }), /Duplicate frozen game/);
 });
+
+test('a prior same-team fixture cannot hide the correct dated market', () => {
+  const real = odds().games[0];
+  assert.equal(capture({ odds: { games: [{ ...real, commence: '2026-11-01T18:00:00Z' }, real] } }).captured, 1);
+  assert.equal(capture({ odds: { games: [real, { ...real }] } }).captured, 0, 'ambiguous provider market');
+});
+
+test('fall through to a valid book when the preferred book has invalid overround', () => {
+  const real = odds().games[0];
+  const records = capture({ odds: { games: [{ ...real, books: {
+    draftkings: { ...real.books.draftkings, ml: [700, 700] },
+    fanduel: { ...real.books.draftkings, title: 'FanDuel' },
+  } }] } });
+  assert.equal(records.observations[0].quote.bookmakerKey, 'fanduel');
+});
+
+test('missing kickoff, stale models and duplicate records do not create invalid frozen evidence', () => {
+  assert.equal(capture({ games: [game({ tm: null })] }).captured, 0);
+  assert.equal(capture({ predictions: { ...prediction(), updated: '2026-11-07T08:59:59Z' } }).captured, 0);
+  assert.equal(capture({ predictions: { ...prediction(), updated: '2026-11-07T12:00:01Z' } }).captured, 0);
+  assert.equal(capture({ games: [game(), game()] }).captured, 1);
+});

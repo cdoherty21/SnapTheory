@@ -3,6 +3,7 @@
 // Closing market odds are not inputs and are only used for evaluation.
 // Fixed training window 2021-2023; locked holdout 2024-2025; 2026 is shadow.
 
+import { kickoffUtc } from './stadiums.js';
 import { breakEvenChance, expectedReturn, impliedChance, removeVig, validAmerican } from './price-value.js';
 
 export const TRAIN_START = 2021;
@@ -146,7 +147,7 @@ export function evaluateNFL(rows, model, begin, end) {
   const calibration = Array.from({ length: 5 }, (_, i) => ({ range: `${i * 20}-${(i + 1) * 20}%`, predictions: 0, homeWins: 0, pSum: 0 }));
   for (const o of games) {
     const g = o.g;
-    const season = perSeason[g.s] ||= { games: 0, modelBrier: 0, marketBrier: 0, wagers: 0, profit: 0, wins: 0 };
+    const season = perSeason[g.s] ||= { games: 0, withMarket: 0, modelBrier: 0, matchedModelBrier: 0, marketBrier: 0, wagers: 0, profit: 0, wins: 0 };
     if (g.hs === g.as) continue; // two-way moneyline tie contracts are not evaluated as a win/loss
     const p = predictHome(model, o.features);
     const y = g.hs > g.as ? 1 : 0;
@@ -159,7 +160,11 @@ export function evaluateNFL(rows, model, begin, end) {
     const bin = calibration[Math.min(4, Math.floor(p * 5))];
     bin.predictions++; bin.homeWins += y; bin.pSum += p;
     season.games++; season.modelBrier += modelBrier;
-    if (marketBrier != null) season.marketBrier += marketBrier;
+    if (marketBrier != null) {
+      season.withMarket++;
+      season.marketBrier += marketBrier;
+      season.matchedModelBrier += modelBrier;
+    }
 
     const wager = selectClosingBet(o, p);
     if (wager) {
@@ -179,6 +184,9 @@ export function evaluateNFL(rows, model, begin, end) {
   return {
     period: `${begin}–${end}`, games: predictions.length, withMarket: againstMarket.length,
     model: { brier: round(mean(predictions.map((p) => p.modelBrier)), 5), logLoss: round(mean(predictions.map((p) => p.modelLogLoss)), 5), accuracy: round(modelAccuracy) },
+    matchedModel: { brier: round(mean(againstMarket.map(p => p.modelBrier)), 5),
+      logLoss: round(mean(againstMarket.map(p => p.modelLogLoss)), 5),
+      accuracy: round(ratio(againstMarket.filter(p => (p.p >= 0.5) === (p.y === 1)).length, againstMarket.length)) },
     market: { brier: round(mean(againstMarket.map((p) => p.marketBrier)), 5), logLoss: round(mean(againstMarket.map((p) => p.marketLogLoss)), 5), accuracy: round(marketAccuracy) },
     modelMinusMarketBrier: round(mean(diff), 5),
     modelMinusMarketBrier95CI: diffSE == null ? null : [round(mean(diff) - 1.96 * diffSE, 5), round(mean(diff) + 1.96 * diffSE, 5)],
@@ -191,10 +199,22 @@ export function evaluateNFL(rows, model, begin, end) {
       breakEvenIncluded: true },
     bySeason: Object.fromEntries(Object.entries(perSeason).map(([year, st]) => [year, {
       games: st.games, modelBrier: round(ratio(st.modelBrier, st.games), 5),
-      marketBrier: round(ratio(st.marketBrier, st.games), 5), bets: st.wagers,
+      withMarket: st.withMarket, matchedModelBrier: round(ratio(st.matchedModelBrier, st.withMarket), 5),
+      marketBrier: round(ratio(st.marketBrier, st.withMarket), 5), bets: st.wagers,
       netUnits: round(st.profit, 3), roi: round(ratio(st.profit, st.wagers), 5),
     }])),
   };
+}
+
+// Unknown kickoff times are not eligible for potentially stale pregame displays.
+export function forecastKickoff(g, generatedAt) {
+  if (hadScores(g) || g.hs != null || g.as != null || typeof g.d !== 'string' ||
+      typeof g.tm !== 'string' || !/^([01]\d|2[0-3]):[0-5]\d$/.test(g.tm)) return null;
+  const parsed = Date.parse(g.d), now = Date.parse(generatedAt);
+  if (!Number.isFinite(parsed) || new Date(parsed).toISOString().slice(0,10) !== g.d ||
+      !Number.isFinite(now)) return null;
+  const kickoff = kickoffUtc(g.d, g.tm);
+  return kickoff.getTime() > now ? kickoff.toISOString() : null;
 }
 
 export function buildNFLStudy(ds, { generatedAt = new Date().toISOString() } = {}) {
@@ -206,10 +226,10 @@ export function buildNFLStudy(ds, { generatedAt = new Date().toISOString() } = {
   // No ranking/marketing claims based on 2026 prices or the held-out data.
   const evidenceSupportsModel = holdout.modelMinusMarketBrier95CI?.[1] < 0 &&
     holdout.bets.roi95CI?.[0] > 0 && holdout.bets.count >= 100;
-  const games = rows.filter((o) => !hadScores(o.g) && o.g.s >= SHADOW_START && o.g.d >= generatedAt.slice(0, 10))
+  const games = rows.filter((o) => o.g.s >= SHADOW_START && forecastKickoff(o.g, generatedAt) != null)
     .slice(0, 32).map((o) => {
       const home = predictHome(model, o.features);
-      return { id: o.g.id, home: o.g.h, away: o.g.a, kickoff: o.g.d,
+      return { id: o.g.id, home: o.g.h, away: o.g.a, kickoff: o.g.d, kickoffAt: forecastKickoff(o.g, generatedAt),
         homeWin: round(home, 5), awayWin: round(1 - home, 5),
         fairHome: fairAmerican(home), fairAway: fairAmerican(1 - home),
         homeGames: o.homeGames, awayGames: o.awayGames,
