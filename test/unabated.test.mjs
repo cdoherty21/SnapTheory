@@ -104,3 +104,24 @@ test('do not publish untagged odds or assign a board timestamp to an undated off
   assert.match(publicSnap.games[0].books.draftkings.links.mlA,/utm_campaign=owner$/);
   assert.equal(publicSnap.games[0].books.draftkings.updated,null);
 });
+
+test('concurrent cold requests share one upstream sportsbook collection', async () => {
+  const prior = globalThis.fetch;
+  let upstream = 0;
+  globalThis.fetch = async () => {
+    upstream += 1;
+    await new Promise(resolve => setTimeout(resolve, 15));
+    return Response.json({data:[]});
+  };
+  try {
+    const packets = await Promise.all(Array.from({length:6}, () =>
+      onRequestGet({env:{SHARPAPI_KEY:'fixture-token'}})));
+    assert.ok(packets.every(r=>r.status===200));
+    assert.equal(upstream,1);
+    const response = await packets[0].json();
+    assert.equal(response.sourcesStatus.SharpAPI.delaySeconds,60);
+    assert.equal(response.sourcesStatus.Unabated.status,'unavailable');
+  } finally {
+    globalThis.fetch = prior;
+  }
+});

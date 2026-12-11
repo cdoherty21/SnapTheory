@@ -52,11 +52,13 @@ export function sharpKey(env) {
   return null;
 }
 
+const pendingRefresh = new Map();
 const cacheReq = (name) => new Request(`https://snaptheory.app/__books-cache/${name}`);
 async function cached(name, ttl, staleTtl, load) {
   const cache = typeof caches !== 'undefined' ? caches.default : null;
   try { const hit = cache && (await cache.match(cacheReq(`${name}-fresh`))); if (hit) return await hit.json(); } catch {}
-  try {
+  if (pendingRefresh.has(name)) return pendingRefresh.get(name);
+  const flight = (async () => { try {
     const data = await load();
     if (cache) {
       const body = JSON.stringify(data);
@@ -69,7 +71,10 @@ async function cached(name, ttl, staleTtl, load) {
   } catch (e) {
     try { const old = cache && (await cache.match(cacheReq(`${name}-stale`))); if (old) return { ...(await old.json()), stale: true }; } catch {}
     throw e;
-  }
+  } })();
+  pendingRefresh.set(name, flight);
+  try { return await flight; }
+  finally { if (pendingRefresh.get(name) === flight) pendingRefresh.delete(name); }
 }
 
 async function sharpGames(key) {
