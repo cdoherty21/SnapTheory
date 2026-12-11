@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Kalshi and Polymarket vs sportsbooks: how to compare prices | Snap Theory</title>
+  <meta name="description" content="How NFL prediction-market contracts on Kalshi and Polymarket work, how to convert their prices into American odds including fees, and what is different from a sportsbook bet." />
+  <meta property="og:type" content="article" />
+  <meta property="og:site_name" content="Snap Theory" />
+  <meta property="og:title" content="Kalshi and Polymarket vs sportsbooks: how to compare prices" />
+  <meta property="og:description" content="How NFL prediction-market contracts on Kalshi and Polymarket work, how to convert their prices into American odds including fees, and what is different from a sportsbook bet." />
+  <meta property="og:url" content="https://snaptheory.app/learn-prediction-markets" />
+  <meta property="og:image" content="https://snaptheory.app/og.png?v=blue-20261125" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:site" content="@snaptheoryapp" />
+  <meta name="theme-color" content="#080f1c" />
+  <link rel="icon" href="/favicon.ico?v=blue-20261125" sizes="48x48" />
+  <link rel="icon" href="/favicon.svg?v=blue-20261125" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png?v=blue-20261125" />
+  <link rel="manifest" href="/site.webmanifest?v=blue-20261125" />
+  <link rel="canonical" href="https://snaptheory.app/learn-prediction-markets" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/styles.css" />
+  <meta name="google-adsense-account" content="ca-pub-8456905317672132" />
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8456905317672132" crossorigin="anonymous"></script>
+  <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "Organization", "@id": "https://snaptheory.app/#org", "name": "Snap Theory", "url": "https://snaptheory.app/", "logo": {"@type": "ImageObject", "url": "https://snaptheory.app/icons/icon-512.png", "width": 512, "height": 512}, "email": "snaptheory@myprojectmail.com", "sameAs": ["https://x.com/snaptheoryapp"]}, {"@type": "Article", "headline": "Kalshi and Polymarket vs sportsbooks: how to compare prices", "description": "How NFL prediction-market contracts on Kalshi and Polymarket work, how to convert their prices into American odds including fees, and what is different from a sportsbook bet.", "url": "https://snaptheory.app/learn-prediction-markets", "mainEntityOfPage": "https://snaptheory.app/learn-prediction-markets", "image": "https://snaptheory.app/og.png?v=blue-20261125", "datePublished": "2026-11-20", "dateModified": "2026-11-20", "author": {"@id": "https://snaptheory.app/#org"}, "publisher": {"@id": "https://snaptheory.app/#org"}, "inLanguage": "en-US"}, {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": "https://snaptheory.app/"}, {"@type": "ListItem", "position": 2, "name": "Learn", "item": "https://snaptheory.app/learn"}, {"@type": "ListItem", "position": 3, "name": "Kalshi and Polymarket vs sportsbooks: how to compare prices", "item": "https://snaptheory.app/learn-prediction-markets"}]}]}</script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="logo" href="/"><span class="logo-mark">ST</span>Snap Theory</a>
+    <nav class="nav" id="site-nav" aria-label="Main"><a href="/odds">Odds</a><a href="/props">Player Props</a><a href="/backtester">Backtest</a><a href="/tracker">Bet Tracker</a></nav>
+    <button type="button" class="search-trigger" data-search-open aria-label="Search players, teams and betting systems">
+      <svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M20 20l-4-4" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
+      <span class="st-label">Search players, teams, systems…</span><kbd>/</kbd>
+    </button>
+    <button type="button" class="menu-toggle" aria-label="Open menu" aria-expanded="false" aria-controls="site-nav">
+      <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+    </button>
+    <span></span>
+  </header>
+
+  <main class="doc article">
+    <p class="crumbs small"><a href="/learn">Learn</a> / Kalshi and Polymarket vs sportsbooks: how to compare prices</p>
+    <h1>Kalshi and Polymarket vs sportsbooks: how to compare prices</h1>
+    <p class="lead">Prediction markets now price every NFL game. Their contracts look nothing like sportsbook odds, but underneath they are the same bets. Here is how to translate one into the other, fees included, and what to watch out for.</p>
+
+    <h2>How a prediction-market contract works</h2>
+    <p>On Kalshi and Polymarket you buy a contract that pays <b>$1 if something happens</b> and $0 if it doesn’t. The price, between 1¢ and 99¢, is the market’s probability. A contract on “Buccaneers win” trading at 30¢ says the market thinks Tampa Bay has about a 30% chance. Other traders are on the other side: there is no bookmaker setting the price, only an order book of people willing to buy and sell.</p>
+    <p>Spreads and totals work the same way, as yes/no questions: “Will the Lions win by more than 6.5 points?” is a Lions -6.5 bet; the opposite side of it is Buccaneers +6.5. “Will both teams score more than 46.5 points?” is Over 46.5. Because the lines are half points, there are no pushes.</p>
+
+    <h2>Converting a contract price to American odds</h2>
+    <p>A probability <i>p</i> converts to American odds like this:</p>
+    <ul>
+      <li>Below 50%: <b>+100 × (1 − p) ÷ p</b>. A 30¢ contract is +233.</li>
+      <li>Above 50%: <b>−100 × p ÷ (1 − p)</b>. A 75¢ contract is −300.</li>
+      <li>Exactly 50%: <b>+100</b>.</li>
+    </ul>
+    <p>But that is the price before fees, and the fee matters.</p>
+
+    <h2>Fees: the part people forget</h2>
+    <p>Both exchanges charge the buyer (the “taker”) a fee that is largest near 50¢ and shrinks toward 0¢ and $1:</p>
+    <ul>
+      <li><b>Kalshi:</b> about 0.07 × price × (1 − price) per contract, rounded up to the cent per order. At 50¢ that is 1.75¢.</li>
+      <li><b>Polymarket</b> (sports markets): 0.05 × price × (1 − price). At 50¢ that is 1.25¢.</li>
+    </ul>
+    <p>To compare fairly, add the fee to the price first and convert the total. <b>Worked example:</b> a Kalshi contract at 40¢ costs 40 + 1.68 = 41.68¢ all in, which pays the same as <b>+140</b> at a sportsbook. The raw 40¢ would have suggested +150. The same 40¢ on Polymarket costs 41.2¢, about <b>+143</b>. Snap Theory shows every exchange price this way, fee included, so a +140 on Kalshi can be compared directly with a +135 at a sportsbook.</p>
+
+    <h2>Bid, ask and midpoint</h2>
+    <p>Every exchange contract has two prices: the <b>ask</b>, the cheapest price someone will sell to you, and the <b>bid</b>, the highest price someone will pay you. The gap between them is the spread. The <b>midpoint</b>, halfway between, is a good estimate of the market’s probability when the gap is tight, say 21¢ bid and 22¢ ask. When the gap is wide, 2¢ bid and 60¢ ask, the midpoint means almost nothing and you can only buy at the ask. Snap Theory shows the ask plus the fee as the price you can actually get, and uses the midpoint only as a “market chance” label when the gap is narrow.</p>
+
+    <h2>Is an exchange cheaper than a sportsbook?</h2>
+    <p>Compare what it costs to cover both sides of an even game. At a sportsbook, −110 on both sides costs about 4.5% in hold. On Polymarket, buying both sides of a tight 50/50 market at 51¢ each plus the 1.25¢ fee on each costs about 104.5¢ for a guaranteed $1: a similar 4.3%. On Kalshi, with its slightly higher fee, it is a little more. So exchanges are not automatically cheaper; they are cheaper when their market is tight and the sportsbook’s is wide, and more expensive when the order book is thin. The only way to know is to compare the specific prices, fee included, which is exactly what the Odds page does.</p>
+
+    <h2>A real comparison</h2>
+    <p>For the Buccaneers at Lions game on November 22, 2026, the sportsbooks we sample had Tampa Bay between +215 and +238 to win. At the same time Polymarket’s best buy price worked out to +222 and Kalshi’s to +218, fees included. Their spread lines told the same story: Polymarket’s market treated Lions -6.3 as a coin flip, against a sportsbook consensus of -6.5. When three independent markets agree that closely, the consensus is a strong estimate of the fair price, and a sportsbook price clearly above it is worth a look.</p>
+
+    <h2>What is different from a sportsbook</h2>
+    <ul>
+      <li><b>Settlement rules.</b> Each exchange writes its own rules for ties, overtime, postponements and cancelled games. A sportsbook moneyline usually grades a tie as a push; an exchange contract may resolve differently. Read the contract rules before buying.</li>
+      <li><b>Liquidity.</b> Game-winner markets on big NFL games are deep, often tens of thousands of dollars at the best price. Player-prop and alternate-line markets can be thin, with wide gaps between the buy and sell price and only a few hundred dollars available. A thin market’s midpoint is not a price you can trade at.</li>
+      <li><b>You can sell.</b> Unlike a sportsbook ticket, an exchange position can be sold before the game at the current market price. That makes hedging simple but also tempts people to over-trade.</li>
+      <li><b>Availability.</b> Which exchanges and which contracts are open to you depends on where you live, and rules are changing quickly. Snap Theory shows prices for research; it does not take bets or link to any operator.</li>
+    </ul>
+
+    <h2>How to use exchanges for research</h2>
+    <p>Even if you never trade on one, prediction markets are a free, continuously updated second opinion on every game. Two ways to use them:</p>
+    <ol>
+      <li><b>As a fair-price check.</b> When a sportsbook is offering a price noticeably better than the exchanges’ fee-adjusted price for the same outcome, that sportsbook is probably out of line.</li>
+      <li><b>As a line-movement signal.</b> Exchanges reprice every minute. When they move and a sportsbook hasn’t yet, the sportsbook price is stale.</li>
+    </ol>
+    <p>The <a href="/odds">Odds page</a> shows sportsbooks, Kalshi and Polymarket side by side for every game, with each market’s implied spread and total, and our own fair price.</p>
+
+    <p class="small muted">21+. This guide is education, not betting advice. Past results do not guarantee future results. Gambling problem? Call 1-800-GAMBLER.</p>
+  </main>
+  <footer class="site-footer">
+    <div class="sf-inner">
+      <div class="sf-brand">
+        <a class="logo" href="/"><span class="logo-mark">ST</span>Snap Theory</a>
+        <p>Free NFL betting research. See what any bet is really worth, from how thousands of games actually finished against the closing line.</p>
+        <a class="sf-social" href="https://x.com/snaptheoryapp" rel="noopener me">Follow @snaptheoryapp on X</a>
+      </div>
+      <nav class="sf-col" aria-label="Tools"><b>Tools</b><a href="/edges">Market Watch</a><a href="/odds">Odds Board</a><a href="/checker">Odds Analyzer</a><a href="/props">Player Props</a><a href="/backtester">Backtester</a><a href="/week">Games</a></nav>
+      <nav class="sf-col" aria-label="Research"><b>Research</b><a href="/daily-report">Daily NFL report</a><a href="/model">Model lab</a><a href="/nfl-key-numbers">NFL key numbers</a><a href="/nfl-ats-records">ATS records</a><a href="/nfl-teams">Team pages</a><a href="/learn">Learn</a></nav>
+      <nav class="sf-col" aria-label="Company"><b>Company</b><a href="/about">About</a><a href="/pricing">Premium</a><a href="/contact">Contact</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a></nav>
+    </div>
+    <div class="sf-legal">
+      <p><b>21+.</b> Snap Theory is an independent research site. We don't take bets, link to sportsbooks or sell picks. Past results don't guarantee future results. Gambling problem? Call <a href="tel:18004264537">1-800-GAMBLER</a>.</p>
+      <p>Data: <a href="https://github.com/nflverse" rel="noopener">nflverse</a>. © 2026 Snap Theory.</p>
+    </div>
+  </footer>
+  <script type="module" src="/js/search.js"></script>
+  <script type="module" src="/js/site.js"></script>
+</body>
+</html>

@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>NFL Bet Tracker &amp; Bankroll Dashboard | Snap Theory</title>
+  <meta name="description" content="Track your NFL betting history, accurate sportsbook payouts, bankroll, ROI and performance by sportsbook. Private account required." />
+  <meta name="theme-color" content="#080f1c" />
+  <meta name="robots" content="noindex, nofollow" />
+  <link rel="canonical" href="https://snaptheory.app/tracker" />
+  <link rel="icon" href="/favicon.ico?v=blue-20261125" sizes="48x48" />
+  <link rel="icon" href="/favicon.svg?v=blue-20261125" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png?v=blue-20261125" />
+  <link rel="manifest" href="/site.webmanifest?v=blue-20261125" />
+  <link rel="stylesheet" href="/css/styles.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
+  <meta property="og:image" content="https://snaptheory.app/snaptheory-blue-social.png" />
+  <meta name="twitter:image" content="https://snaptheory.app/snaptheory-blue-social.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+</head>
+<body class="trk-page">
+  <header class="topbar">
+    <a class="logo" href="/"><span class="logo-mark">ST</span>Snap Theory</a>
+    <nav class="nav" id="site-nav" aria-label="Main"><a href="/odds">Odds</a><a href="/props">Player Props</a><a href="/backtester">Backtest</a><a href="/tracker">Bet Tracker</a></nav>
+    <button class="search-trigger" type="button" data-search-open aria-label="Search NFL research"><svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M20 20l-4-4" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg><span class="st-label">Search…</span></button>
+    <button type="button" class="menu-toggle" aria-label="Open menu" aria-expanded="false" aria-controls="site-nav"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>
+    <div id="account-slot"></div>
+  </header>
+  <datalist id="trk-bet-books-list"></datalist><datalist id="trk-teams-list"></datalist>
+  <main class="trk-shell">
+    <div class="trk-intro"><span class="st-kicker">YOUR PRIVATE NFL LEDGER</span>
+      <h1>BET TRACKER. <span>BETTER VISIBILITY.</span></h1>
+      <p>Track every NFL bet, sportsbook balance and result for free. Your betting history stays private to your verified SnapTheory account. Premium is optional.</p>
+    </div>
+    <section id="trk-loading" class="trk-panel" role="status">Loading your tracker…</section>
+    <section id="trk-auth" class="trk-auth-wrap" hidden aria-labelledby="trk-auth-title">
+      <div class="trk-auth-copy">
+        <h2 id="trk-auth-title">Your record. Your numbers.</h2>
+        <p><b>The Bet Tracker is 100% free with a SnapTheory account.</b> Sign up or sign in to keep bets across devices. All tracker tools are included; upgrading to Premium is optional for advanced NFL research.</p>
+        <div class="trk-feature"><b>01</b><span>Bet log and automatic profit calculations</span></div>
+        <div class="trk-feature"><b>02</b><span>Live-to-your-entries sportsbook balances, open stakes and ROI</span></div>
+        <div class="trk-feature"><b>03</b><span>Monthly results and performance charts</span></div>
+        <p class="trk-hint">Your email address is your username. If you forgot your email address, check your signup confirmation or contact support; we can't disclose account emails to an unauthenticated visitor.</p>
+      </div>
+      <div class="trk-panel trk-auth-card">
+        <div id="trk-setup-error" class="trk-warning" hidden>Accounts are not configured yet. The site owner must connect Supabase and run the tracker database setup before sign-up can work.</div>
+        <div class="trk-auth-tabs" role="group" aria-label="Account action">
+          <button type="button" data-auth-tab="signin" class="active" aria-pressed="true">Sign in</button>
+          <button type="button" data-auth-tab="signup" aria-pressed="false">Create free account</button>
+        </div>
+        <section id="trk-check-email" class="trk-check-email" hidden tabindex="-1" aria-labelledby="trk-check-title" aria-live="polite">
+          <div class="trk-mail-icon" aria-hidden="true"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg></div>
+          <span class="st-kicker">ONE LAST STEP</span><h2 id="trk-check-title">Check your inbox</h2>
+          <p>If this address still needs verification, check its inbox:</p>
+          <strong id="trk-confirm-email" class="trk-confirm-address"></strong>
+          <p>New account? Open the email from <b>Snap Theory</b> and click <b>Verify my email</b>. Already verified? You won't receive another confirmation; sign in instead.</p>
+          <div class="trk-confirm-actions"><button type="button" id="trk-existing-signin" class="trk-primary">Already verified? Sign in</button><button type="button" id="trk-resend" class="trk-secondary">Resend verification email</button><button type="button" id="trk-change-email" class="trk-secondary">Use a different email</button></div>
+          <p class="trk-mail-help">Supabase may acknowledge a repeated signup or resend without sending a new message to an already verified account. If you haven't verified yet, check Spam or Promotions. If a previous link opened localhost, you may already be verified—try signing in.</p>
+        </section>
+        <form id="trk-auth-form" class="trk-form">
+          <label class="trk-field" id="trk-display-name-wrap" hidden>Display name <input name="display_name" autocomplete="nickname" maxlength="60" placeholder="Optional"/></label>
+          <label class="trk-field">Email (your username) <input type="email" name="email" autocomplete="email" inputmode="email" required placeholder="you@example.com"/></label>
+          <label class="trk-field">Password <input type="password" name="password" minlength="10" autocomplete="current-password" required placeholder="10+ characters"/></label>
+          <label id="trk-age-wrap" class="trk-check" hidden><input type="checkbox" name="age"/> I'm at least 21 years old.</label>
+          <label id="trk-alerts-wrap" class="trk-check" hidden><input type="checkbox" name="email_alerts"/> Email me alerts when prices beat our fair value (free or Premium; turn off anytime).</label>
+          <button type="submit" class="trk-primary" id="trk-auth-submit">Sign in</button>
+          <p class="trk-free-signup-note">New accounts start on the <b>Free plan</b>. You get the complete Bet Tracker, but Premium research stays locked unless you separately upgrade.</p>
+          <button type="button" id="trk-forgot-link" class="trk-text-btn">Forgot password?</button>
+          <button type="button" id="trk-forgot-email" class="trk-text-btn">Forgot your email / username?</button>
+        </form>
+        <form id="trk-recovery-form" class="trk-form" hidden>
+          <h3>Reset your password</h3><p>Enter the email used for your account. We'll email a secure reset link if that account exists.</p>
+          <label class="trk-field">Account email <input type="email" name="email" autocomplete="email" required/></label>
+          <button type="submit" class="trk-primary">Send reset link</button>
+          <button type="button" class="trk-text-btn" data-back-signin>Back to sign in</button>
+        </form>
+        <form id="trk-new-password-form" class="trk-form" hidden>
+          <h3>Choose a new password</h3>
+          <label class="trk-field">New password <input type="password" name="password" minlength="10" autocomplete="new-password" required/></label>
+          <label class="trk-field">Confirm new password <input type="password" name="confirm" minlength="10" autocomplete="new-password" required/></label>
+          <button type="submit" class="trk-primary">Update password</button>
+        </form>
+        <p class="trk-form-message" id="trk-auth-message" role="status" aria-live="polite"></p>
+        <p class="trk-hint">Email verification is required before you can access or save your private betting history.</p>
+      </div>
+    </section>
+
+    <section id="trk-app" hidden>
+      <div class="trk-toolbar">
+        <div class="trk-account-identity">
+          <span class="trk-user-label">Signed in as</span><strong id="trk-user">—</strong>
+          <div id="trk-account-tier" class="trk-account-tier" aria-live="polite" aria-label="Your account plan"></div>
+          <p id="trk-tier-description" class="trk-tier-description"></p>
+          <label class="trk-check trk-alerts-toggle" id="trk-alerts-toggle-wrap" hidden><input type="checkbox" id="trk-alerts-toggle"/> Email me price alerts</label>
+        </div>
+        <div class="trk-actions">
+          <button type="button" class="trk-secondary" id="trk-add-book">+ Sportsbook</button>
+          <button type="button" class="trk-primary" id="trk-add-bet">+ Add NFL bet</button>
+        </div>
+      </div>
+      <div class="trk-kpis" id="trk-kpis" aria-live="polite"></div>
+      <nav class="trk-view-tabs" aria-label="Tracker views">
+        <button type="button" data-trk-tab="bets" aria-pressed="true" class="active">Bets <small id="trk-bet-count"></small></button>
+        <button type="button" data-trk-tab="balances" aria-pressed="false">Balances</button>
+      </nav>
+      <section id="trk-bets-view" aria-label="My NFL bets">
+        <div class="trk-panel">
+          <div class="trk-panel-head"><div><h2>My NFL bets</h2><p>Records and automatic payout calculations</p></div><div class="trk-actions"><button type="button" class="trk-secondary" id="trk-check-results">Check results now</button><button type="button" class="trk-secondary" id="trk-export">Export CSV</button></div></div>
+          <p id="trk-grade-status" class="trk-grade-status" role="status" aria-live="polite">Eligible pending bets are checked against finalized NFL scores and player stats after you sign in.</p>
+          <div class="trk-filters">
+            <label>Sportsbook <input type="search" id="trk-filter-book" list="trk-bet-books-list" placeholder="Search sportsbook…" autocomplete="off" /></label>
+            <label>Result <select id="trk-filter-status"><option value="">All results</option><option value="pending">Pending</option><option value="win">Won</option><option value="loss">Lost</option><option value="push">Push</option><option value="void">Void</option><option value="cashout">Cash out</option><option value="partial">Partial</option></select></label>
+            <label>Market <select id="trk-filter-market"><option value="">All markets</option><option value="spread">Spread</option><option value="moneyline">Moneyline</option><option value="total">Total</option><option value="player_prop">Player prop</option><option value="parlay">Parlay</option><option value="other">Other NFL</option></select></label>
+            <label>Find bet <input type="search" id="trk-filter-search" placeholder="Bills, TD, ticket…"/></label>
+          </div>
+          <div class="trk-table-scroll"><table class="trk-table" aria-label="NFL bet history"><thead><tr><th>Placed</th><th>Matchup / selection</th><th>Sportsbook</th><th>Odds</th><th>Stake</th><th>Result</th><th>Net</th><th>Action</th></tr></thead><tbody id="trk-bets-list"></tbody></table></div>
+          <div class="trk-table-end"><span id="trk-bets-shown"></span><button type="button" id="trk-more-bets" class="trk-secondary" hidden>Show more bets</button></div>
+        </div>
+      </section>
+      <section id="trk-balances-view" aria-label="NFL bankroll and balances" hidden>
+        <div class="trk-dash-grid">
+          <div class="trk-panel">
+            <div class="trk-panel-head"><div><h2>Bankroll history</h2><p>Opening funds + cash activity + settled NFL results</p></div></div>
+            <div class="trk-svg-wrap" id="trk-equity-chart" role="img" aria-label="Bankroll history chart"></div>
+          </div>
+          <div class="trk-panel">
+            <div class="trk-panel-head"><div><h2>By sportsbook</h2><p>Available cash and open stakes</p></div></div>
+            <div id="trk-book-bars"></div>
+          </div>
+        </div>
+        <div class="trk-panel trk-luck" id="trk-luck-panel">
+          <div class="trk-panel-head"><div><h2>Skill or luck?</h2><p>Your settled wins and losses, compared with a bettor who has no edge at the same odds and stakes</p></div></div>
+          <div id="trk-luck"></div>
+        </div>
+        <div class="trk-dash-grid">
+          <div class="trk-panel">
+            <div class="trk-panel-head"><div><h2>Monthly profit</h2><p>By settlement date, not date placed</p></div></div>
+            <div id="trk-month-bars"></div>
+          </div>
+          <div class="trk-panel">
+            <div class="trk-panel-head"><div><h2>By NFL market</h2><p>Settled profit by bet type</p></div></div>
+            <div id="trk-type-bars"></div>
+          </div>
+        </div>
+        <div class="trk-panel trk-unit-panel">
+          <div class="trk-panel-head"><div><h2>Betting units</h2><p>Use your bankroll to size bets consistently</p></div><label class="trk-unit-picker">One unit <span class="trk-percent-field"><input id="trk-unit-pct" type="number" min="0.25" max="10" step="0.01" inputmode="decimal" value="3" aria-label="Unit percentage of total bankroll" /><span aria-hidden="true">%</span></span></label></div>
+          <div id="trk-unit-values" class="trk-units"></div>
+          <p class="trk-hint">Based on total bankroll, including open stakes. These are sizing references, not betting recommendations.</p>
+        </div>
+        <div class="trk-panel">
+          <div class="trk-panel-head"><div><h2>Cash activity</h2><p>Deposits, withdrawals and bonus credits. Your balances update automatically.</p></div><button type="button" class="trk-primary" id="trk-add-cash">+ Cash activity</button></div>
+          <div id="trk-cash-list"></div>
+          <p class="trk-hint">We cannot see activity in your sportsbook accounts. Enter deposits and withdrawals here; no separate Transfers tab or balancing adjustments are needed. Pending stakes reduce available cash but not total bankroll.</p>
+        </div>
+      </section>
+      <p class="trk-disclaimer">21+. Personal tracking only; Snap Theory does not place bets or connect to your sportsbook wallet. Clear single-leg NFL bets can be auto-graded from published results when the tracker is opened; ambiguous bets need manual review. Cash-outs, bonus bets and partial settlements need their actual return entered. Real-world sportsbook balances may differ until all account activity has been recorded.</p>
+    </section>
+      <section class="st-page-guide" aria-labelledby="guide-tracker">
+      <details>
+      <summary><h2 id="guide-tracker">Why track your bets, and what to look at</h2></summary>
+      <p>Most bettors overestimate how well they are doing, because wins are memorable and losses blur together. A complete record, with every bet, price and sportsbook, is the only way to know whether you are winning, where, and whether it is likely to last. The Bet Tracker is free for every verified account.</p>
+      <h3>What it does</h3>
+      <ul>
+        <li><b>Records every NFL bet</b> with the sportsbook, price, stake and selection, and keeps a separate balance for each book, including deposits and withdrawals.</li>
+        <li><b>Grades bets automatically.</b> Link a spread, total or moneyline bet to its game and it is settled from the official final score once the game is complete, pushes included. Bets it can’t grade automatically, such as parlays, stay for you to settle.</li>
+        <li><b>Shows the numbers that matter:</b> profit and loss, return on investment, record and win rate, and how your bankroll has moved over time.</li>
+        <li><b>Closing line value (Premium).</b> For each bet linked to a game, how your price compared with the market’s final price before kickoff, and the share of your bets that beat it. Over a few hundred bets this is a far better guide to your skill than your win rate.</li>
+      </ul>
+      <h3>How to read your record</h3>
+      <ol>
+        <li><b>Give it time.</b> After 100 bets at −110, a genuinely good 54% bettor is still behind about one time in three. Don’t change your approach because of a bad month, or keep it because of a good one.</li>
+        <li><b>Look at closing line value first.</b> If you are beating the close on most bets, losses are probably variance. If you are consistently getting worse numbers than the close, wins are probably luck.</li>
+        <li><b>Split by market.</b> Many bettors are profitable on one market and losing on another. Filter by spread, total, moneyline and props separately.</li>
+        <li><b>Keep the stake steady.</b> A flat unit of 1–2% of your bankroll makes your results readable and keeps normal losing streaks survivable.</li>
+      </ol>
+      <p>More on this in <a href="/learn-closing-line-value">closing line value</a> and <a href="/learn-bankroll">bankroll and bet sizing</a>. If betting stops being fun, set limits or take a break, and call 1-800-GAMBLER for free, confidential help.</p>
+      </details>
+    </section>
+</main>
+
+  <dialog id="trk-bet-dialog" class="trk-dialog">
+    <form id="trk-bet-form" class="trk-form" autocomplete="off">
+      <div class="trk-modal-head"><h2 id="trk-bet-title">Add NFL bet</h2><button type="button" data-close-dialog aria-label="Close">✕</button></div>
+      <input type="hidden" name="id"/>
+      <label class="trk-field trk-smart">Bet <input name="selection" id="trk-smart" maxlength="220" required autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="next" placeholder="seahawks -3.5 · bills ml · kc @ buf o47.5 · josh allen o245.5 pass yds"/></label>
+      <p class="trk-hint trk-read" id="trk-quick-read" aria-live="polite">Type it any way you like, typos and all. We tidy it up.</p>
+      <div class="trk-form-two">
+        <label class="trk-field">Date <select id="trk-date-pick"></select></label>
+        <label class="trk-field">Sportsbook <select name="book_search" id="trk-bet-book" required></select></label>
+      </div>
+      <div class="trk-form-two">
+        <div class="trk-field"><span>Odds</span>
+          <div class="trk-odds">
+            <div class="trk-sign" role="group" aria-label="Favorite or underdog"><button type="button" data-sign="-" aria-pressed="true" title="Favorite (minus odds)">−</button><button type="button" data-sign="+" aria-pressed="false" title="Underdog (plus odds)">+</button></div>
+            <input id="trk-odds-num" inputmode="numeric" pattern="[0-9]*" maxlength="6" placeholder="110" aria-label="Odds"/>
+          </div>
+          <input type="hidden" name="american_odds"/>
+        </div>
+        <label class="trk-field">Stake ($) <input name="stake" required inputmode="decimal" placeholder="25.00"/></label>
+      </div>
+      <p class="trk-hint" id="trk-auto-preview" aria-live="polite"></p>
+      <div class="trk-calculator" id="trk-payout-preview" aria-live="polite">Enter odds and a stake for the expected return.</div>
+      <details class="trk-more" id="trk-more">
+        <summary>More options</summary>
+        <div class="trk-form-two">
+          <label class="trk-field">Result <select name="status" required><option value="pending">Pending (filled in automatically)</option><option value="win">Win</option><option value="loss">Loss</option><option value="push">Push</option><option value="void">Void</option><option value="cashout">Cashed out</option><option value="partial">Partially settled</option></select></label>
+          <label class="trk-field">Bet type <select name="market" required><option value="spread">Spread</option><option value="moneyline">Moneyline</option><option value="total">Game total</option><option value="player_prop">Player prop</option><option value="parlay">Parlay / same-game parlay</option><option value="teaser">Teaser</option><option value="round_robin">Round robin</option><option value="other">Other NFL</option></select></label>
+        </div>
+        <label class="trk-field" id="trk-legs-wrap" hidden>Legs, one per line <textarea id="trk-legs" rows="4" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="bills ml&#10;kc -3&#10;josh allen o245.5 pass yds"></textarea></label>
+        <p class="trk-hint" id="trk-legs-read" hidden></p>
+        <label class="trk-field">Other date <input type="date" name="placed_on" required/></label>
+        <div class="trk-form-two trk-chooser-row">
+          <label class="trk-field">Away team <input name="away_team" id="trk-bet-away" list="trk-teams-list" autocomplete="off" placeholder="Found from your bet" /></label>
+          <label class="trk-field">Home team <input name="home_team" id="trk-bet-home" list="trk-teams-list" autocomplete="off" placeholder="Found from your bet" /></label>
+        </div>
+        <label class="trk-field">Game <select name="game_id" id="trk-bet-game" aria-describedby="trk-game-help"><option value="">Find the game from the teams and date</option></select></label>
+        <p class="trk-hint" id="trk-game-help">The game is found from your bet and the date, so results fill in automatically.</p>
+        <div class="trk-form-two" id="trk-settlement-wrap" hidden>
+          <label class="trk-field">Settlement date <input type="date" name="settled_on"/></label>
+          <label class="trk-field">Actual total returned ($) <input name="actual_return" inputmode="decimal" placeholder="Optional for normal wins"/></label>
+        </div>
+        <label class="trk-field" id="trk-override-wrap" hidden>Reason for different payout <input name="override_reason" maxlength="240" placeholder="Cash out, boosted settlement, bonus bet…"/></label>
+        <div class="trk-form-two">
+          <label class="trk-field">Ticket reference <input name="ticket_ref" maxlength="120" placeholder="Helps prevent duplicates"/></label>
+          <label class="trk-field">Notes <input name="note" maxlength="500" placeholder="Any useful context"/></label>
+        </div>
+      </details>
+      <p class="trk-form-message" id="trk-bet-message" role="status"></p>
+      <div class="trk-dialog-actions"><button type="button" class="trk-secondary" data-close-dialog>Cancel</button><button type="submit" class="trk-primary">Save bet</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="trk-book-dialog" class="trk-dialog">
+    <form id="trk-book-form" class="trk-form">
+      <div class="trk-modal-head"><h2 id="trk-book-title">Add sportsbook</h2><button type="button" data-close-dialog aria-label="Close">✕</button></div>
+      <input type="hidden" name="id"/>
+      <label class="trk-field">Sportsbook name <input name="name" list="trk-popular-books" required maxlength="50" autocomplete="off" placeholder="Search sportsbooks or add new…" /></label>
+      <datalist id="trk-popular-books"><option value="DraftKings"/><option value="FanDuel"/><option value="BetMGM"/><option value="Caesars"/><option value="BetRivers"/><option value="Kutt"/><option value="ESPN BET"/></datalist>
+      <label class="trk-field">Starting cash balance ($) <input name="opening" inputmode="decimal" required value="0.00"/></label>
+      <p class="trk-hint">Enter the balance before the first bet you record. For future deposits, use Cash activity under Balances. Do not enter your sportsbook login credentials.</p>
+      <p class="trk-form-message" id="trk-book-message" role="status"></p>
+      <div class="trk-dialog-actions"><button type="button" class="trk-secondary" data-close-dialog>Cancel</button><button type="submit" class="trk-primary">Save sportsbook</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="trk-cash-dialog" class="trk-dialog">
+    <form id="trk-cash-form" class="trk-form">
+      <div class="trk-modal-head"><h2>Add cash activity</h2><button type="button" data-close-dialog aria-label="Close">✕</button></div>
+      <div class="trk-form-two trk-chooser-row">
+        <label class="trk-field">Sportsbook <input name="book_search" id="trk-cash-book" required list="trk-bet-books-list" autocomplete="off" placeholder="Search your sportsbooks…" /></label>
+        <label class="trk-field">Date <input type="date" name="happened_on" required/></label>
+      </div>
+      <div class="trk-form-two">
+        <label class="trk-field">Activity <select name="type" required><option value="deposit">Deposit</option><option value="withdrawal">Withdrawal</option><option value="bonus">Bonus credit</option></select></label>
+        <label class="trk-field">Amount ($) <input name="amount" inputmode="decimal" required placeholder="25.00"/></label>
+      </div>
+      <label class="trk-field">Note (optional) <input name="note" maxlength="240" placeholder="Why money entered or left"/></label>
+      <p class="trk-form-message" id="trk-cash-message" role="status"></p>
+      <div class="trk-dialog-actions"><button type="button" class="trk-secondary" data-close-dialog>Cancel</button><button type="submit" class="trk-primary">Save activity</button></div>
+    </form>
+  </dialog>
+
+  <footer class="site-footer"><div class="sf-inner"><div class="sf-brand"><a class="logo" href="/"><span class="logo-mark">ST</span>Snap Theory</a><p>Private NFL betting records. Transparent accounting.</p></div><nav class="sf-col" aria-label="Tools"><b>Tools</b><a href="/backtester">Backtest</a><a href="/edges">Markets</a><a href="/props">Player Props</a><a href="/tracker">Bet Tracker</a></nav><nav class="sf-col" aria-label="Research"><b>Research</b><a href="/odds">Odds Board</a><a href="/checker">Odds Analyzer</a><a href="/learn">Learn</a></nav><nav class="sf-col" aria-label="Company"><b>Company</b><a href="/pricing">Premium</a><a href="/contact">Contact</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a></nav></div><div class="sf-legal"><p><b>21+.</b> Tracking only. Past results don't guarantee future performance. Gambling problem? Call <a href="tel:18004264537">1-800-GAMBLER</a>.</p></div></footer>
+  <script type="module" src="/js/tracker.js"></script>
+  <script type="module" src="/js/search.js"></script><script type="module" src="/js/site.js"></script>
+</body>
+</html>

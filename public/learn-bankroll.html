@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Bankroll and bet sizing: units, Kelly and how much variance to expect | Snap Theory</title>
+  <meta name="description" content="How to size NFL bets with units, flat staking and fractional Kelly, how large normal losing streaks are at -110, and how to track results without fooling yourself." />
+  <meta property="og:type" content="article" />
+  <meta property="og:site_name" content="Snap Theory" />
+  <meta property="og:title" content="Bankroll and bet sizing: units, Kelly and how much variance to expect" />
+  <meta property="og:description" content="How to size NFL bets with units, flat staking and fractional Kelly, how large normal losing streaks are at -110, and how to track results without fooling yourself." />
+  <meta property="og:url" content="https://snaptheory.app/learn-bankroll" />
+  <meta property="og:image" content="https://snaptheory.app/og.png?v=blue-20261125" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:site" content="@snaptheoryapp" />
+  <meta name="theme-color" content="#080f1c" />
+  <link rel="icon" href="/favicon.ico?v=blue-20261125" sizes="48x48" />
+  <link rel="icon" href="/favicon.svg?v=blue-20261125" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png?v=blue-20261125" />
+  <link rel="manifest" href="/site.webmanifest?v=blue-20261125" />
+  <link rel="canonical" href="https://snaptheory.app/learn-bankroll" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/styles.css" />
+  <meta name="google-adsense-account" content="ca-pub-8456905317672132" />
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8456905317672132" crossorigin="anonymous"></script>
+  <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "Organization", "@id": "https://snaptheory.app/#org", "name": "Snap Theory", "url": "https://snaptheory.app/", "logo": {"@type": "ImageObject", "url": "https://snaptheory.app/icons/icon-512.png", "width": 512, "height": 512}, "email": "snaptheory@myprojectmail.com", "sameAs": ["https://x.com/snaptheoryapp"]}, {"@type": "Article", "headline": "Bankroll and bet sizing: units, Kelly and how much variance to expect", "description": "How to size NFL bets with units, flat staking and fractional Kelly, how large normal losing streaks are at -110, and how to track results without fooling yourself.", "url": "https://snaptheory.app/learn-bankroll", "mainEntityOfPage": "https://snaptheory.app/learn-bankroll", "image": "https://snaptheory.app/og.png?v=blue-20261125", "datePublished": "2026-11-20", "dateModified": "2026-11-20", "author": {"@id": "https://snaptheory.app/#org"}, "publisher": {"@id": "https://snaptheory.app/#org"}, "inLanguage": "en-US"}, {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": "https://snaptheory.app/"}, {"@type": "ListItem", "position": 2, "name": "Learn", "item": "https://snaptheory.app/learn"}, {"@type": "ListItem", "position": 3, "name": "Bankroll and bet sizing: units, Kelly and how much variance to expect", "item": "https://snaptheory.app/learn-bankroll"}]}]}</script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="logo" href="/"><span class="logo-mark">ST</span>Snap Theory</a>
+    <nav class="nav" id="site-nav" aria-label="Main"><a href="/odds">Odds</a><a href="/props">Player Props</a><a href="/backtester">Backtest</a><a href="/tracker">Bet Tracker</a></nav>
+    <button type="button" class="search-trigger" data-search-open aria-label="Search players, teams and betting systems">
+      <svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M20 20l-4-4" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
+      <span class="st-label">Search players, teams, systems…</span><kbd>/</kbd>
+    </button>
+    <button type="button" class="menu-toggle" aria-label="Open menu" aria-expanded="false" aria-controls="site-nav">
+      <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+    </button>
+    <span></span>
+  </header>
+
+  <main class="doc article">
+    <p class="crumbs small"><a href="/learn">Learn</a> / Bankroll and bet sizing: units, Kelly and how much variance to expect</p>
+    <h1>Bankroll and bet sizing: units, Kelly and how much variance to expect</h1>
+    <p class="lead">Even a bettor with a genuine edge loses most weeks of the season. How much you bet on each game decides whether a normal bad stretch is an annoyance or a disaster.</p>
+
+    <h2>Units and flat staking</h2>
+    <p>A <b>unit</b> is your standard bet, usually 1–3% of the money you have set aside for betting (your bankroll). Betting the same unit on every play, called flat staking, is the simplest sound approach: it keeps any single loss small and makes your results easy to read. The <a href="/tracker">Bet Tracker</a> uses a unit setting for exactly this.</p>
+    <p>The bankroll should be money you can afford to lose entirely. Never add to it to chase losses, and never borrow for it.</p>
+
+    <h2>How much variance to expect</h2>
+    <p>At −110 you need to win 52.4% of bets to break even. Suppose you are genuinely good and win 54% in the long run, which would make you better than almost every bettor. Over 100 bets:</p>
+    <ul>
+      <li>Your expected profit is about <b>+3 units</b>.</li>
+      <li>The normal range (one standard deviation) is about <b>±9.5 units</b> around that.</li>
+      <li>About <b>one season in three</b>, a genuine 54% bettor will be <i>losing</i> after 100 bets.</li>
+      <li>Losing streaks of six to eight bets in a row are routine over a full season.</li>
+    </ul>
+    <p>That is why a short record proves almost nothing, and why <a href="/learn-luck-check">luck checks</a> and <a href="/learn-closing-line-value">closing line value</a> are better guides than a win rate.</p>
+
+    <h2>What a bad run looks like, by bet size</h2>
+    <p>To make this concrete, we simulated a bettor who genuinely wins 54% of bets at −110, many thousands of times over:</p>
+    <ul>
+      <li>In <b>21%</b> of 100-bet stretches they suffer a losing streak of seven or more in a row.</li>
+      <li>In <b>34%</b> of 100-bet stretches they are behind at the end, despite their real edge.</li>
+      <li>Betting a flat <b>1%</b> of their starting bankroll, they essentially never lose half of it within 500 bets.</li>
+      <li>At <b>2%</b>, about <b>5%</b> of the time they do.</li>
+      <li>At <b>5%</b>, about <b>30%</b> of the time they lose half their bankroll within 500 bets, a genuinely winning bettor knocked out by ordinary variance.</li>
+    </ul>
+    <p>Most bettors don’t have a 54% edge. With a smaller edge or none, larger stakes only make the decline faster. If you are unsure of your edge, and you should be until you have several hundred tracked bets with positive closing line value, keep units at 1–2%.</p>
+
+    <h2>The Kelly criterion</h2>
+    <p>The Kelly criterion sizes bets according to your edge: stake = edge ÷ (decimal odds − 1). With a 54% chance at −110 (decimal 1.909), the edge is 0.54 × 1.909 − 1 = 3.1%, so full Kelly says bet 3.1% ÷ 0.909 = <b>3.4% of your bankroll</b>.</p>
+    <p>Full Kelly maximizes long-run growth only if your edge estimate is exactly right, and it is never exactly right. Overestimate your edge and full Kelly overbets badly. Most serious bettors use a fraction, a quarter to a half of Kelly, which gives up a little growth for much smaller swings. With uncertain edges, flat staking at around 1–2% behaves similarly to quarter Kelly and is easier to stick to.</p>
+
+    <h2>What not to do</h2>
+    <ul>
+      <li><b>Chasing.</b> Doubling stakes after losses (Martingale-style) turns an ordinary losing streak into a wiped-out bankroll.</li>
+      <li><b>Bigger bets on bigger “confidence.”</b> Confidence is not edge. Unless you can show your high-confidence bets beat the close more often, size them the same.</li>
+      <li><b>Parlaying to catch up.</b> Parlays multiply the bookmaker’s margin; they are not a recovery plan.</li>
+    </ul>
+
+    <h2>Track honestly</h2>
+    <p>Record every bet, including the ones you’d rather forget, with the price and book. Review by market and by bet type every few hundred bets, not every week. If a category is losing and its bets are also losing to the closing line, stop betting it. The <a href="/tracker">Bet Tracker</a> does the record-keeping and grades NFL bets automatically.</p>
+
+    <h2>Know when to stop</h2>
+    <p>Set deposit and time limits before you start, and keep them. If betting stops being fun or you find yourself chasing losses, stop and get support: call or text <b>1-800-GAMBLER</b> (US) for free, confidential help.</p>
+
+    <p class="small muted">21+. This guide is education, not betting advice. Past results do not guarantee future results. Gambling problem? Call 1-800-GAMBLER.</p>
+  </main>
+  <footer class="site-footer">
+    <div class="sf-inner">
+      <div class="sf-brand">
+        <a class="logo" href="/"><span class="logo-mark">ST</span>Snap Theory</a>
+        <p>Free NFL betting research. See what any bet is really worth, from how thousands of games actually finished against the closing line.</p>
+        <a class="sf-social" href="https://x.com/snaptheoryapp" rel="noopener me">Follow @snaptheoryapp on X</a>
+      </div>
+      <nav class="sf-col" aria-label="Tools"><b>Tools</b><a href="/edges">Market Watch</a><a href="/odds">Odds Board</a><a href="/checker">Odds Analyzer</a><a href="/props">Player Props</a><a href="/backtester">Backtester</a><a href="/week">Games</a></nav>
+      <nav class="sf-col" aria-label="Research"><b>Research</b><a href="/daily-report">Daily NFL report</a><a href="/model">Model lab</a><a href="/nfl-key-numbers">NFL key numbers</a><a href="/nfl-ats-records">ATS records</a><a href="/nfl-teams">Team pages</a><a href="/learn">Learn</a></nav>
+      <nav class="sf-col" aria-label="Company"><b>Company</b><a href="/about">About</a><a href="/pricing">Premium</a><a href="/contact">Contact</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a></nav>
+    </div>
+    <div class="sf-legal">
+      <p><b>21+.</b> Snap Theory is an independent research site. We don't take bets, link to sportsbooks or sell picks. Past results don't guarantee future results. Gambling problem? Call <a href="tel:18004264537">1-800-GAMBLER</a>.</p>
+      <p>Data: <a href="https://github.com/nflverse" rel="noopener">nflverse</a>. © 2026 Snap Theory.</p>
+    </div>
+  </footer>
+  <script type="module" src="/js/search.js"></script>
+  <script type="module" src="/js/site.js"></script>
+</body>
+</html>

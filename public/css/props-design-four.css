@@ -1,0 +1,168 @@
+/* SnapTheory Player Props — approved concept #4.
+   Navy/electric-blue navigation, 3-column prop board with NFL matchup tiles.
+   Do NOT change .chart win/loss bar colors: green and red remain meaningful. */
+body.st-props-4{background:radial-gradient(ellipse at 72% 0,#0c3051 0,transparent 31%),#080f1c;color:#eff8ff}
+.st-props-4 .st-research-intro,.st-props-4 .st-prop-flow{display:none}
+.st-props-4 .pp4-intro{display:flex;justify-content:space-between;align-items:center;gap:18px;padding:20px 0 16px;max-width:1650px;width:calc(100% - 36px)}
+.st-props-4 .pp4-intro h1{color:#f7fbff;font:800 clamp(27px,3.2vw,43px)/1.12 Inter,system-ui,sans-serif;margin:5px 0 7px;letter-spacing:-.04em}
+.st-props-4 .pp4-intro p{color:#b2cee9;font-size:13px;line-height:1.5;max-width:740px;margin:0}
+.st-props-4 .pp4-kicker{color:#58bfff;font:800 11px Inter,system-ui,sans-serif;letter-spacing:.15em}
+.st-props-4 .pp4-coverage{display:grid;grid-template-columns:repeat(3,minmax(84px,1fr));gap:8px;flex:0 1 430px}
+.st-props-4 .pp4-coverage>div{border:1px solid #375e87;border-radius:10px;padding:13px 16px;background:linear-gradient(135deg,#142e4f,#0e2037);display:flex;flex-direction:column;gap:3px}
+.st-props-4 .pp4-coverage small{color:#accce7;font:650 10px Inter,system-ui,sans-serif}
+.st-props-4 .pp4-coverage strong{color:#76c9ff;font:800 25px/1.1 Inter,system-ui,sans-serif}
+.st-props-4 .pp4-layout{max-width:1650px;width:calc(100% - 36px);margin:0 auto 24px;display:grid;grid-template-columns:minmax(225px,.86fr) minmax(0,3.1fr) minmax(245px,1.05fr);align-items:start;gap:14px}
+.st-props-4 .pp4-layout *{box-sizing:border-box}
+.st-props-4 .pp4-sidebar,.st-props-4 .pp4-game-slate,.st-props-4 .pp4-side-panel,.st-props-4 #prop-slate{border:1px solid #365b81;border-radius:12px;background:linear-gradient(145deg,#132945,#0a1d32);box-shadow:0 7px 25px #0003}
+.st-props-4 .pp4-sidebar{position:sticky;top:80px;min-width:0;padding:0 14px 16px}
+.st-props-4 .pp4-sidebar-title{display:flex;gap:10px;align-items:center;margin:0 -14px 14px;padding:15px 14px;background:#193553;border-bottom:1px solid #355c81;border-radius:11px 11px 0 0}
+.st-props-4 .pp4-sidebar-title span{color:#3bb5ff;font-size:24px;line-height:1}
+.st-props-4 .pp4-sidebar-title h2{color:#eef7ff;font:800 17px Inter,system-ui,sans-serif;letter-spacing:-.015em;text-transform:none}
+.st-props-4 .pp4-sidebar .ps-controls{display:flex!important;flex-direction:column!important;gap:13px!important;margin:0!important;padding:0!important;background:none!important;border:0!important;box-shadow:none!important}
+.st-props-4 .pp4-sidebar .ps-controls label{display:flex!important;flex-direction:column;gap:6px;color:#c6ddf4;font:650 11px Inter,system-ui,sans-serif;min-width:0;width:100%}
+.st-props-4 .pp4-sidebar input,.st-props-4 .pp4-sidebar select{display:block;width:100%;min-width:0;background:#0c2035;border:1px solid #4a6c8e;border-radius:8px;color:#f0f8ff;padding:10px 11px;min-height:40px;font:500 12px Inter,system-ui,sans-serif;outline-color:#28b0ff}
+.st-props-4 .pp4-sidebar input::placeholder{color:#93b4d2}
+.st-props-4 .pp4-sidebar .pp4-apply{width:100%;margin-top:16px;min-height:42px;font-weight:800;font-size:13px;background:linear-gradient(180deg,#1db6ff,#0971e8);border:1px solid #2baeff;border-radius:8px;color:#fff}
+.st-props-4 .pp4-sidebar .pp4-reset{display:block;margin:10px auto 0;border:0;background:transparent;color:#add6f7;font:600 12px Inter,system-ui,sans-serif;cursor:pointer;padding:8px}
+.st-props-4 .pp4-sidebar-note{font-size:10px;color:#89abc8;line-height:1.5;margin:9px 0 0}
+.st-props-4 .pp4-center,.st-props-4 .pp4-right{min-width:0;display:grid;align-content:start;gap:13px}
+.st-props-4 .pp4-game-slate{padding:13px;min-width:0}
+.st-props-4 .pp4-panel-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:11px}
+.st-props-4 .pp4-panel-head h2,.st-props-4 .pp4-side-panel h2{font:800 15px Inter,system-ui,sans-serif;text-transform:none;color:#f1f8ff;letter-spacing:-.01em}
+.st-props-4 .pp4-panel-head span{font-size:11px;color:#9fbeda}
+.st-props-4 .pp4-game-tiles{display:flex;gap:9px;overflow:auto;padding:1px 2px 5px;scrollbar-color:#35648d #0e2036}
+.st-props-4 .pp4-game-tile{flex:0 0 164px;min-height:93px;background:linear-gradient(135deg,#142b47,#0d1f36);color:#d9eeff;border:1px solid #3a6187;border-radius:9px;padding:9px;display:flex;flex-direction:column;justify-content:space-between;align-items:center;gap:7px;cursor:pointer;font:700 12px Inter,system-ui,sans-serif}
+.st-props-4 .pp4-game-tile:hover{background:#1a456f}
+.st-props-4 .pp4-game-tile.is-selected{border:1px solid #42b8ff;box-shadow:0 0 0 1px #2ba1ee,0 0 18px #176be840;background:linear-gradient(135deg,#143e6f,#0b2750)}
+.st-props-4 .pp4-game-tile small{font:500 10px/1.35 Inter,system-ui,sans-serif;color:#b5cde7;text-align:center}
+.st-props-4 .pp4-game-teams{display:flex;align-items:center;justify-content:center;gap:5px}
+.st-props-4 .pp4-game-teams img{width:23px;height:23px;object-fit:contain}
+.st-props-4 .pp4-game-teams strong{font-size:12px;color:#edf7ff}
+.st-props-4 .pp4-game-teams small{font-size:11px;color:#71a9d5}
+.st-props-4 .pp4-board-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:#0f243d;border:1px solid #345b85;border-radius:9px;overflow:hidden}
+.st-props-4 .pp4-board-tabs button{min-height:42px;padding:10px 4px;color:#c4dcf5;font:700 12px Inter,system-ui,sans-serif;border:0;border-right:1px solid #284a70;background:transparent;cursor:pointer}
+.st-props-4 .pp4-board-tabs button:last-child{border-right:0}
+.st-props-4 .pp4-board-tabs button:hover{background:#18466d;color:#fff}
+.st-props-4 .pp4-board-tabs button.active{color:#fff;background:linear-gradient(180deg,#148ef0,#0861cc);box-shadow:inset 0 0 0 1px #3cabff}
+.st-props-4 #prop-slate{min-width:0;max-width:none!important;width:100%!important;margin:0!important;padding:0!important;overflow:hidden}
+.st-props-4 #prop-slate .ps-heading-row{padding:15px 16px 6px;margin:0;border:0}
+.st-props-4 #prop-slate .ps-heading-row>div:first-child{width:100%}
+.st-props-4 #prop-slate .ps-heading-row h2{font:750 18px/1.2 Inter,system-ui,sans-serif;text-transform:none;margin:0;color:#f1f8ff}
+.st-props-4 #prop-slate .ps-heading-row .st-hero-label{display:none}
+.st-props-4 #prop-slate .ps-heading-row p{font-size:11px;color:#91accb;line-height:1.5;margin:5px 0}
+.st-props-4 #prop-slate #ps-kpis{display:none!important}
+.st-props-4 #prop-slate .ps-toolbar{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;padding:8px 15px 12px;margin:0;background:none;border:0}
+.st-props-4 #prop-slate .ps-side-control{display:flex;align-items:center;gap:5px;font-size:11px}
+.st-props-4 #prop-slate .ps-side-control button{border:1px solid #365f86;background:#132e4d;color:#b9dafa;border-radius:6px;font-size:11px;padding:7px 12px}
+.st-props-4 #prop-slate .ps-side-control button.active{background:#167ce2;border-color:#40bdff;color:#fff}
+.st-props-4 #prop-slate .ps-result-count{font-size:10px;color:#9ebfdf}
+.st-props-4 #prop-slate .ps-table-scroll{overflow:auto;margin:0;border-top:1px solid #284a70;border-radius:0}
+.st-props-4 #prop-slate .ps-table{min-width:0;width:100%;font:500 11px Inter,system-ui,sans-serif}
+.st-props-4 #prop-slate .ps-table thead th{font:700 10px/1.4 Inter,system-ui,sans-serif;background:#183555;color:#b9d8f6;white-space:normal;padding:12px 9px}
+.st-props-4 #prop-slate .ps-table tbody tr{background:#0e2136;border-color:#2e4e71}
+.st-props-4 #prop-slate .ps-table tbody tr:nth-child(even){background:#112b45}
+.st-props-4 #prop-slate .ps-table tbody tr:hover{background:#194167}
+.st-props-4 #prop-slate .ps-table td{padding:10px 6px;border-color:#2c4c6d}
+.st-props-4 #prop-slate .ps-odds-button{background:#123e6c;border:1px solid #3074ad;border-radius:7px;color:#e4f6ff}
+.st-props-4 #prop-slate .ps-odds-button:hover,.st-props-4 #prop-slate .ps-odds-button:focus-visible{background:#1e6095;border-color:#56c8ff;box-shadow:0 0 0 2px #32a9ff44}
+.st-props-4 #prop-slate .ps-open-button{color:#8fd9ff;background:#163d65;border:1px solid #3673a8;border-radius:6px}
+.st-props-4 #prop-slate .ps-open-button:hover{background:#1a5790;color:#fff}
+.st-props-4 .ps-player-inline{display:flex;align-items:center;gap:9px;min-width:0}
+.st-props-4 .ps-player-inline>div{min-width:0}
+.st-props-4 .ps-player-photo{width:40px;height:42px;flex:0 0 40px;object-fit:contain;border-radius:8px;background:linear-gradient(135deg,#18365c,#0c2340);border:1px solid #30638f}
+.st-props-4 .ps-team-logo{width:20px;height:20px;object-fit:contain;vertical-align:middle;background:#e8eff6;border-radius:50%;padding:2px}
+.st-props-4 .ps-player-name{color:#f5faff;font-size:12px}
+.st-props-4 .ps-player-meta{display:block;color:#b7d7ef;font-size:10px;margin-top:3px}
+.st-props-4 .ps-player-inline small{font-size:10px;color:#7e9cba}
+.st-props-4 .ps-pagination{padding:9px 13px}
+.st-props-4 .ps-disclaimer{font-size:10px;color:#99b6d3;line-height:1.6;padding:0 15px 13px}
+.st-props-4 .pp4-side-panel{padding:14px;min-width:0}
+.st-props-4 .pp4-side-panel h2{padding-bottom:10px;border-bottom:1px solid #315375;margin-bottom:12px}
+.st-props-4 .pp4-feature-player{display:flex;gap:10px;align-items:center}
+.st-props-4 .pp4-feature-player>div{min-width:0;display:flex;flex-direction:column;gap:4px}
+.st-props-4 .pp4-feature-player strong{font-size:14px;color:#f5faff}
+.st-props-4 .pp4-feature-player small{display:flex;align-items:center;gap:5px;font-size:11px;color:#b2d1eb}
+.st-props-4 .pp4-feature-player small img{width:25px;height:25px;object-fit:contain}
+.st-props-4 .pp4-avatar{position:relative;width:56px;height:60px;flex:0 0 56px;display:grid;place-items:center;background:#163f6a;border-radius:9px;overflow:hidden;color:#afdcff;font-weight:800}
+.st-props-4 .pp4-avatar>img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.st-props-4 .pp4-feature-market{color:#d9eeff;font:800 14px Inter,system-ui,sans-serif;background:#17375b;border:1px solid #376a9b;padding:9px;border-radius:7px;margin:12px 0}
+.st-props-4 .pp4-feature-metrics{display:grid;grid-template-columns:1.25fr .75fr;gap:8px}
+.st-props-4 .pp4-feature-metrics>div{padding:10px;background:#0c253f;border:1px solid #28527f;border-radius:7px;display:flex;flex-direction:column;gap:7px}
+.st-props-4 .pp4-feature-metrics small{font-size:10px;color:#9ebcd9}
+.st-props-4 .pp4-feature-metrics b{font:800 19px Inter,system-ui,sans-serif;color:#7bd2ff}
+.st-props-4 .pp4-notice{font-size:10px;color:#9bb9d3;line-height:1.55;margin:11px 0}
+.st-props-4 .pp4-side-panel button[data-pp4-open]{display:block;width:100%;background:linear-gradient(180deg,#168be9,#0b64ce);border:1px solid #38b5ff;border-radius:7px;color:#fff;font-weight:750;cursor:pointer;padding:10px}
+.st-props-4 .pp4-price-title{font-size:11px;color:#c9e1f7;margin:0 0 7px}
+.st-props-4 .pp4-quote-line{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid #2b4969}
+.st-props-4 .pp4-quote-line span{font-size:12px;color:#bdd8f5}
+.st-props-4 .pp4-quote-line b{font:800 16px JetBrains Mono,monospace;color:#82ceff}
+.st-props-4 .pp4-quote-age{color:#f2c778;font-size:10px}
+.st-props-4 .pp4-matchup{display:flex;align-items:center;justify-content:center;gap:7px;background:#112f50;border:1px solid #32638e;border-radius:9px;padding:11px;margin:0 0 10px}
+.st-props-4 .pp4-matchup img{width:34px;height:34px;object-fit:contain}
+.st-props-4 .pp4-matchup b{font-weight:800;font-size:14px;color:#f1f8ff}
+.st-props-4 .pp4-matchup span{font-size:11px;color:#86aed4}
+.st-props-4 .pp4-context-row{display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid #294b6c;padding:9px 0;font-size:11px;color:#adc8e2}
+.st-props-4 .pp4-context-row b{color:#e2f0fd;font-size:11px;text-align:right;max-width:60%;overflow-wrap:anywhere}
+.st-props-4 .pp4-no-data{color:#a7c4df;font-size:12px;line-height:1.6}
+.st-props-4 .pr-replay,.st-props-4 #prop-detail{max-width:1650px;width:calc(100% - 36px);margin:22px auto}
+.st-props-4 #prop-detail .builder,.st-props-4 #prop-detail .results .card{border-color:#365b80;background:#10243c}
+.st-props-4 #prop-detail .results-head{background:#102d4a;border:1px solid #345a80;border-radius:11px;padding:15px}
+.st-props-4 #prop-detail .builder .group,.st-props-4 #prop-detail .fold{border-color:#37577b}
+.st-props-4 #prop-detail .seg button.active,.st-props-4 .pr-replay .btn-primary{background:#187dea!important;color:#fff!important}
+.st-props-4 #prop-detail .ps-stress-panel,.st-props-4 #prop-replay{border-color:#39648c}
+.st-props-4 #prop-detail h2,.st-props-4 #prop-detail h3{color:#f0f7ff}
+.st-props-4 #prop-detail .prop-quote-option.active{background:#133f6b;border-color:#4cb7ff}
+.st-props-4 #prop-detail .link-btn,.st-props-4 .ps-table a{color:#83cdff}
+/* The historical outcome chart deliberately keeps its red and green bars. */
+.st-props-4 #p-chart .bar-W{fill:#43dd9b}
+.st-props-4 #p-chart .bar-L{fill:#ff7d8a}
+.st-props-4 #p-chart .bar.win,.st-props-4 #p-chart .bar.hit{background:#33d58e}
+.st-props-4 #p-chart .bar.loss,.st-props-4 #p-chart .bar.miss{background:#ff6c7b}
+@media(max-width:1350px){
+ .st-props-4 .pp4-layout{grid-template-columns:minmax(200px,.8fr) minmax(0,2.4fr) minmax(230px,1fr);gap:10px}
+ .st-props-4 .pp4-sidebar,.st-props-4 .pp4-side-panel{padding-inline:10px}
+ .st-props-4 .pp4-sidebar-title{margin-inline:-10px;padding-inline:10px}
+}
+/* Under 1500px the three-column layout left the props table (890px minimum) in a ~700px column, hiding the
+   hit-rate and status columns behind a sideways scroll. Put the side panels below and give the table the width. */
+@media(max-width:1500px){
+ .st-props-4 .pp4-layout{grid-template-columns:minmax(210px,.8fr) minmax(0,3fr)}
+ .st-props-4 .pp4-right{grid-column:1/-1;grid-row:2;grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media(max-width:1100px){
+ .st-props-4 .pp4-layout{grid-template-columns:minmax(210px,.8fr) minmax(0,2.3fr)}
+ .st-props-4 .pp4-right{grid-column:1/-1;grid-row:2;grid-template-columns:repeat(3,minmax(0,1fr))}
+ .st-props-4 .pp4-sidebar{position:static}
+}
+@media(max-width:760px){
+ .st-props-4 .pp4-intro{flex-direction:column;align-items:stretch}
+ .st-props-4 .pp4-coverage{flex:initial;grid-template-columns:repeat(3,minmax(0,1fr))}
+ .st-props-4 .pp4-layout{display:flex;flex-direction:column}
+ .st-props-4 .pp4-sidebar,.st-props-4 .pp4-center,.st-props-4 .pp4-right{width:100%}
+ .st-props-4 .pp4-sidebar .ps-controls{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px!important}
+ .st-props-4 .pp4-game-tile{flex-basis:152px}
+ .st-props-4 .pp4-right{display:grid;grid-template-columns:1fr}
+ .st-props-4 .pp4-board-tabs button{font-size:11px;padding:7px 4px}
+ /* Phone cards: the desktop table minimum width made each two-column card wider than the screen. */
+ .st-props-4 #prop-slate .ps-table{min-width:0}
+ .st-props-4 #prop-slate .ps-table td[data-label]{grid-column:auto;border-top:0;padding:6px 4px}
+ .st-props-4 #prop-slate .ps-table td[data-label="Player"]{grid-column:1/-1}
+}
+@media(max-width:440px){
+ .st-props-4 .pp4-sidebar .ps-controls{grid-template-columns:1fr}
+ .st-props-4 .pp4-coverage>div{padding:10px}
+ .st-props-4 .pp4-coverage strong{font-size:20px}
+}
+
+/* Reuse the site's locked player-prop projections in the existing research board. */
+.st-props-4 #prop-slate .ps-model-lean{display:grid;gap:4px;min-width:112px;font:600 11px/1.3 Inter,system-ui,sans-serif}
+.st-props-4 #prop-slate .ps-model-lean strong{font-size:12px;color:#82d2ff}
+.st-props-4 #prop-slate .ps-model-lean small{color:#bed4eb;font-size:10px}
+.st-props-4 .pp4-model-pick{position:relative;background:#0b2c4a;border:1px solid #3279af;border-radius:8px;padding:11px;display:grid;gap:6px;margin:12px 0}
+.st-props-4 .pp4-model-label{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.st-props-4 .pp4-model-label strong{color:#bcdef8;font-size:11px}
+.st-props-4 .pp4-model-label a{color:#93daff;font-size:10px;text-decoration:none}
+.st-props-4 .pp4-model-pick>b{color:#79d0ff;font-size:17px}
+.st-props-4 .pp4-model-pick>span{font-size:12px;color:#ecf7ff;font-weight:700}
+.st-props-4 .pp4-model-pick>small{color:#a8c2dd;font-size:11px}
+.st-props-4 .pp4-model-pick>.st-info-trigger{position:absolute;right:11px;bottom:11px}

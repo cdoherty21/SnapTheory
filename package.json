@@ -1,0 +1,29 @@
+{
+  "name": "snap-theory",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node dev-server.js",
+    "test": "node --test test/*.test.mjs",
+    "validate": "node scripts/validate-data.mjs",
+    "data": "node scripts/build-data.mjs && node scripts/build-lines.mjs && node scripts/build-context.mjs && node scripts/fetch-odds.mjs && node scripts/fetch-kalshi.mjs && node scripts/fetch-polymarket.mjs && node scripts/build-players.mjs && node scripts/build-prop-stress-index.mjs && node scripts/build-seo-pages.mjs && node scripts/build-edges.mjs && npm run model:snap && node scripts/validate-data.mjs",
+    "alerts": "node scripts/send-alerts.mjs",
+    "model": "node scripts/build-game-model.mjs",
+    "model:snap": "node scripts/build-team-epa.mjs && node scripts/build-snap-model.mjs",
+    "history:injuries": "node scripts/build-historical-injuries.mjs",
+    "model:injuries": "node scripts/build-injury-model.mjs",
+    "track": "node scripts/track-prospective.mjs",
+    "parallel:build": "node scripts/build-parallel-context.mjs",
+    "parallel:archive": "node scripts/build-parallel-market-archive.mjs",
+    "parallel:kalshi": "node scripts/build-kalshi-replay.mjs",
+    "parallel:forecast": "node scripts/build-parallel-forecast-archive.mjs",
+    "backtester:evidence": "node scripts/build-backtester-evidence.mjs",
+    "props:stress-index": "node scripts/build-prop-stress-index.mjs",
+    "props:replay": "node scripts/build-prop-replay.mjs",
+    "nflverse:advanced": "node scripts/build-nflverse-advanced.mjs",
+    "model:epa": "node scripts/build-epa-study.mjs"
+  },
+  "engines": {
+    "node": ">=20.10"
+  }
+}

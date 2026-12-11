@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>No-vig fair odds: how to strip out the bookmaker’s margin | Snap Theory</title>
+  <meta name="description" content="How to turn American odds into implied probabilities, remove the sportsbook’s vig to get fair odds, calculate a book’s hold, and use fair odds to measure expected value." />
+  <meta property="og:type" content="article" />
+  <meta property="og:site_name" content="Snap Theory" />
+  <meta property="og:title" content="No-vig fair odds: how to strip out the bookmaker’s margin" />
+  <meta property="og:description" content="How to turn American odds into implied probabilities, remove the sportsbook’s vig to get fair odds, calculate a book’s hold, and use fair odds to measure expected value." />
+  <meta property="og:url" content="https://snaptheory.app/learn-no-vig-fair-odds" />
+  <meta property="og:image" content="https://snaptheory.app/og.png?v=blue-20261125" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:site" content="@snaptheoryapp" />
+  <meta name="theme-color" content="#080f1c" />
+  <link rel="icon" href="/favicon.ico?v=blue-20261125" sizes="48x48" />
+  <link rel="icon" href="/favicon.svg?v=blue-20261125" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png?v=blue-20261125" />
+  <link rel="manifest" href="/site.webmanifest?v=blue-20261125" />
+  <link rel="canonical" href="https://snaptheory.app/learn-no-vig-fair-odds" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/styles.css" />
+  <meta name="google-adsense-account" content="ca-pub-8456905317672132" />
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8456905317672132" crossorigin="anonymous"></script>
+  <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "Organization", "@id": "https://snaptheory.app/#org", "name": "Snap Theory", "url": "https://snaptheory.app/", "logo": {"@type": "ImageObject", "url": "https://snaptheory.app/icons/icon-512.png", "width": 512, "height": 512}, "email": "snaptheory@myprojectmail.com", "sameAs": ["https://x.com/snaptheoryapp"]}, {"@type": "Article", "headline": "No-vig fair odds: how to strip out the bookmaker’s margin", "description": "How to turn American odds into implied probabilities, remove the sportsbook’s vig to get fair odds, calculate a book’s hold, and use fair odds to measure expected value.", "url": "https://snaptheory.app/learn-no-vig-fair-odds", "mainEntityOfPage": "https://snaptheory.app/learn-no-vig-fair-odds", "image": "https://snaptheory.app/og.png?v=blue-20261125", "datePublished": "2026-11-20", "dateModified": "2026-11-20", "author": {"@id": "https://snaptheory.app/#org"}, "publisher": {"@id": "https://snaptheory.app/#org"}, "inLanguage": "en-US"}, {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": "https://snaptheory.app/"}, {"@type": "ListItem", "position": 2, "name": "Learn", "item": "https://snaptheory.app/learn"}, {"@type": "ListItem", "position": 3, "name": "No-vig fair odds: how to strip out the bookmaker’s margin", "item": "https://snaptheory.app/learn-no-vig-fair-odds"}]}]}</script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="logo" href="/"><span class="logo-mark">ST</span>Snap Theory</a>
+    <nav class="nav" id="site-nav" aria-label="Main"><a href="/odds">Odds</a><a href="/props">Player Props</a><a href="/backtester">Backtest</a><a href="/tracker">Bet Tracker</a></nav>
+    <button type="button" class="search-trigger" data-search-open aria-label="Search players, teams and betting systems">
+      <svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M20 20l-4-4" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
+      <span class="st-label">Search players, teams, systems…</span><kbd>/</kbd>
+    </button>
+    <button type="button" class="menu-toggle" aria-label="Open menu" aria-expanded="false" aria-controls="site-nav">
+      <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+    </button>
+    <span></span>
+  </header>
+
+  <main class="doc article">
+    <p class="crumbs small"><a href="/learn">Learn</a> / No-vig fair odds: how to strip out the bookmaker’s margin</p>
+    <h1>No-vig fair odds: how to strip out the bookmaker’s margin</h1>
+    <p class="lead">Every sportsbook price contains a margin for the house. Remove it and you get the market’s honest estimate of each side’s chance, which is the starting point for every value calculation.</p>
+
+    <h2>From American odds to probability</h2>
+    <p>American odds tell you the payout. To compare prices you need the probability each one implies, which is also its break-even win rate:</p>
+    <ul>
+      <li>Negative odds: <b>|odds| ÷ (|odds| + 100)</b>. −110 implies 110 ÷ 210 = <b>52.4%</b>.</li>
+      <li>Positive odds: <b>100 ÷ (odds + 100)</b>. +150 implies 100 ÷ 250 = <b>40.0%</b>.</li>
+    </ul>
+    <p>That 52.4% is the famous break-even rate for standard spread bets: win more often than that at −110 and you profit, win less and you lose. See <a href="/learn-break-even">break-even win rates</a> for more.</p>
+
+    <h2>The vig, and a book’s hold</h2>
+    <p>Add up the implied probabilities of both sides of a market and you get more than 100%. A spread at −110 on both sides sums to 104.8%. The extra 4.8% is the bookmaker’s margin, usually called the vig or juice. The book’s <b>hold</b>, its expected cut of all money bet if action were balanced, is 1 − 1 ÷ 1.048, about <b>4.5%</b>.</p>
+    <p>Moneylines on mismatches often carry more. Chargers +185 / Ravens −225 implies 35.1% + 69.2% = 104.3%, a hold of about 4.1%. Player props are frequently 6–9%. The lower the hold, the less you need to be right to break even.</p>
+
+    <h2>Removing the vig</h2>
+    <p>The simplest method divides each side’s implied probability by the total:</p>
+    <ul>
+      <li>Chargers: 35.1% ÷ 104.3% = <b>33.6%</b></li>
+      <li>Ravens: 69.2% ÷ 104.3% = <b>66.4%</b></li>
+    </ul>
+    <p>Those are the <b>no-vig</b> or <b>fair</b> probabilities, and they convert back into fair odds: Chargers about +197, Ravens about −197. Other methods spread the margin unevenly (bookmakers tend to load more of it onto long shots), and they give slightly different answers on big underdogs, but for most NFL sides the simple method is within a percentage point.</p>
+
+    <h2>Use many books, not one</h2>
+    <p>One sportsbook’s no-vig line is one opinion. A consensus across several books is much better, because individual books shade prices toward their own customers. Snap Theory’s market comparisons judge each price against the <i>other</i> books’ no-vig consensus, never including the book being judged, so an outlier can’t vouch for itself.</p>
+
+    <h2>A real example across nine books</h2>
+    <p>Here is the Buccaneers moneyline for their November 22, 2026 game at Detroit, as nine sportsbooks quoted it in Snap Theory’s snapshot, with each book’s no-vig chance for Tampa Bay:</p>
+    <ul>
+      <li>BetRivers <b>+235</b> / −295: hold 4.5%, Tampa Bay fair 28.6%</li>
+      <li>LowVig.ag and BetOnline.ag <b>+230</b> / −280: hold 4.0%, fair 29.1%</li>
+      <li>BetMGM <b>+220</b> / −275: hold 4.6%, fair 29.9%</li>
+      <li>BetUS <b>+218</b> / −260: hold 3.7%, fair 30.3%</li>
+      <li>FanDuel and Bovada <b>+215</b> / −260: hold 4.0%, fair 30.5%</li>
+      <li>DraftKings <b>+213</b> / −258: hold 4.0%, fair 30.7%</li>
+      <li>MyBookie.ag <b>+204</b> / −260: hold 5.1%, fair 31.3%</li>
+    </ul>
+    <p>Averaging the other eight books gives Tampa Bay a fair chance of about 30.2%, or +231. Against that, BetRivers’ +235 is worth about <b>+1.1%</b> per dollar, while MyBookie’s +204 is about <b>−8.8%</b>. Same team, same game, same afternoon: the choice of book alone swings the value of the bet by nearly ten percentage points. That gap, not a clever pick, is where most of a careful bettor’s edge comes from.</p>
+    <p>Notice too that the book with the best Tampa Bay price had the worst Detroit price (−295). Books shade one side to balance their own action, so the best price on one team often sits next to the worst on the other.</p>
+
+    <h2>Why long shots carry more margin</h2>
+    <p>Sportsbooks rarely split their margin evenly. Bettors overpay for long shots, so books load more of the vig onto them: a +900 underdog may carry several percentage points of margin while the −1400 favorite carries almost none. The simple proportional method used above spreads the margin evenly and therefore slightly flatters long shots. For big underdogs, treat a small positive “vs fair” figure with extra caution, and prefer comparisons against exchange prices, where the margin is a known fee rather than a hidden shade.</p>
+
+    <h2>From fair odds to expected value</h2>
+    <p>Once you have a fair probability <i>p</i>, the expected return of any price is:</p>
+    <p><b>EV per $1 = p × (payout per $1) − (1 − p)</b></p>
+    <p><b>Example:</b> fair chance 33.6% and a book offering +210. The payout per $1 is 2.10. EV = 0.336 × 2.10 − 0.664 = <b>+4.0%</b>. At +190 it would be 0.336 × 1.90 − 0.664 = <b>−2.6%</b>. Same team, same game, a 20-cent difference in price, and the bet goes from positive to negative.</p>
+    <p>This is the arithmetic behind every “+x% vs fair” tag on Snap Theory. A positive number does not mean the bet will win; it means the price is better than the market’s own estimate of the chance.</p>
+
+    <h2>Common mistakes</h2>
+    <ul>
+      <li><b>Using a single stale price.</b> A no-vig line from a quote several hours old can be badly wrong after an injury report. Check timestamps.</li>
+      <li><b>Comparing different numbers.</b> −10 at +100 and −9.5 at −110 are different bets; convert both before comparing (see <a href="/learn-key-numbers">key numbers</a>).</li>
+      <li><b>Treating thin markets as fair.</b> Props with one or two books quoting them, or prediction-market contracts with little money behind them, don’t produce reliable fair prices.</li>
+    </ul>
+
+    <p class="small muted">21+. This guide is education, not betting advice. Past results do not guarantee future results. Gambling problem? Call 1-800-GAMBLER.</p>
+  </main>
+  <footer class="site-footer">
+    <div class="sf-inner">
+      <div class="sf-brand">
+        <a class="logo" href="/"><span class="logo-mark">ST</span>Snap Theory</a>
+        <p>Free NFL betting research. See what any bet is really worth, from how thousands of games actually finished against the closing line.</p>
+        <a class="sf-social" href="https://x.com/snaptheoryapp" rel="noopener me">Follow @snaptheoryapp on X</a>
+      </div>
+      <nav class="sf-col" aria-label="Tools"><b>Tools</b><a href="/edges">Market Watch</a><a href="/odds">Odds Board</a><a href="/checker">Odds Analyzer</a><a href="/props">Player Props</a><a href="/backtester">Backtester</a><a href="/week">Games</a></nav>
+      <nav class="sf-col" aria-label="Research"><b>Research</b><a href="/daily-report">Daily NFL report</a><a href="/model">Model lab</a><a href="/nfl-key-numbers">NFL key numbers</a><a href="/nfl-ats-records">ATS records</a><a href="/nfl-teams">Team pages</a><a href="/learn">Learn</a></nav>
+      <nav class="sf-col" aria-label="Company"><b>Company</b><a href="/about">About</a><a href="/pricing">Premium</a><a href="/contact">Contact</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a></nav>
+    </div>
+    <div class="sf-legal">
+      <p><b>21+.</b> Snap Theory is an independent research site. We don't take bets, link to sportsbooks or sell picks. Past results don't guarantee future results. Gambling problem? Call <a href="tel:18004264537">1-800-GAMBLER</a>.</p>
+      <p>Data: <a href="https://github.com/nflverse" rel="noopener">nflverse</a>. © 2026 Snap Theory.</p>
+    </div>
+  </footer>
+  <script type="module" src="/js/search.js"></script>
+  <script type="module" src="/js/site.js"></script>
+</body>
+</html>

@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Skill or luck? Sample size, p-values and overfitting | Snap Theory</title>
+  <meta name="description" content="How to tell whether a winning betting system has a real edge or just got lucky: sample size, the luck check, testing many ideas, and out-of-sample checks." />
+  <meta property="og:type" content="article" />
+  <meta property="og:site_name" content="Snap Theory" />
+  <meta property="og:title" content="Skill or luck? Sample size, p-values and overfitting" />
+  <meta property="og:description" content="How to tell whether a winning betting system has a real edge or just got lucky: sample size, the luck check, testing many ideas, and out-of-sample checks." />
+  <meta property="og:url" content="https://snaptheory.app/learn-luck-check" />
+  <meta property="og:image" content="https://snaptheory.app/og.png?v=blue-20261125" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:site" content="@snaptheoryapp" />
+  <meta name="theme-color" content="#080f1c" />
+  <link rel="icon" href="/favicon.ico?v=blue-20261125" sizes="48x48" />
+  <link rel="icon" href="/favicon.svg?v=blue-20261125" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png?v=blue-20261125" />
+  <link rel="manifest" href="/site.webmanifest?v=blue-20261125" />
+  <link rel="canonical" href="https://snaptheory.app/learn-luck-check" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/styles.css" />
+  <meta name="google-adsense-account" content="ca-pub-8456905317672132" />
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8456905317672132" crossorigin="anonymous"></script>
+  <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "Organization", "@id": "https://snaptheory.app/#org", "name": "Snap Theory", "url": "https://snaptheory.app/", "logo": {"@type": "ImageObject", "url": "https://snaptheory.app/icons/icon-512.png", "width": 512, "height": 512}, "email": "snaptheory@myprojectmail.com", "sameAs": ["https://x.com/snaptheoryapp"]}, {"@type": "Article", "headline": "Skill or luck? Sample size, p-values and overfitting", "description": "How to tell whether a winning betting system has a real edge or just got lucky: sample size, the luck check, testing many ideas, and out-of-sample checks.", "url": "https://snaptheory.app/learn-luck-check", "mainEntityOfPage": "https://snaptheory.app/learn-luck-check", "image": "https://snaptheory.app/og.png?v=blue-20261125", "datePublished": "2026-11-01", "dateModified": "2026-11-01", "author": {"@id": "https://snaptheory.app/#org"}, "publisher": {"@id": "https://snaptheory.app/#org"}, "inLanguage": "en-US"}, {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": "https://snaptheory.app/"}, {"@type": "ListItem", "position": 2, "name": "Learn", "item": "https://snaptheory.app/learn"}, {"@type": "ListItem", "position": 3, "name": "Skill or luck? Sample size, p-values and overfitting", "item": "https://snaptheory.app/learn-luck-check"}]}]}</script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="logo" href="/"><span class="logo-mark">ST</span>Snap Theory</a>
+    <nav class="nav" id="site-nav" aria-label="Main"><a href="/odds">Odds</a><a href="/props">Player Props</a><a href="/backtester">Backtest</a><a href="/tracker">Bet Tracker</a></nav>
+    <button type="button" class="search-trigger" data-search-open aria-label="Search players, teams and betting systems">
+      <svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M20 20l-4-4" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
+      <span class="st-label">Search players, teams, systems…</span><kbd>/</kbd>
+    </button>
+    <button type="button" class="menu-toggle" aria-label="Open menu" aria-expanded="false" aria-controls="site-nav">
+      <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+    </button>
+    <span></span>
+  </header>
+
+  <main class="doc article">
+    <p class="crumbs small"><a href="/learn">Learn</a> / Skill or luck? Sample size, p-values and overfitting</p>
+    <h1>Skill or luck? Sample size, p-values and overfitting</h1>
+    <p class="lead">Flip a fair coin 100 times and you’ll rarely get exactly 50 heads. Betting records work the same way. Here’s how to tell a real edge from a lucky streak, and why most winning systems turn out to be the lucky kind.</p>
+    <h2>How much records swing by chance</h2>
+    <p>Imagine a strategy with no edge at all: each bet is a true 50/50. Over 100 bets, its win rate will land within about ±5 percentage points of 50% most of the time, so anything from 45% to 55% is ordinary noise. Over 1,000 bets the typical swing shrinks to about ±1.6 points.</p>
+    <p>That's the core problem. A 56% record over 100 bets <em>looks</em> like a great system, but it's well within what blind luck produces. The same 56% over 1,000 bets would be far more convincing.</p>
+
+    <h2>What the luck check tells you</h2>
+    <p>Snap Theory's <b>luck check</b> is a one-sided statistical test (a p-value) on profit per bet. It answers: <em>if this strategy really had no edge, how often would it show at least this much profit?</em></p>
+    <ul>
+      <li><b>Above 20%:</b> very common for no-edge strategies. Treat the result as noise.</li>
+      <li><b>5–20%:</b> interesting but weak. Needs more evidence.</li>
+      <li><b>Below 5%:</b> luck is a less likely explanation, but read the next section first.</li>
+      <li><b>Below 1%:</b> a strong signal, if the strategy wasn't found by searching through many others.</li>
+    </ul>
+
+    <h2>The many-tries trap</h2>
+    <p>Test 100 strategies that have no edge, and about 5 of them will pass a 5% luck check by chance alone. Test 10,000 and about 500 will. That's why a strategy you found by trying lots of filter combinations deserves much more suspicion than one you thought of first and tested once.</p>
+    <p>This is also why an impressive backtest posted online proves little: you don't see the hundreds of versions that didn't work.</p>
+
+    <h2>Overfitting</h2>
+    <p>Overfitting means tailoring a rule so closely to past data that it captures that data's random quirks rather than anything real. Warning signs:</p>
+    <ul>
+      <li>Many filters, each narrowing the sample further ("road underdogs, weeks 10–14, on grass, after a loss, in a divisional game").</li>
+      <li>Thresholds that look oddly specific (a spread of exactly +3.5 to +6, but not +3 or +6.5).</li>
+      <li>No reason you could have explained before you saw the result.</li>
+      <li>Great results in a few seasons, flat or negative in the rest.</li>
+    </ul>
+
+    <h2>The best defense: out-of-sample testing</h2>
+    <p>Split history in two. Find or tune the rule using the earlier seasons only, then check it on the later seasons without changing anything. If the edge was real, it should still show up, usually smaller. If it vanishes, it was noise.</p>
+    <p>You can do this in the <a href="/backtester">backtester</a>: build a rule using older seasons only, then switch the seasons to the later years and see if it still wins. Most rules that looked great on the first range fade on the second, which is a useful reminder of how much noise there is.</p>
+
+    <h2>A practical checklist</h2>
+    <ol>
+      <li>Hundreds of bets, not dozens.</li>
+      <li>A luck check under 5%, ideally well under.</li>
+      <li>A reason that makes sense on its own.</li>
+      <li>Profitable across most seasons, not just a few.</li>
+      <li>Still profitable on seasons it wasn't built on.</li>
+      <li>Even then, expect the edge to shrink as markets adjust.</li>
+    </ol>
+    <div class="callout">Try it: open any ready-made strategy in the <a href="/backtester">backtester</a> and look at the season table. Count how many seasons it actually made money.</div>
+    <p class="small muted">Snap Theory is a research tool, not betting advice. Past results don't guarantee future results. 21+.</p>
+    <nav class="more-articles"><h2>More guides</h2><ul><li><a href="/learn-backtesting">How to backtest an NFL betting strategy</a></li><li><a href="/learn-break-even">Break-even win rate: why 52.4% is the number to beat</a></li><li><a href="/learn-lines">Spreads, totals, moneylines and closing lines explained</a></li><li><a href="/learn-player-props">How to research NFL player props</a></li></ul></nav>
+  </main>
+  <footer class="site-footer">
+    <div class="sf-inner">
+      <div class="sf-brand">
+        <a class="logo" href="/"><span class="logo-mark">ST</span>Snap Theory</a>
+        <p>Free NFL betting research. See what any bet is really worth, from how thousands of games actually finished against the closing line.</p>
+        <a class="sf-social" href="https://x.com/snaptheoryapp" rel="noopener me">Follow @snaptheoryapp on X</a>
+      </div>
+      <nav class="sf-col" aria-label="Tools"><b>Tools</b><a href="/edges">Market Watch</a><a href="/odds">Odds Board</a><a href="/checker">Odds Analyzer</a><a href="/props">Player Props</a><a href="/backtester">Backtester</a><a href="/week">Games</a></nav>
+      <nav class="sf-col" aria-label="Research"><b>Research</b><a href="/daily-report">Daily NFL report</a><a href="/model">Model lab</a><a href="/nfl-key-numbers">NFL key numbers</a><a href="/nfl-ats-records">ATS records</a><a href="/nfl-teams">Team pages</a><a href="/learn">Learn</a></nav>
+      <nav class="sf-col" aria-label="Company"><b>Company</b><a href="/about">About</a><a href="/pricing">Premium</a><a href="/contact">Contact</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a></nav>
+    </div>
+    <div class="sf-legal">
+      <p><b>21+.</b> Snap Theory is an independent research site. We don't take bets, link to sportsbooks or sell picks. Past results don't guarantee future results. Gambling problem? Call <a href="tel:18004264537">1-800-GAMBLER</a>.</p>
+      <p>Data: <a href="https://github.com/nflverse" rel="noopener">nflverse</a>. © 2026 Snap Theory.</p>
+    </div>
+  </footer>
+  <script type="module" src="/js/search.js"></script>
+  <script type="module" src="/js/site.js"></script>
+</body>
+</html>

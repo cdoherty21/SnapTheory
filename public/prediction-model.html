@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+ <meta charset="utf-8">
+ <meta name="viewport" content="width=device-width,initial-scale=1">
+ <title>Prediction Model — NFL Game &amp; Player Prop Forecasts | Snap Theory</title>
+ <meta name="description" content="Read-only experimental NFL game and player prop forecasts based on historical results and available sportsbook odds, with transparent limitations and validation.">
+ <meta name="theme-color" content="#080f1c">
+ <link rel="canonical" href="https://snaptheory.app/prediction-model">
+  <link rel="icon" href="/favicon.ico?v=blue-20261125" sizes="48x48" />
+  <link rel="icon" href="/favicon.svg?v=blue-20261125" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png?v=blue-20261125" />
+  <link rel="manifest" href="/site.webmanifest?v=blue-20261125" />
+ <link rel="preconnect" href="https://fonts.googleapis.com">
+ <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+ <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+ <link rel="stylesheet" href="/css/styles.css">
+ <link rel="stylesheet" href="/css/prediction-model.css">
+</head>
+<body class="st-predict-page">
+<header class="topbar">
+ <a class="logo" href="/"><span class="logo-mark">ST</span>Snap Theory</a>
+ <nav class="nav" id="site-nav" aria-label="Main"><a href="/odds">Odds</a><a href="/props">Player Props</a><a href="/backtester">Backtest</a><a href="/tracker">Bet Tracker</a></nav>
+ <button type="button" class="search-trigger" data-search-open aria-label="Search NFL research"><svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" stroke="currentColor" fill="none" stroke-width="2.4"></circle><path d="M20 20l-4-4" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"></path></svg><span class="st-label">Search</span></button>
+ <button type="button" class="menu-toggle" aria-label="Open menu" aria-expanded="false" aria-controls="site-nav">☰</button>
+ <div id="account-slot"></div>
+</header>
+<main class="pm-shell">
+ <header class="pm-intro">
+  <div>
+   <span class="pm-kicker">SNAP THEORY · NFL GAME MODEL</span>
+   <h1>Prediction <span>Model</span></h1>
+   <p>Our own number for every NFL game, built from every play since 2006, shown next to the sportsbooks' number. Then the part that matters: which book is paying more than a bet is worth.</p>
+   <p class="pm-warning" id="pm-honest"><strong>Read this first.</strong> No public model reliably beats the closing line, and ours has not either. Its record on games it never saw is printed below, wins and losses. The edges on this page are prices that beat a fair line, usually by a percent or two, never a promise.</p>
+  </div>
+  <div class="pm-status">
+   <span class="pm-status-label">Model settings</span><strong><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="10" width="14" height="11" rx="2"></rect><path d="M8 10V7a4 4 0 018 0v3"></path></svg> Locked &amp; read-only</strong>
+   <small>Settings were chosen on 2010–2018 and frozen. Nobody can adjust them to make the record look better.</small>
+   <span id="pm-updated" class="pm-updated">Loading source timestamps…</span>
+  </div>
+ </header>
+ <div id="pm-load" class="pm-load" role="status" aria-live="polite">Reading the model, the latest sportsbook prices and player history…</div>
+ <section class="pm-overview" aria-label="Model at a glance">
+  <div class="pm-metric"><span>Upcoming games</span><strong id="pm-game-count">—</strong><small>Forecast and priced</small></div>
+  <div class="pm-metric"><span>Winners picked</span><strong id="pm-market-count">—</strong><small id="pm-market-note">On unseen games</small></div>
+  <div class="pm-metric"><span>Average miss</span><strong id="pm-prop-count">—</strong><small id="pm-miss-note">Points per game</small></div>
+  <div class="pm-metric"><span>Prices above fair value</span><strong id="pm-priced-count">—</strong><small>Quoted in the last 6 hours</small></div>
+ </section>
+ <section class="pm-top" aria-labelledby="pm-top-title">
+  <div class="pm-section-head"><div><span class="pm-kicker">01 / BEST PRICES</span><h2 id="pm-top-title">Where a book is paying more than fair</h2><p>The fair line is the sportsbooks' own consensus, moved toward our model only as far as its record supports. A bet is listed only when one book's price beats that fair line. Prices older than 6 hours are left out.</p></div></div>
+  <div id="pm-top-list" class="pm-top-grid"><p>Pricing this week's games…</p></div>
+ </section>
+ <section class="pm-section pm-games pm2-wide" aria-labelledby="pm-games-title">
+  <div class="pm-section-head"><div><span class="pm-kicker">02 / GAME FORECASTS</span><h2 id="pm-games-title">Every upcoming game</h2><p>Our line, the market's line and the gap between them. Open a game for the reasons, the quarterbacks used and both sides of every bet.</p></div></div>
+  <div id="pm-games-list" class="pm-game-list"><p>Loading games…</p></div>
+ </section>
+ <section class="pm-section pm2-wide" aria-labelledby="pm-ratings-title">
+  <div class="pm-section-head"><div><span class="pm-kicker">03 / TEAM RATINGS</span><h2 id="pm-ratings-title">Power ratings</h2><p>Points better or worse than an average team on a neutral field, with this week's listed quarterback. Offense and defense are each compared with the league average.</p></div></div>
+  <div id="pm-ratings" class="pm2-scroll"><p>Loading ratings…</p></div>
+ </section>
+ <section class="pm-section pm-props pm2-wide" aria-labelledby="pm-props-title">
+  <div class="pm-section-head"><div><span class="pm-kicker">04 / PLAYER PROPS</span><h2 id="pm-props-title">Player props with a real price</h2><p>Only props with a recorded sportsbook price are listed. Our player projections for every game are on the Player Props page.</p></div></div>
+  <div id="pm-prop-alert" class="pm-prop-alert">Checking for recorded player-prop prices…</div>
+  <div id="pm-props-list" class="pm-prop-list"></div>
+  <button type="button" id="pm-props-more" class="pm-more" hidden>Show more props</button>
+ </section>
+ <section class="pm-method" id="model-method" aria-labelledby="pm-method-title">
+  <div class="pm-section-head"><div><span class="pm-kicker">05 / THE RECORD</span><h2 id="pm-method-title">How it has done, and how it works</h2><p>Every number below comes from forecasts the model could really have made at the time: ratings built from earlier games only, on seasons its settings were never tuned on.</p></div></div>
+  <div class="pm-audit">
+   <h3>Scorecard on unseen games</h3>
+   <div id="pm-game-audit"><p>Loading the scorecard…</p></div>
+   <h3 class="pm2-gap">When the model and the market disagree</h3>
+   <div id="pm-score-audit" class="pm2-scroll"><p>Loading…</p></div>
+   <h3 class="pm2-gap">Season by season</h3>
+   <div id="pm-season-audit" class="pm2-scroll"><p>Loading…</p></div>
+   <h3 class="pm2-gap">Are its percentages honest?</h3>
+   <div id="pm-calibration" class="pm2-scroll"><p>Loading…</p></div>
+   <h3 class="pm2-gap">Live record</h3>
+   <div id="pm-live"><p>Loading…</p></div>
+   <h3 class="pm2-gap">Player projections</h3>
+   <div id="pm-prop-audit"><p>Loading player-model test results…</p></div>
+   <h3 class="pm2-gap">Checked against Kalshi</h3>
+   <div id="pm-exchange-check"><p>Loading…</p></div>
+   <p class="pm-audit-foot">Past results do not guarantee future results. Closing lines are used for scoring because they are the hardest test; they are not prices you could always have bet. Injuries announced after our daily update are not in the forecast.</p>
+  </div>
+  <div class="pm-method-grid">
+   <article><span class="pm-method-number">01</span><h3>Ratings from every play</h3><p>Each team is rated on passing, running, turnovers and special teams, on offense and defense, from play-by-play efficiency (expected points added). Ratings adjust for the opponent and fade old games.</p></article>
+   <article><span class="pm-method-number">02</span><h3>Quarterbacks rated separately</h3><p>Each quarterback carries his own rating, so a change at quarterback moves the forecast the same day the depth chart changes. A quarterback we have never seen starts below average.</p></article>
+   <article><span class="pm-method-number">03</span><h3>No peeking</h3><p>The model never reads a betting line. Settings were chosen on 2010–2018; the scorecard is 2019 onward. Each season's forecasts use weights fitted on earlier seasons only.</p></article>
+   <article><span class="pm-method-number">04</span><h3>Fair line, then price</h3><p>The fair line is the books' consensus moved toward the model by the weight the model has earned on unseen seasons, taking the cautious end of that measurement. A bet's worth comes from how NFL games actually finish around that line, key numbers like 3 and 7 included.</p></article>
+  </div>
+ </section>
+</main>
+  <footer class="site-footer">
+    <div class="sf-inner">
+      <div class="sf-brand">
+        <a class="logo" href="/"><span class="logo-mark">ST</span>Snap Theory</a>
+        <p>Free NFL betting research. See what any bet is really worth, from how thousands of games actually finished against the closing line.</p>
+        <a class="sf-social" href="https://x.com/snaptheoryapp" rel="noopener me">Follow @snaptheoryapp on X</a>
+      </div>
+      <nav class="sf-col" aria-label="Tools"><b>Tools</b><a href="/edges">Market Watch</a><a href="/odds">Odds Board</a><a href="/checker">Odds Analyzer</a><a href="/props">Player Props</a><a href="/backtester">Backtester</a><a href="/week">Games</a></nav>
+      <nav class="sf-col" aria-label="Research"><b>Research</b><a href="/daily-report">Daily NFL report</a><a href="/model">Model lab</a><a href="/nfl-key-numbers">NFL key numbers</a><a href="/nfl-ats-records">ATS records</a><a href="/nfl-teams">Team pages</a><a href="/learn">Learn</a></nav>
+      <nav class="sf-col" aria-label="Company"><b>Company</b><a href="/about">About</a><a href="/pricing">Premium</a><a href="/contact">Contact</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a></nav>
+    </div>
+    <div class="sf-legal">
+      <p><b>21+.</b> Snap Theory is an independent research site. We don't take bets, link to sportsbooks or sell picks. Past results don't guarantee future results. Gambling problem? Call <a href="tel:18004264537">1-800-GAMBLER</a>.</p>
+      <p>Data: <a href="https://github.com/nflverse" rel="noopener">nflverse</a>. © 2026 Snap Theory.</p>
+    </div>
+  </footer>
+<script type="module" src="/js/prediction-model.js"></script>
+<script type="module">import{loadExchangeEvidence,renderModelCheck}from"/js/exchange-evidence.js";loadExchangeEvidence().then(ev=>renderModelCheck(document.getElementById("pm-exchange-check"),ev));</script>
+<script type="module" src="/js/search.js"></script>
+<script type="module" src="/js/site.js"></script>
+</body>
+</html>
