@@ -5,6 +5,7 @@
 import fs from 'node:fs';
 import {Readable} from 'node:stream';
 import {createGunzip} from 'node:zlib';
+import {isPregameFixture} from './reconcile-advanced-pregame.mjs';
 import {consumeCsv,makePbpAggregator,makeOfficials,makeNextGen,pregameTeamForm} from './nflverse-advanced-core.mjs';
 
 const URLBASE='https://github.com/nflverse/nflverse-data/releases/download';
@@ -70,7 +71,8 @@ try{
 // Only the already completed, regular-season PBP games contribute to upcoming
 // matchups. Current-game and future-game outcomes are strictly never included.
 const matchup={};
-for(const g of data.filter(g=>g.hs==null&&g.s===current)){
+const pregameAsOf=new Date().toISOString();
+for(const g of data.filter(g=>g.s===current&&isPregameFixture(g, Date.parse(pregameAsOf)))){
   matchup[g.id]={
     [g.a]:pregameTeamForm(pbp.games||[],g.a,g),
     [g.h]:pregameTeamForm(pbp.games||[],g.h,g)
@@ -80,7 +82,7 @@ for(const g of data.filter(g=>g.hs==null&&g.s===current)){
 const latest=new Set(Object.values(matchup).flatMap(m=>Object.values(m).map(t=>t?.latestGameId)).filter(Boolean));
 const publishedOfficials={...officials,games:(officials.games||[]).filter(g=>latest.has(g.gameId))};
 const out={version:1,source:'nflverse releases (CC BY 4.0; derived summaries only)',
-  updatedAt:now,pbp,ngs,officials:publishedOfficials,matchup,
+  updatedAt:now,pregameAsOf,pbp,ngs,officials:publishedOfficials,matchup,
   notes:[
     'Play-by-play EPA/play, success, neutral pass rate and red-zone scoring are descriptive completed-game samples, not independent win or bet forecasts.',
     'Team form for an upcoming NFL matchup uses only games completed on earlier dates, never the target game.',

@@ -127,9 +127,9 @@ test('writeSheet: creates the tabs, rebuilds summaries, appends settled rows exa
   assert.equal(g.tabs.get('Settled results').grid.filter((r) => r && /^KXNFL/.test(r[12] || '')).length, 2);
 });
 
-test('sheets workflow: hourly, read-only repo access, key only from secrets', () => {
+test('sheets workflow: every three hours, read-only repo access, key only from secrets', () => {
   const y = fs.readFileSync(new URL('../.github/workflows/intel-sheets.yml', import.meta.url), 'utf8');
-  assert.match(y, /cron: '45 \* \* \* \*'/);
+  assert.match(y, /cron: '45 \*\/3 \* \* \*'/);
   assert.match(y, /contents: read/);
   assert.match(y, /secrets\.GOOGLE_SERVICE_ACCOUNT_JSON/);
 });
