@@ -17,9 +17,14 @@ const signed = (x) => !Number.isFinite(x) ? '—' : `${x >= 0 ? '+' : '−'}${Ma
 const base = () => structuredClone(DEFAULT_CONFIG);
 let games = [], latestConfig = null, latestResult = null, meta = null, loadedRuleOverride = null, openingLink = null;
 const shareStatus = document.createElement('p');
+shareStatus.id = 'bt-share-status';
 shareStatus.className = 'bt-description';
 shareStatus.setAttribute('role','status');
-el('bt-share').closest('.bt-panel-heading').after(shareStatus);
+(el('stb-share')?.closest('.stb-results-header') || el('bt-share').closest('.bt-panel-heading')).after(shareStatus);
+const setShareEnabled=(enabled)=>{
+  el('bt-share').disabled=!enabled;
+  if(el('stb-share'))el('stb-share').disabled=!enabled;
+};
 const query = new URLSearchParams(location.search);
 const refereePicker=createRefereeCombobox({
   root:el('bt-ref-combobox'),input:el('bt-ref'),toggle:el('bt-ref-toggle'),list:el('bt-ref-options'),
@@ -287,7 +292,7 @@ function run() {
   if(!keepShareMessage)shareStatus.textContent='';
   latestConfig=null;
   latestResult=null;
-  el('bt-share').disabled=true;
+  setShareEnabled(false);
   const cfg=loadedRuleOverride||toConfig();
   loadedRuleOverride=null;
   if(cfg.market!=='total'&&cfg.side==='team'&&cfg.teams.length!==1){
@@ -312,7 +317,7 @@ function run() {
   const result=runQuotedBacktest(games,cfg);
   latestConfig=cfg;
   latestResult=result;
-  el('bt-share').disabled=false;
+  setShareEnabled(true);
   render(result);
   renderRefereePanel(cfg);
   window.stBacktestCurrent={config:cfg,result};
@@ -334,7 +339,7 @@ el('bt-referees').addEventListener('click',event=>{
 });
 window.addEventListener('st-load-config',e=>{if(!e.detail?.config)return;loadCfg(e.detail.config);run();});
 el('bt-presets').addEventListener('click',(event)=>{const p=event.target.closest('[data-preset]');if(!p)return;preset(p.dataset.preset);});
-el('bt-share').disabled=true;
+setShareEnabled(false);
 el('bt-share').addEventListener('click',async()=>{
   if(!latestConfig||!latestResult)return;
   const url=location.origin+'/backtester'+makeBacktestHash(latestConfig,latestResult,meta.tier);
@@ -346,6 +351,17 @@ el('bt-share').addEventListener('click',async()=>{
   shareStatus.replaceChildren(note,document.createElement('br'),input);
   try { await navigator.clipboard.writeText(url); note.textContent='Link copied. It shares the filters, not private data.'; }
   catch { note.textContent='Copy this link to share the filters:'; input.focus(); }
+});
+function openSharedRule(){
+  const link=parseBacktestLink(location.hash);
+  if(!link)return false;
+  openingLink=link;
+  if(link.config){loadCfg(link.config);run();return true;}
+  shareStatus.textContent='This share link is invalid. Showing the default example instead.';
+  return false;
+}
+window.addEventListener('hashchange',()=>{
+  if(meta && location.hash.startsWith('#s=') && !openSharedRule())preset(query.get('example')||DEFAULT_ANGLE);
 });
 (async function boot(){
   try{
@@ -361,12 +377,7 @@ el('bt-share').addEventListener('click',async()=>{
     el('bt-plan-upgrade').hidden=historyData.premium;
     games=historyData.games;meta=historyData.meta;
     fillTeams();
-    openingLink=parseBacktestLink(location.hash);
-    if(openingLink?.config){loadCfg(openingLink.config);run();}
-    else {
-      if(openingLink?.invalid)shareStatus.textContent='This share link is invalid. Showing the default example instead.';
-      preset(query.get('example')||DEFAULT_ANGLE);
-    }
+    if(!openSharedRule())preset(query.get('example')||DEFAULT_ANGLE);
     loadAngles().then(({angles})=>{
       el('bt-presets').innerHTML=angles.map(a=>'<button type="button" data-preset="'+esc(a.id)+'">'+esc(a.title)+'</button>').join('');
     });
