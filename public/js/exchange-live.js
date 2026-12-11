@@ -27,11 +27,12 @@ export function applyPrices(data, prices) {
   };
   for (const g of Object.values(data.games || {})) {
     const [a, b] = [g.winner?.[g.away], g.winner?.[g.home]];
+    const prior = n;
     set(a);
     // the home side is the mirror of the away contract unless it has its own id
     if (b?.tok && prices[b.tok]) set(b); else if (a && b) Object.assign(b, { bid: a.noBid, ask: a.noAsk, noBid: a.bid, noAsk: a.ask });
     for (const r of [...(g.spread || []), ...(g.total || [])]) set(r);
-    derive(g);
+    if (n > prior) { g.liveAt = new Date().toISOString(); derive(g); }
   }
   if (n) data.live = new Date().toISOString();
   return n;

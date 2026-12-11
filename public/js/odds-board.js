@@ -1,6 +1,7 @@
 // Derived best-offer board for NFL games. Does not distribute bookmaker raw feeds.
 // Source: published best-offer summaries in /data/edges.json, refreshed by the
 // existing scheduled market pipeline (not an invented 30-second sportsbook feed).
+import { DELAYED_MAX_AGE, FORECAST_MAX_AGE, isPregame, matchesPregameGame, pregameFeed, quoteState } from './pregame-feed.js';
 import { getConfig, initAds, $, esc } from './core.js';
 import { initSession, renderAccountMenu } from './session.js';
 import { TEAMS } from './teams.js';
@@ -12,7 +13,7 @@ import { startLive } from './kalshi-live.js';
 import { fmtAmerican } from './odds.js';
 import { safeBetLink, betButton } from './bet-link.js';
 
-const S = { data: null, exchange: null, model: null, books: null, market: 'moneyline', search: '', selectedSide: new Map() };
+const S = { data: null, rawData: null, exchange: null, model: null, books: null, market: 'moneyline', search: '', selectedSide: new Map() };
 const valid = (x) => typeof x === 'number' && Number.isFinite(x);
 const text = (x) => esc(String(x ?? ''));
 const fmt = (o) => fmtAmerican(o);
@@ -54,7 +55,7 @@ function availableOffers(g) {
 // seasons (see /prediction-model). A price above fair is worth a look; it is not a guarantee.
 function fair(g) {
   const fc = S.model?.games?.find((x) => x.id === g.id);
-  if (!fc || !S.model?.blend) return null;
+  if (!fc || !S.model?.blend || quoteState(S.model.updated,Date.now(),FORECAST_MAX_AGE)!=='recent') return null;
   const homeSpread = g.lines?.spread?.home ?? (valid(g.sl) ? -g.sl : null);
   const market = { margin: valid(homeSpread) ? -homeSpread : null, total: g.lines?.total?.pt ?? g.tl ?? null, pHome: g.lines?.ml?.pHome ?? null };
   if (!valid(market.margin)) return null;
@@ -81,21 +82,21 @@ const BOOK_NAMES = { draftkings: 'DraftKings', fanduel: 'FanDuel', betmgm: 'BetM
 const BOOK_ORDER = Object.keys(BOOK_NAMES);
 function liveBooks(g) {
   const game = S.books?.games?.[`${g.a}@${g.h}`];
-  if (!game) return '';
+  if (!matchesPregameGame(g, game)) return '';
   const cell = (o, label) => {
-    if (!o || !valid(o.price)) return `<span><small>${text(label)}</small><b>—</b></span>`;
+    if (!o || !valid(o.price) || quoteState(o.at, Date.now(), DELAYED_MAX_AGE) !== 'recent') return `<span><small>${text(label)}</small><b>—</b></span>`;
     const val = `<b class="mono">${S.market === 'moneyline' ? fmt(o.price) : `${text(o.line > 0 && S.market === 'spread' ? '+' + o.line : o.line)} <em>${fmt(o.price)}</em>`}</b>`;
     const link = safeBetLink(o.link);
-    return link ? `<a class="st-bet-link" href="${text(link)}" target="_blank" rel="nofollow noopener sponsored" title="Open this bet at the sportsbook"><small>${text(label)}</small>${val}<i>Bet</i></a>` : `<span><small>${text(label)}</small>${val}</span>`;
+    return link ? `<a class="st-bet-link" href="${text(link)}" target="_blank" rel="nofollow noopener sponsored" title="Open this bet at the sportsbook"><small>${text(label)} · ${text(updated(o.at))}</small>${val}<i>Bet</i></a>` : `<span><small>${text(label)} · ${text(updated(o.at))}</small>${val}</span>`;
   };
   const rows = Object.entries(game.books).sort(([a], [b]) => (BOOK_ORDER.indexOf(a) + 1 || 99) - (BOOK_ORDER.indexOf(b) + 1 || 99)).map(([book, b]) => {
     const pair = S.market === 'moneyline' ? [[b.ml?.away, g.a], [b.ml?.home, g.h]]
       : S.market === 'spread' ? [[b.spread?.away, g.a], [b.spread?.home, g.h]] : [[b.total?.over, 'Over'], [b.total?.under, 'Under']];
-    if (!pair.some(([o]) => o && valid(o.price))) return '';
+    if (!pair.some(([o]) => o && valid(o.price) && quoteState(o.at, Date.now(), DELAYED_MAX_AGE) === 'recent')) return '';
     return `<div class="st-live-book"><strong>${text(b.title || BOOK_NAMES[book] || book)}</strong>${pair.map(([o, l]) => cell(o, l)).join('')}</div>`;
   }).join('');
-  const delay = (S.books?.delaySeconds || 60) <= 20 ? 'About 15 sec behind' : 'About 1 min behind';
-  return rows ? `<section class="st-live-books" aria-label="Live sportsbook prices"><div class="st-ex-head"><strong>Live sportsbooks</strong><span class="st-ex-live">${delay}</span></div>${rows}</section>` : '';
+  const delay = (S.books?.sources||[]).length>1 ? 'About 15–60 sec provider delay' : (S.books?.delaySeconds || 60) <= 20 ? 'About 15 sec behind' : 'About 1 min behind';
+  return rows ? `<section class="st-live-books" aria-label="Delayed sportsbook prices"><div class="st-ex-head"><strong>Delayed sportsbooks</strong><span class="st-ex-live">${delay}</span></div>${rows}</section>` : '';
 }
 
 function offerCard(entry) {
@@ -165,7 +166,9 @@ function moneylineComparison(g) {
 const favLine = (g, homeSpread) => !valid(homeSpread) ? null : homeSpread === 0 ? 'Pick\'em'
   : homeSpread < 0 ? `${g.h} ${homeSpread.toFixed(1)}` : `${g.a} -${homeSpread.toFixed(1)}`;
 function exchangeBlock(g) {
-  const ex = findGame(S.exchange, g.a, g.h, g.ko);
+  const match = findGame(S.exchange, g.a, g.h, g.ko);
+  const exAt = match?.liveAt || S.exchange?.updated;
+  const ex = quoteState(exAt,Date.now(),match?.liveAt ? 5*60000 : undefined) === 'recent' ? match : null;
   const k = kalshiLines(g);
   let rows = [];
   if (S.market === 'moneyline') {
@@ -183,9 +186,11 @@ function exchangeBlock(g) {
     rows = [['Polymarket', key === 'spread' ? ex?.spreadLine : ex?.totalLine], ['Kalshi', k[key]], ['Sportsbooks', books]]
       .map(([venue, v]) => `<div class="st-ex-row"><span>${text(venue)}</span><b class="mono">${text(show(v) ?? '—')}</b><em>${venue === 'Sportsbooks' ? 'consensus line' : 'coin-flip line'}</em></div>`);
   }
-  const when = S.exchange?.live || S.exchange?.updated;
+  const pol = ex ? `${match?.liveAt ? 'Live relay' : 'Snapshot'} · ${updated(exAt)}` : 'Unavailable';
+  const kalAt = g.kalshi?.liveAt || g.kalshi?.updated || S.data.kalshiUpdated;
+  const kal = g.kalshi ? `${g.kalshi.liveAt ? 'Live relay' : 'Snapshot'} · ${updated(kalAt)}` : 'Unavailable';
   return `<section class="st-ex" aria-label="Prediction market prices for ${text(g.a)} at ${text(g.h)}">
-    <div class="st-ex-head"><strong>Prediction markets</strong><span class="st-ex-live">${S.exchange?.live ? 'Live' : 'Snapshot'} · ${text(updated(when))}</span></div>
+    <div class="st-ex-head"><strong>Prediction markets</strong><span class="st-ex-live">Polymarket: ${text(pol)} · Kalshi: ${text(kal)}</span></div>
     ${rows.join('')}
     <small class="st-ex-note">${S.market === 'moneyline' ? 'Cost to buy, fees included, shown as American odds.' : 'The line each market prices as a 50/50 outcome.'} Exchange contracts, not sportsbook bets: a tie or cancelled game settles under each exchange's own rules, and availability depends on where you live.</small>
   </section>`;
@@ -220,19 +225,22 @@ function boardCard(g) {
     </div>
     <div class="st-book-offers">${offers.map(offerCard).join('')}</div>
     ${fairLine(g)}
-    ${liveBooks(g)}
+    <div class="st-live-slot">${liveBooks(g)}</div>
     ${exchangeBlock(g)}
     ${moneylineComparison(g)}
     ${ref}
     <div class="st-odds-comparison-foot">
-      <a href="/edges#g=${encodeURIComponent(g.id)}">Full game analysis ↗</a>
+      ${g.liveOnly?'<a href="/week">View full schedule ↗</a>':`<a href="/edges#g=${encodeURIComponent(g.id)}">Full game analysis ↗</a>`}
     </div>
   </article>`;
 }
 function render() {
   const target = $('#odds-cards');
   if (!S.data) return;
-  const games = (S.data.games || []).filter((g) => Date.parse(g.ko) > Date.now() - 30 * 60000)
+  S.data = pregameFeed(S.rawData);
+  const liveOnly=Object.values(S.books?.games||{}).filter(g=>isPregame(g)&&TEAMS[g.a]&&TEAMS[g.h]&&
+    !S.data.games.some(existing=>matchesPregameGame(existing,g))).map(g=>({...g,id:'delayed-'+g.a+'-'+g.h+'-'+g.ko,liveOnly:true}));
+  const games = [...S.data.games,...liveOnly].sort((a,b)=>Date.parse(a.ko)-Date.parse(b.ko))
     .filter((g) => !S.search || [g.a,g.h,TEAMS[g.a],TEAMS[g.h]].some((x) => String(x||'').toLowerCase().includes(S.search)));
   target.innerHTML = games.length
     ? games.map(boardCard).join('')
@@ -241,11 +249,27 @@ function render() {
 
 // Redraw just this game when someone chooses which team's best price to rank.
 $('#odds-cards')?.addEventListener('click', (event) => {
+  const bet=event.target.closest('a.st-bet-link, a.st-bet-cta');
+  if(bet){
+    const card=bet.closest('[data-game]');
+    const latest=pregameFeed(S.rawData).games.find(game=>game.id===card?.dataset.game)||
+      Object.values(S.books?.games||{}).find(game=>isPregame(game)&&'delayed-'+game.a+'-'+game.h+'-'+game.ko===card?.dataset.game);
+    if(!latest){event.preventDefault();render();return;}
+    if(bet.closest('.st-live-slot')){
+      const game=S.books?.games?.[`${latest.a}@${latest.h}`];
+      const stillOffered=matchesPregameGame(latest,game)&&Object.values(game.books).some(book=>
+        Object.values(book).some(market=>market&&typeof market==='object'&&Object.values(market).some(quote=>
+          safeBetLink(quote?.link)===bet.getAttribute('href')&&quoteState(quote?.at,Date.now(),DELAYED_MAX_AGE)==='recent')));
+      if(!stillOffered){event.preventDefault();render();return;}
+    }else if(!availableOffers(latest).some(({offer})=>safeBetLink(offer?.link)===bet.getAttribute('href'))){
+      event.preventDefault();render();return;
+    }
+  }
   const button = event.target.closest('button[data-ml-side]');
   if (!button || !['away','home'].includes(button.dataset.mlSide)) return;
   const game = S.data?.games?.find((g) => g.id === button.dataset.game);
   const card = button.closest('.st-odds-comparison');
-  if (!game || !card) return;
+  if (!game || !card || !isPregame(game)) { render(); return; }
   S.selectedSide.set(game.id, button.dataset.mlSide);
   const container = card.parentElement;
   card.outerHTML = boardCard(game);
@@ -267,34 +291,57 @@ $('#odds-search')?.addEventListener('input',(event)=>{
 });
 
 getConfig().then(async()=>{const sess=await initSession();renderAccountMenu(sess);initAds({premium:sess.premium});}).catch(()=>{});
+    const repaintBooks=()=>{
+      for(const card of document.querySelectorAll('#odds-cards .st-odds-comparison')){
+        const g=S.data?.games?.find(x=>x.id===card.dataset.game)||Object.values(S.books?.games||{})
+          .find(x=>'delayed-'+x.a+'-'+x.h+'-'+x.ko===card.dataset.game);
+        const slot=card.querySelector('.st-live-slot');
+        const html=g?liveBooks(g):'';
+        if(slot&&slot._bookHtml!==html){slot.innerHTML=html;slot._bookHtml=html;}
+      }
+    };
+    const books=()=>fetch('/api/books',{cache:'no-store'}).then(async(r)=>{const body=await r.json().catch(()=>null);return r.ok?body:null;}).then((b)=>{if(!b?.games)return;const keys=Object.keys(S.books?.games||{}).sort().join('|');S.books=b;const cr=$('#odds-credit');cr.hidden=false;const ua=(b.sources||[]).includes('Unabated'),sh=(b.sources||[b.source]).includes('SharpAPI');cr.innerHTML='Delayed sportsbook data provided by '+[ua?'<a href="https://unabated.com" rel="nofollow noopener">Unabated</a>':'',sh?'<a href="https://sharpapi.io" rel="nofollow noopener">SharpAPI</a>':''].filter(Boolean).join(' and ')+'.'+(ua?' Bet links open the bet slip at the sportsbook. 21+, where legal. Gambling problem? Call 1-800-GAMBLER.':'');
+      if(keys!==Object.keys(S.books.games).sort().join('|'))render();
+      repaintBooks();}).catch(()=>{repaintBooks();});
+
 fetch('/data/edges.json').then((r)=>{if(!r.ok)throw new Error('odds snapshot unavailable');return r.json();})
   .then((d)=>{
-    S.data=d;
-    const ts=d.oddsUpdated || d.updated;
+    S.rawData=d;
+    S.data=pregameFeed(d);
+    const setStatus=()=>{
+    const ts=d.oddsUpdated;
     const status=$('#odds-health');
-    status.dataset.stale=String(old(ts) || !d.oddsConnected);
-    const hasBest=(d.games||[]).some((g)=>g.lines?.best?.home || g.lines?.best?.away);
+    status.dataset.stale=String(quoteState(ts)!=='recent' || !d.oddsConnected);
+    const hasBest=S.data.games.some((g)=>g.lines?.best?.home || g.lines?.best?.away);
     $('#odds-timestamp').textContent=d.oddsConnected
-      ? `Sportsbook quotes ${updated(ts)}${old(ts)?' · may be stale':''}${hasBest?'':' · derived best quotes pending next data refresh'}`
+      ? `${quoteState(ts) === 'recent' ? 'Sportsbook snapshot' : quoteState(ts) === 'historical' ? 'Historical sportsbook snapshot (not current)' : 'Sportsbook timestamp unavailable'} · ${updated(ts)}${hasBest?'':' · derived best quotes pending next data refresh'}`
       : 'Sportsbook feed unavailable · no prices invented';
+    };
+    setStatus();
     render();
     // Best prices above fair (sportsbooks and Kalshi), refreshed with live Kalshi prices every minute.
-    const best=()=>{const top=headlineEdges(d).slice(0,3);
+    const best=()=>{const top=headlineEdges(pregameFeed(d)).slice(0,3);
       $('#odds-best').innerHTML=top.length?top.map(edgeCard).join(''):'<div class="st-empty-state"><h3>No standout prices right now.</h3><p>Prices are often close to fair.</p></div>';};
-    best();startLive(d,best);
+    best();if (S.data.games.some(g=>g.kalshi)) startLive(d,()=>{best();render();});
     loadExchange().then((x)=>{S.exchange=x;render();startExchange(x,refreshExchange);}).catch(()=>{});
     fetch('/data/snap-model.json').then((r)=>r.ok?r.json():null).then((m)=>{if(m){S.model=m;render();}}).catch(()=>{});
-    const books=()=>fetch('/api/books',{cache:'no-store'}).then(async(r)=>{const body=await r.json().catch(()=>null);return r.ok?body:null;}).then((b)=>{if(!b?.games)return;const first=!S.books;S.books=b;const cr=$('#odds-credit');cr.hidden=false;const ua=(b.sources||[]).includes('Unabated'),sh=(b.sources||[b.source]).includes('SharpAPI');cr.innerHTML='Live sportsbook data provided by '+[ua?'<a href="https://unabated.com" rel="nofollow noopener">Unabated</a>':'',sh?'<a href="https://sharpapi.io" rel="nofollow noopener">SharpAPI</a>':''].filter(Boolean).join(' and ')+'.'+(ua?' Bet links open the bet slip at the sportsbook. 21+, where legal. Gambling problem? Call 1-800-GAMBLER.':'');
-      if(first)return render();
-      for(const card of document.querySelectorAll('#odds-cards .st-odds-comparison')){const g=S.data?.games?.find((x)=>x.id===card.dataset.game);const old=card.querySelector('.st-live-books');if(g&&old)old.outerHTML=liveBooks(g)||'';}}).catch(()=>{});
-    books();setInterval(()=>{if(!document.hidden)books();},30000);
+    books();
+    setInterval(()=>{
+      if(document.hidden)return;
+      const next=pregameFeed(S.rawData);
+      if(JSON.stringify(next)!==JSON.stringify(S.data)){best();render();}
+      setStatus();
+      repaintBooks();
+      if(S.data.games.length||S.books)books();
+    },30000);
   })
   .catch(()=>{
     $('#odds-health').dataset.stale='true';
     $('#odds-timestamp').textContent='Sportsbook feed unavailable';
-    $('#odds-cards').innerHTML='<div class="st-empty-state"><h3>Price feed unavailable.</h3><p>Check back after the next snapshot. No quotes will be invented.</p><a href="/week">View NFL games ↗</a></div>';
+    S.rawData={games:[],oddsConnected:false};S.data=pregameFeed(S.rawData);render();books();
+    setInterval(()=>{if(!document.hidden){render();books();}},60000);
   });
 
 // Links like /odds#game-2026_12_TB_DET open that game's write-up in the weekly list.
-function openFromHash(){const id=decodeURIComponent(location.hash.slice(1));const el=id.startsWith('game-')&&document.getElementById(id);if(el&&el.tagName==='DETAILS'){el.open=true;el.scrollIntoView({block:'start'});}}
+function openFromHash(){let id;try{id=decodeURIComponent(location.hash.slice(1));}catch{return;}const el=id.startsWith('game-')&&document.getElementById(id);if(el&&el.tagName==='DETAILS'){el.open=true;el.scrollIntoView({block:'start'});}}
 openFromHash();window.addEventListener('hashchange',openFromHash);

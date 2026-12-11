@@ -1,4 +1,5 @@
 // Player prop research: hit rates, game logs, matchup ranks, teammate-absence splits, and situation splits (premium).
+import { isPregame, pregameFeed, quoteState } from './pregame-feed.js';
 import { getConfig, initAds, $, $$, esc, toast } from './core.js';
 import { initSession, renderAccountMenu, loadGames, loadPlayers, localToday, fmtDate, fmtDay, pct, fmtOdds } from './session.js';
 import { fairOdds, breakEven, gradeProp, summarizeValues, teammateSplits, median } from './propmath.js';
@@ -57,7 +58,7 @@ const S = {
   renderAccountMenu(S.sess);
   initAds({ premium: S.sess.premium });
 
-  const [g, p] = await Promise.all([loadGames(S.sess), loadPlayers(S.sess)]);
+  const [g, p] = await Promise.all([loadGames(S.sess).catch(()=>({games:[]})), loadPlayers(S.sess)]);
   for (const x of g.games) S.games.set(x.id, x);
   const today = localToday();
   S.upcoming = g.games.filter((x) => x.hs == null && x.d >= today).sort((a, b) => a.d.localeCompare(b.d) || (a.tm || '').localeCompare(b.tm || ''));
@@ -86,17 +87,34 @@ const S = {
   // The slate is public but only derived quotes / free-era player game logs
   // are used. Never block manual player research on a failed optional feed.
   fetch('/data/edges.json').then(r=>r.ok?r.json():null).catch(()=>null).then(feed=>{
-    S.marketFeed=feed||{games:[],oddsConnected:false};
+    const refreshSlate=()=>{
+    const next=pregameFeed(feed);
+    if (JSON.stringify(next)===JSON.stringify(S.marketFeed))return;
+    S.marketFeed=next;
     S.slateRows=buildPropSlate(S.marketFeed,S.byPlayer,S.data.players,S.data.to);
     buildSlateGameOptions();
     renderSlate();
-    void createPropOverlays(S.marketFeed).then(models=>{
+    const visibleFeed=S.marketFeed;
+    S.predictions=new Map();
+    void createPropOverlays(visibleFeed).then(models=>{
+      if(S.marketFeed!==visibleFeed)return;
       S.predictions=models;
       renderSlate();
     }).catch(err=>console.warn('Prop predictions unavailable:',err));
     if(S.pid){renderPropQuotes();renderStressPanel();}
+    };
+    refreshSlate();
+    setInterval(()=>{if(!document.hidden)refreshSlate();},30000);
+    document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshSlate();});
   });
-})();
+})().catch(error=>{
+  console.warn('Player research unavailable:',error);
+  document.body.removeAttribute('data-loading');
+  const notice=$('#p-updated');
+  if(notice)notice.textContent='Player history unavailable. Reload to retry.';
+  const slate=$('#ps-rows');
+  if(slate)slate.innerHTML='<p class="muted">Player history did not load. No prop analysis is shown.</p>';
+});
 
 function topPlayer() {
   let best = null, bestPts = -1;
@@ -356,7 +374,7 @@ function renderSlate(){
 
 function openSlateProp(index,side){
   const entry=S.slateRows[index];
-  if(!entry||!S.byPlayer.has(entry.playerId))return;
+  if(!entry||entry.kickoff<=Date.now()||!S.byPlayer.has(entry.playerId))return;
   const stat=SLATE_MARKETS[entry.marketKey]?.stat;
   if(!stat)return;
   const chosen=side==='under'?'under':side==='over'?'over':S.slate.side;
@@ -619,7 +637,7 @@ function stressSelection(){
   const market=PROP_MARKET_BY_STAT[S.stat];
   if(!market||!S.marketFeed?.games)return null;
   const rows=S.marketFeed.games
-    .filter(g=>Date.parse(g.ko||'')>Date.now()-30*60000)
+    .filter(g=>isPregame(g))
     .filter(g=>g.props?.some(p=>p.id===S.pid&&p.market===market))
     .sort((a,b)=>Date.parse(a.ko)-Date.parse(b.ko));
   const game=rows.find(g=>g.id===S.stressGameId)||rows[0];
@@ -717,12 +735,13 @@ function renderPropQuotes() {
     return;
   }
   const candidates=(S.marketFeed.games||[])
-    .filter(g=>!g.ko||!Number.isFinite(Date.parse(g.ko))||Date.parse(g.ko)>Date.now()-30*60000)
+    .filter(g=>isPregame(g))
     .flatMap(g=>(g.props||[]).filter(pr=>pr.id===S.pid&&pr.market===market)
       .map(pr=>({game:g,prop:pr})));
   const picked=candidates.find(c=>c.prop.quote?.over&&c.prop.quote?.under);
   if(!picked) {
-    clock.textContent='No timed book offers for this selection';
+    const age=quoteState(S.marketFeed.oddsUpdated);
+    clock.textContent=age==='historical'?'Historical sportsbook snapshot (not current) · '+fmtQuoteTime(S.marketFeed.oddsUpdated):'No timed book offers for this selection';
     body.innerHTML='<p class="muted small">No verified sportsbook price was captured for this player and stat. The historical chart still works with a line you enter manually; no sportsbook odds have been invented. Prop markets may appear closer to kickoff.</p>';
     return;
   }

@@ -1,5 +1,6 @@
 // Edge Finder page: top edges as simple cards, then one game at a time (Overview / Kalshi / Players).
 // Data: public/data/edges.json (built by scripts/build-edges.mjs) and public/data/model-report.json.
+import { isPregame, pregameFeed, quoteState } from './pregame-feed.js';
 import { getConfig, initAds, $, $$, esc } from './core.js';
 import { initSession, renderAccountMenu } from './session.js';
 import { TEAMS, teamUrl } from './teams.js';
@@ -12,7 +13,7 @@ import { renderAdvancedMatchup } from './nfl-advanced-view.js';
 
 const FILTERS = new Set(['all', 'books', 'kalshi', 'props']);
 const requestedFilter = new URLSearchParams(location.search).get('market');
-const S = { data: null, report: null, experimental: null, experimentReport: null, advanced: null,
+const S = { raw: null, data: null, report: null, experimental: null, experimentReport: null, advanced: null,
   filter: FILTERS.has(requestedFilter) ? requestedFilter : 'all',
   showAll: false, game: null, tab: 'overview' };
 const TOP = 6;
@@ -45,7 +46,7 @@ filterNav?.addEventListener('click', (event) => {
 (async function boot() {
   getConfig().then(async () => { const sess = await initSession(); renderAccountMenu(sess); initAds({ premium: sess.premium }); });
   try {
-    [S.data, S.report, S.experimental, S.experimentReport, S.advanced] = await Promise.all([
+    [S.raw, S.report, S.experimental, S.experimentReport, S.advanced] = await Promise.all([
       fetch('/data/edges.json').then((r) => { if (!r.ok) throw new Error('Edge feed not found'); return r.json(); }),
       fetch('/data/model-report.json').then((r) => r.ok ? r.json() : null).catch(() => null),
       fetch('/data/snap-model.json').then((r) => r.ok ? r.json() : null).catch(() => null),
@@ -57,8 +58,10 @@ filterNav?.addEventListener('click', (event) => {
     document.body.removeAttribute('data-loading');
     return;
   }
+  S.data = pregameFeed(S.raw);
   const fromHash = /^#g=(.+)$/.exec(location.hash)?.[1];
-  S.game = S.data.games.find((g) => g.id === decodeURIComponent(fromHash || ''))?.id || S.data.games[0]?.id;
+  let gameId='';try{gameId=decodeURIComponent(fromHash || '');}catch{}
+  S.game = S.data.games.find((g) => g.id === gameId)?.id || S.data.games[0]?.id;
   if(fromHash && S.filter==='kalshi')S.tab='kalshi';
   $('#ef-updated').textContent = when(S.data.kalshiUpdated || S.data.updated);
   renderStatus();
@@ -76,13 +79,21 @@ filterNav?.addEventListener('click', (event) => {
   }
   document.body.removeAttribute('data-loading');
   // live Kalshi prices: refresh every minute while the page is open
-  if (S.data.games.some((g) => g.kalshi)) startLive(S.data, (data, err) => {
+  if (S.raw.games.some((g) => g.kalshi && isPregame(g))) startLive(S.raw, (data, err) => {
+    S.data = pregameFeed(S.raw);
     S.liveError = err;
     renderStatus(); renderEdges();
     renderBoard();
     if (S.tab === 'kalshi' || S.tab === 'overview') renderGames();
   });
-  setInterval(renderStatus, 15000); // keep "updated Xs ago" honest
+  setInterval(()=>{
+    if(document.hidden)return;
+    const next=pregameFeed(S.raw);
+    if(JSON.stringify(next)!==JSON.stringify(S.data)){
+      S.data=next;renderEdges();renderBoard();renderGames();
+    }
+    renderStatus();
+  },15000);
   if (fromHash) $('#ef-games-title').scrollIntoView();
 
   $('#ef-more').addEventListener('click', () => { S.showAll = !S.showAll; renderEdges(); });
@@ -116,10 +127,10 @@ filterNav?.addEventListener('click', (event) => {
 const ago = (iso) => { const s = Math.max(0, Math.round((Date.now() - new Date(iso)) / 1000)); return s < 60 ? `${s}s ago` : s < 3600 ? `${Math.round(s / 60)} min ago` : when(iso); };
 function renderStatus() {
   const d = S.data, parts = [];
-  if (d.kalshiLive && !S.liveError) parts.push(`<span class="live-dot" aria-hidden="true"></span><span class="ok">Kalshi live</span> · updated ${ago(d.kalshiLive)}`);
+  if (d.kalshiLive && !S.liveError && quoteState(d.kalshiLive,Date.now(),300000)==='recent') parts.push(`<span class="live-dot" aria-hidden="true"></span><span class="ok">Kalshi live</span> · updated ${ago(d.kalshiLive)}`);
   else if (d.kalshiUpdated) parts.push(`Kalshi prices from ${esc(when(d.kalshiUpdated))}${S.liveError ? ' (live prices unavailable right now)' : ''}`);
   else parts.push('Kalshi prices off');
-  parts.push(d.oddsConnected ? `Sportsbook snapshot ${esc(when(d.oddsUpdated))}` : 'No current sportsbook quotes');
+  parts.push(d.oddsConnected && quoteState(d.oddsUpdated)==='recent' ? `Sportsbook snapshot ${esc(when(d.oddsUpdated))}` : d.oddsUpdated ? `No current sportsbook quotes · last known snapshot ${esc(when(d.oddsUpdated))}` : 'Sportsbook quotes unavailable');
   $('#ef-status').innerHTML = parts.join(' · ');
 }
 
@@ -131,9 +142,8 @@ function renderEdges() {
     slot.textContent = String(counts[slot.dataset.count] ?? 0);
   });
   const list = all.filter((e) => S.filter === 'all' || e.kind === S.filter);
-  const timestamp = S.data.oddsUpdated || S.data.updated;
-  const age = timestamp ? Date.now() - Date.parse(timestamp) : Infinity;
-  const old = !Number.isFinite(age) || age < -5 * 60000 || age > 12 * 60 * 60 * 1000;
+  const timestamp = S.data.oddsUpdated;
+  const old = quoteState(timestamp) !== 'recent';
   const marketQuotes = S.data.games.reduce((n, g) => n + (g.lines?.books || 0), 0);
   $('#ef-summary').innerHTML = [
     ['Games tracked', String(S.data.games.length)],
@@ -145,7 +155,7 @@ function renderEdges() {
   $('#ef-edges').innerHTML = show.length
     ? show.map(edgeCard).join('')
     : `<div class="st-empty-state ef-filter-empty"><h3>No matching price differences</h3><p>${S.filter === 'books' && !S.data.oddsConnected ? 'Sportsbook comparisons require the price feed.' : 'No qualifying price differences were found for this category in the current snapshot.'}</p><a href="${S.filter === 'props' ? '/props' : S.filter === 'books' ? '/odds' : '#ef-games-title'}">${S.filter === 'props' ? 'Browse player stats' : S.filter === 'books' ? 'Compare sportsbook prices' : 'Explore game markets'} →</a></div>`;
-  const freshness = old ? ' • Sportsbook quotes may be stale; verify current prices' : '';
+  const freshness = old ? ' • No current sportsbook snapshot' : '';
   const stamp = $('#ef-updated');
   stamp.textContent = `${when(timestamp)}${freshness}`;
   const more = $('#ef-more');
@@ -157,7 +167,7 @@ function renderEdges() {
 function renderBoard() {
   const now=Date.now();
   const games=(S.data?.games||[])
-    .filter(g=>!g.ko||!Number.isFinite(Date.parse(g.ko))||Date.parse(g.ko)>=now-30*60000)
+    .filter(g=>isPregame(g,now))
     .sort((a,b)=>Date.parse(a.ko||'')-Date.parse(b.ko||''));
   $('#ef-market-board').innerHTML=games.length?games.map(renderMarketGameCard).join(''):
     '<div class="st-empty-state"><h3>No upcoming NFL games in this feed.</h3><p>New odds will appear after the next published data refresh.</p></div>';
@@ -165,7 +175,8 @@ function renderBoard() {
 
 // ---------------------------------------------------------------- one game
 function renderGames() {
-  const games = S.data.games;
+  const games = S.data.games.filter(g=>isPregame(g));
+  if(!games.some(g=>g.id===S.game))S.game=games[0]?.id;
   $('#ef-games').innerHTML = games.map((g) => `<button type="button" class="chip st-matchup-chip${g.id === S.game ? ' active' : ''}" data-g="${esc(g.id)}" aria-pressed="${g.id === S.game}">
     <span class="st-matchup-chip-label">${esc(new Date(g.ko).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' }))}</span>
     <strong>${esc(g.a)} <span>AT</span> ${esc(g.h)}</strong>
@@ -247,17 +258,17 @@ function experimentalTab(g, forecast) {
 }
 
 function kalshiTab(g) {
-  return renderKalshiGame(g,S.data.kalshiLive||g.kalshi?.updated||S.data.kalshiUpdated);
+  return renderKalshiGame(g,g.kalshi?.liveAt||g.kalshi?.updated||S.data.kalshiUpdated);
 }
 
 function playersTab(g) {
   const props = [...g.props].sort((a, b) => a.team.localeCompare(b.team) || Object.keys(MARKETS).indexOf(a.market) - Object.keys(MARKETS).indexOf(b.market) || b.mean - a.mean);
   if (!props.length) return '<p class="muted">No player projections for this game yet.</p>';
   const row = (p) => {
-    const market = p.line != null ? `${p.line}${p.best ? ` <span class="muted">${fmtOdds(p.best.price)}</span>` : ''}` : p.kalshi?.line != null ? `${p.kalshi.line} <span class="muted">Kalshi</span>` : '<span class="muted">—</span>';
+    const market = p.quote?.line != null ? `${p.quote.line}${p.best ? ` <span class="muted">${fmtOdds(p.best.price)}</span>` : ''}` : p.kalshi?.line != null ? `${p.kalshi.line} <span class="muted">Kalshi</span>` : '<span class="muted">—</span>';
     const affecting = verifiedPropContext(p, g).map((x) => x.description);
     const note = [p.ev > 0.015 && p.best ? 'Market price difference' : '', ...affecting, propReason(p, g)].filter((x, i, arr) => x && arr.indexOf(x) === i).slice(0, 2).map(esc).join(' · ');
-    return `<tr><td><b>${esc(p.name)}</b> <span class="muted">${esc(p.team)}</span></td><td data-label="Stat">${esc(MARKETS[p.market].short)}</td><td class="mono" data-label="Our projection"><b>${p.mean}</b></td><td class="mono" data-label="Market line">${market}</td><td class="ef-why muted">${note}</td></tr>`;
+    return `<tr><td><b>${esc(p.name)}</b> <span class="muted">${esc(p.team)}</span></td><td data-label="Stat">${esc(MARKETS[p.market]?.short || p.market)}</td><td class="mono" data-label="Our projection"><b>${p.mean}</b></td><td class="mono" data-label="Market line">${market}</td><td class="ef-why muted">${note}</td></tr>`;
   };
   return `<div class="table-wrap"><table class="tbl ef-tbl"><thead><tr><th>Player</th><th>Stat</th><th>Our projection</th><th>Market line</th><th></th></tr></thead><tbody>${props.map(row).join('')}</tbody></table></div>
     ${modelDetails()}`;

@@ -21,7 +21,7 @@ function quoteSide(entry,side){
  if(!quote||!validAmerican(quote.price))return '<div class="pp4-quote-line"><span>'+esc(side.toUpperCase())+'</span><b>Not quoted</b></div>';
  const info=quoteFreshness(quote,entry.quote.capturedAt);
  return '<div class="pp4-quote-line"><span>'+esc(side.toUpperCase())+' · '+esc(quote.book)+'</span><b>'+odd(quote.price)+'</b></div>'+
-  (info.status!=='fresh'?'<small class="pp4-quote-age">'+(info.status==='older'?'Older quote':'Quote age unknown')+'</small>':'');
+  (info.status!=='snapshot'?'<small class="pp4-quote-age">'+(info.status==='older'?'Older quote':'Quote age unknown')+'</small>':'');
 }
 /** Moves existing filter inputs, retaining all identifiers and event handlers. */
 export function initPropDesignFour(openRow){
@@ -64,7 +64,7 @@ export function renderPropDesignFour(feed,rows,filtered,selection,players,predic
  $('pp4-coverage').innerHTML='<div><small>Props researched</small><strong>'+counts.all+'</strong></div>'+
   '<div><small>Quoted lines</small><strong>'+counts.quoted+'</strong></div>'+
   '<div><small>Players</small><strong>'+counts.players+'</strong></div>';
- const games=(feed?.games||[]).filter(g=>Number.isFinite(Date.parse(g.ko))&&Date.parse(g.ko)>Date.now()-30*60000&&
+ const games=(feed?.games||[]).filter(g=>Number.isFinite(Date.parse(g.ko))&&Date.parse(g.ko)>Date.now()&&
      rows.some(r=>r.gameId===g.id)).sort((a,b)=>Date.parse(a.ko)-Date.parse(b.ko));
  $('pp4-game-count').textContent=games.length+' upcoming games with prop research';
  const featuredGames=games.slice(0,6);
