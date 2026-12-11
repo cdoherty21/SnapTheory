@@ -1,7 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { weekSummaryHtml, inject } from '../scripts/build-week-summary.mjs';
+import { stripLegacySummary } from '../scripts/build-week-summary.mjs';
+import { renderResearch, scheduleSnapshot } from '../public/js/week-summary-view.js';
+import { freshHeadlineFeed, sourceStatus } from '../public/js/home-freshness.js';
 
 const read = (p) => fs.readFileSync(new URL('../' + p, import.meta.url), 'utf8');
 // Words a search engine sees without running JavaScript (scripts, styles, menus and footer removed).
@@ -33,23 +35,68 @@ test('twelve in-depth Learn guides, each listed on the hub, in the sitemap and i
   }
 });
 
-test('this week’s games are written into the home and Odds pages at build time', () => {
-  for (const f of ['index', 'odds']) assert.match(read(`public/${f}.html`), /<!-- week-summary:start -->[\s\S]*class="st-week-game"[\s\S]*<!-- week-summary:end -->/, f);
-  const g = { id: 'g1', a: 'TB', h: 'DET', ko: '2099-11-22T18:00:00Z', sl: 6.5, tl: 46.5, weather: { roof: 'dome' }, injuries: { TB: [{ name: 'X Player', pos: 'WR', status: 'Out' }] },
-    lines: { books: 9, spread: { home: -6.5 }, total: { pt: 46.5 }, ml: { pHome: 0.7 }, best: { away: { price: 238, book: 'BookA' }, home: { price: -260, book: 'BookB' } } } };
-  const html = weekSummaryHtml({ games: [g], updated: '2099-11-20T12:00:00Z' }, null, Date.parse('2099-11-20T00:00:00Z'));
-  assert.match(html, /Tampa Bay Buccaneers at Detroit Lions/);
-  assert.match(html, /Sportsbooks have DET -6\.5 with a total of 46\.5/);
-  assert.match(html, /Buccaneers \+238 at BookA/);
-  assert.match(html, /indoors/);
-  assert.match(html, /X Player \(TB WR, out\)/);
-  const brief = weekSummaryHtml({ games: [g], updated: '2099-11-20T12:00:00Z' }, null, Date.parse('2099-11-20T00:00:00Z'), { brief: true });
-  assert.match(brief, /at a glance/);
-  assert.match(brief, /href="\/odds#game-g1"/);
-  assert.equal(weekSummaryHtml({ games: [{ ...g, ko: '2000-01-01T00:00:00Z' }] }, null), '', 'no past games');
-  const once = inject('<main><section class="x"></section></main>', '<p>A</p>', '<section class="x"');
-  assert.equal(inject(once, '<p>B</p>', '<section class="x"').match(/week-summary:start/g).length, 1, 'rebuilds replace, never duplicate');
-  for (const wf of ['update-data', 'refresh-markets']) assert.match(read(`.github/workflows/${wf}.yml`), /build-week-summary\.mjs/);
+const NOW = Date.parse('2026-12-11T16:00:00Z');
+const FRESH = '2026-12-11T15:00:00Z';
+const STALE = '2026-11-25T03:48:19Z';
+const GAME = {id:'g1',a:'TB',h:'DET',ko:'2026-12-11T17:00:00Z',
+  lines:{best:{away:{price:238,book:'BookA',updated:FRESH},home:{price:-260,book:'BookB',updated:STALE}}}};
+const MODEL = {updated: FRESH, games:[{id:'g1',margin:3.5,total:42,why:{pass:1.9}}]};
+
+test('homepage and Odds ship accessible research with no hard-coded volatile pregame prices', () => {
+  for (const f of ['index', 'odds']) {
+    const source = read(`public/${f}.html`);
+    assert.match(source, /id="week-summary"/, f);
+    assert.match(source, /View the NFL schedule and results/, f);
+    assert.doesNotMatch(source, /<!-- week-summary:start -->|class="st-week-game"|Updated November 25/, f);
+  }
+  const fixed = stripLegacySummary('<main><!-- week-summary:start --><p>old price</p><!-- week-summary:end --><p>research</p></main>');
+  assert.equal(fixed, '<main><p>research</p></main>');
+  assert.equal(stripLegacySummary(fixed),fixed);
+});
+
+test('matchup research expires at kickoff and reports a provider timestamp, not the page age', () => {
+  const feed = {games:[GAME],updated:FRESH};
+  const html = renderResearch(feed, MODEL, NOW);
+  assert.match(html,/Tampa Bay Buccaneers at Detroit Lions/);
+  assert.match(html,/TB \+238/);
+  assert.match(html,/BookA/);
+  assert.doesNotMatch(html,/BookB|−260/);
+  assert.match(html,/Delayed sportsbook snapshot/);
+  assert.match(html,/Experimental model/);
+  assert.match(html,/Passing efficiency/);
+  assert.match(html,/datetime="2026-12-11T15:00:00Z"/);
+  assert.doesNotMatch(renderResearch(feed, MODEL, Date.parse(GAME.ko)),/TB \+238|Experimental model|Tampa Bay/);
+  assert.doesNotMatch(renderResearch(feed, {...MODEL,updated:STALE}, NOW),/Experimental model/);
+  assert.doesNotMatch(renderResearch({games:[{...GAME, status:'final'}]}, MODEL, NOW),/Tampa Bay/);
+  assert.doesNotMatch(renderResearch({games:[{...GAME,ko:'not a date'}]}, MODEL, NOW),/Tampa Bay/);
+  assert.match(renderResearch(null, null, NOW),/temporarily unavailable/);
+});
+
+test('game research falls back to fixture dates without treating historical schedule lines as quotes', () => {
+  const schedule = scheduleSnapshot({updated:'2026-12-10',to:2026,
+    fields:['id','s','d','tm','a','h','as','hs','aml'],
+    rows:[['g1',2026,'2026-12-11','13:00','TB','DET',null,null,130],
+      ['completed',2026,'2026-12-12','13:00','TB','DET',9,10,140],
+      ['earlier_today',2026,'2026-12-11','08:00','TB','DET',null,null,150],
+      ['unsigned',2026,'2026-12-12',null,'TB','DET',null,null,160],
+      ['months_away',2026,'2027-01-11','13:00','TB','DET',null,null,170],
+    ]}, NOW);
+  assert.deepEqual(schedule.games.map((g)=>[g.id,g.ko]),[['g1','2026-12-11T18:00:00.000Z']]);
+  assert.match(renderResearch(schedule, null, NOW),/Results dataset through/);
+  assert.doesNotMatch(renderResearch(schedule, null, NOW),/\+130/);
+});
+
+test('homepage price gaps exclude stale peers, untimestamped providers and games already started', () => {
+  const books = ['a','b','c','d'].map((key) => ({key,updated:FRESH,moneyline:{home:-110,away:110}}));
+  const odds = {...GAME, lines:{...GAME.lines,bookChoices:books,edges:[{type:'moneyline',key:'a'}]},
+    kalshi:{updated:STALE,edges:[{type:'kalshi-winner'}]}};
+  assert.equal(freshHeadlineFeed({games:[odds]},NOW).games[0].lines.edges.length,1);
+  assert.equal(freshHeadlineFeed({games:[odds]},NOW).games[0].kalshi,null);
+  books[3].updated = STALE;
+  assert.deepEqual(freshHeadlineFeed({games:[odds]},NOW),{games:[]});
+  assert.deepEqual(freshHeadlineFeed({games:[odds]},Date.parse(odds.ko)),{games:[]});
+  assert.equal(sourceStatus(STALE,NOW).state,'historical');
+  assert.equal(sourceStatus('2026-12-11T17:00:00Z',NOW).state,'unavailable');
 });
 
 test('team pages carry written analysis; thin research pages are noindex and out of the sitemap', () => {
