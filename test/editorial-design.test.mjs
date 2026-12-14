@@ -22,16 +22,18 @@ test('global navigation has four jobs (Odds, Props, Backtest, Tracker) and other
   assert.match(css,/safe-area-inset-bottom/);
 });
 
-test('homepage shows live best prices and sampled odds, not uncontexted historical hit rates', () => {
+test('homepage labels recent price snapshots without marketing historical hit rates', () => {
   const html=page('index'), js=script('home');
-  for(const id of ['sh-odds','sh-watch','home-live']){
+  for(const id of ['sh-odds','sh-watch','sh-odds-time']){
     assert.match(html,new RegExp(`id="${id}"`));
     assert.ok(js.includes(`'${id}'`));
   }
   assert.match(html,/START BACKTESTING|Start backtesting/i);
   assert.doesNotMatch(html,/id="home-model"|id="sh-demo"/);
   assert.match(js,/headlineEdges/);
-  assert.match(js,/startLive/);
+  assert.match(html,/DELAYED SNAPSHOT/);
+  assert.match(js,/freshHeadlineFeed/);
+  assert.doesNotMatch(js,/startLive/);
   assert.doesNotMatch(js,/screenHistoricalValue|runBacktest/);
 });
 
@@ -86,10 +88,11 @@ test('weather context only appears when game is outdoors, forecast is meaningful
   assert.deepEqual(verifiedPropContext(prop,{...situation(),weather:null}),[]);
 });
 
-test('Market Watch and home use live market data; injury context stays bet-specific', () => {
+test('only Market Watch polls live quotes; injury context stays bet-specific', () => {
   assert.match(page('edges'),/\/js\/edges\.js/);
   assert.match(script('edges'),/startLive/);
-  assert.match(script('home'),/startLive/);
+  assert.doesNotMatch(script('home'),/startLive/);
+  assert.match(script('home'),/freshMoneyline/);
   assert.match(script('edgelist'),/verifiedPropContext/);
   assert.doesNotMatch(page('edges'),/href="\/(?:injuries|weather)"/);
   assert.match(page('model'),/2024–2025|out-of-sample/i);

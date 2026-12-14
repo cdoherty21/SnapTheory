@@ -8,7 +8,7 @@
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="Snap Theory" />
   <meta property="og:title" content="Snap Theory: Find Better-Priced NFL Bets, Free" />
-  <meta property="og:description" content="Snap Theory compares sportsbook and Kalshi prices with each other and with NFL history, and shows you the bets priced better than they should be. Free, updated through the day." />
+  <meta property="og:description" content="Compare timestamped NFL prices and backtest ideas against historical results. No claims of proven edges." />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:site" content="@snaptheoryapp" />
   <meta name="twitter:image" content="https://snaptheory.app/snaptheory-blue-social.png" />
@@ -32,6 +32,7 @@
   <script>if (/^#(s=|backtester|signin|mine)/.test(location.hash)) location.replace('/backtester' + location.hash); else if (/^#m=/.test(location.hash)) location.replace('/checker' + location.hash);</script>
 </head>
 <body>
+  <a class="st-skip-link" href="#main-content">Skip to main content</a>
   <header class="topbar">
     <a class="logo" href="/"><span class="logo-mark">ST</span>Snap Theory</a>
     <nav class="nav" id="site-nav" aria-label="Main"><a href="/odds">Odds</a><a href="/props">Player Props</a><a href="/backtester">Backtest</a><a href="/tracker">Bet Tracker</a></nav>
@@ -45,19 +46,19 @@
     <div id="account-slot"></div>
   </header>
 
-  <main class="sh-home">
+  <main class="sh-home" id="main-content" tabindex="-1">
     <section class="sh-hero">
       <div class="sh-hero-inner">
         <div><span class="st-kicker">NFL BETTING RESEARCH. SIMPLIFIED.</span>
           <h1>WHAT DOES<br><span>THE HISTORY SAY?</span></h1>
-          <p>Test any NFL bet against past results. Compare the numbers to today's sportsbook prices.</p>
+          <p>Test NFL ideas against past games. Compare the results with timestamped sportsbook snapshots.</p>
           <div class="sh-actions"><a class="btn btn-primary" href="/backtester">Start backtesting ↗</a><a class="btn st-outline-btn" href="/odds">Compare sportsbook odds →</a></div>
         </div>
         <div class="sh-quick">
           <div class="sh-quick-head"><span class="st-kicker">TRY A QUICK BACKTEST</span><span>NO SIGN-UP</span></div>
-          <a href="/backtester?example=unders-in-wind"><span><b>Unders in 15+ mph wind</b><small>Won since 2021 and in 2006–2020</small></span><strong>↗</strong></a>
+          <a href="/backtester?example=unders-in-wind"><span><b>Unders in 15+ mph wind</b><small>Compare separate historical samples</small></span><strong>↗</strong></a>
           <a href="/backtester?example=fade-bucs-primetime"><span><b>Fade the Bucs at home in primetime</b><small>Road team against the spread</small></span><strong>↗</strong></a>
-          <a href="/backtester?example=bengals-road-day"><span><b>Bengals ATS on the road in day games</b><small>Won since 2021 and in 2006–2020</small></span><strong>↗</strong></a>
+          <a href="/backtester?example=bengals-road-day"><span><b>Bengals ATS on the road in day games</b><small>Check sample size and price assumptions</small></span><strong>↗</strong></a>
         </div>
       </div>
     </section>
@@ -68,53 +69,19 @@
         <span class="sh-caption" id="sh-odds-time">Odds can change. Verify at the sportsbook.</span>
       </section>
       <section class="sh-section">
-        <div class="sh-title"><div><span class="st-kicker">MARKET WATCH <span class="live-tag" id="home-live" hidden><span class="live-dot" aria-hidden="true"></span>Live</span></span><h2>Best prices <span>right now.</span></h2><p>Where a sportsbook or Kalshi price beats what the rest of the market says it's worth.</p></div><a href="/edges">All edges ↗</a></div>
-        <div id="sh-watch" class="edge-grid"><div class="st-loading-card">Checking current prices…</div></div>
-        <p class="sh-caption">A better price, not a guaranteed win. Prices move; check before betting.</p>
+        <div class="sh-title"><div><span class="st-kicker">MARKET WATCH · DELAYED SNAPSHOT</span><h2>Recent <span>price comparisons.</span></h2><p>How recent sportsbook or Kalshi prices compare with a timestamped market baseline.</p></div><a href="/edges">All edges ↗</a></div>
+        <div id="sh-watch" class="edge-grid"><div class="st-loading-card">Checking recent snapshots…</div></div>
+        <p class="sh-caption">A price comparison, not a proven betting edge. Verify quotes at the source.</p>
       </section>
-      <!-- week-summary:start -->
-    <section class="st-week-summary" aria-labelledby="week-summary-title">
-      <h2 id="week-summary-title">This week’s NFL games at a glance</h2>
-      <p>Tap a game for the line and our model’s read. Updated November 25 at 10:46 PM ET.</p>
-      <details class="st-week-game" id="game-2026_12_CHI_DET">
-        <summary><span class="st-wg-logos"><img src="/img/teams/CHI.svg" alt="" width="28" height="28" loading="lazy" decoding="async"><img src="/img/teams/DET.svg" alt="" width="28" height="28" loading="lazy" decoding="async"></span><h3>Chicago Bears at Detroit Lions</h3><span class="st-wg-line mono">CHI -1 · O/U 55.5</span><span class="st-wg-time">Thu 1:00 PM ET</span></summary>
-        <p>Sportsbooks have CHI -1 with a total of 55.5. The best moneylines across 9 books are Bears -120 at DraftKings and Lions +105 at BetRivers.</p>
-        <p>Snap Theory’s model makes it DET -4.3 with about 51 points, 5.3 points more favorable to Lions than the books. The biggest factors are passing efficiency (1.9 points toward Lions) and home field (1.3 points toward Lions).</p>
-        <p><a href="/odds#game-2026_12_CHI_DET">Every price and our full read →</a></p>
-      </details>
-      <details class="st-week-game" id="game-2026_12_PHI_DAL">
-        <summary><span class="st-wg-logos"><img src="/img/teams/PHI.svg" alt="" width="28" height="28" loading="lazy" decoding="async"><img src="/img/teams/DAL.svg" alt="" width="28" height="28" loading="lazy" decoding="async"></span><h3>Philadelphia Eagles at Dallas Cowboys</h3><span class="st-wg-line mono">DAL -9 · O/U 48</span><span class="st-wg-time">Thu 4:30 PM ET</span></summary>
-        <p>Sportsbooks have DAL -9 with a total of 48. The best moneylines across 9 books are Eagles +375 at BetMGM and Cowboys -435 at BetUS.</p>
-        <p>Snap Theory’s model makes it DAL -7.9 with about 46 points, 1.1 points more favorable to Eagles than the books. The biggest factors are passing efficiency (4.9 points toward Cowboys) and recent results (1.5 points toward Cowboys).</p>
-        <p><a href="/odds#game-2026_12_PHI_DAL">Every price and our full read →</a></p>
-      </details>
-      <details class="st-week-game" id="game-2026_12_KC_BUF">
-        <summary><span class="st-wg-logos"><img src="/img/teams/KC.svg" alt="" width="28" height="28" loading="lazy" decoding="async"><img src="/img/teams/BUF.svg" alt="" width="28" height="28" loading="lazy" decoding="async"></span><h3>Kansas City Chiefs at Buffalo Bills</h3><span class="st-wg-line mono">BUF -3 · O/U 46</span><span class="st-wg-time">Thu 8:20 PM ET</span></summary>
-        <p>Sportsbooks have BUF -3 with a total of 46. The best moneylines across 9 books are Chiefs +134 at BetOnline.ag and Bills -148 at DraftKings.</p>
-        <p>Snap Theory’s model makes it BUF -3.0 with about 49 points, close to the market. The biggest factors are special teams (1.4 points toward Bills) and home field (1.3 points toward Bills).</p>
-        <p><a href="/odds#game-2026_12_KC_BUF">Every price and our full read →</a></p>
-      </details>
-      <details class="st-week-game" id="game-2026_12_DEN_PIT">
-        <summary><span class="st-wg-logos"><img src="/img/teams/DEN.svg" alt="" width="28" height="28" loading="lazy" decoding="async"><img src="/img/teams/PIT.svg" alt="" width="28" height="28" loading="lazy" decoding="async"></span><h3>Denver Broncos at Pittsburgh Steelers</h3><span class="st-wg-line mono">DEN -4 · O/U 36.5</span><span class="st-wg-time">Fri 3:00 PM ET</span></summary>
-        <p>Sportsbooks have DEN -4 with a total of 36.5. The best moneylines across 9 books are Broncos -198 at FanDuel and Steelers +185 at Bovada.</p>
-        <p>Snap Theory’s model makes it DEN -0.7 with about 39 points, 3.3 points more favorable to Steelers than the books. The biggest factors are passing efficiency (2.8 points toward Broncos) and home field (1.3 points toward Steelers).</p>
-        <p><a href="/odds#game-2026_12_DEN_PIT">Every price and our full read →</a></p>
-      </details>
-      <details class="st-week-game" id="game-2026_12_ATL_MIN">
-        <summary><span class="st-wg-logos"><img src="/img/teams/ATL.svg" alt="" width="28" height="28" loading="lazy" decoding="async"><img src="/img/teams/MIN.svg" alt="" width="28" height="28" loading="lazy" decoding="async"></span><h3>Atlanta Falcons at Minnesota Vikings</h3><span class="st-wg-line mono">MIN -7 · O/U 41.5</span><span class="st-wg-time">Sun 1:00 PM ET</span></summary>
-        <p>Sportsbooks have MIN -7 with a total of 41.5. The best moneylines across 9 books are Falcons +267 at LowVig.ag and Vikings -309 at DraftKings.</p>
-        <p>Snap Theory’s model makes it MIN -8.5 with about 41 points, 1.5 points more favorable to Vikings than the books. The biggest factors are passing efficiency (5.1 points toward Vikings) and special teams (2.1 points toward Vikings).</p>
-        <p><a href="/odds#game-2026_12_ATL_MIN">Every price and our full read →</a></p>
-      </details>
-      <details class="st-week-game" id="game-2026_12_BAL_HOU">
-        <summary><span class="st-wg-logos"><img src="/img/teams/BAL.svg" alt="" width="28" height="28" loading="lazy" decoding="async"><img src="/img/teams/HOU.svg" alt="" width="28" height="28" loading="lazy" decoding="async"></span><h3>Baltimore Ravens at Houston Texans</h3><span class="st-wg-line mono">HOU -6.5 · O/U 47</span><span class="st-wg-time">Sun 1:00 PM ET</span></summary>
-        <p>Sportsbooks have HOU -6.5 with a total of 47. The best moneylines across 9 books are Ravens +267 at DraftKings and Texans -295 at FanDuel.</p>
-        <p>Snap Theory’s model makes it HOU -7.7 with about 41 points, 1.2 points more favorable to Texans than the books. The biggest factors are passing efficiency (3.4 points toward Texans) and the running game (1.9 points toward Ravens).</p>
-        <p><a href="/odds#game-2026_12_BAL_HOU">Every price and our full read →</a></p>
-      </details>
-      <p class="st-week-more"><a href="/odds#week-summary-title">All 16 games on the Odds page →</a></p>
+          <section class="st-week-summary" id="week-summary" data-variant="brief" aria-labelledby="week-summary-title">
+      <h2 id="week-summary-title" tabindex="-1">Upcoming NFL matchup research</h2>
+      <div data-week-content><p>Game research is loaded from the latest available snapshots. <a href="/week">View the NFL schedule and results</a>.</p></div>
     </section>
-    <!-- week-summary:end -->
+    <section class="sh-section st-odds-guide" aria-labelledby="home-research-title">
+      <div class="sh-title"><div><span class="st-kicker">HISTORICAL RESEARCH</span><h2 id="home-research-title">What a half point actually changes</h2></div></div>
+      <p>Take a team favored by three. If it wins by exactly a field goal, backers at −2.5 win, −3 pushes, and −3.5 loses. If it wins by four, all three spreads win, so the better payout at the worse line may matter more. Our <a href="/nfl-key-numbers">NFL margin and push tables</a> count how often those final margins occurred; they don’t assume every 2026 matchup has the same chance of landing on three.</p>
+      <p>Start with a specific comparison. Use a <a href="/learn-no-vig-fair-odds">no-vig baseline</a> for a paired price at the same line, then check the <a href="/nfl-ats-records">league ATS records</a> and <a href="/nfl-teams">team splits</a> for sample size. Use the <a href="/backtester">Backtester</a> to check whether the result survives a different date range. Season records describe what happened, not what a future quote is worth.</p>
+    </section>
     <section class="sh-steps"><div><b>1</b><strong>Test history</strong><span>Team, bet type and conditions.</span></div><div><b>2</b><strong>Compare the price</strong><span>Sportsbook odds include the vig.</span></div><div><b>3</b><strong>Check the sample</strong><span>Past success ≠ future profit.</span></div></section>
       <div class="ad-slot ad-wide" hidden></div>
     </div>
