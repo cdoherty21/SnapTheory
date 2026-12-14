@@ -36,7 +36,7 @@ test('homepage shows live best prices and sampled odds, not uncontexted historic
 });
 
 test('Odds Board retains actual bookmaker price comparison and accessible filters', () => {
-  const html=page('odds'), js=script('odds-board'), build=read('scripts/build-edges.mjs');
+  const html=page('odds'), js=script('odds-board'), build=read('scripts/sportsbook-game-lines.mjs');
   for(const id of ['odds-cards','odds-view','odds-search','odds-timestamp'])
     assert.match(html,new RegExp(`id="${id}"`));
   assert.match(js,/oddsConnected/);

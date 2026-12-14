@@ -11,12 +11,16 @@
 import fs from 'node:fs';
 import * as P from '../public/js/project.js';
 import * as Lm from '../public/js/lines.js';
-import { outsideConsensus, validAmerican } from '../public/js/price-value.js';
+import { outsideConsensus } from '../public/js/price-value.js';
 import { bestPropQuoteSummary } from '../public/js/prop-quotes.js';
 import { STADIUMS, milesBetween, kickoffUtc } from '../public/js/stadiums.js';
 import { takerFee } from './providers/kalshi.mjs';
 import { probToAmerican as centsToAmerican } from '../public/js/odds.js';
 import { mergeInto as mergeSgo } from './providers/sportsgameodds.mjs';
+
+import {publicPartnerSnapshot} from '../lib/unabated.js';
+import {gameLineEdges} from './sportsbook-game-lines.mjs';
+import {matchKalshiEvent, matchScheduledQuote, snapshotState, tradableMid} from './market-freshness.mjs';
 
 const PUB = new URL('../public/', import.meta.url);
 const read = (f, fallback) => { try { return JSON.parse(fs.readFileSync(new URL(f, PUB))); } catch { return fallback; } };
@@ -222,10 +226,10 @@ let odds = process.env.ODDS_FILE ? JSON.parse(fs.readFileSync(process.env.ODDS_F
 const sgoSnap = process.env.ODDS_FILE ? null : (() => { try { return JSON.parse(fs.readFileSync(new URL('../cache/sgo.json', import.meta.url))); } catch { return null; } })();
 if (sgoSnap?.games?.length) odds = mergeSgo(odds, sgoSnap, 'SportsGameOdds');
 const uaSnap = process.env.ODDS_FILE ? null : (() => { try { return JSON.parse(fs.readFileSync(new URL('../cache/unabated.json', import.meta.url))); } catch { return null; } })();
-if (uaSnap?.games?.length) odds = mergeSgo(odds, uaSnap, 'Unabated');
+if (uaSnap?.games?.length) odds = mergeSgo(odds, publicPartnerSnapshot(uaSnap), 'Unabated');
 const windAll = windFactors(SEASON);
 const now = Date.now();
-const upcoming = [...games.values()].filter((g) => g.hs == null && g.s === SEASON).map((g) => ({ g, ko: kickoffUtc(g.d, g.tm || '13:00') })).filter(({ ko }) => ko > now && ko - now < 8 * 864e5).sort((a, b) => a.ko - b.ko);
+const upcoming = [...games.values()].filter((g) => g.hs == null && g.as == null && g.s === SEASON && /^\d{4}-\d{2}-\d{2}$/.test(g.d || '') && /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(g.tm || '')).map((g) => ({ g, ko: kickoffUtc(g.d, g.tm) })).filter(({ ko }) => ko > now && ko - now < 8 * 864e5).sort((a, b) => a.ko - b.ko);
 
 const outStatus = new Set(['Out', 'Doubtful']);
 // Treat source context as actionable only if it was truly fetched recently.
@@ -247,7 +251,7 @@ function travel(team, g) {
   return at && from ? Math.round(milesBetween(from, at)) : null;
 }
 
-const out = { updated: new Date().toISOString(), benchmarkVersion: 2, season: SEASON, oddsUpdated: odds?.updated || null, oddsConnected: !!odds?.games?.length, games: [] }; // a snapshot with no games (e.g. a rejected key) doesn't count as connected
+const out = { updated: new Date().toISOString(), benchmarkVersion: 2, season: SEASON, oddsUpdated: odds?.updated || null, oddsConnected: false, games: [] };
 for (const { g, ko } of upcoming) {
   const validWeather = weatherFresh && ctx.weather?.[g.id] || null;
   const gameOut = { id: g.id, d: g.d, tm: g.tm, n: g.n, ko: ko.toISOString(), a: g.a, h: g.h, sl: g.sl, tl: g.tl, aml: g.aml, hml: g.hml, weather: validWeather, rest: { a: g.ar, h: g.hr }, travel: { a: travel(g.a, g), h: travel(g.h, g) }, injuries: {}, props: [], lines: null };
@@ -304,12 +308,14 @@ out.pools = Object.fromEntries(Object.entries(pools).map(([k, v]) => [k, v.sort(
 
 // ---------------------------------------------------------------- 4. odds: market consensus, best prices, our edge
 if (odds?.games?.length) attachOdds(out, odds);
+out.oddsConnected = out.games.some(game => (game.lines?.books ?? 0) > 0);
+out.oddsFeed = {status: out.oddsConnected ? 'fresh' : snapshotState(odds?.updated, now) === 'delayed' ? 'delayed' : 'unavailable',
+  observedAt: odds?.updated ?? null};
 function attachOdds(out, odds) {
-  const byTeams = new Map(out.games.map((g) => [`${g.a}@${g.h}`, g]));
   for (const og of odds.games || []) {
-    const g = byTeams.get(`${og.away}@${og.home}`);
+    const g = out.games.find(game => matchScheduledQuote(game, og));
     if (!g) continue;
-    g.lines = gameLineEdges(og);
+    g.lines = gameLineEdges(og, L, now);
     const props = odds.props?.[og.eid];
     if (props) for (const pr of g.props) {
       const offers = props[`${P.nameKey(pr.name)}|${pr.market}`];
@@ -318,107 +324,11 @@ function attachOdds(out, odds) {
         // posts the prop. It is not an EV signal. Preserve both sides and the
         // actual provider timestamp rather than the latest site build time.
         pr.quote = bestPropQuoteSummary(offers, odds.propsFetched?.[og.eid]);
-        Object.assign(pr, propEdge(pr, offers, out.pools[`${pr.pos}|${P.MARKETS[pr.market].stat}`] || []));
+        const fresh = Object.fromEntries(Object.entries(offers).filter(([, offer]) => snapshotState(offer.updated, now) === 'fresh'));
+        if (Object.keys(fresh).length) Object.assign(pr, propEdge(pr, fresh, out.pools[`${pr.pos}|${P.MARKETS[pr.market].stat}`] || []));
       }
     }
   }
-}
-
-/** Game lines: consensus fair price from all books (margin removed), and every book price valued against it. */
-function gameLineEdges(og) {
-  const books = Object.entries(og.books);
-  const res = { books: books.length, spread: null, total: null, ml: null, best: {}, bookChoices: [], edges: [] };
-  // UI-only, normalized game market quotes. Not an API mirror: exclude upstream
-  // metadata and alternate lines, retain one three-market selection per book.
-  // Provider snapshots can be stale: the source timestamp travels with the quote.
-  for (const [key, b] of books) {
-    const entry = { key, name: b.title || key, updated: b.updated || null, ...(b.links ? { links: b.links } : {}) };
-    if (Array.isArray(b.ml) && validAmerican(b.ml[0]) && validAmerican(b.ml[1]))
-      entry.moneyline = { away: b.ml[0], home: b.ml[1] };
-    if (b.spread?.length === 2 && validAmerican(b.spread[0].price) && validAmerican(b.spread[1].price))
-      entry.spread = { away: { point: b.spread[0].pt, odds: b.spread[0].price },
-        home: { point: b.spread[1].pt, odds: b.spread[1].price } };
-    if (b.total && validAmerican(b.total.over) && validAmerican(b.total.under))
-      entry.total = { line: b.total.pt, over: b.total.over, under: b.total.under };
-    if (entry.moneyline || entry.spread || entry.total) res.bookChoices.push(entry);
-  }
-  // The Odds API does not permit reselling the full raw quote feed.
-  // Publish only one DERIVED best offer per side at the exact specified line.
-  const bestAt = (extract) => {
-    const priced = books.map(([key, book]) => {
-      const o = extract(book);
-      if (!o || !validAmerican(o.price)) return null;
-      return { price: o.price, book: book.title || key, updated: book.updated || null, ...(Number.isFinite(o.point) ? { point: o.point } : {}), ...(o.link ? { link: o.link } : {}) };
-    }).filter(Boolean);
-    return priced.length ? priced.reduce((a, b) => b.price > a.price ? b : a) : null;
-  };
-  res.best.home = bestAt((b) => b.ml && { price: b.ml[1], link: b.links?.mlH });
-  res.best.away = bestAt((b) => b.ml && { price: b.ml[0], link: b.links?.mlA });
-  // moneyline consensus
-  const mlQuotes = books.filter(([, b]) => b.ml).map(([key, b]) => ({ key, oddsA: b.ml[1], oddsB: b.ml[0] })); // A is home
-  if (mlQuotes.length) {
-    const all = mlQuotes.map((q) => P.noVig(q.oddsA, q.oddsB));
-    res.ml = { pHome: +(all.reduce((sum, p) => sum + p, 0) / all.length).toFixed(4), books: mlQuotes.length };
-    for (const [k, b] of books) if (b.ml) {
-      const reference = outsideConsensus(mlQuotes, k, 3);
-      if (!reference) continue; // never rank a book against its own price or an unreliable single-book reference
-      for (const [i, side, p] of [[1, 'home', reference.a], [0, 'away', 1 - reference.a]]) {
-        const ev = P.evAt(b.ml[i], p); // quoted price already contains the sportsbook's vig
-        if (ev > 0.015) res.edges.push({ type: 'moneyline', side, book: b.title, key: k, price: b.ml[i], ...(b.links?.[i ? 'mlH' : 'mlA'] ? { link: b.links[i ? 'mlH' : 'mlA'] } : {}), fairProb: +p.toFixed(4), referenceBooks: reference.peers, ev: +ev.toFixed(4) });
-      }
-    }
-  }
-  // spreads: consensus home line = median of books' home points; value every offer with the key-number model
-  const sp = books.filter(([, b]) => b.spread);
-  if (sp.length) {
-    const homePts = median(sp.map(([, b]) => b.spread[1].pt));
-    res.spread = { home: homePts };
-    res.best.spreadHome = bestAt((b) => b.spread?.[1]?.pt === homePts ? { price: b.spread[1].price, point: homePts, link: b.links?.spH } : null);
-    res.best.spreadAway = bestAt((b) => b.spread?.[0]?.pt === -homePts ? { price: b.spread[0].price, point: -homePts, link: b.links?.spA } : null);
-    for (const [k, b] of sp) {
-      const peers = sp.filter(([key]) => key !== k);
-      if (peers.length < 3) continue;
-      const referencePts = median(peers.map(([, x]) => x.spread[1].pt));
-      const fav = Math.abs(referencePts);
-      for (const [i, side] of [[1, 'home'], [0, 'away']]) {
-      const pt = b.spread[i].pt, price = b.spread[i].price;
-      const homeFav = referencePts < 0;
-      const isFav = (side === 'home') === homeFav;
-      if (!Lm.priceable(L, 'spread', fav)) continue;
-      const c = Lm.betChances(L, { market: 'spread', main: fav, side: isFav ? 'fav' : 'dog', line: pt });
-      // the sample's own bias (underdogs slightly beat closing lines) is removed so a book at the consensus price is ~fair
-      const base = Lm.betChances(L, { market: 'spread', main: fav, side: isFav ? 'fav' : 'dog', line: isFav ? -fav : fav });
-      const adj = 0.5 * (1 - base.p) - base.w; // shift so the consensus line is a coin flip
-      const w = Math.min(1 - c.p, Math.max(0, c.w + adj));
-      const ev = P.evAt(price, w, c.p);
-      if (ev > 0.015) res.edges.push({ type: 'spread', side, book: b.title, key: k, point: pt, price, ...(b.links?.[i ? 'spH' : 'spA'] ? { link: b.links[i ? 'spH' : 'spA'] } : {}), consensus: referencePts, winProb: +w.toFixed(4), pushProb: +c.p.toFixed(4), referenceBooks: peers.length, ev: +ev.toFixed(4) });
-      }
-    }
-  }
-  // totals: same idea with the totals table
-  const tt = books.filter(([, b]) => b.total);
-  if (tt.length) {
-    const cons = median(tt.map(([, b]) => b.total.pt));
-    res.total = { pt: cons };
-    res.best.totalOver = bestAt((b) => b.total?.pt === cons ? { price: b.total.over, point: cons, link: b.links?.over } : null);
-    res.best.totalUnder = bestAt((b) => b.total?.pt === cons ? { price: b.total.under, point: cons, link: b.links?.under } : null);
-    for (const [k, b] of tt) {
-      const peers = tt.filter(([key]) => key !== k);
-      if (peers.length < 3) continue;
-      const referenceTotal = median(peers.map(([, x]) => x.total.pt));
-      if (!Lm.priceable(L, 'total', referenceTotal)) continue;
-      for (const side of ['over', 'under']) {
-        const c = Lm.betChances(L, { market: 'total', main: referenceTotal, side, line: b.total.pt });
-        const base = Lm.betChances(L, { market: 'total', main: referenceTotal, side, line: referenceTotal });
-        const w = Math.min(1 - c.p, Math.max(0, c.w + (0.5 * (1 - base.p) - base.w)));
-        const price = b.total[side];
-        const ev = P.evAt(price, w, c.p);
-        if (ev > 0.015) res.edges.push({ type: 'total', side, book: b.title, key: k, point: b.total.pt, price, ...(b.links?.[side] ? { link: b.links[side] } : {}), consensus: referenceTotal, winProb: +w.toFixed(4), pushProb: +c.p.toFixed(4), referenceBooks: peers.length, ev: +ev.toFixed(4) });
-      }
-    }
-  }
-  res.edges.sort((a, b) => b.ev - a.ev);
-  return res;
 }
 
 /**
@@ -462,7 +372,7 @@ function propEdge(pr, offers, pool) {
 const kalshi = process.env.KALSHI_FILE ? JSON.parse(fs.readFileSync(process.env.KALSHI_FILE)) : (() => { try { return JSON.parse(fs.readFileSync(new URL('../cache/kalshi.json', import.meta.url))); } catch { return null; } })();
 
 const KALSHI_MIN_EDGE = 0.03; // model-priced rungs need a bigger cushion than pure price comparisons
-const mid = (q) => (q.bid != null && q.ask != null && q.ask - q.bid <= 0.1 ? (q.bid + q.ask) / 2 : null);
+const mid = tradableMid;
 
 /** P(value > x) + half of P(value = x) on the histogram, interpolated between half points. */
 function survival(d, x, shift = 0) {
@@ -482,11 +392,11 @@ function centre(d, line) {
 function attachKalshi(out, k) {
   let n = 0;
   for (const g of out.games) {
-    const ev = k.events[`${g.a}@${g.h}|${g.d}`] || Object.values(k.events).find((e) => e.away === g.a && e.home === g.h);
+    const ev = matchKalshiEvent(k, g);
     if (!ev) continue;
     n++;
     const res = { updated: k.updated, winner: {}, spread: [], total: [], edges: [] };
-    const fromBooks = !!g.lines;
+    const fromBooks = (g.lines?.books ?? 0) > 0;
     const src = fromBooks ? `${g.lines.books} sportsbooks` : 'the posted line';
     // sportsbook reference: consensus from The Odds API when connected, else the posted line (nflverse)
     const homePts = g.lines?.spread?.home ?? (g.sl == null ? null : -g.sl);
@@ -498,21 +408,14 @@ function attachKalshi(out, k) {
       if (!q) continue;
       const fair = pHome == null ? null : side === 'home' ? pHome : 1 - pHome;
       res.winner[team] = { mid: mid(q), ask: q.ask, noAsk: q.noAsk, fair: fair == null ? null : +fair.toFixed(4) };
-      if (fair != null && q.ask > 0 && q.ask < 1) {
+      if (fair != null && (g.lines?.ml?.books ?? 0) >= 3 && mid(q) != null && q.ask > 0 && q.ask < 1) {
         const cost = q.ask + takerFee(q.ask);
         const e = fair / cost - 1;
         if (e > 0.02) res.edges.push({ type: 'kalshi-winner', team, side: 'YES', venue: 'Kalshi', cost: +cost.toFixed(3), price: centsToAmerican(cost), fairProb: +fair.toFixed(4), ev: +e.toFixed(4), ref: src });
       }
     }
-    // a sportsbook moneyline judged against Kalshi's price (only when Kalshi's market is tight and traded)
-    for (const [team, ml] of [[g.h, g.hml], [g.a, g.aml]]) {
-      const q = ev.winner[team], m = q && mid(q);
-      if (fromBooks || ml == null || m == null || q.ask - q.bid > 0.04 || q.vol < 1000) continue;
-      const e = P.evAt(ml, m);
-      if (e > 0.02) res.edges.push({ type: 'book-vs-kalshi', team, venue: 'Posted moneyline', price: ml, fairProb: +m.toFixed(4), ev: +e.toFixed(4), ref: 'Kalshi' });
-    }
     // ---- spread ladder
-    if (homePts != null && Lm.priceable(L, 'spread', homePts)) {
+    if (fromBooks && homePts != null && Lm.priceable(L, 'spread', homePts)) {
       const F = Math.abs(homePts), favTeam = homePts <= 0 ? g.h : g.a;
       const d = Lm.sample(L, 'spread', F), shift = centre(d, F);
       for (const r of ev.spread) {
@@ -522,7 +425,7 @@ function attachKalshi(out, k) {
       }
     }
     // ---- total ladder
-    if (totalRef != null && Lm.priceable(L, 'total', totalRef)) {
+    if (fromBooks && totalRef != null && Lm.priceable(L, 'total', totalRef)) {
       const d = Lm.sample(L, 'total', totalRef), shift = centre(d, totalRef);
       for (const r of ev.total) {
         const p = survival(d, r.over, shift);
@@ -558,7 +461,7 @@ function attachKalshi(out, k) {
  * long shots depend on the far tails of the historical distribution, its least reliable part.
  */
 function rungEdges(res, r, p, yesLabel, type, src, noLabel = `${yesLabel.replace(/^(\w+) wins by over/, '$1 does not win by over')}`) {
-  if (p < 0.2 || p > 0.8) return;
+  if (p < 0.2 || p > 0.8 || mid(r) == null) return;
   for (const [ask, prob, label, side] of [[r.ask, p, yesLabel, 'YES'], [r.noAsk, 1 - p, noLabel, 'NO']]) {
     if (!(ask > 0 && ask < 1)) continue;
     const cost = ask + takerFee(ask);
@@ -567,7 +470,8 @@ function rungEdges(res, r, p, yesLabel, type, src, noLabel = `${yesLabel.replace
   }
 }
 
-if (kalshi) attachKalshi(out, kalshi);
+out.kalshiFeed = {status: snapshotState(kalshi?.updated, now), observedAt: kalshi?.updated ?? null};
+if (out.kalshiFeed.status === 'fresh') attachKalshi(out, kalshi);
 
 // ---------------------------------------------------------------- 6. Polymarket (prediction market, free public data)
 // Every game about two weeks ahead, priced around the clock: the winner market's chances, and the spread and total
@@ -578,8 +482,7 @@ function attachPolymarket(out, pm) {
   const list = Object.values(pm.games || {});
   let n = 0, props = 0;
   for (const g of out.games) {
-    const ko = Date.parse(g.ko);
-    const e = list.find((x) => x.away === g.a && x.home === g.h && (!x.ko || !Number.isFinite(ko) || Math.abs(Date.parse(x.ko) - ko) < 36 * 3600e3));
+    const e = list.find((x) => matchScheduledQuote(g, x, 'ko'));
     if (!e) continue;
     n++;
     const win = (t) => e.winner?.[t]?.mid ?? null;
@@ -593,10 +496,11 @@ function attachPolymarket(out, pm) {
   out.polyUpdated = pm.updated;
   console.log(`polymarket: matched ${n} of ${out.games.length} games, ${props} player lines`);
 }
-if (poly) attachPolymarket(out, poly);
+out.polymarketFeed = {status: snapshotState(poly?.updated, now), observedAt: poly?.updated ?? null};
+if (out.polymarketFeed.status === 'fresh') attachPolymarket(out, poly);
 for (const g of out.games) g.props.forEach((p) => delete p.own);
 delete out.pools;
 fs.writeFileSync(new URL('data/edges.json', PUB), JSON.stringify(out));
 console.log(`model: trained ${report.trainSeasons} (${train.length} cases), tested ${report.testSeasons} (${test.length} cases), settings ${JSON.stringify(report.params)}`);
 for (const [mk, r] of Object.entries(report.markets)) console.log(`  ${r.label}: MAE ${r.maeModel} vs ${r.maeBaseline} for a plain average (${r.improvement > 0 ? '+' : ''}${r.improvement}% better), calibration ${r.calibration.map((b) => `${Math.round(b.predicted * 100)}→${Math.round(b.actual * 100)}`).join(' ')}`);
-console.log(`edges.json: ${out.games.length} games, ${out.games.reduce((a, g) => a + g.props.length, 0)} projections, odds ${odds?.games?.length ? 'connected' : 'not connected'}, Kalshi ${kalshi ? 'connected' : 'not connected'}, Polymarket ${poly ? 'connected' : 'not connected'} (${(JSON.stringify(out).length / 1024).toFixed(0)} KB)`);
+console.log(`edges.json: ${out.games.length} games, ${out.games.reduce((a, g) => a + g.props.length, 0)} projections, odds ${out.oddsFeed.status}, Kalshi ${out.kalshiFeed.status}, Polymarket ${out.polymarketFeed.status} (${(JSON.stringify(out).length / 1024).toFixed(0)} KB)`);

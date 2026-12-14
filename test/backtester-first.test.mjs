@@ -35,7 +35,7 @@ test('backtester, bookmaker picker and Market Watch are actual live-data pages',
     for(const id of ids)assert.match(html,new RegExp('id="'+id+'"'));
     assert.match(html,new RegExp('/js/'+js+'\\.js'));
   }
-  assert.match(read('scripts/build-edges.mjs'),/res\.bookChoices\.push/);
+  assert.match(read('scripts/sportsbook-game-lines.mjs'),/res\.bookChoices\.push/);
   assert.match(read('public/js/book-picker.js'),/bookChoices/);
 });
 
