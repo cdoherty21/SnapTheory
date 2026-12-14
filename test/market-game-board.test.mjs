@@ -82,7 +82,7 @@ test('live Kalshi updates refresh both sides of the game winner, spread and tota
     MIN:{bid:.36,ask:.4,noAsk:.64,vol:2000}
   },spread:[{team:'BUF',over:3.5,bid:.45,ask:.48,noAsk:.54,vol:1800}],
     total:[{over:44.5,bid:.5,ask:.53,noAsk:.51,vol:1500}]};
-  const count=applyLive(data,{'BUF@MIN|2026-11-09':event});
+  const count=applyLive(data,{'BUF@MIN|2026-11-09':event},Date.parse('2026-11-09T23:00:00Z'));
   assert.equal(count,1);
   assert.equal(data.games[0].kalshi.winner.BUF.ask,.62);
   assert.equal(data.games[0].kalshi.winner.BUF.noAsk,.4);

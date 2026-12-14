@@ -3,6 +3,7 @@
 // fair chances come from edges.json (built from NFL history and the sportsbook line); only Kalshi's price is live.
 // The rules match scripts/build-edges.mjs: winner edges need +2%, ladder rungs +3% after Kalshi's fee, and only
 // rungs the model puts between 20% and 80% count.
+import { isPregame } from './pregame-feed.js';
 import { normalize, takerFee } from './kalshi.js';
 import { probToAmerican as toAmerican } from './odds.js';
 
@@ -21,19 +22,25 @@ export async function fetchLive() {
 }
 
 /** Put live prices into the Edge Finder data and recompute its Kalshi edges. Returns how many games were updated. */
-export function applyLive(data, events) {
+export function applyLive(data, events, now = Date.now()) {
   let n = 0;
+  const checkedAt = new Date(now).toISOString();
   for (const g of data.games) {
     const k = g.kalshi;
-    if (!k) continue;
-    const ev = events[`${g.a}@${g.h}|${g.d}`] || Object.values(events).find((e) => e.away === g.a && e.home === g.h);
+    if (!k || !isPregame(g,now)) continue;
+    const ev = events[`${g.a}@${g.h}|${g.d}`];
     if (!ev) continue;
+    const changed = Object.keys(k.winner || {}).some(team => ev.winner?.[team]) ||
+      (k.spread || []).some(r=>ev.spread?.some(q=>q.team===r.team&&q.over===r.over)) ||
+      (k.total || []).some(r=>ev.total?.some(q=>q.over===r.over));
+    if (!changed) continue;
     n++;
+    // A partial refresh must not relabel untouched prices as live.
     const src = g.lines ? `${g.lines.books} sportsbooks` : 'the posted line';
     const edges = [];
     for (const [team, w] of Object.entries(k.winner)) {
       const q = ev.winner[team];
-      if (!q) continue;
+      if (!q) { w.mid = w.ask = w.noAsk = null; continue; }
       w.mid = mid(q);
       w.ask = q.ask;
       w.noAsk = q.noAsk;
@@ -52,7 +59,7 @@ export function applyLive(data, events) {
     const rungs = (rows, live, match, yesLabel, noLabel, type) => {
       for (const r of rows) {
         const q = live.find((x) => match(x, r));
-        if (!q) continue;
+        if (!q) { r.mid = r.ask = r.noAsk = null; continue; }
         r.mid = mid(q);
         r.ask = q.ask;
         r.noAsk = q.noAsk;
@@ -67,9 +74,10 @@ export function applyLive(data, events) {
     };
     rungs(k.spread, ev.spread, (x, r) => x.team === r.team && x.over === r.over, (r) => `${r.team} wins by over ${r.over}`, (r) => `${r.team} does not win by over ${r.over}`, 'kalshi-spread');
     rungs(k.total, ev.total, (x, r) => x.over === r.over, (r) => `Over ${r.over} points`, (r) => `Under ${r.over} points`, 'kalshi-total');
+    k.liveAt = checkedAt;
     k.edges = edges.sort((a, b) => b.ev - a.ev);
   }
-  data.kalshiLive = new Date().toISOString();
+  if (n) data.kalshiLive = checkedAt;
   return n;
 }
 

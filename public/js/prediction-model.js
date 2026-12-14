@@ -2,6 +2,8 @@
 //   /data/snap-model.json  the Snap game model: forecasts, team ratings, scorecard, live record
 //   /data/edges.json       the latest sportsbook prices
 //   /data/players-free.json, /data/model-report.json  player projections and their test
+import { FORECAST_MAX_AGE, isPregame, pregameFeed, quoteState } from './pregame-feed.js';
+import { kickoffUtc } from './stadiums.js';
 import { getConfig, initAds, esc } from './core.js';
 import { initSession, renderAccountMenu } from './session.js';
 import { TEAMS } from './teams.js';
@@ -161,28 +163,28 @@ $('pm-props-more').addEventListener('click',()=>{state.show+=25;drawProps();});
 async function loadJson(path){const r=await fetch(path);if(!r.ok)throw Error('HTTP '+r.status+' '+path);return r.json();}
 async function boot(){
  getConfig().then(async()=>{const sess=await initSession();renderAccountMenu(sess);initAds({premium:sess.premium});}).catch(()=>{});
- const now=Date.now(),paths=['/data/edges.json','/data/snap-model.json','/data/players-free.json','/data/model-report.json'];
+ const paths=['/data/edges.json','/data/snap-model.json','/data/players-free.json','/data/model-report.json'];
  const results=await Promise.allSettled(paths.map(loadJson));
  const get=i=>results[i].status==='fulfilled'?results[i].value:null;
  const feed=get(0),snap=get(1),playersJSON=get(2),propReport=get(3);
  const ctx=createScoreContext(snap);
- if(!ctx){
-  $('pm-load').textContent='The model file is temporarily unavailable. No forecasts are shown rather than guessed. Please refresh shortly.';
-  $('pm-games-list').innerHTML='<p class="pm-empty">Forecasts unavailable.</p>';
-  $('pm-top-list').innerHTML='<p class="pm-empty">Prices cannot be checked without the model file.</p>';
-  $('pm-ratings').innerHTML='<p class="pm-empty">Team ratings are unavailable.</p>';
-  audit(null,propReport);return;
- }
  try{
-  ratings(snap);audit(snap,propReport);
+  if(ctx)ratings(snap);
+  else $('pm-ratings').innerHTML='<p class="pm-empty">Team ratings are unavailable.</p>';
+  audit(ctx?snap:null,propReport);
+  const drawPregame=()=>{
+  const now=Date.now();
+  const modelState=ctx?quoteState(snap.updated,now,FORECAST_MAX_AGE):'unavailable';
   // Games the books have priced, then any other game in the next 8 days from the model's own schedule.
-  const priced=(feed?.games||[]).filter(g=>Number.isFinite(Date.parse(g.ko))&&Date.parse(g.ko)>=now-30*60000);
-  const seen=new Set(priced.map(g=>g.id));
-  const soon=snap.games.filter(f=>!seen.has(f.id)&&Date.parse(f.d+'T12:00:00Z')>=now-864e5&&Date.parse(f.d+'T12:00:00Z')<=now+8*864e5)
-   .map(f=>({id:f.id,h:f.h,a:f.a,ko:null,d:f.d}));
-  const games=[...priced,...soon].map(g=>predictGame(g,ctx,null,now)).sort((a,b)=>(Date.parse(a.kickoff)||9e15)-(Date.parse(b.kickoff)||9e15));
+  const priced=pregameFeed(feed,now).games;
+  // Do not reintroduce feed games omitted because they started, ended, or were postponed.
+  const seen=new Set((Array.isArray(feed?.games)?feed.games:[]).map(g=>g.id));
+  const soon=(snap?.games||[]).filter(f=>!seen.has(f.id)&&/^\d{4}-\d{2}-\d{2}$/.test(f.d||'')&&/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(f.tm||''))
+   .map(f=>{const t=+kickoffUtc(f.d,f.tm);return {id:f.id,h:f.h,a:f.a,ko:Number.isFinite(t)?new Date(t).toISOString():null,d:f.d};})
+   .filter(f=>isPregame(f,now)&&Date.parse(f.ko)<=now+8*864e5);
+  const games=(modelState==='recent'?[...priced,...soon]:[]).map(g=>predictGame(g,ctx,null,now)).sort((a,b)=>(Date.parse(a.kickoff)||9e15)-(Date.parse(b.kickoff)||9e15));
   $('pm-game-count').textContent=String(games.filter(g=>g.lines).length);
-  $('pm-games-list').innerHTML=games.length?games.map(g=>gameCard(g,snap.report)).join(''):'<p class="pm-empty">No upcoming games are on the schedule right now.</p>';
+  $('pm-games-list').innerHTML=games.length?games.map(g=>gameCard(g,snap?.report)).join('') : modelState==='recent'?'<p class="pm-empty">No upcoming games are on the schedule right now.</p>' : modelState==='historical'?'<p class="pm-empty">Current game forecasts unavailable. The last model report is historical; see the scorecard below.</p>':'<p class="pm-empty">The game model is unavailable. No game forecasts are shown.</p>';
   topCards(games,[],now);
   const players=playersJSON?decodePlayers(playersJSON):null;
   const props=players?priced.flatMap(g=>(g.props||[]).map(p=>predictPropScenario(g,p,players,now)).filter(Boolean)):[];
@@ -191,7 +193,12 @@ async function boot(){
    state.props.length+' player props have a recorded sportsbook price. The percentage is our estimate of the listed side. Player projections have been tested for accuracy, not against prop prices, so treat these as a second opinion.':
    'No sportsbook player-prop prices are in the current snapshot. They are collected in the two days before each kickoff. Projections for every player are on the <a href="/props">Player Props</a> page.';
   drawProps();
-  $('pm-updated').textContent='Prices '+stamp(feed?.oddsUpdated)+' · Model '+stamp(snap.updated);
+  const status=quoteState(feed?.oddsUpdated,now);
+  $('pm-updated').textContent='Sportsbooks: '+(status==='recent'?'snapshot · '+stamp(feed.oddsUpdated):status==='historical'?'historical, not current · '+stamp(feed.oddsUpdated):'unavailable')+' · Model built '+stamp(snap?.updated);
+  };
+  drawPregame();
+  setInterval(()=>{if(!document.hidden)drawPregame();},30000);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)drawPregame();});
   $('pm-load').hidden=true;
  }catch(error){console.error('Prediction dashboard error',error);
   $('pm-load').textContent='Something went wrong showing the forecasts. Nothing is shown rather than guessed. Please refresh.';}

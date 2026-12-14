@@ -1,6 +1,7 @@
 // Shared, read-only SnapTheory forecast overlays for Markets and Player Props.
 // Reuses the SAME prediction engine and published model file as /prediction-model, not another model.
 // All sources are public and the only price comparisons are recorded offers.
+import {FORECAST_MAX_AGE,pregameFeed,quoteState} from './pregame-feed.js';
 import {createScoreContext,predictGame,decodePlayers,predictPropScenario} from './prediction-engine.js';
 import {validAmerican} from './price-value.js';
 import { fmtAmerican } from './odds.js';
@@ -13,7 +14,7 @@ const read=async path=>{
 };
 export function loadGameInputs(){
  if(!gameInputsPromise)gameInputsPromise=read('/data/snap-model.json')
-  .then(snap=>({context:createScoreContext(snap)})).catch(()=>({context:null}));
+  .then(snap=>({context:createScoreContext(snap),updated:snap?.updated})).catch(()=>({context:null}));
  return gameInputsPromise;
 }
 export function loadPlayerInputs(){
@@ -21,9 +22,9 @@ export function loadPlayerInputs(){
  return playerInputsPromise;
 }
 export async function createGameOverlays(feed,now=Date.now()){
- const {context}=await loadGameInputs();
- if(!context)return new Map(); // Without the published model file, do not invent forecasts.
- return new Map((feed?.games||[]).filter(g=>Date.parse(g.ko||'')>=now-30*60000).map(g=>[
+ const {context,updated}=await loadGameInputs();
+ if(!context||quoteState(updated,now,FORECAST_MAX_AGE)!=='recent')return new Map(); // Without the published model file, do not invent forecasts.
+ return new Map(pregameFeed(feed,now).games.map(g=>[
   g.id,predictGame(g,context,null,now)
  ]));
 }
@@ -31,8 +32,7 @@ export async function createPropOverlays(feed,now=Date.now()){
  const players=await loadPlayerInputs();
  if(!players)return new Map();
  const result=new Map();
- for(const g of feed?.games||[]){
-  if(!(Date.parse(g.ko||'')>=now-30*60000))continue;
+ for(const g of pregameFeed(feed,now).games){
   for(const p of g.props||[]){
    const prediction=predictPropScenario(g,p,players,now);
    if(prediction)result.set(g.id+'|'+p.id+'|'+p.market,prediction);
