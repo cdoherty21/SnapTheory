@@ -2,6 +2,7 @@
 // Source: public derived edges snapshot + nflverse retained player-stat records.
 // Historical records are NOT verified appearances; no quote means no hit rate at a sportsbook line.
 import { gradeProp, summarizeValues } from './propmath.js';
+import { isPregame } from './pregame-feed.js';
 import { quoteFreshness } from './prop-quotes.js';
 import { validAmerican } from './price-value.js';
 import { TEAMS } from './teams.js';
@@ -38,7 +39,7 @@ export function buildPropSlate(feed,byPlayer,players,season,now=Date.now()){
   const out=[];
   for(const game of feed?.games||[]){
     const kickoff=Date.parse(game.ko||'');
-    if(!Number.isFinite(kickoff)||kickoff<now-30*60000)continue;
+    if(!isPregame(game,now))continue;
     for(const prop of game.props||[]){
       const market=SLATE_MARKETS[prop.market];
       if(!market)continue;

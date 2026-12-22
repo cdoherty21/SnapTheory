@@ -144,7 +144,7 @@ test('Kalshi fee is largest at 50 cents and zero at the ends', () => {
 import { applyLive } from '../public/js/kalshi-live.js';
 
 test('live Kalshi prices re-price edges with the model fair values', () => {
-  const data = { games: [{ id: 'g', a: 'ARI', h: 'SEA', d: '2026-11-08', hml: -300, aml: 250, kalshi: {
+  const data = { games: [{ id: 'g', a: 'ARI', h: 'SEA', d: '2026-11-08', ko: '2026-11-08T21:25:00Z', hml: -300, aml: 250, kalshi: {
     winner: { SEA: { fair: 0.78 }, ARI: { fair: 0.22 } },
     spread: [{ team: 'SEA', over: 7.5, fair: 0.5 }, { team: 'SEA', over: 20.5, fair: 0.1 }],
     total: [{ over: 44.5, fair: 0.45 }], edges: [{ stale: true }] } }] };
@@ -153,7 +153,7 @@ test('live Kalshi prices re-price edges with the model fair values', () => {
     winner: { SEA: q(0.7, 0.71), ARI: q(0.29, 0.3) },
     spread: [{ team: 'SEA', over: 7.5, ...q(0.4, 0.42) }, { team: 'SEA', over: 20.5, ...q(0.02, 0.03) }],
     total: [{ over: 44.5, ...q(0.5, 0.52) }] } };
-  assert.equal(applyLive(data, events), 1);
+  assert.equal(applyLive(data, events, Date.parse('2026-11-08T20:00:00Z')), 1);
   const k = data.games[0].kalshi;
   assert.equal(k.winner.SEA.ask, 0.71);
   close(k.winner.SEA.mid, 0.705);

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { normalize, trackedLink, betKind, teamCode, client } from '../lib/unabated.js';
+import { normalize, trackedLink, betKind, teamCode, client, publicPartnerSnapshot } from '../lib/unabated.js';
 import { condenseUnabated, onRequestGet } from '../functions/api/books.js';
 import { safeBetLink, betButton } from '../public/js/bet-link.js';
 
@@ -87,5 +87,41 @@ test('relay reports missing keys without values', async () => {
   assert.equal(r.status, 503);
   const body = await r.json();
   assert.ok(!JSON.stringify(body).includes('secret-value'));
-  assert.deepEqual(body.similar, ['UNABATED_KEY_TYPO']);
+  assert.deepEqual(Object.keys(body), ['error']);
+});
+
+test('do not publish untagged odds or assign a board timestamp to an undated offer', () => {
+  const now='2026-11-25T13:00:00Z';
+  const straight = board([group(1, {
+    0:{sideIndex:0, marketSourceLines:{a:L(7,140,{modifiedOn:null})}},
+    1:{sideIndex:1, marketSourceLines:{a:L(7,-165)}} })]);
+  const fallback=normalize({straight,props:null},meta,{partner:null,now});
+  assert.equal(fallback.games[0].books.draftkings.updated,null);
+  assert.deepEqual(publicPartnerSnapshot(fallback).games,[]);
+  const linked=normalize({straight,props:null},meta,{partner:'owner',now});
+  const publicSnap=publicPartnerSnapshot(linked);
+  assert.deepEqual(publicSnap.games[0].books.draftkings.ml,[140,-165]);
+  assert.match(publicSnap.games[0].books.draftkings.links.mlA,/utm_campaign=owner$/);
+  assert.equal(publicSnap.games[0].books.draftkings.updated,null);
+});
+
+test('concurrent cold requests share one upstream sportsbook collection', async () => {
+  const prior = globalThis.fetch;
+  let upstream = 0;
+  globalThis.fetch = async () => {
+    upstream += 1;
+    await new Promise(resolve => setTimeout(resolve, 15));
+    return Response.json({data:[]});
+  };
+  try {
+    const packets = await Promise.all(Array.from({length:6}, () =>
+      onRequestGet({env:{SHARPAPI_KEY:'fixture-token'}})));
+    assert.ok(packets.every(r=>r.status===200));
+    assert.equal(upstream,1);
+    const response = await packets[0].json();
+    assert.equal(response.sourcesStatus.SharpAPI.delaySeconds,60);
+    assert.equal(response.sourcesStatus.Unabated.status,'unavailable');
+  } finally {
+    globalThis.fetch = prior;
+  }
 });

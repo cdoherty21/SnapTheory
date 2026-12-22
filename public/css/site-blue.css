@@ -136,3 +136,9 @@ table td,.tbl td{border-color:#2b4765}
 img[src^="/img/teams/"]{background:#e8eff6;border-radius:50%;padding:2px;box-sizing:border-box}
 /* The trademark line sits with the other legal lines and matches them. */
 .sf-legal .st-trademark-note{font-size:inherit;line-height:inherit;color:inherit;margin:.35rem 0 0}
+
+/* Keep the skip link off-canvas except on keyboard focus. */
+.st-skip-link{position:fixed;top:.5rem;left:.5rem;z-index:100000;padding:.7rem 1rem;border-radius:.45rem;color:#fff;background:#0b2e52;transform:translateY(-160%)}
+.st-skip-link:focus{transform:translateY(0);outline:3px solid #7cd1ff;outline-offset:2px}
+.st-week-game{scroll-margin-top:6rem}
+.st-week-game summary:focus-visible{outline:2px solid #7cd1ff;outline-offset:2px}

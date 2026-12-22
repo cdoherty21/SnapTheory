@@ -1,5 +1,6 @@
 // Blue NFL Markets board. Shows only source-backed quote snapshots and
 // reference comparisons; does not label historical or market gaps as predictions.
+import {pregameFeed, quoteState} from './pregame-feed.js';
 import {esc} from './core.js';
 import {TEAMS} from './teams.js';
 import {createGameOverlays,overlaySelection,overlayStatus,percent} from './prediction-integration.js';
@@ -14,7 +15,7 @@ if(root){
  const stored=()=>{try{const a=JSON.parse(localStorage.getItem(STORE)||'[]');return Array.isArray(a)?a.filter(x=>typeof x==='string').slice(0,80):[];}catch{return [];}};
  const save=a=>{try{localStorage.setItem(STORE,JSON.stringify(a));}catch{}};
  let saved=new Set(stored());
- const state={data:null,visible:12,expanded:new Set(),models:new Map(),request:0};
+ const state={raw:null,data:null,visible:12,expanded:new Set(),models:new Map(),request:0};
  const name=t=>TEAMS[t]||t;
  const timestamp=iso=>iso&&Number.isFinite(Date.parse(iso))
    ?new Date(iso).toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit',timeZoneName:'short'}):'Not timestamped';
@@ -96,8 +97,8 @@ if(root){
   $('mb-stat-books').textContent=String(books.length);
   $('mb-stat-gaps').textContent=String(comp.length);
   $('mb-stat-recent').textContent=String(books.filter(book=>data.games.some(g=>quotedBooks(g).some(b=>b.name===book&&isRecentQuote(b.updated)))).length);
-  const fresh=isRecentQuote(data.oddsUpdated);
-  $('mb-status').textContent=(fresh?'Sportsbook snapshot':'Older sportsbook snapshot')+' · '+timestamp(data.oddsUpdated||data.updated);
+  const fresh=quoteState(data.oddsUpdated)==='recent';
+  $('mb-status').textContent=(fresh?'Sportsbook snapshot':quoteState(data.oddsUpdated)==='historical'?'Historical sportsbook snapshot (not current)':'Sportsbook source unavailable')+' · '+timestamp(data.oddsUpdated);
   $('mb-status').dataset.fresh=fresh?'true':'false';
   const select=$('mb-book'),prior=select.value;
   select.innerHTML='<option value="all">All sampled books</option>'+books.map(b=>'<option value="'+esc(b)+'">'+esc(b)+'</option>').join('');
@@ -180,7 +181,8 @@ if(root){
    if(!resp.ok)throw Error('HTTP '+resp.status);
    const data=await resp.json();
    if(!Array.isArray(data.games))throw Error('Missing NFL games');
-   state.data=data;
+   state.raw=data;
+   state.data=pregameFeed(data);
    state.models=new Map();
    const request=++state.request;
    renderAll();
@@ -194,4 +196,16 @@ if(root){
   }finally{button.disabled=false;}
  }
  listeners();void load();
+ setInterval(()=>{
+  if(document.hidden||!state.raw)return;
+  const next=pregameFeed(state.raw);
+  if(JSON.stringify(next)===JSON.stringify(state.data)){renderStats();return;}
+  state.data=next;
+  state.models=new Map();
+  const request=++state.request;
+  renderAll();
+  void createGameOverlays(state.raw).then(models=>{
+   if(request===state.request){state.models=models;renderBoard();renderFeatured();}
+  }).catch(()=>{});
+ },30000);
 }

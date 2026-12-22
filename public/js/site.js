@@ -9,6 +9,17 @@ if (!document.querySelector('link[data-site-blue]')) {
   theme.dataset.siteBlue = 'true';
   document.head.appendChild(theme);
 }
+// Give keyboard users a way past the repeated navigation on research pages.
+const main = document.querySelector('main');
+if (main && !document.querySelector('.st-skip-link')) {
+  main.id ||= 'main-content';
+  if (!main.hasAttribute('tabindex')) main.tabIndex = -1;
+  const skip = document.createElement('a');
+  skip.href = '#' + main.id;
+  skip.className = 'st-skip-link';
+  skip.textContent = 'Skip to main content';
+  document.body.prepend(skip);
+}
 // Keep the real site-search action, but show a visible icon and the word "Search"
 // rather than the slash keyboard shortcut.
 for (const trigger of document.querySelectorAll('.topbar .search-trigger[data-search-open]')) {
@@ -106,7 +117,7 @@ if (companyFooter && !companyFooter.querySelector('a[href="/pricing"]')) {
   companyFooter.insertAdjacentHTML('beforeend', '<a href="/pricing">Premium waitlist</a>');
 }
 const researchFooter = document.querySelector('.site-footer nav[aria-label="Research"]');
-if (researchFooter) researchFooter.innerHTML = '<b>Explore</b><a href="/edges">Game analysis</a><a href="/checker">Check a price</a><a href="/week">NFL games</a><a href="/prediction-model">Prediction model</a><a href="/learn">Learn</a>';
+if (researchFooter) researchFooter.innerHTML = '<b>Research</b><a href="/week">NFL games</a><a href="/nfl-teams">Team pages</a><a href="/nfl-ats-records">ATS records</a><a href="/nfl-key-numbers">Key numbers</a><a href="/prediction-model">Prediction model</a><a href="/learn">Learn</a>';
 
 // Team logos are trademarks used only to say which team is which (see public/img/teams/SOURCES.md).
 const footerLegal = document.querySelector('.site-footer');

@@ -14,7 +14,7 @@ const game={id:'2026_10_BUF_MIA',d:'2026-11-15',s:2026,ko:'2026-11-15T18:00:00Z'
   spreadHome:{price:-110,point:3,book:'Book H',updated:time},spreadAway:{price:-110,point:-3,book:'Book A',updated:time},
   totalOver:{price:-110,point:47,book:'Book O',updated:time},totalUnder:{price:-110,point:47,book:'Book U',updated:time}
  }},props:[]};
-const snap={games:[{id:game.id,h:'MIA',a:'BUF',margin:-4,total:46,pHome:.38,qb:{h:null,a:null},why:{}}],
+const snap={updated:time,games:[{id:game.id,h:'MIA',a:'BUF',margin:-4,total:46,pHome:.38,qb:{h:null,a:null},why:{}}],
  blend:{margin:.15,total:.13},sd:{margin:13,total:13.3,marketMargin:12.7,marketTotal:13.1},keys:{margin:{3:2.4,7:1.6},total:{}}};
 const playerDataset={headshotPrefix:'https://static.www.nfl.com/image/upload/f_auto,q_auto/league/',
  fields:['p','s','w','t','g','py','ruy','rey','rec'],

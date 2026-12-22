@@ -270,7 +270,8 @@ const L = JSON.parse(fs.readFileSync(new URL('data/lines.json', PUB)));
 }
 
 // One canonical backtester page. Preserve legacy /systems links and shared strategy hash.
-out('systems.html', `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,follow"><link rel="canonical" href="https://snaptheory.app/backtester"><title>NFL Backtester | SnapTheory</title><meta http-equiv="refresh" content="0;url=/backtester"></head><body><p>NFL betting systems are now in the <a href="/backtester">NFL Backtester</a>.</p><script>location.replace('/backtester'+location.hash)</script></body></html>`);
+// Keep public/systems.html as the maintained Pages/no-Worker redirect fallback;
+// rebuilding it here used to drop the versioned browser icons.
 out('nfl-ats-records.html', page({
   path: '/nfl-ats-records', wide: true,
   title: `NFL ATS Records ${SEASON}: Every Team vs the Spread | Snap Theory`,

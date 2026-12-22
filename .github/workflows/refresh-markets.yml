@@ -13,6 +13,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   refresh:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -38,6 +39,7 @@ jobs:
           UNABATED_PARTNER_CODE: ${{ secrets.UNABATED_PARTNER_CODE }}
         run: node scripts/fetch-unabated.mjs
       - name: Copy sportsbook snapshots into the data warehouse (never blocks the site refresh)
+        id: warehouse_books
         continue-on-error: true
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
@@ -48,6 +50,7 @@ jobs:
       - run: node scripts/build-edges.mjs
       - run: node scripts/build-week-summary.mjs
       - run: node scripts/build-social-feed.mjs
+      - run: node scripts/reconcile-advanced-pregame.mjs
       - run: node scripts/validate-data.mjs
       - run: npm test
       - name: Commit if changed
@@ -55,8 +58,13 @@ jobs:
           git config user.name "data-bot"
           git config user.email "data-bot@users.noreply.github.com"
           # Files that only exist once their provider is configured (e.g. cache/sgo.json) are skipped, not fatal.
-          for f in cache/odds.json cache/sgo.json cache/unabated.json public/data/unabated-meta.json cache/kalshi.json cache/polymarket.json public/data/exchange.json cache/parallel-kalshi-replay.json public/premium-data/parallel-kalshi-replay.json public/data/parallel-kalshi-summary.json public/data/edges.json public/data/model-report.json public/index.html public/odds.html; do if [ -e "$f" ]; then git add "$f"; fi; done
+          for f in cache/odds.json cache/sgo.json cache/unabated.json public/data/unabated-meta.json cache/kalshi.json cache/polymarket.json public/data/exchange.json public/data/nfl-advanced.json cache/parallel-kalshi-replay.json public/premium-data/parallel-kalshi-replay.json public/data/parallel-kalshi-summary.json public/data/edges.json public/data/model-report.json public/index.html public/odds.html; do if [ -e "$f" ]; then git add "$f"; fi; done
           if git diff --cached --quiet; then echo "No changes"; exit 0; fi
           git commit -m "Refresh market prices"
-          git pull --rebase origin main
-          git push
+          bash scripts/publish-data.sh "$GITHUB_SHA"
+
+      - name: Report sportsbook warehouse failure after independent work is complete
+        if: always() && steps.warehouse_books.outcome == 'failure'
+        run: |
+          echo "::error::Sportsbook warehouse mirror failed; see its step logs. The site publication has its own validation."
+          exit 1

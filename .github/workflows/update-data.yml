@@ -45,6 +45,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   update:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -98,6 +99,7 @@ jobs:
           UNABATED_PARTNER_CODE: ${{ secrets.UNABATED_PARTNER_CODE }}
         run: node scripts/fetch-unabated.mjs
       - name: Copy sportsbook snapshots into the data warehouse (never blocks the site refresh)
+        id: warehouse_books
         continue-on-error: true
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
@@ -107,7 +109,10 @@ jobs:
         run: node scripts/fetch-polymarket.mjs
       - name: Official Kalshi hourly pregame candlestick archive
         run: npm run parallel:kalshi -- --backfill --limit=3
-      - run: node scripts/build-players.mjs
+      - name: Refresh player stats (keep last verified snapshot on failure)
+        id: player_stats
+        continue-on-error: true
+        run: node scripts/build-players.mjs
       - name: Generate protected NFL player prop stress history
         run: npm run props:stress-index
       - run: node scripts/build-seo-pages.mjs
@@ -125,6 +130,7 @@ jobs:
         run: npm run props:replay
       # Nothing is committed unless the new data passes its sanity checks and every test passes.
       # If nflverse sends something broken, the job stops here and the site keeps yesterday's data.
+      - run: node scripts/reconcile-advanced-pregame.mjs
       - name: Check the new data
         run: node scripts/validate-data.mjs
       - name: Run tests
@@ -136,8 +142,7 @@ jobs:
           git add cache public/data public/premium-data public/index.html public/odds.html public/systems.html public/nfl-ats-records.html public/nfl-teams.html public/nfl-key-numbers.html public/teams
           if git diff --cached --quiet; then echo "No changes"; exit 0; fi
           git commit -m "Update NFL data"
-          git pull --rebase origin main
-          git push
+          bash scripts/publish-data.sh "$GITHUB_SHA"
       # Emails users whose saved strategies match an upcoming game. Skips itself until the
       # secrets below are added (Settings > Secrets and variables > Actions), so it never fails the run.
       - name: Send strategy alerts
@@ -158,3 +163,15 @@ jobs:
           ALERT_FROM: ${{ secrets.ALERT_FROM }}
           SITE_URL: ${{ vars.SITE_URL }}
         run: node scripts/send-digest.mjs
+
+      - name: Report sportsbook warehouse failure after independent work is complete
+        if: always() && steps.warehouse_books.outcome == 'failure'
+        run: |
+          echo "::error::Sportsbook warehouse mirror failed; see its step logs. The site publication has its own validation."
+          exit 1
+
+      - name: Report the player feed failure after independent work is complete
+        if: always() && steps.player_stats.outcome == 'failure'
+        run: |
+          echo "::error::Player-stat feed did not refresh; independently verified game data can still publish."
+          exit 1

@@ -9,34 +9,39 @@ export const LOCK_MIN_HOURS = 12;
 export const LOCK_MAX_HOURS = 36;
 export const MAX_BOOK_QUOTE_AGE_MINUTES = 180;
 const BOOK_PRIORITY = ['draftkings', 'fanduel', 'betmgm', 'betrivers', 'caesars', 'espnbet', 'bovada'];
-const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 const rounded = (x, d = 5) => Number.isFinite(x) ? +x.toFixed(d) : null;
 const isISO = (v) => typeof v === 'string' && Number.isFinite(Date.parse(v));
 const numeric = (n) => typeof n === 'number' && Number.isFinite(n);
 
-function findQuote(game, odds, now) {
-  const event = (odds?.games || []).find((e) => e.away === game.a && e.home === game.h);
-  if (!event || !isISO(event.commence)) return null;
-  if (Math.abs(Date.parse(event.commence) - kickoffUtc(game.d, game.tm || '13:00').getTime()) > 3 * 3600e3) return null;
-  const choices = Object.entries(event.books || {}).filter(([key, b]) => validAmerican(b.ml?.[0]) && validAmerican(b.ml?.[1]) &&
+function findQuote(game, odds, now, kickoff) {
+  // Team pair alone is not an event identity: rematches and rescheduled games can
+  // coexist in provider snapshots. Reject ambiguities rather than guessing a price.
+  const matching = (odds?.games || []).filter((e) => e.away === game.a && e.home === game.h &&
+    isISO(e.commence) && Date.parse(e.commence) > now &&
+    Math.abs(Date.parse(e.commence) - kickoff) <= 3 * 3600e3);
+  if (matching.length !== 1) return null;
+  const choices = Object.entries(matching[0].books || {}).filter(([key, b]) => b &&
+    validAmerican(b.ml?.[0]) && validAmerican(b.ml?.[1]) &&
     isISO(b.updated) && Date.parse(b.updated) <= now &&
     now - Date.parse(b.updated) <= MAX_BOOK_QUOTE_AGE_MINUTES * 60e3)
     .sort(([ka], [kb]) => {
       const ia = BOOK_PRIORITY.indexOf(ka), ib = BOOK_PRIORITY.indexOf(kb);
       return (ia < 0 ? 100 : ia) - (ib < 0 ? 100 : ib) || ka.localeCompare(kb);
     });
-  if (!choices.length) return null;
-  const [key, book] = choices[0];
-  const market = removeVig(book.ml[1], book.ml[0]);
-  if (!market || market.overround < -0.001 || market.overround > 0.18) return null;
-  return { bookmaker: book.title || key, bookmakerKey: key, quotedAt: book.updated,
-    awayOdds: book.ml[0], homeOdds: book.ml[1], marketHome: market.a,
-    quotedOverround: market.overround };
+  for (const [key, book] of choices) {
+    const market = removeVig(book.ml[1], book.ml[0]);
+    if (!market || market.overround < -0.001 || market.overround > 0.18) continue;
+    return { bookmaker: book.title || key, bookmakerKey: key, quotedAt: book.updated,
+      awayOdds: book.ml[0], homeOdds: book.ml[1], marketHome: market.a, quotedOverround: market.overround };
+  }
+  return null;
 }
 
 export function captureNewObservations({ observations = [], predictions, games, model, odds, context, nowISO }) {
   if (!isISO(nowISO)) throw new Error('Valid capture time required');
   const now = Date.parse(nowISO);
+  if (!isISO(predictions?.updated) || Date.parse(predictions.updated) > now ||
+      now - Date.parse(predictions.updated) > 3 * 3600e3) return { observations, captured: 0 };
   const stored = new Map();
   for (const snap of observations) {
     if (stored.has(snap.id)) throw new Error('Duplicate frozen game: ' + snap.id);
@@ -45,13 +50,15 @@ export function captureNewObservations({ observations = [], predictions, games, 
   const pred = new Map((predictions?.games || []).map((g) => [g.id, g]));
   const additions = [];
   for (const g of games || []) {
-    if (!pred.has(g.id) || stored.has(g.id) || numeric(g.hs) || numeric(g.as)) continue;
-    const kickoff = kickoffUtc(g.d, g.tm || '13:00');
+    if (!pred.has(g.id) || stored.has(g.id) || numeric(g.hs) || numeric(g.as) ||
+        !['R', 'P'].includes(g.t) || typeof g.tm !== 'string' || !/^([01]\d|2[0-3]):[0-5]\d$/.test(g.tm)) continue;
+    if (typeof g.d !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(g.d) || !isISO(g.d)) continue;
+    const kickoff = kickoffUtc(g.d, g.tm);
     const leadHours = (kickoff.getTime() - now) / 3600e3;
     if (leadHours < LOCK_MIN_HOURS || leadHours > LOCK_MAX_HOURS) continue;
     const p = pred.get(g.id);
     if (!numeric(p.homeWin) || p.homeWin <= 0 || p.homeWin >= 1) continue;
-    const quote = findQuote(g, odds, now);
+    const quote = findQuote(g, odds, now, kickoff.getTime());
     if (!quote) continue; // no credible timestamped executable-price proxy: do NOT invent one
     const obs = { g: { ...g, hml: quote.homeOdds, aml: quote.awayOdds }, eligible: !!p.sufficientHistory };
     const selected = selectClosingBet(obs, p.homeWin); // fixed before the season; paper only
@@ -71,11 +78,12 @@ export function captureNewObservations({ observations = [], predictions, games, 
       wind: context.weather[g.id].wind ?? null, rain: context.weather[g.id].rain ?? null,
       validAt: context.weather[g.id].at || null,
     } : null;
+    stored.set(g.id, true);
     additions.push({
       id: g.id, season: g.s, kickoffAt: kickoff.toISOString(), capturedAt: nowISO,
       leadHours: rounded(leadHours, 2),
       model: { version: model?.version || 'independent-v1', trainedSeasons: '2021-2023',
-        fingerprint: model?.fingerprint || null, homeProbability: p.homeWin, awayProbability: p.awayWin,
+        fingerprint: model?.fingerprint || null, homeProbability: p.homeWin, awayProbability: 1 - p.homeWin,
         sufficientHistory: !!p.sufficientHistory },
       quote, // exactly one time-stamped two-way book quote, for privately audited paper settlement
       context: { acquiredAt: ctxTime, injuriesAcquiredAt: injuryTime, weatherAcquiredAt: weatherTime,
